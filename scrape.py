@@ -1,17 +1,40 @@
 #
 import csv
 import os
+import json
 from datetime import datetime
-from typing import List
+from typing import List, Optional
 
 from dataclasses import dataclass, astuple
 import bs4
 import requests
 
+import odds
+
 CSV_FILENAME = "data.csv"
-BASE_URL = "https://www.busr.ag/sportsbook/"
+HISTORY_FILENAME = "history.json"
+#BASE_URL = "https://www.busr.ag/sportsbook/"
+BASE_URL = "https://api-offering.betonline.ag/api/offering/sports/get-contests-by-contest-type2"
 HEADERS = {
-    'user-agent': 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/75.0.3770.142 Safari/537.36'
+    'user-agent': 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 '
+                  '(KHTML, like Gecko) Chrome/75.0.3770.142 Safari/537.36',
+    'accept-language': 'en-US,en;q=0.9',
+    'cache-control': 'max-age=0',
+    'authority': 'api-offering.betonline.ag',
+    'accept': 'application/json, text/plain, */*',
+    'origin': 'https://www.betonline.ag',
+    'content-type': 'application/json',
+    'Sec-Ch-Ua': '"Not_A Brand";v="8", "Chromium";v="120", "Google Chrome";v="120"',
+    'Sec-Ch-Ua-Mobile': '?0',
+    'Sec-Ch-Ua-Platform': "macOS",
+    'Sec-Fetch-Dest': 'empty',
+    'Sec-Fetch-Mode': 'cors',
+    'Sec-Fetch-Site': 'same-site',
+}
+
+PAYLOAD = {
+    "ContestType": "us-election",
+    "ContestType2": "president",
 }
 
 
@@ -59,10 +82,67 @@ class BettingData:
         }
         return cls(**temp)
 
+    def prettify(self):
+        return (
+            f"{self.odds:5.0f} ({odds.american_to_perc(self.odds)*100:.2f}%)\t"
+            f"{self.description}"
+        )
+
+
+class ScrapeHistory:
+    """Class for managing scrape history, so we avoid duplicate data."""
+    def __init__(self):
+        with open(os.path.join("data", HISTORY_FILENAME), "r") as f:
+            self.history = json.load(f)
+
+    def save(self):
+        with open(os.path.join("data", HISTORY_FILENAME), "w") as f:
+            json.dump(self.history, f, sort_keys=True, indent=4)
+
+    def add(self, pagename: str):
+        """Add a pagename to the history for today's date."""
+        if pagename not in self.history:
+            self.history[pagename] = []
+        current_date_str = datetime.now().strftime("%Y-%m-%d")
+        if current_date_str in self.history[pagename]:
+            raise ValueError(f"Cannot add current date to history for pagename={pagename}")
+        self.history[pagename].append(current_date_str)
+
+    def already_scraped(self, pagename: str, date_str: Optional[str] = None) -> bool:
+        """Check if a pagename and date_str have been scraped already."""
+        if not date_str:
+            date_str = datetime.now().strftime("%Y-%m-%d")
+        return pagename in self.history and date_str in self.history[pagename]
+
+
+def pprint_page(data: List[BettingData]):
+    """Pretty print the rows."""
+    current_title = data[0].title
+    print(f"\n{current_title}")
+
+    for row in data:
+        if row.title != current_title:
+            current_title = row.title
+            print(f"\n{current_title}")
+        print(f"  {row.prettify()}")
+
 
 def _get_titles(soup: bs4.BeautifulSoup) -> List[str]:
     titles = soup.find_all("p", class_="game-line__tnt-team__name m-0")
     return [t.get_text().strip() for t in titles]
+
+
+def _set_titles(betting_data: List[BettingData], titles: List[str]) -> List[BettingData]:
+    current_league_id = betting_data[0].league_id
+    current_title = titles.pop(0)
+
+    for row in betting_data:
+        if row.league_id != current_league_id:
+            current_title = titles.pop(0)
+            current_league_id = row.league_id
+        row.set_title(current_title)
+
+    return betting_data
 
 
 def _save_page(page_text: str, page_name: str):
@@ -89,19 +169,6 @@ def _scrape_page(page_name: str) -> str:
     return page.text
 
 
-def _set_titles(betting_data: List[BettingData], titles: List[str]) -> List[BettingData]:
-    current_league_id = betting_data[0].league_id
-    current_title = titles.pop(0)
-
-    for row in betting_data:
-        if row.league_id != current_league_id:
-            current_title = titles.pop(0)
-            current_league_id = row.league_id
-        row.set_title(current_title)
-
-    return betting_data
-
-
 def _set_pagename(betting_data: List[BettingData], pagename: str) -> List[BettingData]:
     """Set the pagename for each row."""
     for row in betting_data:
@@ -109,18 +176,28 @@ def _set_pagename(betting_data: List[BettingData], pagename: str) -> List[Bettin
     return betting_data
 
 
-if __name__ == "__main__":
-    page_name = "presidential-elections"
-    page = _scrape_page(page_name)
+def scrape_page(pagename: str) -> List[BettingData]:
+    """Scrape page and save data."""
+    page = _scrape_page(pagename)
     soup = bs4.BeautifulSoup(page, "html.parser")
 
     titles = _get_titles(soup)
     results = soup.find_all("button", class_="col-6 lines-odds")
     data = [BettingData.from_dict(res.attrs) for res in results]
     data = _set_titles(data, titles)
-    data = _set_pagename(data, page_name)
+    data = _set_pagename(data, pagename)
 
-    _save_data(data)
+    return data
+
+
+if __name__ == "__main__":
+    pagename = "presidential-elections"
+    history = ScrapeHistory()
+    if not history.already_scraped(pagename):
+        data = scrape_page(pagename)
+        pprint_page(data)
+        _save_data(data)
+        history.add(pagename)
 
 
 
