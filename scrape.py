@@ -6,139 +6,98 @@ from datetime import datetime
 from typing import List, Optional
 
 from dataclasses import dataclass, astuple
-import bs4
 import requests
 
 import odds
 
 CSV_FILENAME = "data.csv"
 HISTORY_FILENAME = "history.json"
-BOVADA_URL = "https://www.bovada.lv/services/sports/event/coupon/events/A/description/politics/us-politics?marketFilterId=rank&preMatchOnly=true&eventsLimit=50&lang=en"
+BASE_URL = "https://www.bovada.lv/services/sports/event/coupon/events/A/description/politics/us-politics?marketFilterId=rank&preMatchOnly=true&eventsLimit=50&lang=en"
 HEADERS = {
-    'user-agent': 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/75.0.3770.142 Safari/537.36',
+    "user-agent": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/75.0.3770.142 Safari/537.36",
 }
+_EVEN = "EVEN"
 
-resp = requests.get(BOVADA_URL, headers=HEADERS)
-js = resp.json()
-
-group = js[0]['path'][0]['description']
-title = js[1]['events'][0]['description']
-lines = js[1]['events'][1]['displayGroups'][0]['markets'][0]['outcomes']
-description = lines[0]['description']
+# If there are a lot of options for a line, take the top X rows and ignore the others.
+_TOP_N_ROWS = 7
 
 
 @dataclass
 class BettingData:
     date: str = None
-    id: str = None
-    title: str = None
-    pagename: str = None
-    description: str = None
-    gameid: str = None
-    wager_type: str = None
-    team: str = None
-    team_vs: str = None
-    spread: str = None
+    group: str = None
+    event: str = None
+    line: str = None
     odds: int = None
-    sport_id: str = None
-    league_id: str = None
-    section: str = None
-    islive: str = None
-    linetournamentid: str = None
-    sportid: str = None
-    gamedate: str = None
-    marketid: str = None
-    linemarketid: str = None
-    outcomeid: str = None
-    markettype: str = None
-    points: str = None
+    last_modified: str = None
+    group_id: str = None
+    event_id: str = None
+    line_id: str = None
 
     def __post_init__(self):
+        if self.odds == _EVEN:
+            self.odds = 100
         self.odds = int(self.odds)
         self.date = datetime.now().strftime("%Y-%m-%d")
-
-    def set_title(self, title: str):
-        self.title = title
-
-    def set_pagename(self, pagename: str):
-        self.pagename = pagename
 
     @classmethod
     def from_dict(cls, input_dict: dict) -> "BettingData":
         temp = {
-            k.replace("data-", "").replace("-", "_"): input_dict[k]
-            for k in input_dict if k.replace("data-", "").replace("-", "_") in cls.__match_args__
+            k: input_dict[k] for k in input_dict if k in cls.__match_args__
         }
         return cls(**temp)
 
     def prettify(self):
         return (
-            f"{self.odds:5.0f} ({odds.american_to_perc(self.odds)*100:.2f}%)\t"
-            f"{self.description}"
+            f"{self.odds:5.0f} ({odds.american_to_perc(self.odds)*100:.1f}%)\t"
+            f"{self.line}"
         )
 
 
 class ScrapeHistory:
     """Class for managing scrape history, so we avoid duplicate data."""
+    _DATES_SCRAPED = "dates_scraped"
+
     def __init__(self):
         with open(os.path.join("data", HISTORY_FILENAME), "r") as f:
             self.history = json.load(f)
 
     def save(self):
         with open(os.path.join("data", HISTORY_FILENAME), "w") as f:
-            json.dump(self.history, f, sort_keys=True, indent=4)
+            json.dump(self.history, f, sort_keys=True, indent=2)
 
-    def add(self, pagename: str):
-        """Add a pagename to the history for today's date."""
-        if pagename not in self.history:
-            self.history[pagename] = []
+    def add(self):
+        """Add date to the history and save."""
         current_date_str = datetime.now().strftime("%Y-%m-%d")
-        if current_date_str in self.history[pagename]:
-            raise ValueError(f"Cannot add current date to history for pagename={pagename}")
-        self.history[pagename].append(current_date_str)
+        if current_date_str in self.history[self._DATES_SCRAPED]:
+            raise ValueError(f"Cannot add current date to history. Already exists: {current_date_str}")
+        self.history[self._DATES_SCRAPED].append(current_date_str)
+        self.save()
 
-    def already_scraped(self, pagename: str, date_str: Optional[str] = None) -> bool:
-        """Check if a pagename and date_str have been scraped already."""
+    def already_scraped(self, date_str: Optional[str] = None) -> bool:
+        """Check if a date_str has been scraped already."""
         if not date_str:
             date_str = datetime.now().strftime("%Y-%m-%d")
-        return pagename in self.history and date_str in self.history[pagename]
+        return date_str in self.history[self._DATES_SCRAPED]
 
 
-def pprint_page(data: List[BettingData]):
+def pprint_data(data: List[BettingData]):
     """Pretty print the rows."""
-    current_title = data[0].title
-    print(f"\n{current_title}")
+    current_event = data[0].event
+    print(f"\n{current_event}")
 
     for row in data:
-        if row.title != current_title:
-            current_title = row.title
-            print(f"\n{current_title}")
+        if row.event != current_event:
+            current_event = row.event
+            print(f"\n{current_event}")
         print(f"  {row.prettify()}")
 
 
-def _get_titles(soup: bs4.BeautifulSoup) -> List[str]:
-    titles = soup.find_all("p", class_="game-line__tnt-team__name m-0")
-    return [t.get_text().strip() for t in titles]
-
-
-def _set_titles(betting_data: List[BettingData], titles: List[str]) -> List[BettingData]:
-    current_league_id = betting_data[0].league_id
-    current_title = titles.pop(0)
-
-    for row in betting_data:
-        if row.league_id != current_league_id:
-            current_title = titles.pop(0)
-            current_league_id = row.league_id
-        row.set_title(current_title)
-
-    return betting_data
-
-
-def _save_page(page_text: str, page_name: str):
+def _save_raw_result(json_obj: dict):
     date_str = datetime.now().strftime("%Y_%m_%d")
-    filename = f"data/raw/{page_name.replace('-', '_')}_{date_str}.txt"
+    filename = f"data/raw/{date_str}.json"
     with open(filename, "w") as f:
-        f.write(page_text)
+        json.dump(json_obj, f, sort_keys=True, indent=2)
 
 
 def _save_data(data: List[BettingData]):
@@ -147,46 +106,60 @@ def _save_data(data: List[BettingData]):
         writer.writerows([astuple(row) for row in data])
 
 
-def _scrape_page(page_name: str) -> str:
-    page = requests.get(BASE_URL + page_name, headers=HEADERS)
+def _scrape_bovada() -> dict:
+    resp = requests.get(BASE_URL, headers=HEADERS)
 
-    if not page.ok:
+    if not resp.ok:
         # TODO handle errors
         pass
-    _save_page(page.text, page_name)
 
-    return page.text
+    json_data = resp.json()
+    _save_raw_result(json_data)
 
-
-def _set_pagename(betting_data: List[BettingData], pagename: str) -> List[BettingData]:
-    """Set the pagename for each row."""
-    for row in betting_data:
-        row.set_pagename(pagename)
-    return betting_data
+    return json_data
 
 
-def scrape_page(pagename: str) -> List[BettingData]:
+def _parse_json_data(json_data: dict) -> List[dict]:
+    output = []
+
+    for group in json_data:
+        for event in group["events"]:
+            for line in event["displayGroups"][0]["markets"][0]["outcomes"][:_TOP_N_ROWS]:
+                new_line = {
+                    "group": group["path"][0]["description"],
+                    "event": event["displayGroups"][0]["markets"][0]["description"],
+                    "line": line["description"],
+                    "odds": line["price"]["american"],
+                    "last_modified": datetime.fromtimestamp(event["lastModified"] / 1000).strftime("%Y-%m-%d %H:%M:%S"),
+
+                    "group_id": group["path"][0]["id"],
+                    "event_id": event["id"],
+                    "line_id": line["id"],
+                }
+                output.append(new_line)
+
+    return output
+
+
+def scrape_bovada() -> List[BettingData]:
     """Scrape page and save data."""
-    page = _scrape_page(pagename)
-    soup = bs4.BeautifulSoup(page, "html.parser")
-
-    titles = _get_titles(soup)
-    results = soup.find_all("button", class_="col-6 lines-odds")
-    data = [BettingData.from_dict(res.attrs) for res in results]
-    data = _set_titles(data, titles)
-    data = _set_pagename(data, pagename)
-
+    json_data = _scrape_bovada()
+    results = _parse_json_data(json_data)
+    data = [BettingData.from_dict(res) for res in results]
     return data
 
 
 if __name__ == "__main__":
-    pagename = "presidential-elections"
     history = ScrapeHistory()
-    if not history.already_scraped(pagename):
-        data = scrape_page(pagename)
-        pprint_page(data)
-        _save_data(data)
-        history.add(pagename)
+    if not history.already_scraped():
+        betting_data = scrape_bovada()
+        pprint_data(betting_data)
+        _save_data(betting_data)
+        history.add()
+
+        print(f"\nSuccess! Scraped {len(betting_data)} new rows.")
+    else:
+        print(f"\nFailure. Already scraped data today.")
 
 
 
