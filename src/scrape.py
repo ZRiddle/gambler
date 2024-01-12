@@ -5,53 +5,11 @@ import json
 from datetime import datetime
 from typing import List, Optional
 
-from dataclasses import dataclass, astuple
+from dataclasses import astuple
 import requests
 
-import odds
-
-CSV_FILENAME = "data.csv"
-HISTORY_FILENAME = "history.json"
-BASE_URL = "https://www.bovada.lv/services/sports/event/coupon/events/A/description/politics/us-politics?marketFilterId=rank&preMatchOnly=true&eventsLimit=50&lang=en"
-HEADERS = {
-    "user-agent": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/75.0.3770.142 Safari/537.36",
-}
-_EVEN = "EVEN"
-
-# If there are a lot of options for a line, take the top X rows and ignore the others.
-_TOP_N_ROWS = 7
-
-
-@dataclass
-class BettingData:
-    date: str = None
-    group: str = None
-    event: str = None
-    line: str = None
-    odds: int = None
-    last_modified: str = None
-    group_id: str = None
-    event_id: str = None
-    line_id: str = None
-
-    def __post_init__(self):
-        if self.odds == _EVEN:
-            self.odds = 100
-        self.odds = int(self.odds)
-        self.date = datetime.now().strftime("%Y-%m-%d")
-
-    @classmethod
-    def from_dict(cls, input_dict: dict) -> "BettingData":
-        temp = {
-            k: input_dict[k] for k in input_dict if k in cls.__match_args__
-        }
-        return cls(**temp)
-
-    def prettify(self):
-        return (
-            f"{self.odds:5.0f} ({odds.american_to_perc(self.odds)*100:.1f}%)\t"
-            f"{self.line}"
-        )
+from src import const
+from betting_data import BettingData, pprint_data
 
 
 class ScrapeHistory:
@@ -59,11 +17,11 @@ class ScrapeHistory:
     _DATES_SCRAPED = "dates_scraped"
 
     def __init__(self):
-        with open(os.path.join("data", HISTORY_FILENAME), "r") as f:
+        with open(os.path.join("data", const.HISTORY_FILENAME), "r") as f:
             self.history = json.load(f)
 
     def save(self):
-        with open(os.path.join("data", HISTORY_FILENAME), "w") as f:
+        with open(os.path.join("data", const.HISTORY_FILENAME), "w") as f:
             json.dump(self.history, f, sort_keys=True, indent=2)
 
     def add(self):
@@ -81,18 +39,6 @@ class ScrapeHistory:
         return date_str in self.history[self._DATES_SCRAPED]
 
 
-def pprint_data(data: List[BettingData]):
-    """Pretty print the rows."""
-    current_event = data[0].event
-    print(f"\n{current_event}")
-
-    for row in data:
-        if row.event != current_event:
-            current_event = row.event
-            print(f"\n{current_event}")
-        print(f"  {row.prettify()}")
-
-
 def _save_raw_result(json_obj: dict):
     date_str = datetime.now().strftime("%Y_%m_%d")
     filename = f"data/raw/{date_str}.json"
@@ -101,13 +47,13 @@ def _save_raw_result(json_obj: dict):
 
 
 def _save_data(data: List[BettingData]):
-    with open(os.path.join("data", CSV_FILENAME), "a", newline="") as f:
+    with open(os.path.join("data", const.CSV_FILENAME), "a", newline="") as f:
         writer = csv.writer(f)
         writer.writerows([astuple(row) for row in data])
 
 
 def _scrape_bovada() -> dict:
-    resp = requests.get(BASE_URL, headers=HEADERS)
+    resp = requests.get(const.BASE_URL, headers=const.HEADERS)
 
     if not resp.ok:
         # TODO handle errors
@@ -124,7 +70,7 @@ def _parse_json_data(json_data: dict) -> List[dict]:
 
     for group in json_data:
         for event in group["events"]:
-            for line in event["displayGroups"][0]["markets"][0]["outcomes"][:_TOP_N_ROWS]:
+            for line in event["displayGroups"][0]["markets"][0]["outcomes"][:const.TOP_N_ROWS]:
                 new_line = {
                     "group": group["path"][0]["description"],
                     "event": event["displayGroups"][0]["markets"][0]["description"],

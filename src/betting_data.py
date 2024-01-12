@@ -1,0 +1,51 @@
+
+from dataclasses import dataclass
+from datetime import datetime
+from typing import List
+
+from src import odds
+from src import const
+
+
+@dataclass
+class BettingData:
+    date: str = None
+    group: str = None
+    event: str = None
+    line: str = None
+    odds: int = None
+    last_modified: str = None
+    group_id: str = None
+    event_id: str = None
+    line_id: str = None
+
+    def __post_init__(self):
+        if self.odds == const.EVEN:
+            self.odds = 100
+        self.odds = int(self.odds)
+        self.date = datetime.now().strftime("%Y-%m-%d")
+
+    @classmethod
+    def from_dict(cls, input_dict: dict) -> "BettingData":
+        temp = {
+            k: input_dict[k] for k in input_dict if k in cls.__match_args__
+        }
+        return cls(**temp)
+
+    def prettify(self):
+        return (
+            f"{self.odds:5.0f} ({odds.american_to_perc(self.odds) * 100:.1f}%)\t"
+            f"{self.line}"
+        )
+
+
+def pprint_data(data: List[BettingData]):
+    """Pretty print the rows."""
+    current_event = data[0].event
+    print(f"\n{data[0].group} - {current_event} ({data[0].last_modified})")
+
+    for row in data:
+        if row.event != current_event:
+            current_event = row.event
+            print(f"\n{row.group} - {current_event} ({row.last_modified})")
+        print(f"  {row.prettify()}")
