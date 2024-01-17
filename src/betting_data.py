@@ -12,6 +12,7 @@ class BettingData:
     date: str = None
     group: str = None
     event: str = None
+    market: str = None
     line: str = None
     odds: int = None
     last_modified: str = None

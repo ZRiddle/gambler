@@ -10,10 +10,9 @@ from src.betting_data import BettingData
 class SiteBaseClass(abc.ABC):
     """Base Class for a website."""
     name: str
-    base_url: str
-    additional_headers: Optional[Dict[str, str]] = None
+    data: Optional[List[BettingData]] = None
 
     @abc.abstractmethod
-    def scrape_data(self) -> List[BettingData]:
+    def fetch_data(self, market: str) -> List[BettingData]:
         """Scrape site and get data."""
 

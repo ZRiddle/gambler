@@ -9,7 +9,7 @@ from dataclasses import astuple
 import requests
 
 from src import const
-from betting_data import BettingData, pprint_data
+from src.betting_data import BettingData, pprint_data
 
 
 class ScrapeHistory:
@@ -70,19 +70,21 @@ def _parse_json_data(json_data: dict) -> List[dict]:
 
     for group in json_data:
         for event in group["events"]:
-            for line in event["displayGroups"][0]["markets"][0]["outcomes"][:const.TOP_N_ROWS]:
-                new_line = {
-                    "group": group["path"][0]["description"],
-                    "event": event["displayGroups"][0]["markets"][0]["description"],
-                    "line": line["description"],
-                    "odds": line["price"]["american"],
-                    "last_modified": datetime.fromtimestamp(event["lastModified"] / 1000).strftime("%Y-%m-%d %H:%M:%S"),
+            for market in event["displayGroups"][0]["markets"]:
+                for line in market["outcomes"][:const.TOP_N_ROWS]:
+                    new_line = {
+                        "group": group["path"][0]["description"],
+                        "event": event["description"],
+                        "market": market["description"],
+                        "line": line["description"],
+                        "odds": line["price"]["american"],
+                        "last_modified": datetime.fromtimestamp(event["lastModified"] / 1000).strftime("%Y-%m-%d %H:%M:%S"),
 
-                    "group_id": group["path"][0]["id"],
-                    "event_id": event["id"],
-                    "line_id": line["id"],
-                }
-                output.append(new_line)
+                        "group_id": group["path"][0]["id"],
+                        "event_id": event["id"],
+                        "line_id": line["id"],
+                    }
+                    output.append(new_line)
 
     return output
 
