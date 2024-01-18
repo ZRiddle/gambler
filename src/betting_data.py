@@ -10,12 +10,14 @@ from src import const
 @dataclass
 class BettingData:
     date: str = None
-    group: str = None
+    league: str = None
     event: str = None
     market: str = None
     line: str = None
+    value: any = None
     odds: int = None
     last_modified: str = None
+    start_time: str = None
     group_id: str = None
     event_id: str = None
     line_id: str = None
@@ -25,6 +27,11 @@ class BettingData:
             self.odds = 100
         self.odds = int(self.odds)
         self.date = datetime.now().strftime("%Y-%m-%d")
+        if self.value:
+            try:
+                self.value = float(self.value)
+            except:
+                pass
 
     @classmethod
     def from_dict(cls, input_dict: dict) -> "BettingData":
@@ -43,10 +50,10 @@ class BettingData:
 def pprint_data(data: List[BettingData]):
     """Pretty print the rows."""
     current_event = data[0].event
-    print(f"\n{data[0].group} - {current_event} ({data[0].last_modified})")
+    print(f"\n{data[0].league} - {current_event} ({data[0].last_modified})")
 
     for row in data:
         if row.event != current_event:
             current_event = row.event
-            print(f"\n{row.group} - {current_event} ({row.last_modified})")
+            print(f"\n{row.league} - {current_event} ({row.last_modified})")
         print(f"  {row.prettify()}")

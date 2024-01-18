@@ -1,43 +1,107 @@
-from typing import List
+from __future__ import annotations
+import dataclasses as dc
+from typing import List, Optional, Union
 
 from src.betting_data import BettingData
 from src import odds
-from src.websites import markets
+from src import leagues
 from src.websites.bovada import Bovada
 from src.websites.betonline import BetOnline
+from src.websites.core import SiteBaseClass
 
 
-# Search comparisons
-# Need to match event and market and switch line
-def find_matches(data1: List[BettingData], data2: List[BettingData]):
+@dc.dataclass
+class MatchPair:
+    row: BettingData
+    row_match: BettingData
+    site1: Optional[str] = None
+    site2: Optional[str] = None
+    profit: Optional[float] = None
+    perc1: float = None
+    perc2: float = None
+
+    def __post_init__(self):
+        self.profit = odds.compute_match_bet(self.row.odds, self.row_match.odds)
+        p1 = odds.american_to_perc(self.row.odds)
+        p2 = odds.american_to_perc(self.row_match.odds)
+        self.perc1 = p1 / (p1 + p2)
+        self.perc2 = p2 / (p1 + p2)
+
+    def __repr__(self):
+        value_str1 = value_str2 = ""
+        if self.row.value:
+            value_str1 = f"{self.row.value:4.1f}\t"
+        if self.row_match.value:
+            value_str2 = f"{self.row_match.value:4.1f}\t"
+        return (
+            f"{leagues.get_sport(self.row.league).capitalize()} - {self.row.league}\n"
+            f"{self.row.start_time} - {self.row.event} - {self.row.market} - ({self.profit*100:.1f}%)\n"
+            f"{self.site1.capitalize()}  \t{value_str1}{self.row.odds:4.0f}\t"
+            f"{self.row.line}\t${100.00:.2f}\n"
+            f"{self.site2.capitalize()} \t{value_str2}{self.row_match.odds:4.0f}\t"
+            f"{self.row_match.line}\t${self.perc2/self.perc1*100:.2f}"
+        )
+
+
+class MatchSet:
+    def __init__(self, matches: List[MatchPair]):
+        self.matches = sorted(matches, key=lambda x: x.profit, reverse=True)
+
+    def add(self, more_matches: Union[List[MatchPair], MatchSet]):
+        """Add another MatchSet"""
+        if isinstance(more_matches, MatchSet):
+            more_matches = more_matches.matches
+        self.matches.extend(more_matches)
+        self.matches = sorted(self.matches, key=lambda x: x.profit, reverse=True)
+
+    def print_top_n(self, n: int = 5):
+        """Print top n matches."""
+        for m in self.matches[:n]:
+            print()
+            print(m)
+
+
+def find_matches(data1: SiteBaseClass, data2: SiteBaseClass) -> MatchSet:
+    """Search comparisons to match event and market but the opposite line."""
     matches = []
-    d1_copy = data1.copy()
-    d2_copy = data2.copy()
+    d1_copy = data1.data.copy()
+    d2_copy = data2.data.copy()
 
     while len(d1_copy) > 0:
         row = d1_copy.pop(0)
-        new_match = []
 
         for i in range(len(d2_copy)):
-            if d2_copy[i].event == row.event and d2_copy[i].market == row.market and d2_copy[i].line != row.line:
+            if (
+                d2_copy[i].event == row.event
+                and d2_copy[i].market == row.market
+                and d2_copy[i].line != row.line
+                and (
+                    d2_copy[i].value == row.value
+                    or abs(d2_copy[i].value) == abs(row.value)
+                )
+            ):
                 row2 = d2_copy.pop(i)
-                new_match = [row, row2]
+                new_match = MatchPair(row, row2, site1=data1.name, site2=data2.name)
                 matches.append(new_match)
                 break
 
-    return matches
+    return MatchSet(matches)
 
 
-# Search for matches
-market = markets.COLLEGE_BASKETBALL
+if __name__ == "__main__":
+    all_matches = None
 
-bovada = Bovada()
-betonline = BetOnline()
+    bovada = Bovada()
+    betonline = BetOnline()
 
-_ = bovada.fetch_data(market)
-_ = betonline.fetch_data(market)
+    for league in leagues.ALL_LEAGUES:
+        _ = bovada.fetch_data(league)
+        _ = betonline.fetch_data(league)
 
-matches = find_matches(bovada.data, betonline.data)
-
-returns = [odds.compute_match_bet(m[0].odds, m[1].odds) for m in matches]
-print(sorted(returns)[::-1][:10])
+        new_matches = find_matches(bovada, betonline)
+        print(f"Found {len(new_matches.matches)} matches for {league}")
+        if all_matches is None:
+            all_matches = new_matches
+        else:
+            all_matches.add(new_matches)
+    all_matches.print_top_n(5)
