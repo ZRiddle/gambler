@@ -3,13 +3,13 @@ from dataclasses import dataclass
 from datetime import datetime
 from typing import List
 
-from src import odds
-from src import const
+from src import const, leagues, odds
 
 
 @dataclass
 class BettingData:
     date: str = None
+    sport: leagues.Sport = None
     league: str = None
     event: str = None
     market: str = None
@@ -23,6 +23,9 @@ class BettingData:
     line_id: str = None
 
     def __post_init__(self):
+        self.sport = leagues.get_sport(self.league)
+        if isinstance(self.league, leagues.Sport):
+            self.league = self.league.value
         if self.odds == const.EVEN:
             self.odds = 100
         self.odds = int(self.odds)

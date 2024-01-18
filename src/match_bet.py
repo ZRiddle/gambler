@@ -34,7 +34,7 @@ class MatchPair:
         if self.row_match.value:
             value_str2 = f"{self.row_match.value:4.1f}\t"
         return (
-            f"{leagues.get_sport(self.row.league).capitalize()} - {self.row.league}\n"
+            f"{self.row.sport} - {self.row.league}\n"
             f"{self.row.start_time} - {self.row.event} - {self.row.market} - ({self.profit*100:.1f}%)\n"
             f"{self.site1.capitalize()}  \t{value_str1}{self.row.odds:4.0f}\t"
             f"{self.row.line}\t${100.00:.2f}\n"
@@ -44,8 +44,15 @@ class MatchPair:
 
 
 class MatchSet:
-    def __init__(self, matches: List[MatchPair]):
+    def __init__(
+            self,
+            matches: List[MatchPair],
+            missing1: List[BettingData] = None,
+            missing2: List[BettingData] = None,
+    ):
         self.matches = sorted(matches, key=lambda x: x.profit, reverse=True)
+        self.missing1 = missing1
+        self.missing2 = missing2
 
     def add(self, more_matches: Union[List[MatchPair], MatchSet]):
         """Add another MatchSet"""
@@ -64,11 +71,14 @@ class MatchSet:
 def find_matches(data1: SiteBaseClass, data2: SiteBaseClass) -> MatchSet:
     """Search comparisons to match event and market but the opposite line."""
     matches = []
+    no_matches = []
+
     d1_copy = data1.data.copy()
     d2_copy = data2.data.copy()
 
     while len(d1_copy) > 0:
         row = d1_copy.pop(0)
+        match_found = False
 
         for i in range(len(d2_copy)):
             if (
@@ -76,16 +86,23 @@ def find_matches(data1: SiteBaseClass, data2: SiteBaseClass) -> MatchSet:
                 and d2_copy[i].market == row.market
                 and d2_copy[i].line != row.line
                 and (
-                    d2_copy[i].value == row.value
-                    or abs(d2_copy[i].value) == abs(row.value)
+                    (row.market == "MoneyLine") or
+                    (row.market == "Total" and d2_copy[i].value == row.value) or
+                    (row.market == "Point Spread"
+                     and d2_copy[i].value != row.value
+                     and abs(d2_copy[i].value) == abs(row.value)
+                    )
                 )
             ):
                 row2 = d2_copy.pop(i)
                 new_match = MatchPair(row, row2, site1=data1.name, site2=data2.name)
+                match_found = True
                 matches.append(new_match)
                 break
+        if not match_found:
+            no_matches.append(row)
 
-    return MatchSet(matches)
+    return MatchSet(matches, no_matches, d2_copy)
 
 
 if __name__ == "__main__":

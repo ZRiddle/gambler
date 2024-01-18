@@ -1,10 +1,13 @@
+
+import datetime as dt
 import time
-from typing import List
+from typing import List, Union
 import requests
 
+from src import leagues, odds
 from src.betting_data import BettingData
-from src import leagues
 from src.websites.core import SiteBaseClass
+from src.websites import utils
 
 SITE_NAME = "betonline"
 
@@ -17,7 +20,8 @@ HEADERS = {
 CONTEST_URL = "https://api-offering.betonline.ag/api/offering/Sports/get-contests-by-contest-type"
 LEAGUE_URL = "https://api-offering.betonline.ag/api/offering/Sports/offering-by-league"
 SCHEDULE_TEXT_URL = "https://api-offering.betonline.ag/api/offering/Sports/offering-by-scheduletext"
-
+TOURNAMENT_URL = "https://ultraplay.betonline.ag/api/bettingfeed/preview/markets/bytournament?LangCode=en-US&TournamentId={}"
+EVENTS_URL = "https://ultraplay.betonline.ag/api/bettingfeed/prematch/events?LangCode=en-US"
 
 BASE_PAYLOAD = {
     "ScheduleText": None,
@@ -105,14 +109,13 @@ def _parse_market_line_odds(game_data: dict) -> List[tuple]:
     return output
 
 
-def _get_event(game, league: str):
+def _get_event(game, league: Union[str, leagues.Sport]):
     if league in _MMA_MARKETS:
         return f"{game['HomeTeam']} vs {game['AwayTeam']}"
     return f"{game['AwayTeam']} @ {game['HomeTeam']}"
 
 
-def _parse_json_data(json_data: dict, league: str) -> List[dict]:
-
+def _parse_json_data(json_data: dict, league: Union[str, leagues.Sport]) -> List[dict]:
     output = []
 
     for game in json_data["GameOffering"]["GamesDescription"]:
@@ -139,21 +142,123 @@ def _parse_json_data(json_data: dict, league: str) -> List[dict]:
     return output
 
 
+def _fetch_tournament_info(filter_days: int = 1):
+    time.sleep(0.25)
+    resp = requests.get(EVENTS_URL, headers=HEADERS)
+    tournament_data = resp.json()
+
+    map_tournament_to_league = {}
+    event_info = {}
+
+    # Limit to tournaments within 1.5days
+    filter_date = (dt.datetime.now() + dt.timedelta(days=filter_days)).strftime("%Y-%m-%dT%H:%M:%S")
+
+    for row in tournament_data:
+        if row["DateOfMatch"] < filter_date:
+            map_tournament_to_league[row["Tournament"]["ID"]] = row["Category"]["Name"]
+            event_info[row["ID"]] = {
+                "name": row["Name"].replace(" - ", " vs "),
+                "date": row["DateOfMatch"],
+            }
+
+    return map_tournament_to_league, event_info
+
+
+def _parse_tournament_data(
+    json_data: dict,
+    league: Union[str, leagues.Sport],
+    event_info: dict,
+    map_tournament_to_league: dict,
+) -> List[dict]:
+    output = []
+    for row in json_data:
+        if row["ID"] not in event_info:
+            continue
+        name = event_info[row["ID"]]["name"]
+        start_date = event_info[row["ID"]]["date"]
+        for bet in row["ActiveOdds"]:
+            decimal_odds = float(bet["Value"])
+            if decimal_odds <= 1.001:
+                # This means it isn't a valid bet
+                continue
+            line = bet["Title"]
+            value = bet["TitleSuffix"]
+            if line in ["Over", "Under"]:
+                market = "Total"
+            elif value in ["", None]:
+                market = "MoneyLine"
+            else:
+                market = "Point Spread"
+
+            new_line = {
+                "league": map_tournament_to_league.get(row["ID"], league),
+                "event": utils.clean_esports_name(name),
+                "market": market,
+                "line": utils.clean_esports_name(line),
+                "value": value,
+                "odds": odds.decimal_to_american(decimal_odds),
+                "last_modified": None,
+                "start_time": start_date,
+
+                "group_id": 0,
+                "event_id": 0,
+                "line_id": 0,
+            }
+            output.append(new_line)
+    return output
+
+
 class BetOnline(SiteBaseClass):
     def __init__(self):
         super().__init__(SITE_NAME)
 
-    def fetch_data(self, league: str) -> List[BettingData]:
+    def fetch_data(self, league: Union[str, leagues.Sport]) -> List[BettingData]:
+        if league in leagues.ESPORTS_LEAGUES:
+            return self._fetch_all_tournament_data(league)
         if league == leagues.MMA:
             data = []
             for l in _MMA_MARKETS:
                 data.extend(self._fetch_data(l, SCHEDULE_TEXT_URL))
             self.data = data
-            return data
+            return self.data
         return self._fetch_data(league, LEAGUE_URL)
 
+    def _fetch_all_tournament_data(self, league: Union[str, leagues.Sport]) -> List[BettingData]:
+        data = []
+        map_tournament_to_league, event_info = _fetch_tournament_info()
+        if league == leagues.Sport.ESPORTS:
+            tournament_ids = list(map_tournament_to_league.keys())
+        else:
+            tournament_ids = [k for k, v in map_tournament_to_league.items() if v == league]
+
+        for t_id in tournament_ids:
+            data.extend(self._fetch_tournament_data(league, t_id, event_info, map_tournament_to_league))
+        self.data = data
+        return self.data
+
+    def _fetch_tournament_data(
+            self,
+            league: Union[str, leagues.Sport],
+            tournament_id: int,
+            event_info: dict,
+            map_tournament_to_league: dict,
+    ) -> List[BettingData]:
+        url = TOURNAMENT_URL.format(tournament_id)
+        resp = requests.get(url, headers=HEADERS)
+
+        if not resp.ok:
+            # TODO handle errors
+            print(f"Response Not okay: {resp.reason}")
+            pass
+
+        json_data = resp.json()
+        parsed_data = _parse_tournament_data(json_data, league, event_info, map_tournament_to_league)
+        data = [BettingData.from_dict(res) for res in parsed_data]
+        self.data = data
+        return self.data
+
     def _fetch_data(self, league: str, url: str) -> List[BettingData]:
-        time.sleep(0.5)
+        time.sleep(0.25)
         payload = _get_payload(league)
         resp = requests.post(url, json=payload, headers=HEADERS)
 
@@ -165,7 +270,7 @@ class BetOnline(SiteBaseClass):
         parsed_data = _parse_json_data(json_data, league)
         data = [BettingData.from_dict(res) for res in parsed_data]
         self.data = data
-        return data
+        return self.data
 
 
 """

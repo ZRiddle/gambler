@@ -32,3 +32,13 @@ def read_all_cookies(site: str) -> dict:
             output[vals[-2]] = vals[-1]
 
     return output
+
+
+def clean_esports_name(name: str) -> str:
+    name = name.lower()
+    name = name.replace(" esports", "")
+    name = name.replace(" e-sports", "")
+    name = name.replace(" gaming", "")
+    name = name.replace("AF willhaben", "Austrian Force")
+
+    return name

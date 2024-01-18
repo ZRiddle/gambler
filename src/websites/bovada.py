@@ -1,11 +1,12 @@
 from datetime import datetime
-from typing import List
+from typing import List, Union
 
 import requests
 
 from src import const
 from src.betting_data import BettingData
 from src import leagues
+from src.websites import utils
 from src.websites.core import SiteBaseClass
 
 SITE_NAME = "bovada"
@@ -18,7 +19,7 @@ URL_PARAMS = {
     leagues.POLITICS: ["politics", "us-politics"],
     leagues.NHL: ["hockey"],
     leagues.MMA: ["ufc-mma"],
-    leagues.ESPORTS: ["esports"],
+    leagues.Sport.ESPORTS: ["esports"],
     leagues.LEAGUE_OF_LEGENDS: ["esports", "league-of-legends"],
 }
 
@@ -29,6 +30,13 @@ HEADERS = {
     "Gsetting": "bolnasite",
 }
 
+_ESPORTS_NAME_MAP = {
+    "Starcraft": leagues.STARCRAFT2,
+    "League Of Legends": leagues.LEAGUE_OF_LEGENDS,
+    "Counter-Strike 2": leagues.COUNTER_STRIKE,
+    "Dota 2": leagues.DOTA2,
+}
+
 
 def _normalize_market_desc(market: str) -> str:
     if market == "Fight Winner":
@@ -36,18 +44,32 @@ def _normalize_market_desc(market: str) -> str:
     return market
 
 
-def _parse_json_data(json_data: dict, league: str) -> List[dict]:
+def _clean_league(league: str) -> str:
+    return _ESPORTS_NAME_MAP.get(league, league)
+
+
+def _parse_json_data(json_data: dict, league: Union[str, leagues.Sport]) -> List[dict]:
     output = []
+    league_fixed = league
 
     for group in json_data:
+        if league == leagues.Sport.ESPORTS:
+            # Override the league
+            league_fixed = [row["description"] for row in group["path"] if row["type"] == "COMPETITION"][0]
+            league_fixed = _clean_league(league_fixed)
         for event in group["events"]:
             for market in event["displayGroups"][0]["markets"]:
                 for line in market["outcomes"][:const.TOP_N_ROWS]:
+                    event_name = event["description"]
+                    line_name = line["description"]
+                    if league in leagues.ESPORTS_LEAGUES:
+                        event_name = utils.clean_esports_name(event_name)
+                        line_name = utils.clean_esports_name(line_name)
                     new_line = {
-                        "league": league,
-                        "event": event["description"],
+                        "league": league_fixed,
+                        "event": event_name,
                         "market": _normalize_market_desc(market["description"]),
-                        "line": line["description"],
+                        "line": line_name,
                         "value": line["price"].get("handicap", None),
                         "odds": line["price"]["american"],
                         "last_modified": datetime.fromtimestamp(event["lastModified"] / 1000).strftime(DATE_FMT),
@@ -62,7 +84,7 @@ def _parse_json_data(json_data: dict, league: str) -> List[dict]:
     return output
 
 
-def _get_url(league: str):
+def _get_url(league: Union[str, leagues.Sport]):
     url_params = URL_PARAMS[league]
     return BASE_URL.format("/".join(url_params))
 
@@ -71,7 +93,7 @@ class Bovada(SiteBaseClass):
     def __init__(self):
         super().__init__(SITE_NAME)
 
-    def fetch_data(self, league: str) -> List[BettingData]:
+    def fetch_data(self, league: Union[str, leagues.Sport]) -> List[BettingData]:
         url = _get_url(league)
         resp = requests.get(url, headers=HEADERS)
 
