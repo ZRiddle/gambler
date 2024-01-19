@@ -29,6 +29,7 @@ BASE_PAYLOAD = {
 }
 
 _MMA_MARKETS = ["octagon-54", "ufc-297", "ufc-298", "uae-warriors-46", "unified-mma-55"]
+_AUSTRALIAN_OPEN_MARKETS = ["australian-open-men", "australian-open-women"]
 
 PAYLOAD_BY_MARKET = {
     leagues.COLLEGE_BASKETBALL: {
@@ -68,6 +69,16 @@ PAYLOAD_BY_MARKET = {
         "ScheduleText": "unified-mma-55",
         "Sport": "martial-arts",
     },
+    "australian-open-men": {
+        "League": "australian-open-men",
+        "ScheduleText": "men's-singles",
+        "Sport": "tennis",
+    },
+    "australian-open-women": {
+        "League": "australian-open-women",
+        "ScheduleText": "women's-singles",
+        "Sport": "tennis",
+    }
 }
 
 
@@ -109,15 +120,24 @@ def _parse_market_line_odds(game_data: dict) -> List[tuple]:
     return output
 
 
+def _fix_name(name: str) -> str:
+    """Fix names like: Khachanov, Karen -> Karen Khachanov"""
+    if "," in name:
+        last, first = name.split(",")
+        return f"{first.strip()} {last.strip()}"
+    return name
+
+
 def _get_event(game, league: Union[str, leagues.Sport]):
-    if league in _MMA_MARKETS:
-        return f"{game['HomeTeam']} vs {game['AwayTeam']}"
+    if league in _MMA_MARKETS + _AUSTRALIAN_OPEN_MARKETS:
+        return f"{_fix_name(game['HomeTeam'])} vs {_fix_name(game['AwayTeam'])}"
     return f"{game['AwayTeam']} @ {game['HomeTeam']}"
 
 
 def _parse_json_data(json_data: dict, league: Union[str, leagues.Sport]) -> List[dict]:
     output = []
-
+    if json_data is None or json_data["GameOffering"] is None:
+        return output
     for game in json_data["GameOffering"]["GamesDescription"]:
         parsed_data = _parse_market_line_odds(game["Game"])
         for row in parsed_data:
@@ -215,6 +235,12 @@ class BetOnline(SiteBaseClass):
     def fetch_data(self, league: Union[str, leagues.Sport]) -> List[BettingData]:
         if league in leagues.ESPORTS_LEAGUES:
             return self._fetch_all_tournament_data(league)
+        if league == leagues.AUSTRALIAN_OPEN:
+            data = []
+            for l in _AUSTRALIAN_OPEN_MARKETS:
+                data.extend(self._fetch_data(l, SCHEDULE_TEXT_URL))
+            self.data = data
+            return self.data
         if league == leagues.MMA:
             data = []
             for l in _MMA_MARKETS:

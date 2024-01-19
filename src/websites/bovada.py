@@ -21,6 +21,7 @@ URL_PARAMS = {
     leagues.MMA: ["ufc-mma"],
     leagues.Sport.ESPORTS: ["esports"],
     leagues.LEAGUE_OF_LEGENDS: ["esports", "league-of-legends"],
+    leagues.AUSTRALIAN_OPEN: ["tennis", "australian-open"]
 }
 
 
