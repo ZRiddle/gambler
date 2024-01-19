@@ -23,13 +23,23 @@ class BettingData:
     line_id: str = None
 
     def __post_init__(self):
+        self.date = datetime.now().strftime("%Y-%m-%d")
+        # Set Sport
         self.sport = leagues.get_sport(self.league)
         if isinstance(self.league, leagues.Sport):
             self.league = self.league.value
-        if self.odds == const.EVEN:
+
+        # Fix Odds
+        if self.odds in const.EVEN_MATCHES:
             self.odds = 100
-        self.odds = int(self.odds)
-        self.date = datetime.now().strftime("%Y-%m-%d")
+        if abs(float(self.odds)) < 100:
+            self.odds = odds.decimal_to_american(float(self.odds))
+        else:
+            self.odds = int(self.odds)
+
+        # Fix value
+        if self.value in ["pk"]:
+            self.value = 0
         if self.value:
             try:
                 self.value = float(self.value)

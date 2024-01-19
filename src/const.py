@@ -6,7 +6,7 @@ HEADERS = {
     "Dnt": "1",
     "Gsetting": "bolnasite",
 }
-EVEN = "EVEN"
+EVEN_MATCHES = ["EVEN", "Ev"]
 
 # If there are a lot of options for a line, take the top X rows and ignore the others.
 TOP_N_ROWS = 7

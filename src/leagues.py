@@ -1,3 +1,4 @@
+from typing import Union
 from enum import Enum
 
 
@@ -17,6 +18,7 @@ class Sport(Enum):
 POLITICS = "politics"
 COLLEGE_BASKETBALL = "NCAA"
 NHL = "NHL"
+NFL = "NFL"
 MMA = "MMA"
 AUSTRALIAN_OPEN = "Australian Open"
 
@@ -45,20 +47,23 @@ ALL_LEAGUES = [
     AUSTRALIAN_OPEN,
     COLLEGE_BASKETBALL,
     NHL,
-    Sport.ESPORTS,
     MMA,
+    Sport.ESPORTS,
 ]
 
 _SPORT_MAP = {
+    AUSTRALIAN_OPEN: Sport.TENNIS,
     COLLEGE_BASKETBALL: Sport.BASKETBALL,
-    POLITICS: Sport.POLITICS,
+    NFL: Sport.FOOTBALL,
     NHL: Sport.HOCKEY,
     MMA: Sport.MMA,
-    AUSTRALIAN_OPEN: Sport.TENNIS
+    POLITICS: Sport.POLITICS,
 }
 
 
-def get_sport(league: str) -> Sport:
+def get_sport(league: Union[str, Sport]) -> Sport:
+    if isinstance(league, Sport):
+        return league
     if league in ESPORTS_LEAGUES:
         return Sport.ESPORTS
     return _SPORT_MAP.get(league)

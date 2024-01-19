@@ -8,6 +8,7 @@ from src import leagues
 from src.websites.bovada import Bovada
 from src.websites.betonline import BetOnline
 from src.websites.core import SiteBaseClass
+from src.websites.betus import BetUS
 
 
 @dc.dataclass
@@ -58,8 +59,9 @@ class MatchSet:
         """Add another MatchSet"""
         if isinstance(more_matches, MatchSet):
             more_matches = more_matches.matches
-        self.matches.extend(more_matches)
-        self.matches = sorted(self.matches, key=lambda x: x.profit, reverse=True)
+        if len(more_matches) > 0:
+            self.matches.extend(more_matches)
+            self.matches = sorted(self.matches, key=lambda x: x.profit, reverse=True)
 
     def print_top_n(self, n: int = 5):
         """Print top n matches."""
@@ -106,19 +108,23 @@ def find_matches(data1: SiteBaseClass, data2: SiteBaseClass) -> MatchSet:
 
 
 if __name__ == "__main__":
-    all_matches = None
+    all_matches = MatchSet([])
 
     bovada = Bovada()
     betonline = BetOnline()
+    betus = BetUS()
 
     for league in leagues.ALL_LEAGUES:
+        print(f"Searching league = {league}")
         _ = bovada.fetch_data(league)
         _ = betonline.fetch_data(league)
+        _ = betus.fetch_data(league)
 
-        new_matches = find_matches(bovada, betonline)
-        print(f"Found {len(new_matches.matches)} matches for {league}")
-        if all_matches is None:
-            all_matches = new_matches
-        else:
+        for site1, site2 in [(bovada, betonline), (bovada, betus), (betonline, betus)]:
+            new_matches = find_matches(site1, site2)
+            print(
+                f"  Found {len(new_matches.matches)} matches for "
+                f"{site1.name}<>{site2.name}"
+            )
             all_matches.add(new_matches)
     all_matches.print_top_n(5)
