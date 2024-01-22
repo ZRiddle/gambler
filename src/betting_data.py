@@ -25,7 +25,8 @@ class BettingData:
     def __post_init__(self):
         self.date = datetime.now().strftime("%Y-%m-%d")
         # Set Sport
-        self.sport = leagues.get_sport(self.league)
+        if self.sport is None:
+            self.sport = leagues.get_sport(self.league)
         if isinstance(self.league, leagues.Sport):
             self.league = self.league.value
 

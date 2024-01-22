@@ -19,9 +19,16 @@ URL_PARAMS = {
     leagues.POLITICS: ["politics", "us-politics"],
     leagues.NHL: ["hockey"],
     leagues.MMA: ["ufc-mma"],
-    leagues.Sport.ESPORTS: ["esports"],
     leagues.LEAGUE_OF_LEGENDS: ["esports", "league-of-legends"],
-    leagues.AUSTRALIAN_OPEN: ["tennis", "australian-open"]
+    leagues.AUSTRALIAN_OPEN: ["tennis", "australian-open"],
+    # Sports
+    leagues.Sport.BASKETBALL: ["basketball"],
+    leagues.Sport.ESPORTS: ["esports"],
+    leagues.Sport.FOOTBALL: ["football"],
+    leagues.Sport.HOCKEY: ["hockey"],
+    leagues.Sport.MMA: ["ufc-mma"],
+    leagues.Sport.SOCCER: ["soccer"],
+    leagues.Sport.TENNIS: ["tennis"],
 }
 
 
@@ -42,6 +49,8 @@ _ESPORTS_NAME_MAP = {
 def _normalize_market_desc(market: str) -> str:
     if market == "Fight Winner":
         return "MoneyLine"
+    elif market == "Game Spread":
+        return "Point Spread"
     return market
 
 

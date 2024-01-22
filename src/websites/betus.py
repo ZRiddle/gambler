@@ -1,10 +1,12 @@
 
 import datetime as dt
-from typing import List, Union
+import time
+from typing import List, Union, Optional
 
 import bs4
 from bs4 import BeautifulSoup
 import requests
+import tqdm
 
 from src import leagues
 from src.betting_data import BettingData
@@ -12,6 +14,7 @@ from src.websites.core import SiteBaseClass
 
 SITE_NAME = "BetUs"
 
+BASE_URL = "https://www.betus.com.pa{}"
 URL = "https://www.betus.com.pa/sportsbook/{}/"
 
 HEADERS = {
@@ -26,6 +29,24 @@ _LEAGUE_URL = {
     leagues.NHL: "nhl",
     leagues.MMA: "ufc",
 }
+
+
+_SPORT_NAME_LOOKUP = {
+    leagues.Sport.HOCKEY: 'Ice Hockey',
+    leagues.Sport.MMA: 'Martial Arts',
+    leagues.Sport.ESPORTS: 'eSports',
+}
+
+_BAD_LEAGUE_MATCHES = [
+    "props", "divisions", "conferences", "specials", "outrights",
+]
+
+
+def _is_bad_league(league_name: str) -> bool:
+    for match in _BAD_LEAGUE_MATCHES:
+        if match.lower() in league_name.lower():
+            return True
+    return False
 
 
 def parse_lines(bet_text: List[str]):
@@ -136,13 +157,16 @@ def _parse_market_line_odds(game_data: List[dict]) -> List[tuple]:
     return output
 
 
-def _get_event(game_data, league: Union[str, leagues.Sport]):
-    if leagues.get_sport(league) in [leagues.Sport.MMA, leagues.Sport.TENNIS]:
+def _get_event(game_data, league: Union[str, leagues.Sport], sport: Optional[leagues.Sport] = None):
+    if (
+            leagues.get_sport(league) in [leagues.Sport.MMA, leagues.Sport.TENNIS] or
+            sport in [leagues.Sport.TENNIS, leagues.Sport.ESPORTS, leagues.Sport.MMA]
+    ):
         return f"{game_data[0]['Team']} vs {game_data[1]['Team']}"
     return f"{game_data[0]['Team']} @ {game_data[1]['Team']}"
 
 
-def _parse_data(soup: bs4.BeautifulSoup, league: str) -> List[dict]:
+def _parse_data(soup: bs4.BeautifulSoup, league: str, sport: Optional[leagues.Sport] = None) -> List[dict]:
     output = []
     blocks = soup.find_all(id="game-lines")
     for block in blocks:
@@ -157,8 +181,9 @@ def _parse_data(soup: bs4.BeautifulSoup, league: str) -> List[dict]:
                     # This means it isn't a valid bet
                     continue
                 new_line = {
+                    "sport": sport,
                     "league": league,
-                    "event": _get_event(game_lines, league),
+                    "event": _get_event(game_lines, league, sport),
                     "market": row[0],
                     "line": row[1],
                     "value": row[2],
@@ -178,23 +203,80 @@ class BetUS(SiteBaseClass):
     def __init__(self):
         super().__init__(SITE_NAME)
 
-    def fetch_data(self, league: Union[str, leagues.Sport]) -> List[BettingData]:
-        if league not in _LEAGUE_URL:
-            print(f"BetUS not setup for league: {league}")
-            return []
-        url = URL.format(_LEAGUE_URL[league])
-        resp = requests.get(url, headers=HEADERS)
+    def fetch_leagues(self, sport: leagues.Sport) -> List[dict]:
+        """Fetch all the leagues for a given sport."""
+        output = []
+        resp = requests.get(URL.format("nhl"), headers=HEADERS)
 
         if not resp.ok:
             # TODO handle errors
-            print(f"Response Not okay: {resp.reason}")
+            print(f"[BetUS] Response Not okay: {resp.reason}")
             pass
 
         soup = BeautifulSoup(
             resp.text.replace('class="col-3 p-0', 'class="g-ln col-3 p-0'),
             "html.parser",
         )
-        parsed_data = _parse_data(soup, league)
+        sport_name = _SPORT_NAME_LOOKUP.get(sport, sport.capitalize()).replace(" ", "-")
+        sport_list = soup.find(class_=sport_name)
+        if sport_list is None:
+            print(f"[BetUS] Failed to find list for Sport={sport}, sport_name={sport_name}")
+            return output
+        league_list = sport_list.find_all('li')
+        for lg in league_list:
+            league_name = lg.a.text.strip()
+            league_href = lg.a['href']
+            output.append({"name": league_name, "href": league_href})
+
+        return output
+
+    def fetch_data(self, league: Union[str, leagues.Sport]) -> List[BettingData]:
+        output = []
+        if not isinstance(league, leagues.Sport) or league == leagues.Sport.ESPORTS:
+            return self.fetch_league_data(league)
+
+        # Otherwise fetch all leagues for sport and scrape those pages.
+        league_list = self.fetch_leagues(league)
+        print(f"[BetUS] found {len(league_list)} leagues for sport: {league}")
+        for lg in tqdm.tqdm(league_list, desc="[BetUS] searching leagues"):
+            if _is_bad_league(lg["name"]):
+                continue
+            try:
+                output.extend(self.fetch_league_data(lg["name"], lg["href"], league))
+            except:
+                pass
+
+        self.data = output
+        return output
+
+    def fetch_league_data(
+        self,
+        league: Union[str, leagues.Sport],
+        league_url: Optional[str] = None,
+        sport: Optional[leagues.Sport] = None,
+    ) -> List[BettingData]:
+        if league_url is None and league not in _LEAGUE_URL:
+            print(f"[BetUS] not setup for league: {league}")
+            self.data = []
+            return []
+        if league_url is None:
+            url = URL.format(_LEAGUE_URL[league])
+        else:
+            url = BASE_URL.format(league_url)
+
+        time.sleep(0.05)
+        resp = requests.get(url, headers=HEADERS)
+
+        if not resp.ok:
+            # TODO handle errors
+            print(f"[BetUS] Response Not okay: {resp.reason}")
+            pass
+
+        soup = BeautifulSoup(
+            resp.text.replace('class="col-3 p-0', 'class="g-ln col-3 p-0'),
+            "html.parser",
+        )
+        parsed_data = _parse_data(soup, league, sport)
         data = [BettingData.from_dict(res) for res in parsed_data]
         self.data = data
         return data

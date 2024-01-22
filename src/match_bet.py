@@ -7,8 +7,9 @@ from src import odds
 from src import leagues
 from src.websites.bovada import Bovada
 from src.websites.betonline import BetOnline
-from src.websites.core import SiteBaseClass
 from src.websites.betus import BetUS
+from src.websites.bodog import BoDog
+from src.websites.core import SiteBaseClass
 
 
 @dc.dataclass
@@ -37,9 +38,9 @@ class MatchPair:
         return (
             f"{self.row.sport} - {self.row.league}\n"
             f"{self.row.start_time} - {self.row.event} - {self.row.market} - ({self.profit*100:.1f}%)\n"
-            f"{self.site1.capitalize()}  \t{value_str1}{self.row.odds:4.0f}\t"
+            f"{self.site1.capitalize()}   \t{value_str1}{self.row.odds:4.0f}\t"
             f"{self.row.line}\t${100.00:.2f}\n"
-            f"{self.site2.capitalize()} \t{value_str2}{self.row_match.odds:4.0f}\t"
+            f"{self.site2.capitalize()}   \t{value_str2}{self.row_match.odds:4.0f}\t"
             f"{self.row_match.line}\t${self.perc2/self.perc1*100:.2f}"
         )
 
@@ -63,11 +64,19 @@ class MatchSet:
             self.matches.extend(more_matches)
             self.matches = sorted(self.matches, key=lambda x: x.profit, reverse=True)
 
-    def print_top_n(self, n: int = 5):
+    def print_top_n(self, n: int = 5, limit: float = -0.03):
         """Print top n matches."""
-        for m in self.matches[:n]:
-            print()
-            print(m)
+        print_count = 0
+        for m in self.matches:
+            if print_count < n:
+                print()
+                print(m)
+            else:
+                if m.profit < limit:
+                    return
+                print()
+                print(m)
+            print_count += 1
 
 
 def find_matches(data1: SiteBaseClass, data2: SiteBaseClass) -> MatchSet:
@@ -75,8 +84,8 @@ def find_matches(data1: SiteBaseClass, data2: SiteBaseClass) -> MatchSet:
     matches = []
     no_matches = []
 
-    d1_copy = data1.data.copy()
-    d2_copy = data2.data.copy()
+    d1_copy = [x for x in data1.data]
+    d2_copy = [x for x in data2.data]
 
     while len(d1_copy) > 0:
         row = d1_copy.pop(0)
@@ -84,8 +93,8 @@ def find_matches(data1: SiteBaseClass, data2: SiteBaseClass) -> MatchSet:
 
         for i in range(len(d2_copy)):
             if (
-                d2_copy[i].event == row.event
-                and d2_copy[i].market == row.market
+                d2_copy[i].event.replace("@", "vs") == row.event.replace("@", "vs")
+                and d2_copy[i].market.lower() == row.market.lower()
                 and d2_copy[i].line != row.line
                 and (
                     (row.market == "MoneyLine") or
@@ -113,18 +122,31 @@ if __name__ == "__main__":
     bovada = Bovada()
     betonline = BetOnline()
     betus = BetUS()
+    bodog = BoDog()
 
     for league in leagues.ALL_LEAGUES:
         print(f"Searching league = {league}")
         _ = bovada.fetch_data(league)
         _ = betonline.fetch_data(league)
         _ = betus.fetch_data(league)
+        #_ = bodog.fetch_data(league)
 
-        for site1, site2 in [(bovada, betonline), (bovada, betus), (betonline, betus)]:
+        print(f"# rows Found:")
+        print(f" {len(bovada.data)}\tBovada")
+        print(f" {len(betonline.data)}\tBetOnline")
+        print(f" {len(betus.data)}\tBetUS")
+        #print(f" {len(bodog.data)}\\tBoDog")
+
+        for site1, site2 in [
+            #(bodog, betus),
+            (bovada, betus),
+            #(bovada, betonline),
+            #(betus, betonline),
+        ]:
             new_matches = find_matches(site1, site2)
             print(
                 f"  Found {len(new_matches.matches)} matches for "
                 f"{site1.name}<>{site2.name}"
             )
             all_matches.add(new_matches)
-    all_matches.print_top_n(5)
+    all_matches.print_top_n(5, limit=-0.04)

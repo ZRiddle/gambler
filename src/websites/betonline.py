@@ -29,18 +29,22 @@ BASE_PAYLOAD = {
 }
 
 _MMA_MARKETS = ["octagon-54", "ufc-297", "ufc-298", "uae-warriors-46", "unified-mma-55"]
-_AUSTRALIAN_OPEN_MARKETS = ["australian-open-men", "australian-open-women"]
+_AUSTRALIAN_OPEN_MARKETS = [
+    "australian-open-men",
+    "australian-open-women",
+
+]
 
 PAYLOAD_BY_MARKET = {
-    leagues.COLLEGE_BASKETBALL: {
+    leagues.Sport.BASKETBALL: {
         "Sport": "basketball",
-        "League": "ncaa",
+        "League": "nba",
     },
     leagues.POLITICS: {
         "ContestType": "us-election",
         "ContestType2": "trump-indictment",
     },
-    leagues.NHL: {
+    leagues.Sport.HOCKEY: {
         "Sport": "hockey",
         "League": "nhl",
     },
@@ -129,7 +133,7 @@ def _fix_name(name: str) -> str:
 
 
 def _get_event(game, league: Union[str, leagues.Sport]):
-    if league in _MMA_MARKETS + _AUSTRALIAN_OPEN_MARKETS:
+    if league in _MMA_MARKETS + _AUSTRALIAN_OPEN_MARKETS + [leagues.Sport.TENNIS]:
         return f"{_fix_name(game['HomeTeam'])} vs {_fix_name(game['AwayTeam'])}"
     return f"{game['AwayTeam']} @ {game['HomeTeam']}"
 
@@ -211,6 +215,7 @@ def _parse_tournament_data(
                 market = "Point Spread"
 
             new_line = {
+                "sport": league,
                 "league": map_tournament_to_league.get(row["ID"], league),
                 "event": utils.clean_esports_name(name),
                 "market": market,
@@ -235,13 +240,13 @@ class BetOnline(SiteBaseClass):
     def fetch_data(self, league: Union[str, leagues.Sport]) -> List[BettingData]:
         if league in leagues.ESPORTS_LEAGUES:
             return self._fetch_all_tournament_data(league)
-        if league == leagues.AUSTRALIAN_OPEN:
+        if league == leagues.Sport.TENNIS:
             data = []
             for l in _AUSTRALIAN_OPEN_MARKETS:
                 data.extend(self._fetch_data(l, SCHEDULE_TEXT_URL))
             self.data = data
             return self.data
-        if league == leagues.MMA:
+        if league == leagues.Sport.MMA:
             data = []
             for l in _MMA_MARKETS:
                 data.extend(self._fetch_data(l, SCHEDULE_TEXT_URL))
@@ -263,11 +268,11 @@ class BetOnline(SiteBaseClass):
         return self.data
 
     def _fetch_tournament_data(
-            self,
-            league: Union[str, leagues.Sport],
-            tournament_id: int,
-            event_info: dict,
-            map_tournament_to_league: dict,
+        self,
+        league: Union[str, leagues.Sport],
+        tournament_id: int,
+        event_info: dict,
+        map_tournament_to_league: dict,
     ) -> List[BettingData]:
         url = TOURNAMENT_URL.format(tournament_id)
         resp = requests.get(url, headers=HEADERS)
@@ -285,7 +290,11 @@ class BetOnline(SiteBaseClass):
 
     def _fetch_data(self, league: str, url: str) -> List[BettingData]:
         time.sleep(0.25)
-        payload = _get_payload(league)
+        try:
+            payload = _get_payload(league)
+        except:
+            print(f"BetOnline not setup for league={league}")
+            return []
         resp = requests.post(url, json=payload, headers=HEADERS)
 
         if not resp.ok:

@@ -9,9 +9,13 @@ class Sport(Enum):
     HOCKEY = "HOCKEY"
     MMA = "MMA"
     POLITICS = "POLITICS"
+    SOCCER = "SOCCER"
     TENNIS = "TENNIS"
 
     def __repr__(self):
+        return self.value.capitalize()
+
+    def capitalize(self):
         return self.value.capitalize()
 
 
@@ -44,11 +48,11 @@ ESPORTS_LEAGUES = [
 ]
 
 ALL_LEAGUES = [
-    AUSTRALIAN_OPEN,
-    COLLEGE_BASKETBALL,
-    NHL,
-    MMA,
+    Sport.BASKETBALL,
+    Sport.HOCKEY,
+    Sport.MMA,
     Sport.ESPORTS,
+    Sport.TENNIS,
 ]
 
 _SPORT_MAP = {
