@@ -16,6 +16,8 @@ class Sport(Enum):
         return self.value.capitalize()
 
     def capitalize(self):
+        if self.value == self.MMA.value:
+            return self.value
         return self.value.capitalize()
 
 
@@ -52,6 +54,7 @@ ALL_LEAGUES = [
     Sport.HOCKEY,
     Sport.MMA,
     Sport.ESPORTS,
+    Sport.SOCCER,
     Sport.TENNIS,
 ]
 

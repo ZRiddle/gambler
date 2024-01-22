@@ -226,6 +226,8 @@ class BetUS(SiteBaseClass):
         for lg in league_list:
             league_name = lg.a.text.strip()
             league_href = lg.a['href']
+            if _is_bad_league(league_name):
+                continue
             output.append({"name": league_name, "href": league_href})
 
         return output
@@ -264,7 +266,7 @@ class BetUS(SiteBaseClass):
         else:
             url = BASE_URL.format(league_url)
 
-        time.sleep(0.05)
+        time.sleep(0.03)
         resp = requests.get(url, headers=HEADERS)
 
         if not resp.ok:

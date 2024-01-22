@@ -10,7 +10,7 @@ from src.websites import utils
 from src.websites.core import SiteBaseClass
 
 SITE_NAME = "bovada"
-DATE_FMT = "%Y-%m-%d %H:%M:%S"  # TODO - move to const
+DATE_FMT = "%Y-%m-%dT%H:%M:%S"  # TODO - move to const
 
 BASE_URL = "https://www.bovada.lv/services/sports/event/coupon/events/A/description/{}?marketFilterId=def&preMatchOnly=true&eventsLimit=5000&lang=en"
 
@@ -75,12 +75,18 @@ def _parse_json_data(json_data: dict, league: Union[str, leagues.Sport]) -> List
                     if league in leagues.ESPORTS_LEAGUES:
                         event_name = utils.clean_esports_name(event_name)
                         line_name = utils.clean_esports_name(line_name)
+                    handicap2 = line["price"].get("handicap2", "")
+                    if handicap2:
+                        handicap = line["price"].get("handicap", "") + ", " + handicap2
+                    else:
+                        handicap = line["price"].get("handicap", "")
+
                     new_line = {
                         "league": league_fixed,
                         "event": event_name,
                         "market": _normalize_market_desc(market["description"]),
                         "line": line_name,
-                        "value": line["price"].get("handicap", None),
+                        "value": handicap,
                         "odds": line["price"]["american"],
                         "last_modified": datetime.fromtimestamp(event["lastModified"] / 1000).strftime(DATE_FMT),
                         "start_time": datetime.fromtimestamp(event["startTime"] / 1000).strftime(DATE_FMT),

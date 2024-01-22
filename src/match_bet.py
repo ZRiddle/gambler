@@ -1,5 +1,6 @@
 from __future__ import annotations
 import dataclasses as dc
+import datetime as dt
 from typing import List, Optional, Union
 
 from src.betting_data import BettingData
@@ -64,15 +65,18 @@ class MatchSet:
             self.matches.extend(more_matches)
             self.matches = sorted(self.matches, key=lambda x: x.profit, reverse=True)
 
-    def print_top_n(self, n: int = 5, limit: float = -0.03):
-        """Print top n matches."""
+    def print_top_n(self, n: int = 5, limit: float = -0.03, filter_days: float = 2.0):
+        """Print top n matches within x days."""
+        date_filter = (dt.datetime.now() + dt.timedelta(days=filter_days)).strftime("%Y-%m-%dT%H:%M:%S")
         print_count = 0
         for m in self.matches:
+            if m.row.start_time > date_filter:
+                continue
             if print_count < n:
                 print()
                 print(m)
             else:
-                if m.profit < limit:
+                if m.profit < limit or print_count > n:
                     return
                 print()
                 print(m)
@@ -139,9 +143,9 @@ if __name__ == "__main__":
 
         for site1, site2 in [
             #(bodog, betus),
-            (bovada, betus),
-            #(bovada, betonline),
-            #(betus, betonline),
+            (betus, bovada),
+            (betonline, bovada),
+            (betus, betonline),
         ]:
             new_matches = find_matches(site1, site2)
             print(
@@ -149,4 +153,4 @@ if __name__ == "__main__":
                 f"{site1.name}<>{site2.name}"
             )
             all_matches.add(new_matches)
-    all_matches.print_top_n(5, limit=-0.04)
+    all_matches.print_top_n(6, limit=-0.04)

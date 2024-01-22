@@ -1,8 +1,9 @@
-
+import dataclasses as dc
 import datetime as dt
 import time
-from typing import List, Union
+from typing import List, Union, Optional, Dict
 import requests
+from tqdm import tqdm
 
 from src import leagues, odds
 from src.betting_data import BettingData
@@ -17,80 +18,68 @@ HEADERS = {
     "Gsetting": "bolnasite",
 }
 
-CONTEST_URL = "https://api-offering.betonline.ag/api/offering/Sports/get-contests-by-contest-type"
-LEAGUE_URL = "https://api-offering.betonline.ag/api/offering/Sports/offering-by-league"
-SCHEDULE_TEXT_URL = "https://api-offering.betonline.ag/api/offering/Sports/offering-by-scheduletext"
+_BASE_SPORT_URL = "https://api-offering.betonline.ag/api/offering/Sports/"
+
+CONTEST_URL = _BASE_SPORT_URL + "get-contests-by-contest-type"
+LEAGUE_URL = _BASE_SPORT_URL + "offering-by-league"
+SCHEDULE_TEXT_URL = _BASE_SPORT_URL + "offering-by-scheduletext"
+MENU_URL = _BASE_SPORT_URL + "get-menu"
+
+# For esports
 TOURNAMENT_URL = "https://ultraplay.betonline.ag/api/bettingfeed/preview/markets/bytournament?LangCode=en-US&TournamentId={}"
 EVENTS_URL = "https://ultraplay.betonline.ag/api/bettingfeed/prematch/events?LangCode=en-US"
 
-BASE_PAYLOAD = {
-    "ScheduleText": None,
-    "filterTime": 0,
-}
-
-_MMA_MARKETS = ["octagon-54", "ufc-297", "ufc-298", "uae-warriors-46", "unified-mma-55"]
-_AUSTRALIAN_OPEN_MARKETS = [
-    "australian-open-men",
-    "australian-open-women",
-
+_BAD_LEAGUE_MATCHES = [
+    "props", "divisions", "conferences", "specials", "outrights",
 ]
 
-PAYLOAD_BY_MARKET = {
-    leagues.Sport.BASKETBALL: {
-        "Sport": "basketball",
-        "League": "nba",
-    },
-    leagues.POLITICS: {
-        "ContestType": "us-election",
-        "ContestType2": "trump-indictment",
-    },
-    leagues.Sport.HOCKEY: {
-        "Sport": "hockey",
-        "League": "nhl",
-    },
-    "octagon-54": {
-        "League": "mma",
-        "ScheduleText": "octagon-54",
-        "Sport": "martial-arts",
-    },
-    "ufc-297": {
-        "League": "mma",
-        "ScheduleText": "ufc-297",
-        "Sport": "martial-arts",
-    },
-    "ufc-298": {
-        "League": "mma",
-        "ScheduleText": "ufc-298",
-        "Sport": "martial-arts",
-    },
-    "uae-warriors-46": {
-        "League": "mma",
-        "ScheduleText": "uae-warriors-46",
-        "Sport": "martial-arts",
-    },
-    "unified-mma-55": {
-        "League": "mma",
-        "ScheduleText": "unified-mma-55",
-        "Sport": "martial-arts",
-    },
-    "australian-open-men": {
-        "League": "australian-open-men",
-        "ScheduleText": "men's-singles",
-        "Sport": "tennis",
-    },
-    "australian-open-women": {
-        "League": "australian-open-women",
-        "ScheduleText": "women's-singles",
-        "Sport": "tennis",
-    }
-}
+
+def _is_bad_league(league_name: str) -> bool:
+    for match in _BAD_LEAGUE_MATCHES:
+        if match.lower() in league_name.lower():
+            return True
+    return False
 
 
-def _get_payload(league: str) -> dict:
-    output = {}
-    output.update(BASE_PAYLOAD)
-    output.update(PAYLOAD_BY_MARKET[league])
-    return output
+@dc.dataclass
+class _MenuLeague:
+    sport: leagues.Sport
+    league: str
+    sport_str: str
+    league_str: str
+    schedule_text: Optional[str] = None
+    is_contest: Optional[bool] = False
+    has_games: Optional[bool] = False
+    num_events: Optional[int] = 0
+
+    @property
+    def url(self) -> str:
+        if self.schedule_text:
+            return SCHEDULE_TEXT_URL
+        else:
+            return LEAGUE_URL
+
+    @property
+    def payload(self) -> Dict[str, str]:
+        if self.is_contest:
+            return {
+                "ContestType": self.league_str,
+                "ContestType2": self.schedule_text,
+            }
+        output = {
+            "Sport": self.sport_str,
+            "League": self.league_str,
+            "filterTime": 0,
+        }
+        if self.schedule_text:
+            output["ScheduleText"] = self.schedule_text
+        return output
+
+    @property
+    def league_name(self) -> str:
+        if self.schedule_text:
+            return f"{self.league} - {self.schedule_text}"
+        return self.league
 
 
 def _parse_market_line_odds(game_data: dict) -> List[tuple]:
@@ -132,13 +121,13 @@ def _fix_name(name: str) -> str:
     return name
 
 
-def _get_event(game, league: Union[str, leagues.Sport]):
-    if league in _MMA_MARKETS + _AUSTRALIAN_OPEN_MARKETS + [leagues.Sport.TENNIS]:
+def _get_event(game, sport):
+    if sport in [leagues.Sport.MMA, leagues.Sport.TENNIS]:
         return f"{_fix_name(game['HomeTeam'])} vs {_fix_name(game['AwayTeam'])}"
     return f"{game['AwayTeam']} @ {game['HomeTeam']}"
 
 
-def _parse_json_data(json_data: dict, league: Union[str, leagues.Sport]) -> List[dict]:
+def _parse_json_data(json_data: dict, league: _MenuLeague) -> List[dict]:
     output = []
     if json_data is None or json_data["GameOffering"] is None:
         return output
@@ -149,8 +138,9 @@ def _parse_json_data(json_data: dict, league: Union[str, leagues.Sport]) -> List
                 # This means it isn't a valid bet
                 continue
             new_line = {
-                "league": league,
-                "event": _get_event(game["Game"], league),
+                "sport": league.sport,
+                "league": league.league_name,
+                "event": _get_event(game["Game"], league.sport),
                 "market": row[0],
                 "line": row[1],
                 "value": row[2],
@@ -167,7 +157,7 @@ def _parse_json_data(json_data: dict, league: Union[str, leagues.Sport]) -> List
 
 
 def _fetch_tournament_info(filter_days: int = 1):
-    time.sleep(0.25)
+    time.sleep(0.04)
     resp = requests.get(EVENTS_URL, headers=HEADERS)
     tournament_data = resp.json()
 
@@ -233,26 +223,80 @@ def _parse_tournament_data(
     return output
 
 
+def _parse_menu_leagues(data: dict, sport: leagues.Sport) -> List[_MenuLeague]:
+    output = []
+    for row in data["SubMenuItems"]:
+        for league_row in row["SubMenuItems"]:
+            url_split = league_row["URL"].split("/")
+            if len(url_split) == 3:
+                # League
+                if not _is_bad_league(row["Name"] + league_row["Name"]):
+                    output.append(
+                        _MenuLeague(
+                            sport=sport,
+                            league=row["Name"].strip(),
+                            sport_str=url_split[1],
+                            league_str=url_split[2],
+                            is_contest=league_row.get("IsContest", False),
+                            has_games=league_row.get("HasGames", False),
+                            num_events=league_row.get("NumEvents", 0),
+                        )
+                    )
+            elif len(url_split) == 4:
+                # Schedule Text
+                if not _is_bad_league(row["Name"] + league_row["Name"]):
+                    output.append(
+                        _MenuLeague(
+                            sport=sport,
+                            league=f'{row["Name"].strip()} - {league_row["Name"].strip()}',
+                            sport_str=url_split[1],
+                            league_str=url_split[2],
+                            schedule_text=url_split[3],
+                            is_contest=league_row.get("IsContest", False),
+                            has_games=league_row.get("HasGames", False),
+                            num_events=league_row.get("NumEvents", 0),
+                        )
+                    )
+            else:
+                raise ValueError(
+                    f"[BetOnline] error in url split. expected len 3 or 4, got {len(url_split)} - {league_row['URL']}"
+                )
+        return output
+
+
+def get_leagues_from_menu(sport: leagues.Sport) -> List[_MenuLeague]:
+    time.sleep(0.05)
+    resp = requests.post(MENU_URL, json=0, headers=HEADERS)
+
+    if not resp.ok:
+        # TODO handle errors
+        print(f"Response Not okay: {resp.reason}")
+        pass
+
+    data = resp.json()
+    sport_name = "Martial Arts" if sport == leagues.Sport.MMA else sport.capitalize()
+    sport_data = [x for x in data["MenuItems"][0]["SubMenuItems"] if x["Name"].lower() == sport_name.lower()][0]
+
+    return _parse_menu_leagues(sport_data, sport)
+
+
 class BetOnline(SiteBaseClass):
     def __init__(self):
         super().__init__(SITE_NAME)
 
-    def fetch_data(self, league: Union[str, leagues.Sport]) -> List[BettingData]:
-        if league in leagues.ESPORTS_LEAGUES:
-            return self._fetch_all_tournament_data(league)
-        if league == leagues.Sport.TENNIS:
-            data = []
-            for l in _AUSTRALIAN_OPEN_MARKETS:
-                data.extend(self._fetch_data(l, SCHEDULE_TEXT_URL))
-            self.data = data
-            return self.data
-        if league == leagues.Sport.MMA:
-            data = []
-            for l in _MMA_MARKETS:
-                data.extend(self._fetch_data(l, SCHEDULE_TEXT_URL))
-            self.data = data
-            return self.data
-        return self._fetch_data(league, LEAGUE_URL)
+    def fetch_data(self, sport: leagues.Sport) -> List[BettingData]:
+        if sport == leagues.Sport.ESPORTS:
+            return self._fetch_all_tournament_data(sport)
+
+        league_list = get_leagues_from_menu(sport)
+        print(f"[BetOnline] found {len(league_list)} leagues for sport: {sport}")
+        data = []
+        for league in tqdm(league_list, desc="[BetOnline] searching leagues"):
+            if sport == leagues.Sport.SOCCER and league.num_events <= 2:
+                continue
+            data.extend(self._fetch_league_data(league))
+        self.data = data
+        return data
 
     def _fetch_all_tournament_data(self, league: Union[str, leagues.Sport]) -> List[BettingData]:
         data = []
@@ -288,14 +332,9 @@ class BetOnline(SiteBaseClass):
         self.data = data
         return self.data
 
-    def _fetch_data(self, league: str, url: str) -> List[BettingData]:
-        time.sleep(0.25)
-        try:
-            payload = _get_payload(league)
-        except:
-            print(f"BetOnline not setup for league={league}")
-            return []
-        resp = requests.post(url, json=payload, headers=HEADERS)
+    def _fetch_league_data(self, league: _MenuLeague) -> List[BettingData]:
+        time.sleep(0.0)
+        resp = requests.post(league.url, json=league.payload, headers=HEADERS)
 
         if not resp.ok:
             # TODO handle errors
