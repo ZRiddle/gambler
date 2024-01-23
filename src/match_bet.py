@@ -101,7 +101,7 @@ def find_matches(data1: SiteBaseClass, data2: SiteBaseClass) -> MatchSet:
 
         for i in range(len(d2_copy)):
             if (
-                d2_copy[i].event.replace("@", "vs") == row.event.replace("@", "vs")
+                d2_copy[i].has_teams(row.teams)
                 and d2_copy[i].market.lower() == row.market.lower()
                 and d2_copy[i].line != row.line
                 and (
@@ -133,7 +133,7 @@ if __name__ == "__main__":
     bodog = BoDog()
 
     for league in leagues.ALL_LEAGUES:
-        print(f"Searching league = {league}")
+        print(f"\nSearching sport: {league.capitalize()}")
         _ = bovada.fetch_data(league)
         _ = betonline.fetch_data(league)
         _ = betus.fetch_data(league)
@@ -147,8 +147,8 @@ if __name__ == "__main__":
 
         for site1, site2 in [
             #(bodog, betus),
-            (betus, bovada),
-            (betonline, bovada),
+            #(betus, bovada),
+            #(betonline, bovada),
             (betus, betonline),
         ]:
             new_matches = find_matches(site1, site2)
@@ -157,4 +157,4 @@ if __name__ == "__main__":
                 f"{site1.name}<>{site2.name}"
             )
             all_matches.add(new_matches)
-    all_matches.print_top_n(10, limit=-0.05, filter_days=0.7)
+    all_matches.print_top_n(10, limit=-0.05, filter_days=0.5)

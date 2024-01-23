@@ -8,6 +8,7 @@ from bs4 import BeautifulSoup
 import requests
 import tqdm
 
+from const import TQDM_BAR_FORMAT
 from src import leagues
 from src.betting_data import BettingData
 from src.websites.core import SiteBaseClass
@@ -157,15 +158,36 @@ def _parse_market_line_odds(game_data: List[dict]) -> List[tuple]:
     return output
 
 
+def _get_last_name_only(name: str) -> str:
+    """Get last name only for sports like tennis and MMA."""
+    if "," in name:
+        last, first = name.split(",")
+        return f"{last.strip()}"
+    # Otherwise assume its first then last
+    return name.strip().split(" ")[-1].strip()
+
+
+def _clean_name(name: str, sport: leagues.Sport) -> str:
+    if "/" in name:
+        # Clean doubles names. Only get last names.
+        p1, p2 = name.strip().split("/")
+        p1 = p1.strip().split(" ")[-1]
+        p2 = p2.strip().split(" ")[-1]
+        return f"{p1} & {p2}"
+    elif sport in [leagues.Sport.MMA, leagues.Sport.TENNIS]:
+        return _get_last_name_only(name)
+    return name
+
+
 def _get_event(game_data, league: Union[str, leagues.Sport], sport: Optional[leagues.Sport] = None):
-    if sport == leagues.Sport.MMA:
-        return f"{game_data[1]['Team']} vs {game_data[0]['Team']}"
+    team0 = _clean_name(game_data[0]['Team'], sport)
+    team1 = _clean_name(game_data[1]['Team'], sport)
     if (
             leagues.get_sport(league) in [leagues.Sport.MMA, leagues.Sport.TENNIS] or
             sport in [leagues.Sport.TENNIS, leagues.Sport.ESPORTS]
     ):
-        return f"{game_data[0]['Team']} vs {game_data[1]['Team']}"
-    return f"{game_data[0]['Team']} @ {game_data[1]['Team']}"
+        return f"{team0} vs {team1}"
+    return f"{team0} @ {team1}"
 
 
 def _parse_data(soup: bs4.BeautifulSoup, league: str, sport: Optional[leagues.Sport] = None) -> List[dict]:
@@ -188,7 +210,7 @@ def _parse_data(soup: bs4.BeautifulSoup, league: str, sport: Optional[leagues.Sp
                     "league": league,
                     "event": _get_event(game_lines, league, sport),
                     "market": row[0],
-                    "line": row[1],
+                    "line": _clean_name(row[1], sport),
                     "value": row[2],
                     "odds": row[3],
                     "last_modified": None,
@@ -245,8 +267,10 @@ class BetUS(SiteBaseClass):
 
         # Otherwise fetch all leagues for sport and scrape those pages.
         league_list = self.fetch_leagues(league)
-        print(f"[BetUS] found {len(league_list)} leagues for sport: {league}")
-        for lg in tqdm.tqdm(league_list, desc="[BetUS] searching leagues"):
+        # print(f"[BetUS] found {len(league_list)} leagues for sport: {league}")
+        for lg in tqdm.tqdm(
+                league_list, desc=f"[BetUS]     searching {len(league_list):2.0f} leagues", bar_format=TQDM_BAR_FORMAT
+        ):
             if _is_bad_league(lg["name"]):
                 continue
             try:
@@ -273,7 +297,12 @@ class BetUS(SiteBaseClass):
             url = BASE_URL.format(league_url)
 
         time.sleep(0.03)
-        resp = requests.get(url, headers=HEADERS)
+        try:
+            resp = requests.get(url, headers=HEADERS)
+        except:
+            print(f"[BetUS] Broke on {league}")
+            time.sleep(1)
+            return []
 
         if not resp.ok:
             # TODO handle errors

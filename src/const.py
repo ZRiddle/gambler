@@ -10,3 +10,5 @@ EVEN_MATCHES = ["EVEN", "Ev"]
 
 # If there are a lot of options for a line, take the top X rows and ignore the others.
 TOP_N_ROWS = 7
+
+TQDM_BAR_FORMAT = '{desc}{percentage:4.0f}%|{bar:30}{r_bar}'

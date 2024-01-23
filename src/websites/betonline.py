@@ -5,6 +5,7 @@ from typing import List, Union, Optional, Dict
 import requests
 from tqdm import tqdm
 
+from const import TQDM_BAR_FORMAT
 from src import leagues, odds
 from src.betting_data import BettingData
 from src.websites.core import SiteBaseClass
@@ -117,8 +118,9 @@ def _fix_name(name: str) -> str:
     """Fix names like: Khachanov, Karen -> Karen Khachanov"""
     if "," in name:
         last, first = name.split(",")
-        return f"{first.strip()} {last.strip()}"
-    return name
+        return f"{last.strip()}"
+    # Otherwise assume its first then last
+    return name.strip().split(" ")[-1].strip()
 
 
 def _get_event(game, sport):
@@ -137,12 +139,16 @@ def _parse_json_data(json_data: dict, league: _MenuLeague) -> List[dict]:
             if row[3] in ["0", 0, None]:
                 # This means it isn't a valid bet
                 continue
+            if league.sport in [leagues.Sport.MMA, leagues.Sport.TENNIS]:
+                line = _fix_name(row[1])
+            else:
+                line = row[1]
             new_line = {
                 "sport": league.sport,
                 "league": league.league_name,
                 "event": _get_event(game["Game"], league.sport),
                 "market": row[0],
-                "line": row[1],
+                "line": line,
                 "value": row[2],
                 "odds": row[3],
                 "last_modified": None,
@@ -261,7 +267,7 @@ def _parse_menu_leagues(data: dict, sport: leagues.Sport) -> List[_MenuLeague]:
                 raise ValueError(
                     f"[BetOnline] error in url split. expected len 3 or 4, got {len(url_split)} - {league_row['URL']}"
                 )
-        return output
+    return output
 
 
 def get_leagues_from_menu(sport: leagues.Sport) -> List[_MenuLeague]:
@@ -289,9 +295,13 @@ class BetOnline(SiteBaseClass):
             return self._fetch_all_tournament_data(sport)
 
         league_list = get_leagues_from_menu(sport)
-        print(f"[BetOnline] found {len(league_list)} leagues for sport: {sport}")
+        # print(f"[BetOnline] found {len(league_list)} leagues for sport: {sport}")
         data = []
-        for league in tqdm(league_list, desc="[BetOnline] searching leagues"):
+        for league in tqdm(
+                league_list, desc=f"[BetOnline] searching {len(league_list):2.0f} leagues", bar_format=TQDM_BAR_FORMAT
+        ):
+            if league.num_events <= 0:
+                continue
             if sport == leagues.Sport.SOCCER and league.num_events <= 2:
                 continue
             data.extend(self._fetch_league_data(league))
@@ -333,8 +343,13 @@ class BetOnline(SiteBaseClass):
         return self.data
 
     def _fetch_league_data(self, league: _MenuLeague) -> List[BettingData]:
-        time.sleep(0.0)
-        resp = requests.post(league.url, json=league.payload, headers=HEADERS)
+        time.sleep(0.05)
+        try:
+            resp = requests.post(league.url, json=league.payload, headers=HEADERS)
+        except:
+            print(f"[BetOnline] Broke on {league}")
+            time.sleep(1)
+            return []
 
         if not resp.ok:
             # TODO handle errors
