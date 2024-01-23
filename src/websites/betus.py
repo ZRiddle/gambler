@@ -158,9 +158,11 @@ def _parse_market_line_odds(game_data: List[dict]) -> List[tuple]:
 
 
 def _get_event(game_data, league: Union[str, leagues.Sport], sport: Optional[leagues.Sport] = None):
+    if sport == leagues.Sport.MMA:
+        return f"{game_data[1]['Team']} vs {game_data[0]['Team']}"
     if (
             leagues.get_sport(league) in [leagues.Sport.MMA, leagues.Sport.TENNIS] or
-            sport in [leagues.Sport.TENNIS, leagues.Sport.ESPORTS, leagues.Sport.MMA]
+            sport in [leagues.Sport.TENNIS, leagues.Sport.ESPORTS]
     ):
         return f"{game_data[0]['Team']} vs {game_data[1]['Team']}"
     return f"{game_data[0]['Team']} @ {game_data[1]['Team']}"
@@ -173,6 +175,7 @@ def _parse_data(soup: bs4.BeautifulSoup, league: str, sport: Optional[leagues.Sp
         game_date = block.find(class_="date font-weight-normal").text.split("\xa0")[0]
         games = block.find_all(class_="normal")
         for game in games:
+            game_time = game.find(class_="time").text.strip()
             bet_text = [r.text.strip() for r in game.find_all(class_="g-ln")]
             game_lines = parse_lines(bet_text)
             parsed_data = _parse_market_line_odds(game_lines)
@@ -189,7 +192,10 @@ def _parse_data(soup: bs4.BeautifulSoup, league: str, sport: Optional[leagues.Sp
                     "value": row[2],
                     "odds": row[3],
                     "last_modified": None,
-                    "start_time": dt.datetime.strptime(game_date, '%a, %b %d, %Y').strftime("%Y-%m-%d"),
+                    "start_time": (
+                        dt.datetime.strptime(game_date, '%a, %b %d, %Y').strftime("%Y-%m-%d")
+                        + dt.datetime.strptime(game_time, "%I:%M%p").strftime("T%H:%M:%S")
+                    ),
 
                     "group_id": 0,
                     "event_id": 0,
@@ -223,7 +229,7 @@ class BetUS(SiteBaseClass):
             print(f"[BetUS] Failed to find list for Sport={sport}, sport_name={sport_name}")
             return output
         league_list = sport_list.find_all('li')
-        for lg in league_list:
+        for lg in league_list[:25]:
             league_name = lg.a.text.strip()
             league_href = lg.a['href']
             if _is_bad_league(league_name):

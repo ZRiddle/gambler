@@ -68,8 +68,12 @@ class MatchSet:
     def print_top_n(self, n: int = 5, limit: float = -0.03, filter_days: float = 2.0):
         """Print top n matches within x days."""
         date_filter = (dt.datetime.now() + dt.timedelta(days=filter_days)).strftime("%Y-%m-%dT%H:%M:%S")
+        print(f"{date_filter=}")
         print_count = 0
         for m in self.matches:
+            if m.profit > 0 and m.row.market == "MoneyLine":
+                # Usually means there is also a TIE bet.
+                continue
             if m.row.start_time > date_filter:
                 continue
             if print_count < n:
@@ -153,4 +157,4 @@ if __name__ == "__main__":
                 f"{site1.name}<>{site2.name}"
             )
             all_matches.add(new_matches)
-    all_matches.print_top_n(6, limit=-0.04)
+    all_matches.print_top_n(10, limit=-0.05, filter_days=0.7)
