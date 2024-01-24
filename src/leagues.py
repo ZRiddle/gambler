@@ -54,7 +54,7 @@ ALL_LEAGUES = [
     Sport.HOCKEY,
     Sport.MMA,
     # Sport.ESPORTS,
-    Sport.SOCCER,
+    # Sport.SOCCER,
     Sport.TENNIS,
 ]
 

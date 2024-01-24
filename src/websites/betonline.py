@@ -2,10 +2,11 @@ import dataclasses as dc
 import datetime as dt
 import time
 from typing import List, Union, Optional, Dict
+import grequests
 import requests
 from tqdm import tqdm
 
-from const import TQDM_BAR_FORMAT
+from src.const import TQDM_BAR_FORMAT
 from src import leagues, odds
 from src.betting_data import BettingData
 from src.websites.core import SiteBaseClass
@@ -286,6 +287,19 @@ def get_leagues_from_menu(sport: leagues.Sport) -> List[_MenuLeague]:
     return _parse_menu_leagues(sport_data, sport)
 
 
+def _async_fetch_urls(league_list: List[_MenuLeague]) -> List[requests.Response]:
+    MAX_CONNECTIONS = 8
+    temp_list = [l for l in league_list]
+    results = []
+    while temp_list:
+        time.sleep(0.2)
+        sublist = temp_list[:MAX_CONNECTIONS]
+        del temp_list[:MAX_CONNECTIONS]
+        rs = (grequests.post(l.url, json=l.payload, headers=HEADERS) for l in sublist)
+        results.extend(grequests.map(rs))
+    return results
+
+
 class BetOnline(SiteBaseClass):
     def __init__(self):
         super().__init__(SITE_NAME)
@@ -295,16 +309,17 @@ class BetOnline(SiteBaseClass):
             return self._fetch_all_tournament_data(sport)
 
         league_list = get_leagues_from_menu(sport)
+        league_list = [l for l in league_list if l.num_events > 0]
         # print(f"[BetOnline] found {len(league_list)} leagues for sport: {sport}")
+        resp_list = _async_fetch_urls(league_list)
+        success_count = sum([(resp is not None and resp.ok) for resp in resp_list])
+        print(f"[BetOnline] Success: {success_count}/{len(resp_list)}")
         data = []
-        for league in tqdm(
-                league_list, desc=f"[BetOnline] searching {len(league_list):2.0f} leagues", bar_format=TQDM_BAR_FORMAT
+        loop = [(lg, resp) for lg, resp in zip(league_list, resp_list)]
+        for league, resp in tqdm(
+            loop, desc=f"[BetOnline] searching {len(league_list):2.0f} leagues", bar_format=TQDM_BAR_FORMAT
         ):
-            if league.num_events <= 0:
-                continue
-            if sport == leagues.Sport.SOCCER and league.num_events <= 2:
-                continue
-            data.extend(self._fetch_league_data(league))
+            data.extend(self._fetch_league_data(league, resp))
         self.data = data
         return data
 
@@ -342,19 +357,13 @@ class BetOnline(SiteBaseClass):
         self.data = data
         return self.data
 
-    def _fetch_league_data(self, league: _MenuLeague) -> List[BettingData]:
+    def _fetch_league_data(self, league: _MenuLeague, resp: requests.Response) -> List[BettingData]:
         time.sleep(0.05)
-        try:
-            resp = requests.post(league.url, json=league.payload, headers=HEADERS)
-        except:
+        if resp is None or not resp.ok:
             print(f"[BetOnline] Broke on {league}")
             time.sleep(1)
             return []
 
-        if not resp.ok:
-            # TODO handle errors
-            print(f"Response Not okay: {resp.reason}")
-            pass
         json_data = resp.json()
         parsed_data = _parse_json_data(json_data, league)
         data = [BettingData.from_dict(res) for res in parsed_data]

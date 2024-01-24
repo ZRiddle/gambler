@@ -1,4 +1,22 @@
 """Utils for odds."""
+from typing import Union
+
+
+def guess_odds_type_to_american(odds: Union[str, int, float]) -> int:
+    if isinstance(odds, int):
+        return odds
+    if isinstance(odds, float) or "." in odds:
+        return decimal_to_american(float(odds))
+    if "/" in odds:
+        return fractional_to_american(odds)
+    return int(odds)
+
+
+def fractional_to_american(odds: str) -> int:
+    num, dem = [int(x) for x in odds.split("/")]
+    if num >= dem:
+        return int(num * 100 / dem)
+    return int(dem * -100 / num)
 
 
 def american_to_perc(american_odds: int) -> float:

@@ -4,11 +4,12 @@ import time
 from typing import List, Union, Optional
 
 import bs4
+import grequests
 from bs4 import BeautifulSoup
 import requests
 import tqdm
 
-from const import TQDM_BAR_FORMAT
+from src.const import TQDM_BAR_FORMAT
 from src import leagues
 from src.betting_data import BettingData
 from src.websites.core import SiteBaseClass
@@ -97,7 +98,6 @@ def _parse_point_spread(txt: str, team: str) -> dict:
     """
     parsed_txt = txt.replace("½", ".5").strip().split(" ")
     if len(parsed_txt) != 2:
-        # print(f"Bad Spread: '{txt}'")
         return {
             "line": "",
             "odds": "",
@@ -194,7 +194,10 @@ def _parse_data(soup: bs4.BeautifulSoup, league: str, sport: Optional[leagues.Sp
     output = []
     blocks = soup.find_all(id="game-lines")
     for block in blocks:
-        game_date = block.find(class_="date font-weight-normal").text.split("\xa0")[0]
+        try:
+            game_date = block.find(class_="date font-weight-normal").text.split("\xa0")[0]
+        except:
+            continue
         games = block.find_all(class_="normal")
         for game in games:
             game_time = game.find(class_="time").text.strip()
@@ -227,6 +230,18 @@ def _parse_data(soup: bs4.BeautifulSoup, league: str, sport: Optional[leagues.Sp
     return output
 
 
+def _async_fetch_urls(url_list: List[str]) -> List[requests.Response]:
+    MAX_CONNECTIONS = 8
+    results = []
+    while url_list:
+        time.sleep(0.2)
+        sublist = url_list[:MAX_CONNECTIONS]
+        del url_list[:MAX_CONNECTIONS]
+        rs = (grequests.get(u, headers=HEADERS, timeout=1) for u in sublist)
+        results.extend(grequests.map(rs))
+    return results
+
+
 class BetUS(SiteBaseClass):
     def __init__(self):
         super().__init__(SITE_NAME)
@@ -251,7 +266,7 @@ class BetUS(SiteBaseClass):
             print(f"[BetUS] Failed to find list for Sport={sport}, sport_name={sport_name}")
             return output
         league_list = sport_list.find_all('li')
-        for lg in league_list[:25]:
+        for lg in league_list:
             league_name = lg.a.text.strip()
             league_href = lg.a['href']
             if _is_bad_league(league_name):
@@ -262,21 +277,19 @@ class BetUS(SiteBaseClass):
 
     def fetch_data(self, league: Union[str, leagues.Sport]) -> List[BettingData]:
         output = []
-        if not isinstance(league, leagues.Sport) or league == leagues.Sport.ESPORTS:
-            return self.fetch_league_data(league)
-
         # Otherwise fetch all leagues for sport and scrape those pages.
         league_list = self.fetch_leagues(league)
-        # print(f"[BetUS] found {len(league_list)} leagues for sport: {league}")
-        for lg in tqdm.tqdm(
-                league_list, desc=f"[BetUS]     searching {len(league_list):2.0f} leagues", bar_format=TQDM_BAR_FORMAT
+        url_list = [BASE_URL.format(row["href"]) for row in league_list]
+        resp_list = _async_fetch_urls(url_list)
+        success_count = sum([(resp is not None and resp.ok) for resp in resp_list])
+        print(f"[BetUS] Success: {success_count}/{len(resp_list)}")
+        loop = [(lg, resp) for lg, resp in zip(league_list, resp_list)]
+        for lg, resp in tqdm.tqdm(
+            loop, desc=f"[BetUS]     searching {len(league_list):2.0f} leagues", bar_format=TQDM_BAR_FORMAT,
         ):
             if _is_bad_league(lg["name"]):
                 continue
-            try:
-                output.extend(self.fetch_league_data(lg["name"], lg["href"], league))
-            except:
-                pass
+            output.extend(self.fetch_league_data(lg["name"], resp, league))
 
         self.data = output
         return output
@@ -284,31 +297,13 @@ class BetUS(SiteBaseClass):
     def fetch_league_data(
         self,
         league: Union[str, leagues.Sport],
-        league_url: Optional[str] = None,
+        resp: requests.Response,
         sport: Optional[leagues.Sport] = None,
     ) -> List[BettingData]:
-        if league_url is None and league not in _LEAGUE_URL:
-            print(f"[BetUS] not setup for league: {league}")
-            self.data = []
+        if resp is None or not resp.ok:
+            reason = resp.reason if resp else resp
+            print(f"[BetUS] Response not okay for league: {league}, {reason}")
             return []
-        if league_url is None:
-            url = URL.format(_LEAGUE_URL[league])
-        else:
-            url = BASE_URL.format(league_url)
-
-        time.sleep(0.03)
-        try:
-            resp = requests.get(url, headers=HEADERS)
-        except:
-            print(f"[BetUS] Broke on {league}")
-            time.sleep(1)
-            return []
-
-        if not resp.ok:
-            # TODO handle errors
-            print(f"[BetUS] Response Not okay: {resp.reason}")
-            pass
-
         soup = BeautifulSoup(
             resp.text.replace('class="col-3 p-0', 'class="g-ln col-3 p-0'),
             "html.parser",
@@ -317,4 +312,3 @@ class BetUS(SiteBaseClass):
         data = [BettingData.from_dict(res) for res in parsed_data]
         self.data = data
         return data
-

@@ -35,10 +35,7 @@ class BettingData:
         # Fix Odds
         if self.odds in const.EVEN_MATCHES:
             self.odds = 100
-        if abs(float(self.odds)) < 100:
-            self.odds = odds.decimal_to_american(float(self.odds))
-        else:
-            self.odds = int(self.odds)
+        self.odds = odds.guess_odds_type_to_american(self.odds)
 
         # Fix value
         if self.value in ["pk"]:

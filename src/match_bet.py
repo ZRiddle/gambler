@@ -3,6 +3,8 @@ import dataclasses as dc
 import datetime as dt
 from typing import List, Optional, Union
 
+import grequests
+
 from src.betting_data import BettingData
 from src import odds
 from src import leagues
@@ -135,8 +137,8 @@ if __name__ == "__main__":
     for league in leagues.ALL_LEAGUES:
         print(f"\nSearching sport: {league.capitalize()}")
         _ = bovada.fetch_data(league)
-        _ = betonline.fetch_data(league)
         _ = betus.fetch_data(league)
+        _ = betonline.fetch_data(league)
         #_ = bodog.fetch_data(league)
 
         print(f"# rows Found:")
@@ -157,4 +159,4 @@ if __name__ == "__main__":
                 f"{site1.name}<>{site2.name}"
             )
             all_matches.add(new_matches)
-    all_matches.print_top_n(10, limit=-0.05, filter_days=0.5)
+    all_matches.print_top_n(11, limit=-0.04, filter_days=0.7)
