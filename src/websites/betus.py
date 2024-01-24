@@ -226,7 +226,7 @@ def _parse_data(soup: bs4.BeautifulSoup, league: str, sport: Optional[leagues.Sp
                     "group_id": 0,
                     "event_id": 0,
                     "line_id": 0,
-                    "link": URL.format(game_link),
+                    "link": BASE_URL.format(game_link),
                 }
                 output.append(new_line)
     return output
