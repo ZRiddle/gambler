@@ -112,6 +112,9 @@ def _parse_json_data(json_data: dict, league: Union[str, leagues.Sport]) -> List
             league_fixed = _clean_league(league_fixed)
         for event in group["events"]:
             for market in event["displayGroups"][0]["markets"]:
+                if market["status"] == "S":
+                    # This means betting it is suspended
+                    continue
                 for line in market["outcomes"][:const.TOP_N_ROWS]:
                     event_name = event["description"]
                     line_name = line["description"]
