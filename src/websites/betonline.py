@@ -386,7 +386,57 @@ class BetOnline(SiteBaseClass):
 """
 # Betting data
 URL = "https://api-betslip.betonline.ag/betslip/place-bets"
-PAYLOAD = {"state":{"lines":[{"eventId":490295683,"marketId":1,"selectionId":686,"periodId":0,"wagerType":2,"overUnder":0,"marketType":0,"source":3}],"straight":{"picks":[{"lineIndex":0,"odds":-165,"points":0,"initialOdds":-165,"initialPoints":0,"toRisk":2.01,"pitcherOption":-1,"useFreePlay":false}]},"parlay":{"picks":[],"toRisk":0},"robin":{"picks":[],"robinOptions":[]},"teaser":{"picks":[]},"ifbet":{"picks":[],"ifBetOptionSelected":0},"reverse":{"picks":[]}},"isConfirmedBet":true,"lineChangeOption":1,"device":3},
+PAYLOAD = {
+  "state": {
+    "lines": [
+      {
+        "eventId": 490301156,  # event["GameId"]
+        "marketId": 1,  # 1 for MoneyLine?
+        "selectionId": 728,  # event["HomeRotation"] or event["AwayRotation"]
+        "periodId": 0,  # 0 for game
+        "wagerType": 2,  # ??
+        "overUnder": 0,  # ??
+        "marketType": 0,  # ??
+        "source": 3  # 
+      }
+    ],
+    "straight": {
+      "picks": [
+        {
+          "lineIndex": 0,
+          "odds": 135,  # odds
+          "points": 0,
+          "initialOdds": 135,  # odds
+          "initialPoints": 0,
+          "toRisk": 250,  # Amount
+          "pitcherOption": -1,
+          "useFreePlay": false
+        }
+      ]
+    },
+    "parlay": {
+      "picks": [],
+      "toRisk": 0
+    },
+    "robin": {
+      "picks": [],
+      "robinOptions": []
+    },
+    "teaser": {
+      "picks": []
+    },
+    "ifbet": {
+      "picks": [],
+      "ifBetOptionSelected": 0
+    },
+    "reverse": {
+      "picks": []
+    }
+  },
+  "isConfirmedBet": true,
+  "lineChangeOption": 1,
+  "device": 3
+}
 HEADERS = {
     "authorization": "Bearer ",
     "dnt": "1",

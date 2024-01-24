@@ -25,7 +25,8 @@ class MatchPair:
     perc2: float = None
 
     def __post_init__(self):
-        self.profit = odds.compute_match_bet(self.row.odds, self.row_match.odds)
+        profit_mult = 1  # abs(self.row.odds/100)/2.2 + abs(self.row_match.odds/100)/2.2
+        self.profit = odds.compute_match_bet(self.row.odds, self.row_match.odds) * profit_mult
         p1 = odds.american_to_perc(self.row.odds)
         p2 = odds.american_to_perc(self.row_match.odds)
         self.perc1 = p1 / (p1 + p2)
@@ -66,7 +67,13 @@ class MatchSet:
             self.matches.extend(more_matches)
             self.matches = sorted(self.matches, key=lambda x: x.profit, reverse=True)
 
-    def print_top_n(self, n: int = 5, limit: float = -0.03, filter_days: float = 2.0):
+    def print_top_n(
+        self,
+        n: int = 5,
+        limit: float = -0.03,
+        filter_days: float = 2.0,
+        limit_odds: int = 250,
+    ):
         """Print top n matches within x days."""
         date_filter = (dt.datetime.now() + dt.timedelta(days=filter_days)).strftime("%Y-%m-%dT%H:%M:%S")
         print(f"{date_filter=}")
@@ -75,7 +82,7 @@ class MatchSet:
             if m.profit > 0 and m.row.market == "MoneyLine":
                 # Usually means there is also a TIE bet.
                 continue
-            if m.row.start_time > date_filter:
+            if m.row.start_time > date_filter or abs(m.row.odds) > limit_odds:
                 continue
             if print_count < n:
                 print()
@@ -144,8 +151,8 @@ if __name__ == "__main__":
         print(f" {len(betus.data)}\tBetUS")
 
         for site1, site2 in [
-            (betus, bovada),
-            (betonline, bovada),
+            #(betus, bovada),
+            # (betonline, bovada),
             (betus, betonline),
         ]:
             new_matches = find_matches(site1, site2)
@@ -154,4 +161,5 @@ if __name__ == "__main__":
                 f"{site1.name}<>{site2.name}"
             )
             all_matches.add(new_matches)
-    all_matches.print_top_n(11, limit=-0.04, filter_days=0.7)
+    all_matches.print_top_n(11, limit=-0.04, filter_days=0.4)
+    print(dt.datetime.now().strftime("%Y-%m-%d %H:%M:%S"))

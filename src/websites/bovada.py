@@ -180,29 +180,62 @@ class Bovada(SiteBaseClass):
 
 """
 # Betting
+# Bet 142.72 on Wichita State @ -150 odds
+
 URL = "https://services.bovada.lv/services/sports/bet/betslip"
 PAYLOAD = {
-    "device":"DESKTOP",
-    "channel":"WEB_BS",
-    "selections":{
-    "selection":[
-        {"outcomeId":"1522846193","id":0,"system":"A",
-        "priceId":"15546547819","oddsFormat":"AMERICAN"
-        }
-    ]},
-    "groups":
-        {"group":[
-            {"id":0,"type":"STRAIGHT",
-            "groupSelections":[{"groupSelection":[{"selectionId":0,"order":0,"isBanker":false}]}]}]},
-            "bets":{"bet":[{"betGroups":{"groupId":[0]},"betType":"SINGLE","isBox":false,"oddsFormat":"AMERICAN","specifyingRisk":true,"stakePerLine":100}
-    ]}}
+  "selection": [
+    {
+      "outcomeId": "1528514128",  # outcomes["id"]
+      "id": 0,
+      "system": "A",
+      "priceId": "15609764551",  # outcomes["price]["id"]
+      "oddsFormat": "AMERICAN"
+    }
+  ],
+  "groups": {
+    "group": [
+      {
+        "id": 0,
+        "type": "STRAIGHT",
+        "groupSelections": [
+          {
+            "groupSelection": [
+              {
+                "selectionId": 0,
+                "order": 0,
+                "isBanker": false
+              }
+            ]
+          }
+        ]
+      }
+    ]
+  },
+  "bets": {
+    "bet": [
+      {
+        "betGroups": {
+          "groupId": [
+            0
+          ]
+        },
+        "betType": "SINGLE",
+        "isBox": false,
+        "oddsFormat": "AMERICAN",
+        "specifyingRisk": true,
+        "stakePerLine": 14272  # amount of money
+      }
+    ]
+  }
+}
 
 headers={
     "Authorization": "Bearer",
     "Dnt": "1",
     "Traceid": "",
     "X-Channel": "desktop",
-    "X-Session-Id": "Bearer ",
+    "X-Session-Id": "Bearer XXXX",
 },
 cookies={
 """
