@@ -270,7 +270,60 @@
         }
     },
 
-# Payload
+# Payload - Spread
+{
+  "state": {
+    "lines": [
+      {
+        "eventId": 490301259,
+        "marketId": 1,
+        "selectionId": 3,
+        "periodId": 0,
+        "wagerType": 1,
+        "overUnder": 0,
+        "marketType": 0,
+        "source": 3
+      }
+    ],
+    "straight": {
+      "picks": [
+        {
+          "lineIndex": 0,
+          "odds": 170,
+          "points": -1.5,
+          "initialOdds": 170,
+          "initialPoints": -1.5,
+          "toRisk": 84.8,
+          "pitcherOption": -1,
+          "useFreePlay": false
+        }
+      ]
+    },
+    "parlay": {
+      "picks": [],
+      "toRisk": 0
+    },
+    "robin": {
+      "picks": [],
+      "robinOptions": []
+    },
+    "teaser": {
+      "picks": []
+    },
+    "ifbet": {
+      "picks": [],
+      "ifBetOptionSelected": 0
+    },
+    "reverse": {
+      "picks": []
+    }
+  },
+  "isConfirmedBet": true,
+  "lineChangeOption": 1,
+  "device": 3
+}
+
+# Payload - O/U
 {
   "state": {
     "lines": [
