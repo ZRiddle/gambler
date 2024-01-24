@@ -1,0 +1,363 @@
+"GamesDescription": [
+    {
+        "GameDate": "01/24/2024",
+        "Game": {
+            "GameId": 490301171,
+            "AdditionalMarketCount": 2,
+            "WagerCutOff": "2024-01-24T16:00:00",
+            "GameDateTime": "0001-01-01T00:00:00",
+            "AwayTeam": "East Tenn State",
+            "AwayRotation": 669,
+            "AwayPitcher": "",
+            "HomeTeam": "VMI",
+            "HomeRotation": 670,
+            "HomePitcher": "",
+            "HasUrlWidget": false,
+            "CorrelationId": "Bask-NCAA Wed East Tenn State@VMI       ",
+            "Comments": "",
+            "ScheduleText": "",
+            "GameRestrictionRule": 1,
+            "PreventBuyPoint": false,
+            "DrawRotaion": 0,
+            "Limit": {
+                "Global": 0.0,
+                "Spread": 50000.0,
+                "MoneyLine": 0.0,
+                "TeamTotal": 0.0,
+                "Total": 25000.0
+            },
+            "PeriodWagerCutOff": "2024-01-24T18:05:00",
+            "AwayLine": {
+                "SpreadLine": {
+                    "Point": -11.0,
+                    "Line": -105,
+                    "DecimalLine": 1.95,
+                    "FractionalNumeratorLine": 20,
+                    "FractionalDenominatorLine": 21,
+                    "ThresholdLine": 0.0,
+                    "ThresholdType": null
+                },
+                "MoneyLine": {
+                    "Line": -555,
+                    "DecimalLine": 1.18,
+                    "FractionalNumeratorLine": 20,
+                    "FractionalDenominatorLine": 111,
+                    "ThresholdLine": 0.0,
+                    "ThresholdType": null
+                },
+                "TotalLine": {
+                    "Point": 0.0,
+                    "Over": {
+                        "Line": 0,
+                        "DecimalLine": 0.0,
+                        "FractionalNumeratorLine": 0,
+                        "FractionalDenominatorLine": 0,
+                        "ThresholdLine": 0.0,
+                        "ThresholdType": null
+                    },
+                    "Under": {
+                        "Line": 0,
+                        "DecimalLine": 0.0,
+                        "FractionalNumeratorLine": 0,
+                        "FractionalDenominatorLine": 0,
+                        "ThresholdLine": 0.0,
+                        "ThresholdType": null
+                    }
+                },
+                "TeamTotalLine": {
+                    "Point": 0.0,
+                    "Over": {
+                        "Line": 0,
+                        "DecimalLine": 0.0,
+                        "FractionalNumeratorLine": 0,
+                        "FractionalDenominatorLine": 0,
+                        "ThresholdLine": 0.0,
+                        "ThresholdType": null
+                    },
+                    "Under": {
+                        "Line": 0,
+                        "DecimalLine": 0.0,
+                        "FractionalNumeratorLine": 0,
+                        "FractionalDenominatorLine": 0,
+                        "ThresholdLine": 0.0,
+                        "ThresholdType": null
+                    }
+                },
+                "BuyPointLineRule": null
+            },
+            "HomeLine": {
+                "SpreadLine": {
+                    "Point": 11.0,
+                    "Line": -115,
+                    "DecimalLine": 1.87,
+                    "FractionalNumeratorLine": 20,
+                    "FractionalDenominatorLine": 23,
+                    "ThresholdLine": 0.0,
+                    "ThresholdType": null
+                },
+                "MoneyLine": {
+                    "Line": 435,
+                    "DecimalLine": 5.35,
+                    "FractionalNumeratorLine": 87,
+                    "FractionalDenominatorLine": 20,
+                    "ThresholdLine": 0.0,
+                    "ThresholdType": null
+                },
+                "TotalLine": {
+                    "Point": 0.0,
+                    "Over": {
+                        "Line": 0,
+                        "DecimalLine": 0.0,
+                        "FractionalNumeratorLine": 0,
+                        "FractionalDenominatorLine": 0,
+                        "ThresholdLine": 0.0,
+                        "ThresholdType": null
+                    },
+                    "Under": {
+                        "Line": 0,
+                        "DecimalLine": 0.0,
+                        "FractionalNumeratorLine": 0,
+                        "FractionalDenominatorLine": 0,
+                        "ThresholdLine": 0.0,
+                        "ThresholdType": null
+                    }
+                },
+                "TeamTotalLine": {
+                    "Point": 0.0,
+                    "Over": {
+                        "Line": 0,
+                        "DecimalLine": 0.0,
+                        "FractionalNumeratorLine": 0,
+                        "FractionalDenominatorLine": 0,
+                        "ThresholdLine": 0.0,
+                        "ThresholdType": null
+                    },
+                    "Under": {
+                        "Line": 0,
+                        "DecimalLine": 0.0,
+                        "FractionalNumeratorLine": 0,
+                        "FractionalDenominatorLine": 0,
+                        "ThresholdLine": 0.0,
+                        "ThresholdType": null
+                    }
+                },
+                "BuyPointLineRule": null
+            },
+            "DrawLine": {
+                "SpreadLine": {
+                    "Point": 0.0,
+                    "Line": 0,
+                    "DecimalLine": 0.0,
+                    "FractionalNumeratorLine": 0,
+                    "FractionalDenominatorLine": 0,
+                    "ThresholdLine": 0.0,
+                    "ThresholdType": null
+                },
+                "MoneyLine": {
+                    "Line": 0,
+                    "DecimalLine": 1.0,
+                    "FractionalNumeratorLine": 0,
+                    "FractionalDenominatorLine": 0,
+                    "ThresholdLine": 0.0,
+                    "ThresholdType": null
+                },
+                "TotalLine": {
+                    "Point": 0.0,
+                    "Over": {
+                        "Line": 0,
+                        "DecimalLine": 0.0,
+                        "FractionalNumeratorLine": 0,
+                        "FractionalDenominatorLine": 0,
+                        "ThresholdLine": 0.0,
+                        "ThresholdType": null
+                    },
+                    "Under": {
+                        "Line": 0,
+                        "DecimalLine": 0.0,
+                        "FractionalNumeratorLine": 0,
+                        "FractionalDenominatorLine": 0,
+                        "ThresholdLine": 0.0,
+                        "ThresholdType": null
+                    }
+                },
+                "TeamTotalLine": {
+                    "Point": 0.0,
+                    "Over": {
+                        "Line": 0,
+                        "DecimalLine": 0.0,
+                        "FractionalNumeratorLine": 0,
+                        "FractionalDenominatorLine": 0,
+                        "ThresholdLine": 0.0,
+                        "ThresholdType": null
+                    },
+                    "Under": {
+                        "Line": 0,
+                        "DecimalLine": 0.0,
+                        "FractionalNumeratorLine": 0,
+                        "FractionalDenominatorLine": 0,
+                        "ThresholdLine": 0.0,
+                        "ThresholdType": null
+                    }
+                },
+                "BuyPointLineRule": null
+            },
+            "TotalLine": {
+                "SpreadLine": {
+                    "Point": 0.0,
+                    "Line": 0,
+                    "DecimalLine": 0.0,
+                    "FractionalNumeratorLine": 0,
+                    "FractionalDenominatorLine": 0,
+                    "ThresholdLine": 0.0,
+                    "ThresholdType": null
+                },
+                "MoneyLine": {
+                    "Line": 0,
+                    "DecimalLine": 0.0,
+                    "FractionalNumeratorLine": 0,
+                    "FractionalDenominatorLine": 0,
+                    "ThresholdLine": 0.0,
+                    "ThresholdType": null
+                },
+                "TotalLine": {
+                    "Point": 153.0,
+                    "Over": {
+                        "Line": 115,
+                        "DecimalLine": 2.15,
+                        "FractionalNumeratorLine": 23,
+                        "FractionalDenominatorLine": 20,
+                        "ThresholdLine": 0.0,
+                        "ThresholdType": null
+                    },
+                    "Under": {
+                        "Line": -135,
+                        "DecimalLine": 1.74,
+                        "FractionalNumeratorLine": 20,
+                        "FractionalDenominatorLine": 27,
+                        "ThresholdLine": 0.0,
+                        "ThresholdType": null
+                    }
+                },
+                "TeamTotalLine": {
+                    "Point": 0.0,
+                    "Over": {
+                        "Line": 0,
+                        "DecimalLine": 0.0,
+                        "FractionalNumeratorLine": 0,
+                        "FractionalDenominatorLine": 0,
+                        "ThresholdLine": 0.0,
+                        "ThresholdType": null
+                    },
+                    "Under": {
+                        "Line": 0,
+                        "DecimalLine": 0.0,
+                        "FractionalNumeratorLine": 0,
+                        "FractionalDenominatorLine": 0,
+                        "ThresholdLine": 0.0,
+                        "ThresholdType": null
+                    }
+                },
+                "BuyPointLineRule": null
+            },
+            "UrlWidgetPlayerProps": null,
+            "WidgetPlayerPropsSessionID": null,
+            "CustomerID": null,
+            "IsSpreadMaxLoss": false,
+            "IsMoneyLineMaxLoss": false,
+            "IsTotalMaxLoss": false,
+            "IsTeamTotal1MaxLoss": false,
+            "IsTeamTotal2MaxLoss": false
+        }
+    },
+
+# Payload
+{
+  "state": {
+    "lines": [
+      {
+        "eventId": 490301171,
+        "marketId": 1,
+        "selectionId": 669,
+        "periodId": 0,
+        "wagerType": 3,
+        "overUnder": 1,
+        "marketType": 0,
+        "source": 3
+      }
+    ],
+    "straight": {
+      "picks": [
+        {
+          "lineIndex": 0,
+          "odds": 115,
+          "points": 153,
+          "initialOdds": 115,
+          "initialPoints": 153,
+          "toRisk": 1,
+          "pitcherOption": -1,
+          "useFreePlay": false
+        }
+      ]
+    },
+    "parlay": {
+      "picks": [],
+      "toRisk": 0
+    },
+    "robin": {
+      "picks": [],
+      "robinOptions": []
+    },
+    "teaser": {
+      "picks": [],
+      "teaserOptionSelected": 0
+    },
+    "ifbet": {
+      "picks": [],
+      "ifBetOptionSelected": 0
+    },
+    "reverse": {
+      "picks": []
+    }
+  },
+  "isConfirmedBet": true,
+  "lineChangeOption": 1,
+  "device": 3
+}
+
+
+
+
+# Response
+{
+    "isPartial": false,
+    "newBetslipValues": {
+        "lines": [],
+        "betPayouts": {
+            "straightBetPayoutFactor": [
+                {
+                    "payoutFactor": 1.15,
+                    "totalRiskFactor": 1,
+                    "toWinLimit": 79228162514264337593543950335,
+                    "odds": {
+                        "decimal": 2.15,
+                        "american": 115,
+                        "fractional": {
+                            "numerator": 23,
+                            "denominator": 20
+                        }
+                    }
+                }
+            ],
+            "parlayBetPayoutFactor": null,
+            "roundRobinBetPayoutFactor": [],
+            "teaserBetPayoutFactor": null,
+            "ifBetPayoutFactor": [],
+            "reverseBetPayoutFactor": null
+        }
+    },
+    "errors": [],
+    "ticketNumbers": [
+        "757174939"
+    ],
+    "totalRisk": 1
+}
