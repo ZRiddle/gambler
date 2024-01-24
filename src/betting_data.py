@@ -22,6 +22,7 @@ class BettingData:
     group_id: str = None
     event_id: str = None
     line_id: str = None
+    link: str = None
 
     def __post_init__(self):
         self.date = datetime.now().strftime("%Y-%m-%d")

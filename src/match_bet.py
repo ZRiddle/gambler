@@ -11,7 +11,6 @@ from src import leagues
 from src.websites.bovada import Bovada
 from src.websites.betonline import BetOnline
 from src.websites.betus import BetUS
-from src.websites.bodog import BoDog
 from src.websites.core import SiteBaseClass
 
 
@@ -42,9 +41,9 @@ class MatchPair:
             f"{self.row.sport} - {self.row.league}\n"
             f"{self.row.start_time} - {self.row.event} - {self.row.market} - ({self.profit*100:.1f}%)\n"
             f"{self.site1.capitalize()}   \t{value_str1}{self.row.odds:4.0f}\t"
-            f"{self.row.line}\t${100.00:.2f}\n"
+            f"{self.row.line:>20}\t${100.00:.2f}\t{self.row.link}\n"
             f"{self.site2.capitalize()}   \t{value_str2}{self.row_match.odds:4.0f}\t"
-            f"{self.row_match.line}\t${self.perc2/self.perc1*100:.2f}"
+            f"{self.row_match.line:>20}\t${self.perc2/self.perc1*100:.2f}\t{self.row_match.link}"
         )
 
 
@@ -132,25 +131,21 @@ if __name__ == "__main__":
     bovada = Bovada()
     betonline = BetOnline()
     betus = BetUS()
-    bodog = BoDog()
 
     for league in leagues.ALL_LEAGUES:
         print(f"\nSearching sport: {league.capitalize()}")
         _ = bovada.fetch_data(league)
         _ = betus.fetch_data(league)
         _ = betonline.fetch_data(league)
-        #_ = bodog.fetch_data(league)
 
         print(f"# rows Found:")
         print(f" {len(bovada.data)}\tBovada")
         print(f" {len(betonline.data)}\tBetOnline")
         print(f" {len(betus.data)}\tBetUS")
-        #print(f" {len(bodog.data)}\\tBoDog")
 
         for site1, site2 in [
-            #(bodog, betus),
-            #(betus, bovada),
-            #(betonline, bovada),
+            (betus, bovada),
+            (betonline, bovada),
             (betus, betonline),
         ]:
             new_matches = find_matches(site1, site2)

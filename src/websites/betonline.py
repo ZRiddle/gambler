@@ -22,6 +22,7 @@ HEADERS = {
 
 _BASE_SPORT_URL = "https://api-offering.betonline.ag/api/offering/Sports/"
 
+WEBSITE_URL = "https://sports.betonline.ag/sportsbook/{sport}/{league}/game/{game_id}"
 CONTEST_URL = _BASE_SPORT_URL + "get-contests-by-contest-type"
 LEAGUE_URL = _BASE_SPORT_URL + "offering-by-league"
 SCHEDULE_TEXT_URL = _BASE_SPORT_URL + "offering-by-scheduletext"
@@ -130,6 +131,14 @@ def _get_event(game, sport):
     return f"{game['AwayTeam']} @ {game['HomeTeam']}"
 
 
+def _get_link(sport: str, league: str, game_id: int):
+    return WEBSITE_URL.format(
+        sport=sport.lower().replace(" ", "-"),
+        league=league.lower().replace(" ", "%20"),
+        game_id=game_id,
+    )
+
+
 def _parse_json_data(json_data: dict, league: _MenuLeague) -> List[dict]:
     output = []
     if json_data is None or json_data["GameOffering"] is None:
@@ -158,6 +167,9 @@ def _parse_json_data(json_data: dict, league: _MenuLeague) -> List[dict]:
                 "group_id": 0,
                 "event_id": 0,
                 "line_id": 0,
+                "link": _get_link(
+                    json_data["GameOffering"]["Sport"], json_data["GameOffering"]["League"], game["Game"]["GameId"],
+                ),
             }
             output.append(new_line)
     return output
@@ -288,14 +300,14 @@ def get_leagues_from_menu(sport: leagues.Sport) -> List[_MenuLeague]:
 
 
 def _async_fetch_urls(league_list: List[_MenuLeague]) -> List[requests.Response]:
-    MAX_CONNECTIONS = 8
+    MAX_CONNECTIONS = 5
     temp_list = [l for l in league_list]
     results = []
     while temp_list:
         time.sleep(0.2)
         sublist = temp_list[:MAX_CONNECTIONS]
         del temp_list[:MAX_CONNECTIONS]
-        rs = (grequests.post(l.url, json=l.payload, headers=HEADERS) for l in sublist)
+        rs = (grequests.post(l.url, json=l.payload, headers=HEADERS, timeout=1) for l in sublist)
         results.extend(grequests.map(rs))
     return results
 
@@ -313,7 +325,7 @@ class BetOnline(SiteBaseClass):
         # print(f"[BetOnline] found {len(league_list)} leagues for sport: {sport}")
         resp_list = _async_fetch_urls(league_list)
         success_count = sum([(resp is not None and resp.ok) for resp in resp_list])
-        print(f"[BetOnline] Success: {success_count}/{len(resp_list)}")
+        print(f"\n[BetOnline] Success: {success_count}/{len(resp_list)}")
         data = []
         loop = [(lg, resp) for lg, resp in zip(league_list, resp_list)]
         for league, resp in tqdm(

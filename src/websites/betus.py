@@ -201,6 +201,7 @@ def _parse_data(soup: bs4.BeautifulSoup, league: str, sport: Optional[leagues.Sp
         games = block.find_all(class_="normal")
         for game in games:
             game_time = game.find(class_="time").text.strip()
+            game_link = game.find(class_="link-markets")["href"]
             bet_text = [r.text.strip() for r in game.find_all(class_="g-ln")]
             game_lines = parse_lines(bet_text)
             parsed_data = _parse_market_line_odds(game_lines)
@@ -225,13 +226,14 @@ def _parse_data(soup: bs4.BeautifulSoup, league: str, sport: Optional[leagues.Sp
                     "group_id": 0,
                     "event_id": 0,
                     "line_id": 0,
+                    "link": URL.format(game_link),
                 }
                 output.append(new_line)
     return output
 
 
 def _async_fetch_urls(url_list: List[str]) -> List[requests.Response]:
-    MAX_CONNECTIONS = 8
+    MAX_CONNECTIONS = 5
     results = []
     while url_list:
         time.sleep(0.2)
@@ -253,7 +255,7 @@ class BetUS(SiteBaseClass):
 
         if not resp.ok:
             # TODO handle errors
-            print(f"[BetUS] Response Not okay: {resp.reason}")
+            print(f"\n[BetUS] Response Not okay: {resp.reason}")
             pass
 
         soup = BeautifulSoup(

@@ -12,6 +12,7 @@ from src.websites.core import SiteBaseClass
 SITE_NAME = "bovada"
 DATE_FMT = "%Y-%m-%dT%H:%M:%S"  # TODO - move to const
 
+WEBSITE_URL = "https://www.bovada.lv/sports{}"
 BASE_URL = "https://www.bovada.lv/services/sports/event/coupon/events/A/description/{}?marketFilterId=def&preMatchOnly=true&eventsLimit=5000&lang=en"
 
 URL_PARAMS = {
@@ -138,6 +139,7 @@ def _parse_json_data(json_data: dict, league: Union[str, leagues.Sport]) -> List
                         "group_id": group["path"][0]["id"],
                         "event_id": event["id"],
                         "line_id": line["id"],
+                        "link": WEBSITE_URL.format(event["link"]),
                     }
                     output.append(new_line)
 
