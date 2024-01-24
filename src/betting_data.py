@@ -1,7 +1,7 @@
 
 from dataclasses import dataclass
 from datetime import datetime
-from typing import List
+from typing import List, Optional
 
 from src import const, leagues, odds
 
@@ -23,6 +23,7 @@ class BettingData:
     event_id: str = None
     line_id: str = None
     link: str = None
+    payload: Optional[dict] = None
 
     def __post_init__(self):
         self.date = datetime.now().strftime("%Y-%m-%d")

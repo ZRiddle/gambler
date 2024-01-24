@@ -391,13 +391,13 @@ PAYLOAD = {
     "lines": [
       {
         "eventId": 490301156,  # event["GameId"]
-        "marketId": 1,  # 1 for MoneyLine?
+        "marketId": 1,  # always 1?
         "selectionId": 728,  # event["HomeRotation"] or event["AwayRotation"]
         "periodId": 0,  # 0 for game
-        "wagerType": 2,  # ??
-        "overUnder": 0,  # ??
-        "marketType": 0,  # ??
-        "source": 3  # 
+        "wagerType": 2,  # 1 for spread, 2 for MoneyLine, 3 for Over/Under
+        "overUnder": 0,  # 0/1 for Over/Under
+        "marketType": 0,  # always 0?
+        "source": 3  # always 3
       }
     ],
     "straight": {
@@ -405,9 +405,9 @@ PAYLOAD = {
         {
           "lineIndex": 0,
           "odds": 135,  # odds
-          "points": 0,
+          "points": 0,  # Value for non-moneyline
           "initialOdds": 135,  # odds
-          "initialPoints": 0,
+          "initialPoints": 0, # Value for non-moneyline
           "toRisk": 250,  # Amount
           "pitcherOption": -1,
           "useFreePlay": false
