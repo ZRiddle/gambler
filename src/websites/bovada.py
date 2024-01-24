@@ -110,6 +110,10 @@ def _parse_json_data(json_data: dict, league: Union[str, leagues.Sport]) -> List
             # Override the league
             league_fixed = [row["description"] for row in group["path"] if row["type"] == "COMPETITION"][0]
             league_fixed = _clean_league(league_fixed)
+        else:
+            league_fixed = [
+                row["description"] for row in group["path"][::-1] if row["type"] in ["TOURNAMENT", "LEAGUE"]
+            ][0]
         for event in group["events"]:
             for market in event["displayGroups"][0]["markets"]:
                 if market["status"] == "S":
@@ -130,6 +134,7 @@ def _parse_json_data(json_data: dict, league: Union[str, leagues.Sport]) -> List
                         handicap = line["price"].get("handicap", "")
 
                     new_line = {
+                        "sport": league,
                         "league": league_fixed,
                         "event": _clean_event_name(event_name, league),
                         "market": _normalize_market_desc(market["description"]),
