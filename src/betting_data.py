@@ -19,15 +19,15 @@ class BettingData:
     odds: int = None
     last_modified: str = None
     start_time: str = None
-    group_id: str = None
-    event_id: str = None
-    line_id: str = None
+    group_id: any = None
+    event_id: any = None
+    line_id: any = None
     link: str = None
     payload: Optional[dict] = None
 
     def __post_init__(self):
         self.date = datetime.now().strftime("%Y-%m-%d")
-        self.market = self._clean_market(self.market)
+        self.market = self._clean_market()
         self.teams = self._parse_teams()
         # Set Sport
         if self.sport is None:

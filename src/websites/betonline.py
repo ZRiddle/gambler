@@ -237,6 +237,7 @@ def _parse_tournament_data(
                 "group_id": 0,
                 "event_id": 0,
                 "line_id": 0,
+                "link": "https://www.betonline.ag/esports",
             }
             output.append(new_line)
     return output

@@ -111,7 +111,7 @@ def find_matches(data1: SiteBaseClass, data2: SiteBaseClass) -> MatchSet:
             if (
                 d2_copy[i].has_teams(row.teams)
                 and d2_copy[i].market.lower() == row.market.lower()
-                and d2_copy[i].line != row.line
+                and d2_copy[i].line.lower() != row.line.lower()
                 and (
                     (row.market == "MoneyLine") or
                     (row.market == "Total" and d2_copy[i].value == row.value) or

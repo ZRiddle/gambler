@@ -1,7 +1,7 @@
 import dataclasses as dc
 import datetime as dt
 import time
-from typing import List, Union, Optional
+from typing import List, Union, Optional, Dict
 
 import bs4
 import grequests
@@ -14,12 +14,13 @@ from src import leagues
 from src import odds
 from src.betting_data import BettingData
 from src.websites.core import SiteBaseClass
+from src.websites import utils
 
 SITE_NAME = "BetUs"
 
 BASE_URL = "https://www.betus.com.pa{}"
 URL = "https://www.betus.com.pa/sportsbook/{}/"
-ESPORTS_EVENTS_URL = "https://uplay.betus.com.pa/api/bettingfeed/prematch/events?LangCode=en-US"
+ESPORTS_EVENTS_URL = "http://uplay.betus.com.pa/api/bettingfeed/prematch/events?LangCode=en-US"
 ESPORTS_API = "http://uplay.betus.com.pa/api/bettingfeed/preview/markets/bysport?LangCode=en-US&SportSystemId=66"
 
 
@@ -60,7 +61,7 @@ def _fetch_esports_events() -> dict:
     return resp_events.json()
 
 
-def _fetch_esports_games() -> dict:
+def _fetch_esports_lines() -> dict:
     resp = requests.get(ESPORTS_API, headers=HEADERS)
     return resp.json()
 
@@ -82,21 +83,92 @@ class _Game:
     away_team: str
     home_team: str
     event_name: str
-    game: str  # like CS or LOL
+    game_name: str  # like CS or LOL
     start_time: str
     status: str
     tournament_name: str = None
     lines: List[_Line] = None
 
+    def __post_init__(self):
+        if self.lines is None:
+            self.lines = []
+
+    def add_line(self, new_line: _Line):
+        self.lines.append(new_line)
+
+    def lines_to_betting_data(self) -> List[BettingData]:
+        """"""
+        output = []
+        for line in self.lines:
+            output.append(
+                BettingData(
+                    sport=leagues.Sport.ESPORTS,
+                    league=self.tournament_name,
+                    event=self.event_name,
+                    market=line.market_name,
+                    line=line.line_name,
+                    value=line.value,
+                    odds=line.odds,
+                    start_time=self.start_time,
+                    group_id=0,
+                    event_id=self.id,
+                    line_id=line.id,
+                    link=BASE_URL.format("/esports/"),
+                )
+            )
+
+        return output
+
     @classmethod
     def from_dict(cls, input_dict: dict) -> "_Game":
-        """"""
+        """Create from input dict.
+
+        input:
+        {'ActiveMarkets': [],
+         'ActiveOdds': [],
+         'AwayTeamName': 'White Dragons',
+         'BettingAvailability': 1,
+         'BettingSourceType': 1,
+         'Category': {'ID': 3578,
+                      'LocalizedLabel': None,
+                      'Name': 'League of Legends',
+                      'OriginalName': 'League of Legends',
+                      'Rank': 105,
+                      'SportTypeID': 2357},
+         'DateOfMatch': '2024-01-25T19:00:00',
+         'HomeTeamName': 'EGN Esports',
+         'ID': 3279360,
+         'IsLive': False,
+         'MarketsCount': 0,
+         'Name': 'EGN Esports - White Dragons',
+         'OutcomesCount': 0,
+         'SportTypeID': 2357,
+         'Status': 'Not started',
+         'Tournament': {'FullName': None,
+                        'ID': 50290,
+                        'LocalizedLabel': None,
+                        'Name': 'LPLOL',
+                        'Rank': 137,
+                        'SportCategoryID': 3578},
+         'Type': 1}
+        """
+        away_team = utils.clean_esports_name(input_dict["AwayTeamName"])
+        home_team = utils.clean_esports_name(input_dict["HomeTeamName"])
+        return cls(
+            id=input_dict["ID"],
+            away_team=away_team,
+            home_team=home_team,
+            event_name=f"{home_team} vs {away_team}",
+            game_name=input_dict["Category"].get("Name", "None"),
+            start_time=input_dict["DateOfMatch"],
+            status=input_dict["Status"],
+            tournament_name=input_dict.get("Tournament", {}).get("Name", "None"),
+        )
 
 
-def parse_lines(game_markets: dict) -> List[_Line]:
+def parse_esports_lines(game_markets: dict) -> List[_Line]:
     game_id = game_markets["ID"]
     markets_map = {x["ID"]: x for x in game_markets["ActiveMarkets"]}
-
     lines = []
     for line in game_markets["ActiveOdds"]:
         if line.get("Value", 0) > 1.01:
@@ -113,6 +185,25 @@ def parse_lines(game_markets: dict) -> List[_Line]:
                 )
             )
     return lines
+
+
+def get_esports_lines() -> List[BettingData]:
+    events_raw = _fetch_esports_events()
+    lines_raw = _fetch_esports_lines()
+    lines = []
+    for line_raw in lines_raw:
+        lines.extend(parse_esports_lines(line_raw))
+
+    events: Dict[int, _Game] = {event["ID"]: _Game.from_dict(event) for event in events_raw}
+    for line in lines:
+        if line.event_id in events:
+            events[line.event_id].add_line(line)
+
+    betting_data = []
+    for _, event in events.items():
+        betting_data.extend(event.lines_to_betting_data())
+
+    return betting_data
 
 
 def parse_lines(bet_text: List[str]):
@@ -342,13 +433,16 @@ class BetUS(SiteBaseClass):
         return output
 
     def fetch_data(self, league: Union[str, leagues.Sport]) -> List[BettingData]:
+        if league == leagues.Sport.ESPORTS:
+            self.data = get_esports_lines()
+            return self.data
         output = []
-        # Otherwise fetch all leagues for sport and scrape those pages.
+        # Fetch all leagues for sport and scrape those pages.
         league_list = self.fetch_leagues(league)
         url_list = [BASE_URL.format(row["href"]) for row in league_list]
         resp_list = _async_fetch_urls(url_list)
         success_count = sum([(resp is not None and resp.ok) for resp in resp_list])
-        print(f"[BetUS] Success: {success_count}/{len(resp_list)}")
+        print(f"[BetUS]     Success: {success_count}/{len(resp_list)}")
         loop = [(lg, resp) for lg, resp in zip(league_list, resp_list)]
         for lg, resp in tqdm.tqdm(
             loop, desc=f"[BetUS]     searching {len(league_list):2.0f} leagues", bar_format=TQDM_BAR_FORMAT,
