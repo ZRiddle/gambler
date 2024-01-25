@@ -72,7 +72,7 @@ class MatchSet:
         n: int = 5,
         limit: float = -0.03,
         filter_days: float = 2.0,
-        limit_odds: int = 250,
+        limit_odds: int = 150,
     ):
         """Print top n matches within x days."""
         date_filter = (dt.datetime.now() + dt.timedelta(days=filter_days)).strftime("%Y-%m-%dT%H:%M:%S")
@@ -161,5 +161,5 @@ if __name__ == "__main__":
                 f"{site1.name}<>{site2.name}"
             )
             all_matches.add(new_matches)
-    all_matches.print_top_n(11, limit=-0.04, filter_days=0.4)
+    all_matches.print_top_n(12, limit=-0.04, filter_days=0.6)
     print(dt.datetime.now().strftime("%Y-%m-%d %H:%M:%S"))

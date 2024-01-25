@@ -1,4 +1,4 @@
-
+import dataclasses as dc
 import datetime as dt
 import time
 from typing import List, Union, Optional
@@ -11,6 +11,7 @@ import tqdm
 
 from src.const import TQDM_BAR_FORMAT
 from src import leagues
+from src import odds
 from src.betting_data import BettingData
 from src.websites.core import SiteBaseClass
 
@@ -18,6 +19,9 @@ SITE_NAME = "BetUs"
 
 BASE_URL = "https://www.betus.com.pa{}"
 URL = "https://www.betus.com.pa/sportsbook/{}/"
+ESPORTS_EVENTS_URL = "https://uplay.betus.com.pa/api/bettingfeed/prematch/events?LangCode=en-US"
+ESPORTS_API = "http://uplay.betus.com.pa/api/bettingfeed/preview/markets/bysport?LangCode=en-US&SportSystemId=66"
+
 
 HEADERS = {
     "User-Agent": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/75.0.3770.142 Safari/537.36",
@@ -49,6 +53,66 @@ def _is_bad_league(league_name: str) -> bool:
         if match.lower() in league_name.lower():
             return True
     return False
+
+
+def _fetch_esports_events() -> dict:
+    resp_events = requests.get(ESPORTS_EVENTS_URL, headers=HEADERS)
+    return resp_events.json()
+
+
+def _fetch_esports_games() -> dict:
+    resp = requests.get(ESPORTS_API, headers=HEADERS)
+    return resp.json()
+
+
+@dc.dataclass
+class _Line:
+    id: int
+    market_name: str
+    line_name: str
+    odds: int
+    market_id: int
+    event_id: int
+    value: any = None
+
+
+@dc.dataclass
+class _Game:
+    id: int
+    away_team: str
+    home_team: str
+    event_name: str
+    game: str  # like CS or LOL
+    start_time: str
+    status: str
+    tournament_name: str = None
+    lines: List[_Line] = None
+
+    @classmethod
+    def from_dict(cls, input_dict: dict) -> "_Game":
+        """"""
+
+
+def parse_lines(game_markets: dict) -> List[_Line]:
+    game_id = game_markets["ID"]
+    markets_map = {x["ID"]: x for x in game_markets["ActiveMarkets"]}
+
+    lines = []
+    for line in game_markets["ActiveOdds"]:
+        if line.get("Value", 0) > 1.01:
+            _market = markets_map[line["MarketID"]]
+            lines.append(
+                _Line(
+                    id=line["ID"],
+                    market_name=_market["Name"],
+                    line_name=line["Title"],
+                    odds=odds.decimal_to_american(line["Value"]),
+                    market_id=_market["ID"],
+                    event_id=game_id,
+                    value=line.get("TitleSuffix"),
+                )
+            )
+    return lines
 
 
 def parse_lines(bet_text: List[str]):
@@ -236,7 +300,7 @@ def _async_fetch_urls(url_list: List[str]) -> List[requests.Response]:
     MAX_CONNECTIONS = 5
     results = []
     while url_list:
-        time.sleep(0.2)
+        time.sleep(0.3)
         sublist = url_list[:MAX_CONNECTIONS]
         del url_list[:MAX_CONNECTIONS]
         rs = (grequests.get(u, headers=HEADERS, timeout=1) for u in sublist)

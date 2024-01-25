@@ -27,6 +27,7 @@ class BettingData:
 
     def __post_init__(self):
         self.date = datetime.now().strftime("%Y-%m-%d")
+        self.market = self._clean_market(self.market)
         self.teams = self._parse_teams()
         # Set Sport
         if self.sport is None:
@@ -48,6 +49,11 @@ class BettingData:
             except:
                 pass
 
+    def _clean_market(self):
+        if self.market == "Match Winner" or self.market.lower() == "moneyline":
+            return "MoneyLine"
+        return self.market
+
     def _parse_teams(self):
         if " vs " in self.event:
             sep = " vs "
@@ -55,11 +61,11 @@ class BettingData:
             sep = " @ "
         else:
             raise ValueError(f"Couldn't find team separator in {self.event}")
-        return [team.strip() for team in self.event.split(sep)]
+        return [team.strip().lower() for team in self.event.split(sep)]
 
     def has_teams(self, teams: List[str]) -> bool:
         """Check if the teams are the same."""
-        return all([team in self.teams for team in teams])
+        return all([team.lower() in self.teams for team in teams])
 
     @classmethod
     def from_dict(cls, input_dict: dict) -> "BettingData":
