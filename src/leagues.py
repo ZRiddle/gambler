@@ -50,10 +50,10 @@ ESPORTS_LEAGUES = [
 ]
 
 ALL_LEAGUES = [
+    Sport.ESPORTS,
     Sport.BASKETBALL,
     Sport.HOCKEY,
     Sport.MMA,
-    Sport.ESPORTS,
     # Sport.SOCCER,
     Sport.TENNIS,
 ]
