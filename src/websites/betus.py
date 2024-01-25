@@ -113,7 +113,7 @@ class _Game:
                     group_id=0,
                     event_id=self.id,
                     line_id=line.id,
-                    link=BASE_URL.format("/esports/"),
+                    link=BASE_URL.format("/e-sports/"),
                 )
             )
 
