@@ -103,7 +103,7 @@ class _Game:
             output.append(
                 BettingData(
                     sport=leagues.Sport.ESPORTS,
-                    league=self.tournament_name,
+                    league=self.game_name,
                     event=self.event_name,
                     market=line.market_name,
                     line=line.line_name,
