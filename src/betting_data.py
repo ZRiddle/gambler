@@ -28,7 +28,9 @@ class BettingData:
 
     def __post_init__(self):
         self.date = datetime.now().strftime("%Y-%m-%d")
+        self.line = self._clean_line()
         self.market = self._clean_market()
+        self.event = self._clean_event()
         self.teams = self._parse_teams()
         # Set Sport
         if self.sport is None:
@@ -49,6 +51,22 @@ class BettingData:
                 self.value = float(self.value)
             except:
                 pass
+
+    def _clean_event(self):
+        return (
+            self.event.lower()
+            .replace("å", "a")
+            .replace("å", "a")
+            .replace("ö", "o")
+            .replace("farjestad", "farjestads")
+        )
+
+    def _clean_line(self):
+        if self.line.lower() == "o":
+            return "Over"
+        if self.line.lower() == "u":
+            return "Under"
+        return self.line
 
     def _clean_market(self):
         if self.market == "Match Winner" or self.market.lower() == "moneyline":

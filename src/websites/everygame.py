@@ -1,3 +1,23 @@
+"""
+# ~~Section Name Evaluation~~
+# "Game Lines" -> lines ["Spread", "Total", "Money Line"]
+
+# These map to a line for part of the game and have Spread and Total
+# "1st Half", "1st Quarter",
+
+# These map to 1 market
+# "Game Winner" (Hockey) -> MoneyLine - 3 columns - middle is for tie
+# "Match Winner" (Tennis) -> MoneyLine, 2 columns
+# "Match Winner" (Soccer/Handball) -> MoneyLine, 3 columns
+# "To Win Fight" (MMA) -> MoneyLine, 2 columns
+# "Spread" -> Point Spread
+# "Game Total" -> Total
+# "Match Goals 1.5" -> Total
+# "Match Goals 2.5" -> Total
+# "Match Goals 3.5" -> Total
+# Others: ["Team Total", "Total Rounds"]
+
+"""
 import dataclasses as dc
 import datetime as dt
 from functools import lru_cache
@@ -40,7 +60,7 @@ _SPORT_LOOKUP = {
 }
 
 _BAD_LEAGUE_MATCHES = [
-    "props", "divisions", "conferences", "specials", "outrights",
+    "props", "divisions", "conferences", "specials", "outrights", "salami"
 ]
 
 
@@ -68,6 +88,93 @@ class _League:
         return cls(sport=sport, league=league, href=href)
 
 
+_MONEY_LINE_SECTIONS = ["Game Winner", "Match Winner", "To Win Fight"]
+_TOTAL_SECTIONS = ["Game Total", "Match Total Games"]
+_SPREAD_SECTIONS = ["Spread", "Match Handicap Games"]
+
+
+def _get_market_name(section: str, market: str) -> str:
+    if section in _MONEY_LINE_SECTIONS or (section == "Game Lines" and market == "Money Line"):
+        return "MoneyLine"
+    if section in _TOTAL_SECTIONS:
+        return "Total"
+    if section in _SPREAD_SECTIONS:
+        return "Point Spread"
+    if section in ["Game Lines", ]:
+        return market.replace(" ", "").replace("Spread", "Point Spread")
+    return f"{section} - {market}"
+
+
+@dc.dataclass
+class _Line:
+    event_name: str
+    market_name: str
+    line_name: str
+    odds_text: str
+    value: str
+    start_time: str
+    has_draw: bool
+    href: str
+    line_id: str
+
+    @classmethod
+    def from_bet(
+        cls, bet: bs4.element.Tag,
+        event: str,
+        section: str,
+        market: str,
+        start_time: str,
+        has_draw: bool,
+        href: str,
+    ) -> "_Line":
+        market_name = _get_market_name(section, market)
+        # value is none for MoneyLines
+        value = bet.find(class_="fleft")
+        value = value if value is None else value.text.strip()
+
+        line_id = bet.find(class_="bs")["data-o-id"]
+        line_name = bet["title"].strip()
+        odds_text = bet.find(class_="odds").text.strip()
+        if "Total" in market_name:
+            if value:
+                line_name, value = value.split("\xa0")
+        elif "Spread" in market_name:
+            # Spread titles looks like this: "Portland Trail Blazers +3.5"
+            # Reverse string, remove before first space, reverse again
+            line_name = line_name[::-1].split(" ", 1)[-1][::-1]
+
+        return cls(
+            event_name=event,
+            market_name=market_name,
+            line_name=line_name,
+            odds_text=odds_text,
+            value=value,
+            start_time=start_time,
+            has_draw=has_draw,
+            href=BASE_URL+href,
+            line_id=line_id,
+        )
+
+    def to_dict(self, league: str, sport: Optional[leagues.Sport] = None) -> dict:
+        return {
+            "sport": sport,
+            "league": league,
+            "event": self.event_name,
+            "market": self.market_name,
+            "line": self.line_name,
+            "value": self.value,
+            "odds": self.odds_text,
+            "has_draw_line": self.has_draw,
+            "last_modified": None,
+            "start_time": self.start_time,
+
+            "group_id": 0,
+            "event_id": 0,
+            "line_id": self.line_id,
+            "link": self.href,
+        }
+
+
 @lru_cache
 def _fetch_leagues_from_menu() -> List[_League]:
     """Cached league list from menu."""
@@ -83,45 +190,50 @@ def _fetch_leagues_from_menu() -> List[_League]:
 
 def fetch_leagues(sport: leagues.Sport) -> List[_League]:
     all_leagues = _fetch_leagues_from_menu()
-    return [lg for lg in all_leagues if lg.sport == sport]
+    return [lg for lg in all_leagues if lg.sport == sport and not _is_bad_league(lg.league)]
 
 
 def _parse_data(soup: bs4.BeautifulSoup, league: str, sport: Optional[leagues.Sport] = None) -> List[dict]:
-    output = []
-    section_names = [soup.find_all(class_="title-string").text.strip()]
-    sections = soup.find_all(class_="tbody")
+    all_bets = []
+    section_names = [x.text.strip() for x in soup.find_all(class_="title-string")]
+    sections = soup.find_all(class_="markettable")
     for section, section_name in zip(sections, section_names):
-        # ~~Section Name Evaluation~~
-        # "Game Lines" -> lines ["Spread", "Total", "Money Line"]
-
-        # These map to a line for part of the game and have Spread and Total
-        # "1st Half", "1st Quarter",
-
-        # These map to 1 market
-        # "Game Winner" (Hockey) -> MoneyLine - 3 columns- middle is for Tie
-        # "Match Winner" (Tennis) -> MoneyLine, 2 columns
-        # "Match Winner" (Soccer/Handball) -> MoneyLine, 3 columns
-        # "To Win Fight" (MMA) -> MoneyLine, 2 columns
-        # "Spread" -> Point Spread
-        # "Game Total" -> Total
-        # "Match Goals 1.5" -> Total
-        # "Match Goals 2.5" -> Total
-        # "Match Goals 3.5" -> Total
-        # Others: ["Team Total", "Total Rounds"]
         start_time_str = section.find(class_="eventdatetime")["title"].replace("<br/>", " ")
         start_time = dt.datetime.strptime(start_time_str, '%m/%d/%Y %I:%M %p').strftime('%Y-%m-%dT%H:%M:%S')
 
+        market_names = [x.text.strip() for x in section.find(class_="thead").find_all(class_="res2")]
+        if not market_names:
+            market_names = [x.text.strip() for x in section.find(class_="thead").find_all(class_="res3")]
+        has_draw = "X" in market_names
         for game in section.find_all(class_="onemarket"):
             href = game.find(class_="seeall")["href"]
-            away_team = game.find(class_="ustop").text.strip()
-            home_team = game.find(class_="usbot").text.strip()
+            event_name = game.find(class_="cl-ttl").text.strip().replace("\n", " vs ").replace(" v ", " vs ")
+            if sport == leagues.Sport.ESPORTS:
+                event_name = utils.clean_esports_name(event_name)
+
+            columns = game.find_all(class_="res2")
+            if not columns:
+                columns = game.find_all(class_="res3")
+            for column, market_name in zip(columns, market_names):
+                bets = column.find_all(class_="tablebutton")
+                all_bets.extend([
+                    _Line.from_bet(
+                        bet,
+                        event=event_name,
+                        section=section_name,
+                        market=market_name,
+                        start_time=start_time,
+                        has_draw=has_draw,
+                        href=href
+                    ) for bet in bets
+                ])
+
+    return [bet.to_dict(league, sport) for bet in all_bets]
 
 
-    return output
-
-
+# TODO - pull this out to utils
 def _async_fetch_urls(url_list: List[str]) -> List[requests.Response]:
-    MAX_CONNECTIONS = 6
+    MAX_CONNECTIONS = 10
     results = []
     while url_list:
         time.sleep(0.3)
@@ -161,10 +273,11 @@ class EveryGame(SiteBaseClass):
     ) -> List[BettingData]:
         if resp is None or not resp.ok:
             reason = resp.reason if resp else resp
-            print(f"[BetUS] Response not okay for league: {league}, {reason}")
+            print(f"[EveryGame] Response not okay for league: {league}, {reason}")
             return []
         soup = BeautifulSoup(resp.text, "html.parser")
         parsed_data = _parse_data(soup, league, sport)
+
         data = [BettingData.from_dict(res) for res in parsed_data]
         self.data = data
         return data

@@ -11,6 +11,7 @@ from src import leagues
 from src.websites.bovada import Bovada
 from src.websites.betonline import BetOnline
 from src.websites.betus import BetUS
+from src.websites.everygame import EveryGame
 from src.websites.core import SiteBaseClass
 
 
@@ -138,21 +139,24 @@ if __name__ == "__main__":
     bovada = Bovada()
     betonline = BetOnline()
     betus = BetUS()
+    everygame = EveryGame()
 
     for league in leagues.ALL_LEAGUES:
         print(f"\nSearching sport: {league.capitalize()}")
         # _ = bovada.fetch_data(league)
         _ = betonline.fetch_data(league)
         _ = betus.fetch_data(league)
+        _ = everygame.fetch_data(league)
 
         print(f"# rows Found:")
         # print(f" {len(bovada.data)}\tBovada")
         print(f" {len(betonline.data)}\tBetOnline")
         print(f" {len(betus.data)}\tBetUS")
+        print(f" {len(everygame.data)}\tEveryGame")
 
         for site1, site2 in [
-            # (betus, bovada),
-            # (betonline, bovada),
+            (everygame, betus),
+            (everygame, betonline),
             (betus, betonline),
         ]:
             new_matches = find_matches(site1, site2)
