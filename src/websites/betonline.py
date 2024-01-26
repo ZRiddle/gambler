@@ -183,8 +183,6 @@ def _parse_json_data(json_data: dict, league: _MenuLeague) -> List[dict]:
     return output
 
 
-
-
 @dc.dataclass
 class _Line:
     id: int

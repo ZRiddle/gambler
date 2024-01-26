@@ -88,9 +88,10 @@ def fetch_leagues(sport: leagues.Sport) -> List[_League]:
 
 def _parse_data(soup: bs4.BeautifulSoup, league: str, sport: Optional[leagues.Sport] = None) -> List[dict]:
     output = []
-    sections = soup.find_all(class_="title-string")
-    for section in sections:
-        # ~~Section evaluation~~
+    section_names = [soup.find_all(class_="title-string").text.strip()]
+    sections = soup.find_all(class_="tbody")
+    for section, section_name in zip(sections, section_names):
+        # ~~Section Name Evaluation~~
         # "Game Lines" -> lines ["Spread", "Total", "Money Line"]
 
         # These map to a line for part of the game and have Spread and Total
@@ -107,7 +108,13 @@ def _parse_data(soup: bs4.BeautifulSoup, league: str, sport: Optional[leagues.Sp
         # "Match Goals 2.5" -> Total
         # "Match Goals 3.5" -> Total
         # Others: ["Team Total", "Total Rounds"]
-        section_name = section.text.strip()
+        start_time_str = section.find(class_="eventdatetime")["title"].replace("<br/>", " ")
+        start_time = dt.datetime.strptime(start_time_str, '%m/%d/%Y %I:%M %p').strftime('%Y-%m-%dT%H:%M:%S')
+
+        for game in section.find_all(class_="onemarket"):
+            href = game.find(class_="seeall")["href"]
+            away_team = game.find(class_="ustop").text.strip()
+            home_team = game.find(class_="usbot").text.strip()
 
 
     return output
