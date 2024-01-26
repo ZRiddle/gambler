@@ -193,6 +193,30 @@ def fetch_leagues(sport: leagues.Sport) -> List[_League]:
     return [lg for lg in all_leagues if lg.sport == sport and not _is_bad_league(lg.league)]
 
 
+def _get_last_name_only(name: str) -> str:
+    """Get last name only for sports like tennis and MMA."""
+    if "/" in name:
+        p1, p2 = name.split("/")
+        p1 = p1.spit(" ")[0]
+        p2 = p2.spit(" ")[0]
+        return f"{p1} & {p2}"
+    # Otherwise assume its first then last
+    return name.strip().split(" ")[-1].strip()
+
+
+def _get_last_names_only(event: str) -> str:
+    """Fix MMA and Tennis names.
+
+    Singles: Qinwen Zheng v Aryna Sabalenka
+    Doubles: Kichenok L/Ostapenko J v Hsieh/Mertens
+    """
+    team1, team2 = [x.strip() for x in event.split(" v ")]
+    team1 = _get_last_name_only(team1)
+    team2 = _get_last_name_only(team2)
+    return f"{team1} vs {team2}"
+
+
+
 def _parse_data(soup: bs4.BeautifulSoup, league: str, sport: Optional[leagues.Sport] = None) -> List[dict]:
     all_bets = []
     section_names = [x.text.strip() for x in soup.find_all(class_="title-string")]
@@ -208,6 +232,8 @@ def _parse_data(soup: bs4.BeautifulSoup, league: str, sport: Optional[leagues.Sp
         for game in section.find_all(class_="onemarket"):
             href = game.find(class_="seeall")["href"]
             event_name = game.find(class_="cl-ttl").text.strip().replace("\n", " vs ").replace(" v ", " vs ")
+            if sport in [leagues.Sport.TENNIS, leagues.Sport.MMA]:
+                event_name = _get_last_names_only(event_name)
             if sport == leagues.Sport.ESPORTS:
                 event_name = utils.clean_esports_name(event_name)
 
