@@ -79,7 +79,7 @@ class MatchSet:
         print(f"{date_filter=}")
         print_count = 0
         for m in self.matches:
-            if m.profit > 0 and m.row.market == "MoneyLine":
+            if m.row.market == "MoneyLine" and m.row_match.has_draw_line:
                 # Usually means there is also a TIE bet.
                 continue
             if m.row.start_time > date_filter or abs(m.row.odds) > limit_odds:
@@ -141,17 +141,17 @@ if __name__ == "__main__":
 
     for league in leagues.ALL_LEAGUES:
         print(f"\nSearching sport: {league.capitalize()}")
-        _ = bovada.fetch_data(league)
-        _ = betus.fetch_data(league)
+        # _ = bovada.fetch_data(league)
         _ = betonline.fetch_data(league)
+        _ = betus.fetch_data(league)
 
         print(f"# rows Found:")
-        print(f" {len(bovada.data)}\tBovada")
+        # print(f" {len(bovada.data)}\tBovada")
         print(f" {len(betonline.data)}\tBetOnline")
         print(f" {len(betus.data)}\tBetUS")
 
         for site1, site2 in [
-            #(betus, bovada),
+            # (betus, bovada),
             # (betonline, bovada),
             (betus, betonline),
         ]:
@@ -161,5 +161,10 @@ if __name__ == "__main__":
                 f"{site1.name}<>{site2.name}"
             )
             all_matches.add(new_matches)
-    all_matches.print_top_n(12, limit=-0.04, filter_days=0.6)
+    all_matches.print_top_n(
+        n=7,
+        limit=-0.04,
+        filter_days=1,
+        limit_odds=230,
+    )
     print(dt.datetime.now().strftime("%Y-%m-%d %H:%M:%S"))

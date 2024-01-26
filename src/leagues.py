@@ -3,6 +3,7 @@ from enum import Enum
 
 
 class Sport(Enum):
+    BASEBALL = "BASEBALL"
     BASKETBALL = "BASKETBALL"
     ESPORTS = "ESPORTS"
     FOOTBALL = "FOOTBALL"
@@ -11,6 +12,8 @@ class Sport(Enum):
     POLITICS = "POLITICS"
     SOCCER = "SOCCER"
     TENNIS = "TENNIS"
+    VOLLEYBALL = "VOLLEYBALL"
+    OTHER = "OTHER"
 
     def __repr__(self):
         return self.value.capitalize()
@@ -50,11 +53,11 @@ ESPORTS_LEAGUES = [
 ]
 
 ALL_LEAGUES = [
-    Sport.ESPORTS,
+    # Sport.ESPORTS,
     Sport.BASKETBALL,
     Sport.HOCKEY,
     Sport.MMA,
-    # Sport.SOCCER,
+    #Sport.SOCCER,
     Sport.TENNIS,
 ]
 

@@ -92,25 +92,32 @@ def _parse_market_line_odds(game_data: dict) -> List[tuple]:
             game_data["AwayTeam"],
             game_data["AwayLine"]["SpreadLine"]["Point"],
             game_data["AwayLine"]["SpreadLine"]["Line"],
+            game_data["DrawLine"]["MoneyLine"]["Line"] > 0,
         ),
         (
             "Point Spread",
             game_data["HomeTeam"],
             game_data["HomeLine"]["SpreadLine"]["Point"],
             game_data["HomeLine"]["SpreadLine"]["Line"],
+            game_data["DrawLine"]["MoneyLine"]["Line"] > 0,
         ),
-        ("MoneyLine", game_data["AwayTeam"], None, game_data["AwayLine"]["MoneyLine"]["Line"]),
-        ("MoneyLine", game_data["HomeTeam"], None, game_data["HomeLine"]["MoneyLine"]["Line"]),
+        ("MoneyLine", game_data["AwayTeam"], None, game_data["AwayLine"]["MoneyLine"]["Line"],
+            game_data["DrawLine"]["MoneyLine"]["Line"] > 0,),
+        ("MoneyLine", game_data["HomeTeam"], None, game_data["HomeLine"]["MoneyLine"]["Line"],
+            game_data["DrawLine"]["MoneyLine"]["Line"] > 0,),
         (
             "Total",
             "Over",
             game_data["TotalLine"]["TotalLine"]["Point"],
-            game_data["TotalLine"]["TotalLine"]["Over"]["Line"]),
+            game_data["TotalLine"]["TotalLine"]["Over"]["Line"],
+            game_data["DrawLine"]["MoneyLine"]["Line"] > 0,
+        ),
         (
             "Total",
             "Under",
             game_data["TotalLine"]["TotalLine"]["Point"],
             game_data["TotalLine"]["TotalLine"]["Under"]["Line"],
+            game_data["DrawLine"]["MoneyLine"]["Line"] > 0,
         ),
     ]
     return output
@@ -161,6 +168,7 @@ def _parse_json_data(json_data: dict, league: _MenuLeague) -> List[dict]:
                 "line": line,
                 "value": row[2],
                 "odds": row[3],
+                "has_draw_line": row[4],
                 "last_modified": None,
                 "start_time": game["Game"]["WagerCutOff"],
 

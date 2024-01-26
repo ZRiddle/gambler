@@ -17,6 +17,7 @@ class BettingData:
     line: str = None
     value: any = None
     odds: int = None
+    has_draw_line: bool = False
     last_modified: str = None
     start_time: str = None
     group_id: any = None
