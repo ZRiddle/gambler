@@ -210,11 +210,17 @@ def _get_last_names_only(event: str) -> str:
     Singles: Qinwen Zheng v Aryna Sabalenka
     Doubles: Kichenok L/Ostapenko J v Hsieh/Mertens
     """
-    team1, team2 = [x.strip() for x in event.split(" v ")]
+    sep = " v "
+    if " vs " in event:
+        sep = " vs "
+    try:
+        team1, team2 = [x.strip() for x in event.split(sep)]
+    except:
+        print(f"Broke on {event}")
+        team1, team2 = [x.strip() for x in event.split(sep)]
     team1 = _get_last_name_only(team1)
     team2 = _get_last_name_only(team2)
     return f"{team1} vs {team2}"
-
 
 
 def _parse_data(soup: bs4.BeautifulSoup, league: str, sport: Optional[leagues.Sport] = None) -> List[dict]:
