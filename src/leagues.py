@@ -5,6 +5,7 @@ from enum import Enum
 class Sport(Enum):
     BASEBALL = "BASEBALL"
     BASKETBALL = "BASKETBALL"
+    BOXING = "BOXING"
     ESPORTS = "ESPORTS"
     FOOTBALL = "FOOTBALL"
     HOCKEY = "HOCKEY"
@@ -12,6 +13,7 @@ class Sport(Enum):
     POLITICS = "POLITICS"
     SOCCER = "SOCCER"
     TENNIS = "TENNIS"
+    TABLE_TENNIS = "TABLE TENNIS"
     VOLLEYBALL = "VOLLEYBALL"
     OTHER = "OTHER"
 
@@ -53,11 +55,13 @@ ESPORTS_LEAGUES = [
 ]
 
 ALL_LEAGUES = [
-    # Sport.ESPORTS,
+    Sport.ESPORTS,
+    Sport.BOXING,
     Sport.BASKETBALL,
     Sport.HOCKEY,
     Sport.MMA,
-    #Sport.SOCCER,
+    # Sport.SOCCER,
+    Sport.TABLE_TENNIS,
     Sport.TENNIS,
 ]
 

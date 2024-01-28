@@ -86,7 +86,10 @@ class BettingData:
 
     def has_teams(self, teams: List[str]) -> bool:
         """Check if the teams are the same."""
-        return all([team.lower() in self.teams for team in teams])
+        return all(
+            [team.lower() in self.teams for team in teams] +
+            [team.lower() in teams for team in self.teams]
+        )
 
     @classmethod
     def from_dict(cls, input_dict: dict) -> "BettingData":

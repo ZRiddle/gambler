@@ -9,7 +9,7 @@ from src import leagues
 from src.websites import utils
 from src.websites.core import SiteBaseClass
 
-SITE_NAME = "bovada"
+SITE_NAME = "Bovada"
 DATE_FMT = "%Y-%m-%dT%H:%M:%S"  # TODO - move to const
 
 WEBSITE_URL = "https://www.bovada.lv/sports{}"
@@ -23,13 +23,16 @@ URL_PARAMS = {
     leagues.LEAGUE_OF_LEGENDS: ["esports", "league-of-legends"],
     leagues.AUSTRALIAN_OPEN: ["tennis", "australian-open"],
     # Sports
+    leagues.Sport.BASEBALL: ["baseball"],
     leagues.Sport.BASKETBALL: ["basketball"],
+    leagues.Sport.BOXING: ["boxing"],
     leagues.Sport.ESPORTS: ["esports"],
     leagues.Sport.FOOTBALL: ["football"],
     leagues.Sport.HOCKEY: ["hockey"],
     leagues.Sport.MMA: ["ufc-mma"],
     leagues.Sport.SOCCER: ["soccer"],
     leagues.Sport.TENNIS: ["tennis"],
+    leagues.Sport.TABLE_TENNIS: ["table-tennis"],
 }
 
 
@@ -49,7 +52,11 @@ _ESPORTS_NAME_MAP = {
 
 def _get_last_name_only(name: str) -> str:
     """Get last name only for sports like tennis and MMA."""
-    return name.strip().split(" ")[-1].strip()
+    names = [x for x in name.strip().split(" ")[-1].strip() if len(x) > 1]
+    try:
+        return names[-1]
+    except:
+        return name
 
 
 def _clean_doubles_name(name: str) -> str:
@@ -83,7 +90,7 @@ def _clean_doubles_event_name(event: str) -> str:
 def _clean_event_name(event: str, sport: leagues.Sport) -> str:
     if "/" in event and " vs " in event:
         event = _clean_doubles_event_name(event)
-    elif sport in [leagues.Sport.MMA, leagues.Sport.TENNIS]:
+    elif sport in [leagues.Sport.MMA, leagues.Sport.TENNIS, leagues.Sport.TABLE_TENNIS, leagues.Sport.BOXING]:
         home, away = event.split(" vs ")
         return f"{_get_last_name_only(home)} vs {_get_last_name_only(away)}"
     return event
@@ -103,13 +110,14 @@ def _clean_league(league: str) -> str:
 
 def _parse_json_data(json_data: dict, league: Union[str, leagues.Sport]) -> List[dict]:
     output = []
-    league_fixed = league
 
     for group in json_data:
         if league == leagues.Sport.ESPORTS:
             # Override the league
             league_fixed = [row["description"] for row in group["path"] if row["type"] == "COMPETITION"][0]
             league_fixed = _clean_league(league_fixed)
+        elif league == leagues.Sport.BOXING:
+            league_fixed = league.capitalize()
         else:
             league_fixed = [
                 row["description"] for row in group["path"][::-1] if row["type"] in ["TOURNAMENT", "LEAGUE"]
@@ -120,12 +128,14 @@ def _parse_json_data(json_data: dict, league: Union[str, leagues.Sport]) -> List
                     # This means betting it is suspended
                     continue
                 for line in market["outcomes"][:const.TOP_N_ROWS]:
-                    event_name = event["description"]
-                    line_name = line["description"]
+                    event_name = event["description"].strip()
+                    line_name = line["description"].strip()
                     if league in leagues.ESPORTS_LEAGUES:
                         event_name = utils.clean_esports_name(event_name)
                         line_name = utils.clean_esports_name(line_name)
-                    elif league in [leagues.Sport.TENNIS, leagues.Sport.MMA]:
+                    elif league in [
+                        leagues.Sport.TENNIS, leagues.Sport.MMA, leagues.Sport.TABLE_TENNIS, leagues.Sport.BOXING
+                    ]:
                         line_name = _get_last_name_only(line_name)
                     handicap2 = line["price"].get("handicap2", "")
                     if handicap2:

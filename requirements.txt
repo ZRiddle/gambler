@@ -4,3 +4,7 @@ grequests
 pandas
 requests
 tqdm
+selenium
+webdriver_manager
+toml
+pytz

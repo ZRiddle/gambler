@@ -56,6 +56,7 @@ _SPORT_LOOKUP = {
     "Ice-Hockey":  leagues.Sport.HOCKEY,
     "Soccer":  leagues.Sport.SOCCER,
     "Tennis":  leagues.Sport.TENNIS,
+    "Table-Tennis": leagues.Sport.TABLE_TENNIS,
     "Volleyball":  leagues.Sport.VOLLEYBALL,
 }
 
@@ -88,7 +89,7 @@ class _League:
         return cls(sport=sport, league=league, href=href)
 
 
-_MONEY_LINE_SECTIONS = ["Game Winner", "Match Winner", "To Win Fight"]
+_MONEY_LINE_SECTIONS = ["Game Winner", "Match Winner", "To Win Fight", "To Win Fight (2-Way)"]
 _TOTAL_SECTIONS = ["Game Total", "Match Total Games"]
 _SPREAD_SECTIONS = ["Spread", "Match Handicap Games"]
 
@@ -107,6 +108,7 @@ def _get_market_name(section: str, market: str) -> str:
 
 @dc.dataclass
 class _Line:
+    sport: leagues.Sport
     event_name: str
     market_name: str
     line_name: str
@@ -119,7 +121,9 @@ class _Line:
 
     @classmethod
     def from_bet(
-        cls, bet: bs4.element.Tag,
+        cls,
+        bet: bs4.element.Tag,
+        sport: leagues.Sport,
         event: str,
         section: str,
         market: str,
@@ -143,7 +147,13 @@ class _Line:
             # Reverse string, remove before first space, reverse again
             line_name = line_name[::-1].split(" ", 1)[-1][::-1]
 
+        if sport in [leagues.Sport.MMA, leagues.Sport.TENNIS, leagues.Sport.TABLE_TENNIS]:
+            line_name = _get_last_name_only(line_name)
+        elif sport == leagues.Sport.ESPORTS:
+            line_name = utils.clean_esports_name(line_name)
+
         return cls(
+            sport=sport,
             event_name=event,
             market_name=market_name,
             line_name=line_name,
@@ -155,9 +165,9 @@ class _Line:
             line_id=line_id,
         )
 
-    def to_dict(self, league: str, sport: Optional[leagues.Sport] = None) -> dict:
+    def to_dict(self, league: str) -> dict:
         return {
-            "sport": sport,
+            "sport": self.sport,
             "league": league,
             "event": self.event_name,
             "market": self.market_name,
@@ -197,8 +207,8 @@ def _get_last_name_only(name: str) -> str:
     """Get last name only for sports like tennis and MMA."""
     if "/" in name:
         p1, p2 = name.split("/")
-        p1 = p1.spit(" ")[0]
-        p2 = p2.spit(" ")[0]
+        p1 = p1.split(" ")[0]
+        p2 = p2.split(" ")[0]
         return f"{p1} & {p2}"
     # Otherwise assume its first then last
     return name.strip().split(" ")[-1].strip()
@@ -213,11 +223,7 @@ def _get_last_names_only(event: str) -> str:
     sep = " v "
     if " vs " in event:
         sep = " vs "
-    try:
-        team1, team2 = [x.strip() for x in event.split(sep)]
-    except:
-        print(f"Broke on {event}")
-        team1, team2 = [x.strip() for x in event.split(sep)]
+    team1, team2 = [x.strip() for x in event.split(sep)]
     team1 = _get_last_name_only(team1)
     team2 = _get_last_name_only(team2)
     return f"{team1} vs {team2}"
@@ -238,7 +244,7 @@ def _parse_data(soup: bs4.BeautifulSoup, league: str, sport: Optional[leagues.Sp
         for game in section.find_all(class_="onemarket"):
             href = game.find(class_="seeall")["href"]
             event_name = game.find(class_="cl-ttl").text.strip().replace("\n", " vs ").replace(" v ", " vs ")
-            if sport in [leagues.Sport.TENNIS, leagues.Sport.MMA]:
+            if sport in [leagues.Sport.TENNIS, leagues.Sport.MMA, leagues.Sport.TABLE_TENNIS]:
                 event_name = _get_last_names_only(event_name)
             if sport == leagues.Sport.ESPORTS:
                 event_name = utils.clean_esports_name(event_name)
@@ -251,6 +257,7 @@ def _parse_data(soup: bs4.BeautifulSoup, league: str, sport: Optional[leagues.Sp
                 all_bets.extend([
                     _Line.from_bet(
                         bet,
+                        sport=sport,
                         event=event_name,
                         section=section_name,
                         market=market_name,
@@ -260,7 +267,7 @@ def _parse_data(soup: bs4.BeautifulSoup, league: str, sport: Optional[leagues.Sp
                     ) for bet in bets
                 ])
 
-    return [bet.to_dict(league, sport) for bet in all_bets]
+    return [bet.to_dict(league) for bet in all_bets]
 
 
 # TODO - pull this out to utils
@@ -281,6 +288,9 @@ class EveryGame(SiteBaseClass):
         super().__init__(SITE_NAME)
 
     def fetch_data(self, sport: leagues.Sport) -> List[BettingData]:
+        if sport == leagues.Sport.BOXING:
+            # Boxing and MMA are the same for everygame
+            sport = leagues.Sport.MMA
         output = []
         # Fetch all leagues for sport and scrape those pages.
         league_list = fetch_leagues(sport)

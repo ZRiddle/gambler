@@ -12,7 +12,7 @@ from src.betting_data import BettingData
 from src.websites.core import SiteBaseClass
 from src.websites import utils
 
-SITE_NAME = "betonline"
+SITE_NAME = "BetOnline"
 
 HEADERS = {
     "User-Agent": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/75.0.3770.142 Safari/537.36",
@@ -133,7 +133,7 @@ def _fix_name(name: str) -> str:
 
 
 def _get_event(game, sport):
-    if sport in [leagues.Sport.MMA, leagues.Sport.TENNIS]:
+    if sport in [leagues.Sport.MMA, leagues.Sport.TENNIS, leagues.Sport.TABLE_TENNIS]:
         return f"{_fix_name(game['HomeTeam'])} vs {_fix_name(game['AwayTeam'])}"
     return f"{game['AwayTeam']} @ {game['HomeTeam']}"
 
@@ -156,7 +156,7 @@ def _parse_json_data(json_data: dict, league: _MenuLeague) -> List[dict]:
             if row[3] in ["0", 0, None]:
                 # This means it isn't a valid bet
                 continue
-            if league.sport in [leagues.Sport.MMA, leagues.Sport.TENNIS]:
+            if league.sport in [leagues.Sport.MMA, leagues.Sport.TENNIS, leagues.Sport.TABLE_TENNIS]:
                 line = _fix_name(row[1])
             else:
                 line = row[1]
@@ -265,7 +265,7 @@ def parse_esports_lines(game_markets: dict) -> List[_Line]:
                 _Line(
                     id=line["ID"],
                     market_name=_market["Name"],
-                    line_name=line["Title"],
+                    line_name=utils.clean_esports_name(line["Title"]),
                     odds=odds.decimal_to_american(line["Value"]),
                     market_id=_market["ID"],
                     event_id=game_id,
@@ -377,7 +377,10 @@ def get_leagues_from_menu(sport: leagues.Sport) -> List[_MenuLeague]:
 
     data = resp.json()
     sport_name = "Martial Arts" if sport == leagues.Sport.MMA else sport.capitalize()
-    sport_data = [x for x in data["MenuItems"][0]["SubMenuItems"] if x["Name"].lower() == sport_name.lower()][0]
+    all_menus = []
+    for menu_items in data["MenuItems"]:
+        all_menus.extend(menu_items["SubMenuItems"])
+    sport_data = [x for x in all_menus if x["Name"].lower() == sport_name.lower()][0]
 
     return _parse_menu_leagues(sport_data, sport)
 

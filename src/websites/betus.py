@@ -1,5 +1,6 @@
 import dataclasses as dc
 import datetime as dt
+import functools
 import time
 from typing import List, Union, Optional, Dict
 
@@ -42,6 +43,7 @@ _SPORT_NAME_LOOKUP = {
     leagues.Sport.HOCKEY: 'Ice Hockey',
     leagues.Sport.MMA: 'Martial Arts',
     leagues.Sport.ESPORTS: 'eSports',
+    leagues.Sport.TABLE_TENNIS: 'Table Tennis',
 }
 
 _BAD_LEAGUE_MATCHES = [
@@ -177,7 +179,7 @@ def parse_esports_lines(game_markets: dict) -> List[_Line]:
                 _Line(
                     id=line["ID"],
                     market_name=_market["Name"],
-                    line_name=line["Title"],
+                    line_name=utils.clean_esports_name(line["Title"]),
                     odds=odds.decimal_to_american(line["Value"]),
                     market_id=_market["ID"],
                     event_id=game_id,
@@ -329,7 +331,7 @@ def _clean_name(name: str, sport: leagues.Sport) -> str:
         p1 = p1.strip().split(" ")[-1]
         p2 = p2.strip().split(" ")[-1]
         return f"{p1} & {p2}"
-    elif sport in [leagues.Sport.MMA, leagues.Sport.TENNIS]:
+    elif sport in [leagues.Sport.MMA, leagues.Sport.TENNIS, leagues.Sport.TABLE_TENNIS]:
         return _get_last_name_only(name)
     return name
 
@@ -338,8 +340,8 @@ def _get_event(game_data, league: Union[str, leagues.Sport], sport: Optional[lea
     team0 = _clean_name(game_data[0]['Team'], sport)
     team1 = _clean_name(game_data[1]['Team'], sport)
     if (
-            leagues.get_sport(league) in [leagues.Sport.MMA, leagues.Sport.TENNIS] or
-            sport in [leagues.Sport.TENNIS, leagues.Sport.ESPORTS]
+            leagues.get_sport(league) in [leagues.Sport.MMA, leagues.Sport.TENNIS, leagues.Sport.TABLE_TENNIS] or
+            sport in [leagues.Sport.TENNIS, leagues.Sport.TABLE_TENNIS, leagues.Sport.ESPORTS]
     ):
         return f"{team0} vs {team1}"
     return f"{team0} @ {team1}"
@@ -399,38 +401,40 @@ def _async_fetch_urls(url_list: List[str]) -> List[requests.Response]:
     return results
 
 
+@functools.lru_cache
+def fetch_leagues(sport: leagues.Sport) -> List[dict]:
+    """Fetch all the leagues for a given sport."""
+    output = []
+    resp = requests.get(URL.format("nhl"), headers=HEADERS)
+
+    if not resp.ok:
+        # TODO handle errors
+        print(f"\n[BetUS] Response Not okay: {resp.reason}")
+        pass
+
+    soup = BeautifulSoup(
+        resp.text.replace('class="col-3 p-0', 'class="g-ln col-3 p-0'),
+        "html.parser",
+    )
+    sport_name = _SPORT_NAME_LOOKUP.get(sport, sport.capitalize()).replace(" ", "-")
+    sport_list = soup.find(class_=sport_name)
+    if sport_list is None:
+        print(f"[BetUS] Failed to find list for Sport={sport}, sport_name={sport_name}")
+        return output
+    league_list = sport_list.find_all('li')
+    for lg in league_list:
+        league_name = lg.a.text.strip()
+        league_href = lg.a['href']
+        if _is_bad_league(league_name):
+            continue
+        output.append({"name": league_name, "href": league_href})
+
+    return output
+
+
 class BetUS(SiteBaseClass):
     def __init__(self):
         super().__init__(SITE_NAME)
-
-    def fetch_leagues(self, sport: leagues.Sport) -> List[dict]:
-        """Fetch all the leagues for a given sport."""
-        output = []
-        resp = requests.get(URL.format("nhl"), headers=HEADERS)
-
-        if not resp.ok:
-            # TODO handle errors
-            print(f"\n[BetUS] Response Not okay: {resp.reason}")
-            pass
-
-        soup = BeautifulSoup(
-            resp.text.replace('class="col-3 p-0', 'class="g-ln col-3 p-0'),
-            "html.parser",
-        )
-        sport_name = _SPORT_NAME_LOOKUP.get(sport, sport.capitalize()).replace(" ", "-")
-        sport_list = soup.find(class_=sport_name)
-        if sport_list is None:
-            print(f"[BetUS] Failed to find list for Sport={sport}, sport_name={sport_name}")
-            return output
-        league_list = sport_list.find_all('li')
-        for lg in league_list:
-            league_name = lg.a.text.strip()
-            league_href = lg.a['href']
-            if _is_bad_league(league_name):
-                continue
-            output.append({"name": league_name, "href": league_href})
-
-        return output
 
     def fetch_data(self, league: Union[str, leagues.Sport]) -> List[BettingData]:
         if league == leagues.Sport.ESPORTS:
@@ -438,7 +442,7 @@ class BetUS(SiteBaseClass):
             return self.data
         output = []
         # Fetch all leagues for sport and scrape those pages.
-        league_list = self.fetch_leagues(league)
+        league_list = fetch_leagues(league)
         url_list = [BASE_URL.format(row["href"]) for row in league_list]
         resp_list = _async_fetch_urls(url_list)
         success_count = sum([(resp is not None and resp.ok) for resp in resp_list])

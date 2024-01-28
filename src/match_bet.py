@@ -80,7 +80,7 @@ class MatchSet:
         print(f"{date_filter=}")
         print_count = 0
         for m in self.matches:
-            if m.row.market == "MoneyLine" and m.row_match.has_draw_line:
+            if m.row.market == "MoneyLine" and (m.row_match.has_draw_line or m.row.has_draw_line):
                 # Usually means there is also a TIE bet.
                 continue
             if m.row.start_time > date_filter or abs(m.row.odds) > limit_odds:
@@ -155,20 +155,22 @@ if __name__ == "__main__":
         print(f" {len(everygame.data)}\tEveryGame")
 
         for site1, site2 in [
-            (everygame, betus),
-            (everygame, betonline),
+            (betus, everygame),
+            # (everygame, betonline),
+            # (everygame, bovada),
+            # (betus, bovada),
             (betus, betonline),
         ]:
             new_matches = find_matches(site1, site2)
             print(
-                f"  Found {len(new_matches.matches)} matches for "
+                f"  Found {len(new_matches.matches):3.0f} matches for "
                 f"{site1.name}<>{site2.name}"
             )
             all_matches.add(new_matches)
     all_matches.print_top_n(
-        n=7,
-        limit=-0.04,
-        filter_days=1,
-        limit_odds=230,
+        n=10,
+        limit=-0.03,
+        filter_days=3,
+        limit_odds=220,
     )
     print(dt.datetime.now().strftime("%Y-%m-%d %H:%M:%S"))

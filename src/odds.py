@@ -14,6 +14,8 @@ def guess_odds_type_to_american(odds: Union[str, int, float]) -> int:
 
 def fractional_to_american(odds: str) -> int:
     num, dem = [int(x) for x in odds.split("/")]
+    if num == 0 or dem == 0:
+        return 0
     if num >= dem:
         return int(num * 100 / dem)
     return int(dem * -100 / num)
