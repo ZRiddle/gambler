@@ -144,13 +144,13 @@ if __name__ == "__main__":
     for league in leagues.ALL_LEAGUES:
         print(f"\nSearching sport: {league.capitalize()}")
         # _ = bovada.fetch_data(league)
-        # _ = betonline.fetch_data(league)
+        _ = betonline.fetch_data(league)
         _ = betus.fetch_data(league)
         _ = everygame.fetch_data(league)
 
         print(f"# rows Found:")
         # print(f" {len(bovada.data)}\tBovada")
-        # print(f" {len(betonline.data)}\tBetOnline")
+        print(f" {len(betonline.data)}\tBetOnline")
         print(f" {len(betus.data)}\tBetUS")
         print(f" {len(everygame.data)}\tEveryGame")
 
@@ -159,7 +159,7 @@ if __name__ == "__main__":
             # (everygame, betonline),
             # (everygame, bovada),
             # (betus, bovada),
-            # (betus, betonline),
+            (betus, betonline),
         ]:
             new_matches = find_matches(site1, site2)
             print(

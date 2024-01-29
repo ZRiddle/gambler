@@ -2,9 +2,10 @@ beautifulsoup4
 click
 grequests
 pandas
-requests
-tqdm
-selenium
-webdriver_manager
-toml
 pytz
+requests
+selenium
+selenium-requests
+toml
+tqdm
+webdriver_manager

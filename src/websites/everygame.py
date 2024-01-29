@@ -23,7 +23,7 @@ import datetime as dt
 from functools import lru_cache
 import re
 import time
-from typing import List, Union, Optional, Dict
+from typing import List, Optional
 
 import bs4
 import grequests
