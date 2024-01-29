@@ -59,14 +59,14 @@ class AuthBackend:
         Authenticates the agent using the browser backend
         """
         # tries to use cookies
-        if not self.cookies and self.username and self.password:
+        if self.username and self.password:
             self.cookies = login(driver, username=self.username, password=self.password)
 
         logger.debug(green("Authenticating browser with cookies"))
 
         driver.get(config['paths']['main'])
 
-        WebDriverWait(driver, config['explicit_wait']).until(EC.title_contains("TikTok"))
+        WebDriverWait(driver, config['explicit_wait']).until(EC.title_contains("BetUS"))
 
         for cookie in self.cookies:
             try:
@@ -150,17 +150,17 @@ def login(driver, username: str, password: str):
 
     # selects and fills the login and the password
     username_field = WebDriverWait(driver, config['explicit_wait']).until(
-        EC.presence_of_element_located((By.XPATH, config['selectors']['login']['username_field']))
+        EC.presence_of_element_located((By.ID, config['selectors']['login']['username_field']))
         )
     username_field.clear()
     username_field.send_keys(username)
 
-    password_field = driver.find_element(By.XPATH, config['selectors']['login']['password_field'])
+    password_field = driver.find_element(By.ID, config['selectors']['login']['password_field'])
     password_field.clear()
     password_field.send_keys(password)
 
     # submits the form
-    submit = driver.find_element(By.XPATH, config['selectors']['login']['login_button'])
+    submit = driver.find_element(By.CLASS_NAME, config['selectors']['login']['login_button'])
     submit.click()
 
     print(f'Complete the captcha for {username}')

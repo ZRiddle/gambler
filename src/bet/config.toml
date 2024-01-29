@@ -16,8 +16,8 @@ supported_file_types = ["mp4", "mov", "avi", "wmv", "flv", "webm", "mkv", "m4v",
 max_description_length = 150 # characters
 
 [paths]
-main = "https://www.tiktok.com/"
-login = "https://www.tiktok.com/login/phone-or-email/email"
+main = "https://www.betus.com.pa/"
+login = "https://www.betus.com.pa/authentication/login"
 upload = "https://www.tiktok.com/creator-center/upload?lang=en"
 
 [disguising]
@@ -26,13 +26,13 @@ user_agent = 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTM
 [selectors] # Selenium XPATH selectors
 
 	[selectors.login]
-	username_field = "//input[@name=\"username\"]"
-	password_field = "//input[@type=\"password\"]"
-	login_button = "//button[@type=\"submit\"]"
+	username_field = "loginAccount"
+	password_field = "loginPassword"
+	login_button = "login-submit"
 
 	alert_user_if_failed = true # sends an alert and waits instead of failing
 
-	cookie_of_interest = "sessionid" # cookie to check if login was successful
+	cookie_of_interest = "AuthSession" # cookie to check if login was successful
 
 	[selectors.upload]
 	iframe = "//iframe"

@@ -119,9 +119,12 @@ def _parse_json_data(json_data: dict, league: Union[str, leagues.Sport]) -> List
         elif league == leagues.Sport.BOXING:
             league_fixed = league.capitalize()
         else:
-            league_fixed = [
-                row["description"] for row in group["path"][::-1] if row["type"] in ["TOURNAMENT", "LEAGUE"]
-            ][0]
+            try:
+                league_fixed = [
+                    row["description"] for row in group["path"][::-1] if row["type"] in ["TOURNAMENT", "LEAGUE"]
+                ][0]
+            except:
+                league_fixed = league.capitalize()
         for event in group["events"]:
             for market in event["displayGroups"][0]["markets"]:
                 if market["status"] == "S":

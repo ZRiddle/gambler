@@ -55,7 +55,7 @@ ESPORTS_LEAGUES = [
 ]
 
 ALL_LEAGUES = [
-    Sport.ESPORTS,
+    # Sport.ESPORTS,
     Sport.BOXING,
     Sport.BASKETBALL,
     Sport.HOCKEY,

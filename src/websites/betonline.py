@@ -1,5 +1,4 @@
 import dataclasses as dc
-import datetime as dt
 import time
 from typing import List, Union, Optional, Dict
 import grequests
@@ -15,7 +14,7 @@ from src.websites import utils
 SITE_NAME = "BetOnline"
 
 HEADERS = {
-    "User-Agent": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/75.0.3770.142 Safari/537.36",
+    "User-Agent": "Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/120.0.0.0 Safari/537.36",
     "Dnt": "1",
     "Gsetting": "bolnasite",
 }
@@ -23,7 +22,7 @@ HEADERS = {
 _BASE_SPORT_URL = "https://api-offering.betonline.ag/api/offering/Sports/"
 
 WEBSITE_URL = "https://sports.betonline.ag/sportsbook/{sport}/{league}/game/{game_id}"
-CONTEST_URL = _BASE_SPORT_URL + "get-contests-by-contest-type"
+CONTEST_URL = _BASE_SPORT_URL + "get-contests-by-contest-type2"
 LEAGUE_URL = _BASE_SPORT_URL + "offering-by-league"
 SCHEDULE_TEXT_URL = _BASE_SPORT_URL + "offering-by-scheduletext"
 MENU_URL = _BASE_SPORT_URL + "get-menu"
@@ -33,7 +32,8 @@ TOURNAMENT_URL = "https://ultraplay.betonline.ag/api/bettingfeed/preview/markets
 EVENTS_URL = "https://ultraplay.betonline.ag/api/bettingfeed/prematch/events?LangCode=en-US"
 
 _BAD_LEAGUE_MATCHES = [
-    "props", "divisions", "conferences", "specials", "outrights",
+    "props", "divisions", "conferences", "draft",
+    "specials", "outrights", "futures",
 ]
 
 
@@ -57,6 +57,8 @@ class _MenuLeague:
 
     @property
     def url(self) -> str:
+        if self.is_contest:
+            return CONTEST_URL
         if self.schedule_text:
             return SCHEDULE_TEXT_URL
         else:
@@ -68,6 +70,7 @@ class _MenuLeague:
             return {
                 "ContestType": self.league_str,
                 "ContestType2": self.schedule_text,
+                "filterTime": 0,
             }
         output = {
             "Sport": self.sport_str,
@@ -148,9 +151,13 @@ def _get_link(sport: str, league: str, game_id: int):
 
 def _parse_json_data(json_data: dict, league: _MenuLeague) -> List[dict]:
     output = []
-    if json_data is None or json_data["GameOffering"] is None:
+    if (
+            json_data is None or
+            json_data["GameOffering"] is None or
+            json_data["GameOffering"]["GamesDescription"] is None
+    ):
         return output
-    for game in json_data["GameOffering"]["GamesDescription"]:
+    for game in json_data["GameOffering"]:
         parsed_data = _parse_market_line_odds(game["Game"])
         for row in parsed_data:
             if row[3] in ["0", 0, None]:
@@ -297,7 +304,7 @@ def _async_fetch_esports_lines(tournament_ids: List[str]) -> List[requests.Respo
     temp_list = [TOURNAMENT_URL.format(t_id) for t_id in tournament_ids]
     results = []
     while temp_list:
-        time.sleep(0.2)
+        time.sleep(0.3)
         sublist = temp_list[:MAX_CONNECTIONS]
         del temp_list[:MAX_CONNECTIONS]
         rs = (grequests.get(u, headers=HEADERS, timeout=1) for u in sublist)
@@ -390,7 +397,7 @@ def _async_fetch_urls(league_list: List[_MenuLeague]) -> List[requests.Response]
     temp_list = [l for l in league_list]
     results = []
     while temp_list:
-        time.sleep(0.2)
+        time.sleep(0.3)
         sublist = temp_list[:MAX_CONNECTIONS]
         del temp_list[:MAX_CONNECTIONS]
         rs = (grequests.post(l.url, json=l.payload, headers=HEADERS, timeout=1) for l in sublist)
@@ -423,10 +430,11 @@ class BetOnline(SiteBaseClass):
         return data
 
     def _fetch_league_data(self, league: _MenuLeague, resp: requests.Response) -> List[BettingData]:
-        time.sleep(0.05)
         if resp is None or not resp.ok:
-            print(f"[BetOnline] Broke on {league}")
-            time.sleep(1)
+            msg = ""
+            if resp:
+                msg = resp.reason
+            print(f"[BetOnline] Broke on {league}, {league.payload}, {msg}")
             return []
 
         json_data = resp.json()

@@ -6,12 +6,11 @@ import logging
 
 import toml
 
-
-## Load Config
+# Load Config
 src_dir = abspath(dirname(__file__))
 config = toml.load(join(src_dir, 'config.toml'))
 
-## Setup Logging
+# Setup Logging
 logger = logging.getLogger(__name__)
 logger.setLevel(logging.DEBUG)
 
