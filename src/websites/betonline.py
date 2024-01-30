@@ -1,16 +1,16 @@
 import datetime as dt
 import dataclasses as dc
 import time
-from typing import List, Union, Optional, Dict
+from typing import List, Optional, Dict
 import grequests
 import requests
-import selenium
 from tqdm import tqdm
 
 import bs4
 from selenium.webdriver.support.ui import WebDriverWait
 from selenium.webdriver.support import expected_conditions as EC
 from selenium.webdriver.common.by import By
+
 
 from src.bet.browsers import get_browser
 from src.const import TQDM_BAR_FORMAT
@@ -202,27 +202,24 @@ def _parse_json_data(json_data: dict, league: _MenuLeague) -> List[dict]:
     return output
 
 
-def _fetch_league_data(league: _MenuLeague) -> List[dict]:
+def _fetch_league_data(driver, league: _MenuLeague) -> List[dict]:
     soups = {}
 
-    driver = get_browser("chrome", headless=True)
-    driver.fullscreen_window()
-    time.sleep(0.5)
     driver.get(league.url)
     markets_selector = EC.presence_of_element_located((By.CLASS_NAME, 'marketsBoard'))
     WebDriverWait(driver, 5).until(markets_selector)
-    time.sleep(0.5)  # Wait for all buttons to load
+    time.sleep(0.3)  # Wait for all buttons to load
     button_section = driver.find_element(By.CLASS_NAME, "MuiTabs-flexContainer")
     buttons = [b for b in button_section.find_elements(By.CLASS_NAME, "MuiButtonBase-root")]
+    driver.save_screenshot(f'img/{league.schedule_text}.png')
     for button in buttons:
-        time.sleep(0.2)
+        time.sleep(0.1)
         button.click()
         markets_selector = EC.presence_of_element_located((By.CLASS_NAME, 'marketsBoard'))
         WebDriverWait(driver, 5).until(markets_selector)
         soups[button.text.strip()] = bs4.BeautifulSoup(
             driver.find_element(By.TAG_NAME, "html").get_attribute("innerHTML"), "html.parser"
         )
-    driver.quit()
 
     output = []
     for market_name, soup in soups.items():
@@ -662,21 +659,28 @@ class BetOnline(SiteBaseClass):
         league_list = [lg for lg in league_list if lg.num_events > 0 and lg.has_games]
         data = []
 
+        driver = get_browser()
+        driver.fullscreen_window()
+
         for league in tqdm(
             league_list, desc=f"[BetOnline] searching {len(league_list):2.0f} leagues", bar_format=TQDM_BAR_FORMAT
         ):
-            data.extend(self._fetch_league_data(league))
+            data.extend(self._fetch_league_data(driver, league))
 
+        driver.quit()
         self.data = data
         return data
 
-    def _fetch_league_data(self, league: _MenuLeague) -> List[BettingData]:
-        resp = _fetch_league_api(league)
-        if resp is not None and resp.ok:
-            parsed_data = _parse_json_data(resp.json(), league)
+    def _fetch_league_data(self, driver, league: _MenuLeague) -> List[BettingData]:
+        if not league.schedule_text:
+            resp = _fetch_league_api(league)
+            if resp is not None and resp.ok:
+                parsed_data = _parse_json_data(resp.json(), league)
+            else:
+                print(f"Broke on {league.league}")
+                parsed_data = _fetch_league_data(driver, league)
         else:
-            return []
-            # parsed_data = _fetch_league_data(league)
+            parsed_data = _fetch_league_data(driver, league)
         data = [BettingData.from_dict(res) for res in parsed_data]
         self.data = data
         return self.data

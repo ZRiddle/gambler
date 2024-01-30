@@ -54,48 +54,43 @@ driver.save_screenshot('test.png')
 
 # Undetected Broswer
 from src.bet.browsers import get_browser
-KOREA_URL = "https://sports.betonline.ag/sportsbook/basketball/south-korea/south-korea-kbl"
+KOREA_URL = "https://sports.betonline.ag/sportsbook/basketball/croatia/croatia-a1-liga"
 # driver = uc.Chrome(headless=True, use_subprocess=False)
 
-driver = get_browser("chrome", headless=True)
 
+leagues = get_leagues_from_menu(leagues.Sport.MMA)
+
+
+driver = get_browser(headless=True)
+
+soups = {}
+
+for league in leagues[:3]:
+    time.sleep(0.6)
+    print(f"Running league: {league}")
+    driver.get(league.url)
+    driver.save_screenshot(f'{league.schedule_text}-0.png')
+    markets_selector = EC.presence_of_element_located((By.CLASS_NAME, 'marketsBoard'))
+    WebDriverWait(driver, 5).until(markets_selector)
+    time.sleep(0.5)  # Wait for all buttons to load
+    button_section = driver.find_element(By.CLASS_NAME, "MuiTabs-flexContainer")
+    buttons = [b for b in button_section.find_elements(By.CLASS_NAME, "MuiButtonBase-root")]
+    for button in buttons:
+        time.sleep(0.1)
+        button.click()
+        markets_selector = EC.presence_of_element_located((By.CLASS_NAME, 'marketsBoard'))
+        WebDriverWait(driver, 5).until(markets_selector)
+        soups[button.text.strip()] = bs4.BeautifulSoup(
+            driver.find_element(By.TAG_NAME, "html").get_attribute("innerHTML"), "html.parser"
+        )
+    driver.save_screenshot(f'{league.schedule_text}-1.png')
+
+
+# get url
+# driver.get('https://abrahamjuliot.github.io/creepjs/')  # test fingerprint
 driver.get(KOREA_URL)
+time.sleep(2)
 driver.save_screenshot('test.png')
 
-driver.get('https://nowsecure.nl')
-driver.save_screenshot('nowsecure.png')
-
-
-
-from selenium_profiles.webdriver import Chrome
-from selenium_profiles.profiles import profiles
-from selenium.webdriver.common.by import By  # locate elements
-from seleniumwire import webdriver
-
-
-profile = profiles.Windows()
-options = webdriver.ChromeOptions()
-options.add_argument("--headless=new")
-driver = Chrome(profile, options=options, uc_driver=False)
-
-# get url
-driver.get('https://abrahamjuliot.github.io/creepjs/')  # test fingerprint
-
-driver.quit()  # Execute on the End!
-
-
-####
-from selenium_profiles.webdriver import Chrome
-from selenium_profiles.profiles import profiles
-from selenium_driverless.webdriver import ChromeOptions
-from selenium_driverless.types.by import By
-
-profile = profiles.Windows()  # or .Android
-options = ChromeOptions()
-# options.add_argument("--headless=new")
-driver = Chrome(profile, options=options, driverless_options=True)
-
-# get url
-driver.get('https://nowsecure.nl#relax')  # test fingerprint
 
 driver.quit()  # Execute on the End!
