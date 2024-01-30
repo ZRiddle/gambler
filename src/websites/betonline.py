@@ -300,7 +300,7 @@ def _parse_soup_data(market_name: str, soup: bs4.BeautifulSoup, league: _MenuLea
             date_text = dt.datetime.strptime(date_text, '%b %d %Y').strftime("%Y-%m-%d")
 
             for game in board.find_all(class_="marketsBoard-row"):
-                game_url = _BASE_URL[:-1] + game.find(class_="marketsBoard-clickableContent")["href"]
+                game_url = _BASE_URL[:-1] + game.find(class_="marketsBoard-clickableContent")["href"].replace(" ", "%20")
                 time_text = game.find(class_="marketsBoard-gameTime").text
                 game_datetime_text = date_text + dt.datetime.strptime(time_text, "%I:%M %p").strftime("T%H:%M:%S")
 

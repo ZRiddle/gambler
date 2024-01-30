@@ -175,5 +175,5 @@ if __name__ == "__main__":
         filter_days=6,
         limit_odds=220,
     )
-    print(f"\nRuntime = {time.time()-start:.1f}s")
+    print(f"\nRuntime = {(time.time()-start)/60:.2f}m")
     print(dt.datetime.now().strftime("%Y-%m-%d %H:%M:%S"))
