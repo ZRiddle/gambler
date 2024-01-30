@@ -141,7 +141,10 @@ class _Line:
         odds_text = bet.find(class_="odds").text.strip()
         if "Total" in market_name:
             if value:
-                line_name, value = value.split("\xa0")
+                if "\xa0" in value:
+                    line_name, value = value.split("\xa0")
+                else:
+                    pass
         elif "Spread" in market_name:
             # Spread titles looks like this: "Portland Trail Blazers +3.5"
             # Reverse string, remove before first space, reverse again

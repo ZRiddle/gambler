@@ -224,7 +224,10 @@ def _fetch_league_data(driver, league: _MenuLeague) -> List[dict]:
 
     output = []
     for market_name, soup in soups.items():
-        output.extend(_parse_soup_data(market_name, soup, league))
+        try:
+            output.extend(_parse_soup_data(market_name, soup, league))
+        except:
+            print(f"[BetOnline] broke parsing data: {league.league} - {market_name}")
 
     return output
 
@@ -683,7 +686,7 @@ class BetOnline(SiteBaseClass):
         else:
             try:
                 parsed_data = _fetch_league_data(driver, league)
-            except selenium.common.exceptions.TimeoutException:
+            except:
                 print(f"[BetOnline] Broke on {league.league}")
                 print(f"[BetOnline] Retrying once...")
                 driver.quit()
@@ -692,7 +695,7 @@ class BetOnline(SiteBaseClass):
                 driver.fullscreen_window()
                 try:
                     parsed_data = _fetch_league_data(driver, league)
-                except selenium.common.exceptions.TimeoutException:
+                except:
                     print(f"[BetOnline] Broke on {league.league} twice")
                     parsed_data = []
 
