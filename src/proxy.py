@@ -1,48 +1,18 @@
-import functools
-import random
-from typing import List
+"""Proxy."""
+import os
 
-import requests
-import re
-from bs4 import BeautifulSoup
-
-_PROXIES = None
+_SMART_PROXY_URL = 'https://ip.smartproxy.com/json'
+_USERNAME = 'spntsfu4rb'
+_PASSWORD = '3CafQt1m3yhpPaS3zg'
 
 
-def get_random_proxy() -> dict:
-    global _PROXIES
-    if not _PROXIES:
-        _PROXIES = get_proxies()
-    rand_proxy = random.choice(_PROXIES)
+def get_smart_proxy_url() -> str:
+    return f"http://{_USERNAME}:{_PASSWORD}@gate.smartproxy.com:10001"
+
+
+def get_smart_proxy_dict() -> dict:
+    proxy = get_smart_proxy_url()
     return {
-        "http": f"http://{rand_proxy}",
-        "https": f"https://{rand_proxy}",
+        "http": proxy,
+        "https": proxy,
     }
-
-
-@functools.lru_cache
-def get_proxies() -> List[str]:
-    refresh_proxies()
-    global _PROXIES
-    with open("proxies_list.txt", 'r') as file:
-        _PROXIES = [p.strip() for p in file.readlines()]
-    return _PROXIES
-
-
-def refresh_proxies():
-    regex = r"[0-9]+(?:\.[0-9]+){3}:[0-9]+"
-    c = requests.get("https://spys.me/proxy.txt")
-    test_str = c.text
-    a = re.finditer(regex, test_str, re.MULTILINE)
-    with open("proxies_list.txt", 'w') as file:
-        for i in a:
-           print(i.group(), file=file)
-    #==========================================================
-
-    c = requests.get("https://free-proxy-list.net/")
-    soup = BeautifulSoup(c.content, 'html.parser')
-    z = soup.find('textarea').get_text()
-    x = re.findall(regex, z)
-    with open("proxies_list.txt", "a") as myfile:
-        for i in x:
-            print(i, file=myfile)

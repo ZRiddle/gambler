@@ -31,9 +31,9 @@ from bs4 import BeautifulSoup
 import requests
 import tqdm
 
+from src.proxy import get_smart_proxy_dict
 from src.const import TQDM_BAR_FORMAT
 from src import leagues
-from src import odds
 from src.betting_data import BettingData
 from src.websites.core import SiteBaseClass
 from src.websites import utils
@@ -188,7 +188,7 @@ class _Line:
 @lru_cache
 def _fetch_leagues_from_menu() -> List[_League]:
     """Cached league list from menu."""
-    resp = requests.get(BASE_URL, headers=HEADERS)
+    resp = requests.get(BASE_URL, headers=HEADERS, proxies=get_smart_proxy_dict())
     soup = bs4.BeautifulSoup(resp.text, "html.parser")
     league_list = soup.find_all(class_="cl-c")
     all_leagues = [_League.from_tag(lg) for lg in league_list]
@@ -278,7 +278,7 @@ def _async_fetch_urls(url_list: List[str]) -> List[requests.Response]:
         time.sleep(0.3)
         sublist = url_list[:MAX_CONNECTIONS]
         del url_list[:MAX_CONNECTIONS]
-        rs = (grequests.get(u, headers=HEADERS, timeout=1) for u in sublist)
+        rs = (grequests.get(u, headers=HEADERS, timeout=5, proxies=get_smart_proxy_dict()) for u in sublist)
         results.extend(grequests.map(rs))
     return results
 

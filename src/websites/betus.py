@@ -10,6 +10,7 @@ from bs4 import BeautifulSoup
 import requests
 import tqdm
 
+from src.proxy import get_smart_proxy_dict
 from src.const import TQDM_BAR_FORMAT
 from src import leagues
 from src import odds
@@ -59,12 +60,12 @@ def _is_bad_league(league_name: str) -> bool:
 
 
 def _fetch_esports_events() -> dict:
-    resp_events = requests.get(ESPORTS_EVENTS_URL, headers=HEADERS)
+    resp_events = requests.get(ESPORTS_EVENTS_URL, headers=HEADERS, proxies=get_smart_proxy_dict())
     return resp_events.json()
 
 
 def _fetch_esports_lines() -> dict:
-    resp = requests.get(ESPORTS_API, headers=HEADERS)
+    resp = requests.get(ESPORTS_API, headers=HEADERS, proxies=get_smart_proxy_dict())
     return resp.json()
 
 
@@ -398,7 +399,7 @@ def _async_fetch_urls(url_list: List[str]) -> List[requests.Response]:
         time.sleep(0.3)
         sublist = url_list[:MAX_CONNECTIONS]
         del url_list[:MAX_CONNECTIONS]
-        rs = (grequests.get(u, headers=HEADERS, timeout=1) for u in sublist)
+        rs = (grequests.get(u, headers=HEADERS, timeout=8, proxies=get_smart_proxy_dict()) for u in sublist)
         results.extend(grequests.map(rs))
     return results
 
@@ -407,7 +408,7 @@ def _async_fetch_urls(url_list: List[str]) -> List[requests.Response]:
 def fetch_leagues(sport: leagues.Sport) -> List[dict]:
     """Fetch all the leagues for a given sport."""
     output = []
-    resp = requests.get(URL.format("nhl"), headers=HEADERS)
+    resp = requests.get(URL.format("nhl"), headers=HEADERS, proxies=get_smart_proxy_dict())
 
     if not resp.ok:
         # TODO handle errors
