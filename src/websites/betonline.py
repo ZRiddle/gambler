@@ -67,8 +67,8 @@ class _MenuLeague:
 
     @property
     def post_url(self) -> str:
-        if self.is_contest:
-            return CONTEST_URL
+        # if self.is_contest:
+        #     return CONTEST_URL
         if self.schedule_text:
             return SCHEDULE_TEXT_URL
         else:
@@ -86,6 +86,8 @@ class _MenuLeague:
             "Sport": self.sport_str,
             "League": self.league_str,
             "filterTime": 0,
+            "Period": -1,
+            "ScheduleText": None,
         }
         if self.schedule_text:
             output["ScheduleText"] = self.schedule_text
@@ -203,22 +205,24 @@ def _parse_json_data(json_data: dict, league: _MenuLeague) -> List[dict]:
 def _fetch_league_data(league: _MenuLeague) -> List[dict]:
     soups = {}
 
-    webdriver = get_browser(headless=False)
-    webdriver.get(league.url)
+    driver = get_browser("chrome", headless=True)
+    driver.fullscreen_window()
+    time.sleep(0.5)
+    driver.get(league.url)
     markets_selector = EC.presence_of_element_located((By.CLASS_NAME, 'marketsBoard'))
-    WebDriverWait(webdriver, 5).until(markets_selector)
+    WebDriverWait(driver, 5).until(markets_selector)
     time.sleep(0.5)  # Wait for all buttons to load
-    button_section = webdriver.find_element(By.CLASS_NAME, "MuiTabs-flexContainer")
+    button_section = driver.find_element(By.CLASS_NAME, "MuiTabs-flexContainer")
     buttons = [b for b in button_section.find_elements(By.CLASS_NAME, "MuiButtonBase-root")]
     for button in buttons:
         time.sleep(0.2)
         button.click()
         markets_selector = EC.presence_of_element_located((By.CLASS_NAME, 'marketsBoard'))
-        WebDriverWait(webdriver, 5).until(markets_selector)
+        WebDriverWait(driver, 5).until(markets_selector)
         soups[button.text.strip()] = bs4.BeautifulSoup(
-            webdriver.find_element(By.TAG_NAME, "html").get_attribute("innerHTML"), "html.parser"
+            driver.find_element(By.TAG_NAME, "html").get_attribute("innerHTML"), "html.parser"
         )
-    webdriver.quit()
+    driver.quit()
 
     output = []
     for market_name, soup in soups.items():
@@ -244,7 +248,7 @@ def _get_market_name(section: str, market: str) -> str:
     _section = (
         section
         .replace(" ", "")
-        .replace("Match Spread", "Point Spread")
+        .replace("Match Sprefad", "Point Spread")
         .replace("Game Spread", "Point Spread")
     )
     if section in _ALL_3_MARKETS:
@@ -275,8 +279,8 @@ def _get_last_name_only(name: str) -> str:
 
 def _clean_name(name: str, sport: leagues.Sport) -> str:
     if sport in [leagues.Sport.MMA, leagues.Sport.BOXING, leagues.Sport.TENNIS, leagues.Sport.TABLE_TENNIS]:
-        return _get_last_name_only(name)
-    return name
+        return _get_last_name_only(name.strip())
+    return name.strip()
 
 
 def _parse_soup_data(market_name: str, soup: bs4.BeautifulSoup, league: _MenuLeague) -> List[dict]:
@@ -637,7 +641,12 @@ def get_leagues_from_menu(sport: leagues.Sport) -> List[_MenuLeague]:
 
 
 def _fetch_league_api(league: _MenuLeague):
-    return requests.post(league.post_url, json=league.payload, headers=HEADERS)
+    return requests.post(
+        league.post_url,
+        json=league.payload,
+        headers=HEADERS,
+        timeout=2,
+    )
 
 
 class BetOnline(SiteBaseClass):
@@ -663,11 +672,11 @@ class BetOnline(SiteBaseClass):
 
     def _fetch_league_data(self, league: _MenuLeague) -> List[BettingData]:
         resp = _fetch_league_api(league)
-        if resp.ok:
+        if resp is not None and resp.ok:
             parsed_data = _parse_json_data(resp.json(), league)
         else:
-            print(f"[BetOnline] Resp not ok for league={league.league_name}: {resp.reason} {league.post_url}")
-            parsed_data = _fetch_league_data(league)
+            return []
+            # parsed_data = _fetch_league_data(league)
         data = [BettingData.from_dict(res) for res in parsed_data]
         self.data = data
         return self.data

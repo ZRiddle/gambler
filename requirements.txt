@@ -5,7 +5,11 @@ pandas
 pytz
 requests
 selenium
+selenium-driverless
+selenium-profiles
 selenium-requests
+selenium-wire
 toml
 tqdm
+undetected-chromedriver
 webdriver_manager
