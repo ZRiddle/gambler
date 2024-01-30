@@ -3,6 +3,7 @@ from typing import List, Union
 
 import requests
 
+from src.proxy import get_smart_proxy_dict
 from src import const
 from src.betting_data import BettingData
 from src import leagues
@@ -52,7 +53,7 @@ _ESPORTS_NAME_MAP = {
 
 def _get_last_name_only(name: str) -> str:
     """Get last name only for sports like tennis and MMA."""
-    names = [x for x in name.strip().split(" ")[-1].strip() if len(x) > 1]
+    names = [x for x in name.strip().split(" ")[-1].strip()]
     try:
         return names[-1]
     except:
@@ -139,7 +140,7 @@ def _parse_json_data(json_data: dict, league: Union[str, leagues.Sport]) -> List
                         event_name = utils.clean_esports_name(event_name)
                         line_name = utils.clean_esports_name(line_name)
                     elif league in [
-                        leagues.Sport.TENNIS, leagues.Sport.MMA, leagues.Sport.TABLE_TENNIS, leagues.Sport.BOXING
+                        leagues.Sport.TENNIS, leagues.Sport.MMA, leagues.Sport.TABLE_TENNIS, leagues.Sport.BOXING,
                     ]:
                         line_name = _get_last_name_only(line_name)
                     handicap2 = line["price"].get("handicap2", "")
@@ -180,7 +181,7 @@ class Bovada(SiteBaseClass):
 
     def fetch_data(self, league: Union[str, leagues.Sport]) -> List[BettingData]:
         url = _get_url(league)
-        resp = requests.get(url, headers=HEADERS)
+        resp = requests.get(url, headers=HEADERS, proxies=get_smart_proxy_dict())
 
         if not resp.ok:
             # TODO handle errors

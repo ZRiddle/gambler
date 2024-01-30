@@ -1,22 +1,24 @@
 """Gets the browser's given the user's input"""
-from selenium.webdriver.chrome.options import Options as ChromeOptions
-
 
 from selenium_profiles.webdriver import Chrome
 from selenium_profiles.profiles import profiles
-from seleniumwire import webdriver
+from seleniumwire.webdriver import ChromeOptions
 
 from src.bet import config
-from src.bet.proxy_auth_extension.proxy_auth_extension import generate_proxy_auth_extension
+from src.proxy import get_smart_proxy_url
 
 
-def get_browser(headless: bool = True, proxy: dict = None, *args, **kwargs) -> webdriver:
+def get_browser(headless: bool = True, proxy: bool = False, *args, **kwargs) -> Chrome:
     """
     Gets a browser based on the name with the ability to pass in additional arguments
     """
 
     profile = profiles.Windows()
-    options = webdriver.ChromeOptions()
+    if proxy:
+        profile["proxy"] = {
+            "proxy": get_smart_proxy_url()
+        }
+    options = ChromeOptions()
     if headless:
         options.add_argument("--headless=new")
     options.add_argument('--profile-directory=Default')
@@ -25,17 +27,7 @@ def get_browser(headless: bool = True, proxy: dict = None, *args, **kwargs) -> w
     options.add_argument("--disable-blink-features=AutomationControlled")
     options.add_argument('--disable-gpu')
 
-    # TODO - support proxies
-    if proxy:
-        if 'user' in proxy.keys() and 'pass' in proxy.keys():
-            # This can fail if you are executing the function more than once in the same time
-            extension_file = 'temp_proxy_auth_extension.zip'
-            generate_proxy_auth_extension(proxy['host'], proxy['port'], proxy['user'], proxy['pass'], extension_file)
-            options.add_extension(extension_file)
-        else:
-            options.add_argument(f'--proxy-server={proxy["host"]}:{proxy["port"]}')
-
-    driver = Chrome(profile, options=options, uc_driver=False)
+    driver = Chrome(profile, options=options, injector_options=True, uc_driver=False)
     driver.implicitly_wait(config['implicit_wait'])
 
     return driver

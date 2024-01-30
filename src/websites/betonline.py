@@ -12,7 +12,7 @@ from selenium.webdriver.support.ui import WebDriverWait
 from selenium.webdriver.support import expected_conditions as EC
 from selenium.webdriver.common.by import By
 
-
+from src.proxy import get_smart_proxy_dict
 from src.bet.browsers import get_browser
 from src.const import TQDM_BAR_FORMAT
 from src import leagues, odds
@@ -530,7 +530,7 @@ def parse_esports_lines(game_markets: dict) -> List[_Line]:
 
 
 def _fetch_esports_events() -> dict:
-    resp_events = requests.get(EVENTS_URL, headers=HEADERS)
+    resp_events = requests.get(EVENTS_URL, headers=HEADERS, proxies=get_smart_proxy_dict())
     return resp_events.json()
 
 
@@ -554,7 +554,7 @@ def _async_fetch_esports_lines(tournament_ids: List[str]) -> List[requests.Respo
         time.sleep(0.3)
         sublist = temp_list[:MAX_CONNECTIONS]
         del temp_list[:MAX_CONNECTIONS]
-        rs = (grequests.get(u, headers=HEADERS, timeout=1) for u in sublist)
+        rs = (grequests.get(u, headers=HEADERS, timeout=1, proxies=get_smart_proxy_dict()) for u in sublist)
         results.extend(grequests.map(rs))
     return results
 
@@ -624,7 +624,7 @@ def _parse_menu_leagues(data: dict, sport: leagues.Sport) -> List[_MenuLeague]:
 
 def get_leagues_from_menu(sport: leagues.Sport) -> List[_MenuLeague]:
     time.sleep(0.05)
-    resp = requests.post(MENU_URL, json=0, headers=HEADERS)
+    resp = requests.post(MENU_URL, json=0, headers=HEADERS, proxies=get_smart_proxy_dict())
 
     if not resp.ok:
         # TODO handle errors
@@ -646,6 +646,7 @@ def _fetch_league_api(league: _MenuLeague):
         league.post_url,
         json=league.payload,
         headers=HEADERS,
+        proxies=get_smart_proxy_dict(),
         timeout=2,
     )
 
