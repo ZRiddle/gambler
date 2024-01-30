@@ -90,7 +90,9 @@ def _clean_doubles_event_name(event: str) -> str:
 def _clean_event_name(event: str, sport: leagues.Sport) -> str:
     if "/" in event and " vs " in event:
         event = _clean_doubles_event_name(event)
-    elif sport in [leagues.Sport.MMA, leagues.Sport.TENNIS, leagues.Sport.TABLE_TENNIS, leagues.Sport.BOXING]:
+    elif sport in [
+        leagues.Sport.MMA, leagues.Sport.TENNIS, leagues.Sport.TABLE_TENNIS, leagues.Sport.BOXING
+    ]:
         home, away = event.split(" vs ")
         return f"{_get_last_name_only(home)} vs {_get_last_name_only(away)}"
     return event

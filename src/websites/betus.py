@@ -331,7 +331,7 @@ def _clean_name(name: str, sport: leagues.Sport) -> str:
         p1 = p1.strip().split(" ")[-1]
         p2 = p2.strip().split(" ")[-1]
         return f"{p1} & {p2}"
-    elif sport in [leagues.Sport.MMA, leagues.Sport.TENNIS, leagues.Sport.TABLE_TENNIS]:
+    elif sport in [leagues.Sport.BOXING, leagues.Sport.MMA, leagues.Sport.TENNIS, leagues.Sport.TABLE_TENNIS]:
         return _get_last_name_only(name)
     return name
 
@@ -340,8 +340,10 @@ def _get_event(game_data, league: Union[str, leagues.Sport], sport: Optional[lea
     team0 = _clean_name(game_data[0]['Team'], sport)
     team1 = _clean_name(game_data[1]['Team'], sport)
     if (
-            leagues.get_sport(league) in [leagues.Sport.MMA, leagues.Sport.TENNIS, leagues.Sport.TABLE_TENNIS] or
-            sport in [leagues.Sport.TENNIS, leagues.Sport.TABLE_TENNIS, leagues.Sport.ESPORTS]
+            leagues.get_sport(league) in [
+                leagues.Sport.BOXING, leagues.Sport.MMA, leagues.Sport.TENNIS, leagues.Sport.TABLE_TENNIS
+            ] or
+            sport in [leagues.Sport.BOXING, leagues.Sport.TENNIS, leagues.Sport.TABLE_TENNIS, leagues.Sport.ESPORTS]
     ):
         return f"{team0} vs {team1}"
     return f"{team0} @ {team1}"
