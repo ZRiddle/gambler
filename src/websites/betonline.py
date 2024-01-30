@@ -4,6 +4,7 @@ import time
 from typing import List, Optional, Dict
 import grequests
 import requests
+import selenium.common.exceptions
 from tqdm import tqdm
 
 import bs4
@@ -677,10 +678,24 @@ class BetOnline(SiteBaseClass):
             if resp is not None and resp.ok:
                 parsed_data = _parse_json_data(resp.json(), league)
             else:
-                print(f"Broke on {league.league}")
+                print(f"[BetOnline] Broke on {league.league}")
                 parsed_data = _fetch_league_data(driver, league)
         else:
-            parsed_data = _fetch_league_data(driver, league)
+            try:
+                parsed_data = _fetch_league_data(driver, league)
+            except selenium.common.exceptions.TimeoutException:
+                print(f"[BetOnline] Broke on {league.league}")
+                print(f"[BetOnline] Retrying once...")
+                driver.quit()
+
+                driver = get_browser()
+                driver.fullscreen_window()
+                try:
+                    parsed_data = _fetch_league_data(driver, league)
+                except selenium.common.exceptions.TimeoutException:
+                    print(f"[BetOnline] Broke on {league.league} twice")
+                    parsed_data = []
+
         data = [BettingData.from_dict(res) for res in parsed_data]
         self.data = data
         return self.data
