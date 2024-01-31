@@ -1,96 +1,56 @@
-
-from src.websites.betonline import *
-
-VALIDATE_URL = "https://api-offering.betonline.ag/api/offering/sports/validate-url"
-PAYLOAD = {"sport":"basketball", "league":"south-korea", "scheduleText":"south-korea-kbl"}
-
-s = requests.Session()
-s.headers = HEADERS
-resp = s.post(VALIDATE_URL, json=PAYLOAD)
-print(resp.ok)
-print(resp.json())
-
-PAYLOAD["filterTime"] = 0
-
-resp = s.post(SCHEDULE_TEXT_URL, json=PAYLOAD)
-print(resp.ok)
-KOREA_URL = "https://sports.betonline.ag/sportsbook/basketball/south-korea/south-korea-kbl"
-
-
-# from src.websites.betonline import *
 from src.bet.browsers import get_browser
-KOREA_URL = "https://sports.betonline.ag/sportsbook/basketball/south-korea/south-korea-kbl"
+import json
+import requests
+from src.proxy import get_smart_proxy_dict
+
+headers = {
+    "Accept": "application/json",
+    "Accept-Encoding": "gzip, deflate, br",
+    "Accept-Language": "en-US",
+    "Content-Type": "application/json",
+    "Dnt": "1",
+    "Gsetting": "bolnasite",
+    "Origin": "https://sports.betonline.ag",
+    "Sec-Ch-Ua": "\"Not A(Brand\";v=\"99\", \"Google Chrome\";v=\"121\", \"Chromium\";v=\"121\"",
+    "Sec-Ch-Ua-Mobile": "?0",
+    "Sec-Ch-Ua-Platform": "\"macOS\"",
+    "Sec-Fetch-Dest": "empty",
+    "Sec-Fetch-Mode": "cors",
+    "Sec-Fetch-Site": "same-site",
+    "User-Agent": "Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/121.0.0.0 Safari/537.36",
+    "Utc-Offset": "420",
+}
+#
+# for k, v in headers.items():
+#     k_fixed = '-'.join([x.capitalize() for x in k.split("-")])
+#     print(f'"{k_fixed}": "{v}",')
 
 
-def _fix_header_key(header_key: str) -> str:
-    """Fix header string. 'user-agent' -> 'User-Agent'."""
-    return "-".join([h.capitalize() for h in header_key.split("-")])
+def build_request(url, headers: dict, payload: dict) -> str:
+    jsrequest = "var xhr = new XMLHttpRequest();\n"
+    jsrequest += f"xhr.open('POST', '{url}', false);\n"
+    for k, v in headers.items():
+        jsrequest += f"xhr.setRequestHeader('{k}', '{v}');\n"
+    param_str = json.dumps(payload).replace(" ", "")
+    jsrequest += f"xhr.send('{param_str}');\n"
+    jsrequest += "return xhr.response;"
+    return jsrequest
 
 
-_HH = None
+url = "https://api-offering.betonline.ag/api/offering/Sports/offering-by-scheduletext"
+payload = {"Sport":"soccer","League":"epl","ScheduleText":"english-premier-league","filterTime":0}
+
+from http.client import HTTPConnection
+HTTPConnection.debuglevel = 1
+
+sess = requests.Session()
+res = sess.post(url, json=payload, headers=headers, proxies=get_smart_proxy_dict())
+print(res.ok, res.reason)
+print(len(res.json()))
 
 
-def interceptor(req):
-    global _HH
-    _HH = req.headers
-    print(type(req.headers))
-    print(req.headers)
-    # del request.headers['Referer']  # Delete the header first
-    # del req.headers['sec-ch-ua-mobile']  # Delete the header firs
-    # req.headers['sec-ch-ua-mobile'] = '?1'
-
-# sport = leagues.Sport.BOXING
-# league_list = get_leagues_from_menu(sport)
-# league = league_list[0]
-
-driver = get_browser(headless=True, proxy=True)
-driver.request_interceptor = interceptor
-driver.fullscreen_window()
-time.sleep(2)
-driver.get(KOREA_URL)
-time.sleep(2)
-driver.save_screenshot('test.png')
-
-
-# Undetected Broswer
-from src.bet.browsers import get_browser
-KOREA_URL = "https://sports.betonline.ag/sportsbook/basketball/croatia/croatia-a1-liga"
-# driver = uc.Chrome(headless=True, use_subprocess=False)
-
-
-leagues = get_leagues_from_menu(leagues.Sport.MMA)
-
+jsrequest = build_request(url, headers, payload)
 
 driver = get_browser(headless=True)
-
-soups = {}
-
-for league in leagues[:3]:
-    time.sleep(0.6)
-    print(f"Running league: {league}")
-    driver.get(league.url)
-    driver.save_screenshot(f'{league.schedule_text}-0.png')
-    markets_selector = EC.presence_of_element_located((By.CLASS_NAME, 'marketsBoard'))
-    WebDriverWait(driver, 5).until(markets_selector)
-    time.sleep(0.5)  # Wait for all buttons to load
-    button_section = driver.find_element(By.CLASS_NAME, "MuiTabs-flexContainer")
-    buttons = [b for b in button_section.find_elements(By.CLASS_NAME, "MuiButtonBase-root")]
-    for button in buttons:
-        time.sleep(0.1)
-        button.click()
-        markets_selector = EC.presence_of_element_located((By.CLASS_NAME, 'marketsBoard'))
-        WebDriverWait(driver, 5).until(markets_selector)
-        soups[button.text.strip()] = bs4.BeautifulSoup(
-            driver.find_element(By.TAG_NAME, "html").get_attribute("innerHTML"), "html.parser"
-        )
-    driver.save_screenshot(f'{league.schedule_text}-1.png')
-
-
-# get url
-# driver.get('https://abrahamjuliot.github.io/creepjs/')  # test fingerprint
-driver.get(KOREA_URL)
-time.sleep(2)
-driver.save_screenshot('test.png')
-
-
-driver.quit()  # Execute on the End!
+driver.get("https://sports.betonline.ag/sportsbook")
+result = driver.execute_script(jsrequest)
