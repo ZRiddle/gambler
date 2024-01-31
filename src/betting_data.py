@@ -69,7 +69,11 @@ class BettingData:
         return self.line
 
     def _clean_market(self):
-        if self.market == "Match Winner" or self.market.lower() == "moneyline":
+        if (
+            self.market == "Match Winner" or
+            self.market.lower() == "moneyline" or
+            self.market == "To Win the Bout"
+        ):
             return "MoneyLine"
         if self.market.lower() in ["over", "under"]:
             return "Total"

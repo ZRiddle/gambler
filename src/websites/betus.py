@@ -352,7 +352,7 @@ def _get_event(game_data, league: Union[str, leagues.Sport], sport: Optional[lea
 
 def _parse_data(soup: bs4.BeautifulSoup, league: str, sport: Optional[leagues.Sport] = None) -> List[dict]:
     output = []
-    blocks = soup.find_all(id="game-lines")
+    blocks = soup.find_all(id="game-block")
     for block in blocks:
         try:
             game_date = block.find(class_="date font-weight-normal").text.split("\xa0")[0]

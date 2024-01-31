@@ -664,7 +664,7 @@ class BetOnline(SiteBaseClass):
         league_list = [lg for lg in league_list if lg.num_events > 0 and lg.has_games]
         data = []
 
-        driver = get_browser()
+        driver = get_browser(proxy=False)
         driver.fullscreen_window()
 
         for league in tqdm(
@@ -692,7 +692,7 @@ class BetOnline(SiteBaseClass):
                 print(f"[BetOnline] Retrying once...")
                 driver.quit()
 
-                driver = get_browser()
+                driver = get_browser(proxy=True)
                 driver.fullscreen_window()
                 try:
                     parsed_data = _fetch_league_data(driver, league)

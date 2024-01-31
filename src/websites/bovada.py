@@ -53,11 +53,12 @@ _ESPORTS_NAME_MAP = {
 
 def _get_last_name_only(name: str) -> str:
     """Get last name only for sports like tennis and MMA."""
-    names = [x for x in name.strip().split(" ")[-1].strip()]
-    try:
-        return names[-1]
-    except:
+    if " " not in name.strip():
         return name
+    names = [x.strip() for x in name.strip().split(" ")]
+    if len(names[-1]) > 1:
+        return names[-1]
+    return names[-2]
 
 
 def _clean_doubles_name(name: str) -> str:
@@ -181,7 +182,7 @@ class Bovada(SiteBaseClass):
 
     def fetch_data(self, league: Union[str, leagues.Sport]) -> List[BettingData]:
         url = _get_url(league)
-        resp = requests.get(url, headers=HEADERS, proxies=get_smart_proxy_dict())
+        resp = requests.get(url, headers=HEADERS, proxies=get_smart_proxy_dict(), verify=False)
 
         if not resp.ok:
             # TODO handle errors
@@ -193,6 +194,7 @@ class Bovada(SiteBaseClass):
         data = [BettingData.from_dict(res) for res in parsed_data]
         self.data = data
         return data
+
 
 """
 # Betting

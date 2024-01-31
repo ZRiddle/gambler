@@ -43,7 +43,7 @@ def interceptor(req):
 # league_list = get_leagues_from_menu(sport)
 # league = league_list[0]
 
-driver = get_browser("chrome", headless=True)
+driver = get_browser(headless=True, proxy=True)
 driver.request_interceptor = interceptor
 driver.fullscreen_window()
 time.sleep(2)

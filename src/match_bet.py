@@ -84,6 +84,12 @@ class MatchSet:
             if m.row.market == "MoneyLine" and (m.row_match.has_draw_line or m.row.has_draw_line):
                 # Usually means there is also a TIE bet.
                 continue
+            if m.profit > 0:
+                # Always print arbitrage opportunities.
+                print()
+                print(m)
+                print_count += 1
+                continue
             if m.row.start_time > date_filter or abs(m.row.odds) > limit_odds:
                 continue
             if print_count < n:
@@ -148,20 +154,22 @@ if __name__ == "__main__":
         _ = bovada.fetch_data(league)
         _ = betonline.fetch_data(league)
         _ = betus.fetch_data(league)
-        _ = everygame.fetch_data(league)
+        # _ = everygame.fetch_data(league)
 
         print(f"# rows Found:")
         print(f" {len(bovada.data)}\tBovada")
         print(f" {len(betonline.data)}\tBetOnline")
         print(f" {len(betus.data)}\tBetUS")
-        print(f" {len(everygame.data)}\tEveryGame")
+        # print(f" {len(everygame.data)}\tEveryGame")
 
         for site1, site2 in [
-            (betus, everygame),
-            # (everygame, betonline),
-            # (everygame, bovada),
+            # (betus, everygame),
             (betus, bovada),
             (betus, betonline),
+
+            # (everygame, betonline),
+            # (everygame, bovada),
+            # (bovada, betonline),
         ]:
             new_matches = find_matches(site1, site2)
             print(
@@ -170,9 +178,9 @@ if __name__ == "__main__":
             )
             all_matches.add(new_matches)
     all_matches.print_top_n(
-        n=10,
+        n=13,
         limit=-0.03,
-        filter_days=6,
+        filter_days=5,
         limit_odds=220,
     )
     print(f"\nRuntime = {(time.time()-start)/60:.2f}m")

@@ -14,5 +14,5 @@ def get_smart_proxy_dict() -> dict:
     proxy = get_smart_proxy_url()
     return {
         "http": proxy,
-        "https": proxy,
+        # "https": proxy,
     }
