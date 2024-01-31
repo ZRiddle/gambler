@@ -31,6 +31,7 @@ URL_PARAMS = {
     leagues.Sport.FOOTBALL: ["football"],
     leagues.Sport.HOCKEY: ["hockey"],
     leagues.Sport.MMA: ["ufc-mma"],
+    leagues.Sport.RUGBY_UNION: ["rugby-union"],
     leagues.Sport.SOCCER: ["soccer"],
     leagues.Sport.TENNIS: ["tennis"],
     leagues.Sport.TABLE_TENNIS: ["table-tennis"],

@@ -1,5 +1,6 @@
 import datetime as dt
 import dataclasses as dc
+import functools
 import time
 from typing import List, Optional, Dict
 import grequests
@@ -622,7 +623,8 @@ def _parse_menu_leagues(data: dict, sport: leagues.Sport) -> List[_MenuLeague]:
     return output
 
 
-def get_leagues_from_menu(sport: leagues.Sport) -> List[_MenuLeague]:
+@functools.lru_cache
+def get_menu() -> List[dict]:
     time.sleep(0.05)
     resp = requests.post(MENU_URL, json=0, headers=HEADERS, proxies=get_smart_proxy_dict())
 
@@ -632,12 +634,26 @@ def get_leagues_from_menu(sport: leagues.Sport) -> List[_MenuLeague]:
         pass
 
     data = resp.json()
-    sport_name = "Martial Arts" if sport == leagues.Sport.MMA else sport.capitalize()
     all_menus = []
     for menu_items in data["MenuItems"]:
         all_menus.extend(menu_items["SubMenuItems"])
-    sport_data = [x for x in all_menus if x["Name"].lower() == sport_name.lower()][0]
 
+    # for sport_data in all_menus:
+    #     print(f"\n{sport_data['Name']}")
+    #     for row in sport_data["SubMenuItems"]:
+    #         for league_row in row["SubMenuItems"]:
+    #             print(
+    #                 f"{row['Name'].strip()}\t"
+    #                 f"{league_row.get('NumEvents', 0)}"
+    #             )
+
+    return all_menus
+
+
+def get_leagues_from_menu(sport: leagues.Sport) -> List[_MenuLeague]:
+    all_menus = get_menu()
+    sport_name = "Martial Arts" if sport == leagues.Sport.MMA else sport.capitalize()
+    sport_data = [x for x in all_menus if x["Name"].lower() == sport_name.lower()][0]
     return _parse_menu_leagues(sport_data, sport)
 
 

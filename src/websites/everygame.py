@@ -54,6 +54,7 @@ _SPORT_LOOKUP = {
     "Boxing-UFC": leagues.Sport.MMA,
     "Esports":  leagues.Sport.ESPORTS,
     "Ice-Hockey":  leagues.Sport.HOCKEY,
+    "Rugby":  leagues.Sport.RUGBY_UNION,
     "Soccer":  leagues.Sport.SOCCER,
     "Tennis":  leagues.Sport.TENNIS,
     "Table-Tennis": leagues.Sport.TABLE_TENNIS,

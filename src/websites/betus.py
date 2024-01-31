@@ -41,9 +41,10 @@ _LEAGUE_URL = {
 
 
 _SPORT_NAME_LOOKUP = {
+    leagues.Sport.ESPORTS: 'eSports',
     leagues.Sport.HOCKEY: 'Ice Hockey',
     leagues.Sport.MMA: 'Martial Arts',
-    leagues.Sport.ESPORTS: 'eSports',
+    leagues.Sport.RUGBY_UNION: 'Rugby Union',
     leagues.Sport.TABLE_TENNIS: 'Table Tennis',
 }
 
@@ -353,10 +354,14 @@ def _get_event(game_data, league: Union[str, leagues.Sport], sport: Optional[lea
 def _parse_data(soup: bs4.BeautifulSoup, league: str, sport: Optional[leagues.Sport] = None) -> List[dict]:
     output = []
     blocks = soup.find_all(id="game-block")
+    if not blocks:
+        blocks = soup.find_all(class_="game-block")
     for block in blocks:
+        game_date = block.find(class_="date font-weight-normal").text
         try:
-            game_date = block.find(class_="date font-weight-normal").text.split("\xa0")[0]
+            game_date = game_date.split("\xa0")[0]
         except:
+            print(f"broke on game date: {game_date}")
             continue
         games = block.find_all(class_="normal")
         for game in games:
@@ -365,6 +370,7 @@ def _parse_data(soup: bs4.BeautifulSoup, league: str, sport: Optional[leagues.Sp
             bet_text = [r.text.strip() for r in game.find_all(class_="g-ln")]
             game_lines = parse_lines(bet_text)
             parsed_data = _parse_market_line_odds(game_lines)
+            event_name = _get_event(game_lines, league, sport)
             for row in parsed_data:
                 if row[3] in ["", "0", 0, None]:
                     # This means it isn't a valid bet
@@ -372,7 +378,7 @@ def _parse_data(soup: bs4.BeautifulSoup, league: str, sport: Optional[leagues.Sp
                 new_line = {
                     "sport": sport,
                     "league": league,
-                    "event": _get_event(game_lines, league, sport),
+                    "event": event_name,
                     "market": row[0],
                     "line": _clean_name(row[1], sport),
                     "value": row[2],
@@ -446,7 +452,7 @@ class BetUS(SiteBaseClass):
         output = []
         # Fetch all leagues for sport and scrape those pages.
         league_list = fetch_leagues(league)
-        url_list = [BASE_URL.format(row["href"]) for row in league_list]
+        url_list = [BASE_URL.format(lg["href"]) for lg in league_list if not _is_bad_league(lg["name"])]
         resp_list = _async_fetch_urls(url_list)
         success_count = sum([(resp is not None and resp.ok) for resp in resp_list])
         print(f"[BetUS]     Success: {success_count}/{len(resp_list)}")
@@ -454,8 +460,6 @@ class BetUS(SiteBaseClass):
         for lg, resp in tqdm.tqdm(
             loop, desc=f"[BetUS]     searching {len(league_list):2.0f} leagues", bar_format=TQDM_BAR_FORMAT,
         ):
-            if _is_bad_league(lg["name"]):
-                continue
             output.extend(self.fetch_league_data(lg["name"], resp, league))
 
         self.data = output
