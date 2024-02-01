@@ -41,13 +41,20 @@ class MatchPair:
             value_str1 = f"{self.row.value:4.1f}\t"
         if self.row_match.value:
             value_str2 = f"{self.row_match.value:4.1f}\t"
+        # Always bet $100 on the larger line
+        if self.perc2 > self.perc1:
+            perc_row1 = self.perc1/self.perc2
+            perc_row2 = 1
+        else:
+            perc_row1 = 1
+            perc_row2 = self.perc2/self.perc1
         return (
             f"{self.row.sport} - {self.row.league}\n"
             f"{self.row.start_time} - {self.row.event} - {self.row.market} - ({self.profit*100:.1f}%)\n"
             f"{self.site1.capitalize()}   \t{value_str1}{self.row.odds:4.0f}\t"
-            f"{self.row.line:>20}\t${100.00:.2f}\t{self.row.link}\n"
+            f"{self.row.line:>20}\t${perc_row1*100.00:.2f}\t{self.row.link}\n"
             f"{self.site2.capitalize()}   \t{value_str2}{self.row_match.odds:4.0f}\t"
-            f"{self.row_match.line:>20}\t${self.perc2/self.perc1*100:.2f}\t{self.row_match.link}"
+            f"{self.row_match.line:>20}\t${perc_row2*100:.2f}\t{self.row_match.link}"
         )
 
 

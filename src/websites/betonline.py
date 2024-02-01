@@ -526,7 +526,7 @@ class BetOnline(SiteBaseClass):
         league_list = [lg for lg in league_list if lg.num_events > 0 and lg.has_games]
         data = []
 
-        driver = get_browser(proxy=False)
+        driver = get_browser(proxy=True)
         driver.fullscreen_window()
         driver.get("https://sports.betonline.ag/sportsbook")
 
