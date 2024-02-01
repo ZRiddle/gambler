@@ -186,7 +186,7 @@ if __name__ == "__main__":
             )
             all_matches.add(new_matches)
     all_matches.print_top_n(
-        n=15,
+        n=25,
         limit=-0.03,
         filter_days=5,
         limit_odds=220,

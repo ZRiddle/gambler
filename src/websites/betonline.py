@@ -527,8 +527,8 @@ class BetOnline(SiteBaseClass):
         data = []
 
         driver = get_browser(proxy=True)
-        driver.fullscreen_window()
-        driver.get("https://sports.betonline.ag/sportsbook")
+        if 'betonline' not in driver.current_url:
+            driver.get("https://sports.betonline.ag/sportsbook")
 
         for league in tqdm(
             league_list, desc=f"[BetOnline] searching {len(league_list):2.0f} leagues", bar_format=TQDM_BAR_FORMAT

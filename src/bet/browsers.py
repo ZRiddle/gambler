@@ -40,6 +40,7 @@ def get_browser(headless: bool = True, proxy: bool = False, *args, **kwargs) -> 
     options.add_argument('--disable-gpu')
 
     driver = Chrome(profile, options=options, injector_options=True, uc_driver=False)
+    driver.fullscreen_window()
     driver.implicitly_wait(config['implicit_wait'])
     _DRIVER = driver
     return driver
