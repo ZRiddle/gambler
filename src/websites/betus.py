@@ -405,7 +405,8 @@ def _async_fetch_urls(url_list: List[str]) -> List[requests.Response]:
         time.sleep(0.3)
         sublist = url_list[:MAX_CONNECTIONS]
         del url_list[:MAX_CONNECTIONS]
-        rs = (grequests.get(u, headers=HEADERS, timeout=8, proxies=get_smart_proxy_dict()) for u in sublist)
+        # , proxies=get_smart_proxy_dict()
+        rs = (grequests.get(u, headers=HEADERS, timeout=8) for u in sublist)
         results.extend(grequests.map(rs))
     return results
 
