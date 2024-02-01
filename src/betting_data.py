@@ -59,6 +59,7 @@ class BettingData:
             .replace("å", "a")
             .replace("ö", "o")
             .replace("farjestad", "farjestads")
+            .replace(" @ ", " vs ")
         )
 
     def _clean_line(self):

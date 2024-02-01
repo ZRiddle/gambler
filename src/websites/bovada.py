@@ -52,52 +52,11 @@ _ESPORTS_NAME_MAP = {
 }
 
 
-def _get_last_name_only(name: str) -> str:
-    """Get last name only for sports like tennis and MMA."""
-    if " " not in name.strip():
-        return name
-    names = [x.strip() for x in name.strip().split(" ")]
-    if len(names[-1]) > 1:
-        return names[-1]
-    return names[-2]
-
-
-def _clean_doubles_name(name: str) -> str:
-    """Clean doubles name to last names only
-
-    input:  "Gonzalez M / Molteni A"
-    output: "Gonzalez & Molteni"
-    """
-    if "/" in name:
-        p1, p2 = name.strip().split("/")
-        p1 = p1.strip().split(" ")[0]
-        p2 = p2.strip().split(" ")[0]
-        return f"{p1} & {p2}"
-
-    return name
-
-
-def _clean_doubles_event_name(event: str) -> str:
-    """Clean doubles names to only last names.
-
-    input:  "Gonzalez M / Molteni A vs Bopanna R / Ebden M"
-    output: "Gonzalez & Molteni vs Bopanna & Ebden"
-    """
-    home, away = event.split(" vs ")
-    home = _clean_doubles_name(home)
-    away = _clean_doubles_name(away)
-
-    return f"{home} vs {away}"
-
-
 def _clean_event_name(event: str, sport: leagues.Sport) -> str:
-    if "/" in event and " vs " in event:
-        event = _clean_doubles_event_name(event)
-    elif sport in [
-        leagues.Sport.MMA, leagues.Sport.TENNIS, leagues.Sport.TABLE_TENNIS, leagues.Sport.BOXING
-    ]:
+    if " vs " in event:
         home, away = event.split(" vs ")
-        return f"{_get_last_name_only(home)} vs {_get_last_name_only(away)}"
+        return f"{utils.clean_name(home, sport)} vs {utils.clean_name(away, sport)}"
+
     return event
 
 
@@ -141,10 +100,8 @@ def _parse_json_data(json_data: dict, league: Union[str, leagues.Sport]) -> List
                     if league in leagues.ESPORTS_LEAGUES:
                         event_name = utils.clean_esports_name(event_name)
                         line_name = utils.clean_esports_name(line_name)
-                    elif league in [
-                        leagues.Sport.TENNIS, leagues.Sport.MMA, leagues.Sport.TABLE_TENNIS, leagues.Sport.BOXING,
-                    ]:
-                        line_name = _get_last_name_only(line_name)
+                    else:
+                        line_name = utils.clean_name(line_name, league)
                     handicap2 = line["price"].get("handicap2", "")
                     if handicap2:
                         handicap = line["price"].get("handicap", "") + ", " + handicap2
@@ -156,7 +113,7 @@ def _parse_json_data(json_data: dict, league: Union[str, leagues.Sport]) -> List
                         "league": league_fixed,
                         "event": _clean_event_name(event_name, league),
                         "market": _normalize_market_desc(market["description"]),
-                        "line": _clean_doubles_name(line_name),
+                        "line": line_name,
                         "value": handicap,
                         "odds": line["price"]["american"],
                         "last_modified": datetime.fromtimestamp(event["lastModified"] / 1000).strftime(DATE_FMT),

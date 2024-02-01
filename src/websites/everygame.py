@@ -151,10 +151,10 @@ class _Line:
             # Reverse string, remove before first space, reverse again
             line_name = line_name[::-1].split(" ", 1)[-1][::-1]
 
-        if sport in [leagues.Sport.MMA, leagues.Sport.TENNIS, leagues.Sport.TABLE_TENNIS]:
-            line_name = _get_last_name_only(line_name)
-        elif sport == leagues.Sport.ESPORTS:
+        if sport == leagues.Sport.ESPORTS:
             line_name = utils.clean_esports_name(line_name)
+        else:
+            line_name = utils.clean_name(line_name, sport)
 
         return cls(
             sport=sport,
@@ -207,18 +207,7 @@ def fetch_leagues(sport: leagues.Sport) -> List[_League]:
     return [lg for lg in all_leagues if lg.sport == sport and not _is_bad_league(lg.league)]
 
 
-def _get_last_name_only(name: str) -> str:
-    """Get last name only for sports like tennis and MMA."""
-    if "/" in name:
-        p1, p2 = name.split("/")
-        p1 = p1.split(" ")[0]
-        p2 = p2.split(" ")[0]
-        return f"{p1} & {p2}"
-    # Otherwise assume its first then last
-    return name.strip().split(" ")[-1].strip()
-
-
-def _get_last_names_only(event: str) -> str:
+def _clean_event_name(event: str, sport: leagues.Sport) -> str:
     """Fix MMA and Tennis names.
 
     Singles: Qinwen Zheng v Aryna Sabalenka
@@ -228,8 +217,8 @@ def _get_last_names_only(event: str) -> str:
     if " vs " in event:
         sep = " vs "
     team1, team2 = [x.strip() for x in event.split(sep)]
-    team1 = _get_last_name_only(team1)
-    team2 = _get_last_name_only(team2)
+    team1 = utils.clean_name(team1, sport)
+    team2 = utils.clean_name(team2, sport)
     return f"{team1} vs {team2}"
 
 
@@ -248,10 +237,10 @@ def _parse_data(soup: bs4.BeautifulSoup, league: str, sport: Optional[leagues.Sp
         for game in section.find_all(class_="onemarket"):
             href = game.find(class_="seeall")["href"]
             event_name = game.find(class_="cl-ttl").text.strip().replace("\n", " vs ").replace(" v ", " vs ")
-            if sport in [leagues.Sport.TENNIS, leagues.Sport.MMA, leagues.Sport.TABLE_TENNIS]:
-                event_name = _get_last_names_only(event_name)
             if sport == leagues.Sport.ESPORTS:
                 event_name = utils.clean_esports_name(event_name)
+            else:
+                event_name = _clean_event_name(event_name)
 
             columns = game.find_all(class_="res2")
             if not columns:

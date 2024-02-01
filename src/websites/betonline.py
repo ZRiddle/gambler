@@ -158,19 +158,8 @@ def _parse_market_line_odds(game_data: dict) -> List[tuple]:
     return output
 
 
-def _fix_name(name: str) -> str:
-    """Fix names like: Khachanov, Karen -> Karen Khachanov"""
-    if "," in name:
-        last, first = name.split(",")
-        return f"{last.strip()}"
-    # Otherwise assume its first then last
-    return name.strip().split(" ")[-1].strip()
-
-
 def _get_event(game, sport):
-    if sport in [leagues.Sport.BOXING, leagues.Sport.MMA, leagues.Sport.TENNIS, leagues.Sport.TABLE_TENNIS]:
-        return f"{_fix_name(game['HomeTeam'])} vs {_fix_name(game['AwayTeam'])}"
-    return f"{game['AwayTeam']} @ {game['HomeTeam']}"
+    return f"{utils.clean_name(game['HomeTeam'], sport)} vs {utils.clean_name(game['AwayTeam'], sport)}"
 
 
 def _get_link(sport: str, league: str, game_id: int):
@@ -195,12 +184,8 @@ def _parse_json_data(json_data: dict, league: _MenuLeague) -> List[dict]:
             if row[3] in ["0", 0, None]:
                 # This means it isn't a valid bet
                 continue
-            if league.sport in [
-                leagues.Sport.BOXING, leagues.Sport.MMA, leagues.Sport.TENNIS, leagues.Sport.TABLE_TENNIS
-            ]:
-                line = _fix_name(row[1])
-            else:
-                line = row[1]
+            line = utils.clean_name(row[1], league.sport)
+
             new_line = {
                 "sport": league.sport,
                 "league": league.league_name,
@@ -253,27 +238,6 @@ def _get_market_name(section: str, market: str) -> str:
         )
         return f"{_section} - {_market}"
     return _section
-
-
-def _get_last_name_only(name: str) -> str:
-    """Get last name only for sports like tennis and MMA."""
-    if "/" in name:
-        # Assume it's a doubles game. Get last name for each player.
-        p1, p2 = name.split("/")
-        p1 = p1.split(" ")[0]
-        p2 = p2.split(" ")[0]
-        return f"{p1} & {p2}"
-    if "," in name:
-        # Assume its Last, First
-        return name.strip().split(",")[0].strip()
-    # Otherwise assume its first then last
-    return name.strip().split(" ")[-1].strip()
-
-
-def _clean_name(name: str, sport: leagues.Sport) -> str:
-    if sport in [leagues.Sport.MMA, leagues.Sport.BOXING, leagues.Sport.TENNIS, leagues.Sport.TABLE_TENNIS]:
-        return _get_last_name_only(name.strip())
-    return name.strip()
 
 
 @dc.dataclass

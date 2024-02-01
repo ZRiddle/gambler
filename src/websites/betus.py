@@ -317,38 +317,10 @@ def _parse_market_line_odds(game_data: List[dict]) -> List[tuple]:
     return output
 
 
-def _get_last_name_only(name: str) -> str:
-    """Get last name only for sports like tennis and MMA."""
-    if "," in name:
-        last, first = name.split(",")
-        return f"{last.strip()}"
-    # Otherwise assume its first then last
-    return name.strip().split(" ")[-1].strip()
-
-
-def _clean_name(name: str, sport: leagues.Sport) -> str:
-    if "/" in name:
-        # Clean doubles names. Only get last names.
-        p1, p2 = name.strip().split("/")
-        p1 = p1.strip().split(" ")[-1]
-        p2 = p2.strip().split(" ")[-1]
-        return f"{p1} & {p2}"
-    elif sport in [leagues.Sport.BOXING, leagues.Sport.MMA, leagues.Sport.TENNIS, leagues.Sport.TABLE_TENNIS]:
-        return _get_last_name_only(name)
-    return name
-
-
-def _get_event(game_data, league: Union[str, leagues.Sport], sport: Optional[leagues.Sport] = None):
-    team0 = _clean_name(game_data[0]['Team'], sport)
-    team1 = _clean_name(game_data[1]['Team'], sport)
-    if (
-            leagues.get_sport(league) in [
-                leagues.Sport.BOXING, leagues.Sport.MMA, leagues.Sport.TENNIS, leagues.Sport.TABLE_TENNIS
-            ] or
-            sport in [leagues.Sport.BOXING, leagues.Sport.TENNIS, leagues.Sport.TABLE_TENNIS, leagues.Sport.ESPORTS]
-    ):
-        return f"{team0} vs {team1}"
-    return f"{team0} @ {team1}"
+def _get_event(game_data, sport: Optional[leagues.Sport] = None):
+    team0 = utils.clean_name(game_data[0]['Team'], sport)
+    team1 = utils.clean_name(game_data[1]['Team'], sport)
+    return f"{team0} vs {team1}"
 
 
 def _parse_data(soup: bs4.BeautifulSoup, league: str, sport: Optional[leagues.Sport] = None) -> List[dict]:
@@ -370,7 +342,7 @@ def _parse_data(soup: bs4.BeautifulSoup, league: str, sport: Optional[leagues.Sp
             bet_text = [r.text.strip() for r in game.find_all(class_="g-ln")]
             game_lines = parse_lines(bet_text)
             parsed_data = _parse_market_line_odds(game_lines)
-            event_name = _get_event(game_lines, league, sport)
+            event_name = _get_event(game_lines, sport)
             for row in parsed_data:
                 if row[3] in ["", "0", 0, None]:
                     # This means it isn't a valid bet
@@ -380,7 +352,7 @@ def _parse_data(soup: bs4.BeautifulSoup, league: str, sport: Optional[leagues.Sp
                     "league": league,
                     "event": event_name,
                     "market": row[0],
-                    "line": _clean_name(row[1], sport),
+                    "line": utils.clean_name(row[1], sport),
                     "value": row[2],
                     "odds": row[3],
                     "last_modified": None,
