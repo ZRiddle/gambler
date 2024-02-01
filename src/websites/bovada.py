@@ -165,7 +165,7 @@ def _parse_json_data(json_data: dict, league: Union[str, leagues.Sport]) -> List
                         "group_id": group["path"][0]["id"],
                         "event_id": event["id"],
                         "line_id": line["id"],
-                        "link": WEBSITE_URL.format(event["link"]),
+                        "link": WEBSITE_URL.format(event.get("link")),
                     }
                     output.append(new_line)
 

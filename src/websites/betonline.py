@@ -1,20 +1,15 @@
 import datetime as dt
+import json
 import dataclasses as dc
 import functools
 import time
 from typing import List, Optional, Dict
 import grequests
 import requests
-import selenium.common.exceptions
 from tqdm import tqdm
 
-import bs4
-from selenium.webdriver.support.ui import WebDriverWait
-from selenium.webdriver.support import expected_conditions as EC
-from selenium.webdriver.common.by import By
-
 from src.proxy import get_smart_proxy_dict
-from src.bet.browsers import get_browser
+from src.bet.browsers import get_browser, get_new_browser
 from src.const import TQDM_BAR_FORMAT
 from src import leagues, odds
 from src.betting_data import BettingData
@@ -24,9 +19,21 @@ from src.websites import utils
 SITE_NAME = "BetOnline"
 
 HEADERS = {
-    "User-Agent": "Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/120.0.0.0 Safari/537.36",
+    "Accept": "application/json",
+    "Accept-Encoding": "gzip, deflate, br",
+    "Accept-Language": "en-US",
+    "Content-Type": "application/json",
     "Dnt": "1",
     "Gsetting": "bolnasite",
+    "Origin": "https://sports.betonline.ag",
+    "Sec-Ch-Ua": "\"Not A(Brand\";v=\"99\", \"Google Chrome\";v=\"121\", \"Chromium\";v=\"121\"",
+    "Sec-Ch-Ua-Mobile": "?0",
+    "Sec-Ch-Ua-Platform": "\"macOS\"",
+    "Sec-Fetch-Dest": "empty",
+    "Sec-Fetch-Mode": "cors",
+    "Sec-Fetch-Site": "same-site",
+    "User-Agent": "Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/121.0.0.0 Safari/537.36",
+    "Utc-Offset": "420",
 }
 
 _BASE_SPORT_URL = "https://api-offering.betonline.ag/api/offering/Sports/"
@@ -102,6 +109,17 @@ class _MenuLeague:
         return self.league
 
 
+def build_js_request(url, headers: dict, payload: dict) -> str:
+    jsrequest = "var xhr = new XMLHttpRequest();\n"
+    jsrequest += f"xhr.open('POST', '{url}', false);\n"
+    for k, v in headers.items():
+        jsrequest += f"xhr.setRequestHeader('{k}', '{v}');\n"
+    param_str = json.dumps(payload).replace(" ", "")
+    jsrequest += f"xhr.send('{param_str}');\n"
+    jsrequest += "return xhr.response;"
+    return jsrequest
+
+
 def _parse_market_line_odds(game_data: dict) -> List[tuple]:
     output = [
         (
@@ -150,7 +168,7 @@ def _fix_name(name: str) -> str:
 
 
 def _get_event(game, sport):
-    if sport in [leagues.Sport.MMA, leagues.Sport.TENNIS, leagues.Sport.TABLE_TENNIS]:
+    if sport in [leagues.Sport.BOXING, leagues.Sport.MMA, leagues.Sport.TENNIS, leagues.Sport.TABLE_TENNIS]:
         return f"{_fix_name(game['HomeTeam'])} vs {_fix_name(game['AwayTeam'])}"
     return f"{game['AwayTeam']} @ {game['HomeTeam']}"
 
@@ -177,7 +195,9 @@ def _parse_json_data(json_data: dict, league: _MenuLeague) -> List[dict]:
             if row[3] in ["0", 0, None]:
                 # This means it isn't a valid bet
                 continue
-            if league.sport in [leagues.Sport.MMA, leagues.Sport.TENNIS, leagues.Sport.TABLE_TENNIS]:
+            if league.sport in [
+                leagues.Sport.BOXING, leagues.Sport.MMA, leagues.Sport.TENNIS, leagues.Sport.TABLE_TENNIS
+            ]:
                 line = _fix_name(row[1])
             else:
                 line = row[1]
@@ -201,35 +221,6 @@ def _parse_json_data(json_data: dict, league: _MenuLeague) -> List[dict]:
                 ),
             }
             output.append(new_line)
-    return output
-
-
-def _fetch_league_data(driver, league: _MenuLeague) -> List[dict]:
-    soups = {}
-
-    driver.get(league.url)
-    markets_selector = EC.presence_of_element_located((By.CLASS_NAME, 'marketsBoard'))
-    WebDriverWait(driver, 5).until(markets_selector)
-    time.sleep(0.3)  # Wait for all buttons to load
-    button_section = driver.find_element(By.CLASS_NAME, "MuiTabs-flexContainer")
-    buttons = [b for b in button_section.find_elements(By.CLASS_NAME, "MuiButtonBase-root")]
-    driver.save_screenshot(f'img/{league.schedule_text}.png')
-    for button in buttons:
-        time.sleep(0.1)
-        button.click()
-        markets_selector = EC.presence_of_element_located((By.CLASS_NAME, 'marketsBoard'))
-        WebDriverWait(driver, 5).until(markets_selector)
-        soups[button.text.strip()] = bs4.BeautifulSoup(
-            driver.find_element(By.TAG_NAME, "html").get_attribute("innerHTML"), "html.parser"
-        )
-
-    output = []
-    for market_name, soup in soups.items():
-        try:
-            output.extend(_parse_soup_data(market_name, soup, league))
-        except:
-            print(f"[BetOnline] broke parsing data: {league.league} - {market_name}")
-
     return output
 
 
@@ -283,160 +274,6 @@ def _clean_name(name: str, sport: leagues.Sport) -> str:
     if sport in [leagues.Sport.MMA, leagues.Sport.BOXING, leagues.Sport.TENNIS, leagues.Sport.TABLE_TENNIS]:
         return _get_last_name_only(name.strip())
     return name.strip()
-
-
-def _parse_soup_data(market_name: str, soup: bs4.BeautifulSoup, league: _MenuLeague) -> List[dict]:
-    """
-    markets:
-        All 3:     "Game", "1st Half", "1st Quarter", "1st Period",
-        MoneyLine: "Game Winner", "1st Half Winner", "Match Winner", "1st Set Winner",
-        Spread:    "Game Spread", "1st Half Spread", "Match Spread",
-        Total:     "Game Totals", "1st Half Totals", "Match Totals",
-    """
-    output = []
-    for board in soup.find_all(class_="marketsBoard"):
-        colnames = [x.text for x in board.find_all(class_="competitionHeading-item")]
-        # Ignore Ties for now.
-        if "Tie" in colnames:
-            continue
-        for day_section in board.find_all(class_="marketsBoard-dropDown"):
-            date_text = day_section.find(class_="marketsBoard-dropDownTrigger").text.strip()
-            date_text = date_text.split("Collapse")[0].split(",")[1].strip()
-            date_text = dt.datetime.strptime(date_text, '%b %d %Y').strftime("%Y-%m-%d")
-
-            for game in board.find_all(class_="marketsBoard-row"):
-                game_url = _BASE_URL[:-1] + game.find(class_="marketsBoard-clickableContent")["href"].replace(" ", "%20")
-                time_text = game.find(class_="marketsBoard-gameTime").text
-                game_datetime_text = date_text + dt.datetime.strptime(time_text, "%I:%M %p").strftime("T%H:%M:%S")
-
-                teams = [el.text.strip() for el in game.find_all(class_="participant-name")]
-                event_name = f"{_clean_name(teams[0], league.sport)} vs {_clean_name(teams[1], league.sport)}"
-                has_draw = "Draw" in teams or "Tie" in colnames
-
-                if market_name in _ALL_3_MARKETS:
-                    output.extend(
-                        _parse_game_rows(
-                            game, market_name, league, event_name, colnames, game_url, game_datetime_text, has_draw
-                        )
-                    )
-                else:
-                    output.extend(
-                        _parse_game_row(
-                            game, market_name, league, event_name, colnames, game_url, game_datetime_text, has_draw
-                        )
-                    )
-        return output
-
-
-def _parse_game_row(
-    game: bs4.element.Tag,
-    market_name: str,
-    league: _MenuLeague,
-    event_name: str,
-    colnames: List[str],
-    game_url: str,
-    game_datetime_text: str,
-    has_draw: bool
-) -> List[dict]:
-    output = []
-    # Ignore MoneyLines with Draws right now:
-    if has_draw:
-        return output
-    teams = [el.text.strip() for el in game.find_all(class_="participant-name")]
-    cells = game.find_all(class_="is-pick")
-    for colname, cell, team_name in zip(colnames, cells, teams):
-        label = cell.find(class_="label")
-        value = label.text.strip() if label else ""
-        odds_tag = cell.find(class_="odds")
-        odds_text = odds_tag.text.strip() if odds_tag else ""
-        if not odds_text:
-            continue
-        line_name = _clean_name(team_name, league.sport)
-        market = _get_market_name(market_name, colname)
-        if "Total" in market:
-            ou, value = value.strip().split(" ")
-            if ou == "O":
-                line_name = "Over"
-            elif ou == "U":
-                line_name = "Under"
-            else:
-                raise ValueError(f"Bad Over/Under, got {ou}, {value}")
-
-        output.append(
-            {
-                "sport": league.sport,
-                "league": league.league_name,
-                "event": event_name,
-                "market": market,
-                "line": line_name,
-                "value": value,
-                "odds": odds_text,
-                "has_draw_line": has_draw,
-                "last_modified": None,
-                "start_time": game_datetime_text,
-
-                "group_id": 0,
-                "event_id": 0,
-                "line_id": 0,
-                "link": game_url,
-            }
-        )
-    return output
-
-
-def _parse_game_rows(
-    game: bs4.element.Tag,
-    market_name: str,
-    league: _MenuLeague,
-    event_name: str,
-    colnames: List[str],
-    game_url: str,
-    game_datetime_text: str,
-    has_draw: bool
-) -> List[dict]:
-    output = []
-    for row in game.find_all(class_="marketsBoard-participantsSlot"):
-        team_name = row.find(class_="participant-name").text.strip()
-        if team_name == "Draw":
-            continue
-        cells = row.find_all(class_="is-pick")
-        for colname, cell in zip(colnames, cells):
-            label = cell.find(class_="label")
-            value = label.text.strip() if label else ""
-            odds_tag = cell.find(class_="odds")
-            odds_text = odds_tag.text.strip() if odds_tag else ""
-            if not odds_text:
-                continue
-            line_name = _clean_name(team_name, league.sport)
-            market = _get_market_name(market_name, colname)
-            if colname == "Total" or market == "Total":
-                ou, value = value.split(" ")
-                if ou == "O":
-                    line_name = "Over"
-                elif ou == "U":
-                    line_name = "Under"
-                else:
-                    raise ValueError(f"Bad Over/Under, got {ou}, {value}")
-            output.append(
-                {
-                    "sport": league.sport,
-                    "league": league.league_name,
-                    "event": event_name,
-                    "market": market,
-                    "line": line_name,
-                    "value": value,
-                    "odds": odds_text,
-                    "has_draw_line": has_draw,
-                    "last_modified": None,
-                    "start_time": game_datetime_text,
-
-                    "group_id": 0,
-                    "event_id": 0,
-                    "line_id": 0,
-                    "link": game_url,
-                }
-            )
-    return output
 
 
 @dc.dataclass
@@ -667,6 +504,15 @@ def _fetch_league_api(league: _MenuLeague):
     )
 
 
+def _fetch_league_data(driver, league: _MenuLeague) -> dict:
+    jsrequest = build_js_request(league.post_url, HEADERS, league.payload)
+    result = driver.execute_script(jsrequest)
+    if result == "":
+        print(f"[BetOnline] Empty response for league {league.league}")
+        return {}
+    return json.loads(result)
+
+
 class BetOnline(SiteBaseClass):
     def __init__(self):
         super().__init__(SITE_NAME)
@@ -682,13 +528,13 @@ class BetOnline(SiteBaseClass):
 
         driver = get_browser(proxy=False)
         driver.fullscreen_window()
+        driver.get("https://sports.betonline.ag/sportsbook")
 
         for league in tqdm(
             league_list, desc=f"[BetOnline] searching {len(league_list):2.0f} leagues", bar_format=TQDM_BAR_FORMAT
         ):
             data.extend(self._fetch_league_data(driver, league))
 
-        driver.quit()
         self.data = data
         return data
 
@@ -699,19 +545,23 @@ class BetOnline(SiteBaseClass):
                 parsed_data = _parse_json_data(resp.json(), league)
             else:
                 print(f"[BetOnline] Broke on {league.league}")
-                parsed_data = _fetch_league_data(driver, league)
+                data_dict = _fetch_league_data(driver, league)
+                parsed_data = _parse_json_data(data_dict, league)
         else:
             try:
-                parsed_data = _fetch_league_data(driver, league)
+                data_dict = _fetch_league_data(driver, league)
+                parsed_data = _parse_json_data(data_dict, league)
             except:
                 print(f"[BetOnline] Broke on {league.league}")
                 print(f"[BetOnline] Retrying once...")
                 driver.quit()
 
-                driver = get_browser(proxy=True)
+                driver = get_new_browser(proxy=False)
                 driver.fullscreen_window()
+                driver.get("https://sports.betonline.ag/sportsbook")
                 try:
-                    parsed_data = _fetch_league_data(driver, league)
+                    data_dict = _fetch_league_data(driver, league)
+                    parsed_data = _parse_json_data(data_dict, league)
                 except:
                     print(f"[BetOnline] Broke on {league.league} twice")
                     parsed_data = []

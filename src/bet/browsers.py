@@ -7,12 +7,24 @@ from seleniumwire.webdriver import ChromeOptions
 from src.bet import config
 from src.proxy import get_smart_proxy_url
 
+_DRIVER: Chrome = None
+
+
+def get_new_browser(headless: bool = True, proxy: bool = False, *args, **kwargs) -> Chrome:
+    """Kill the old one and get a new one."""
+    global _DRIVER
+    if _DRIVER is not None:
+        _DRIVER.quit()
+    return get_browser(headless, proxy, args, kwargs)
+
 
 def get_browser(headless: bool = True, proxy: bool = False, *args, **kwargs) -> Chrome:
     """
     Gets a browser based on the name with the ability to pass in additional arguments
     """
-
+    global _DRIVER
+    if _DRIVER is not None and _DRIVER.service.is_connectable():
+        return _DRIVER
     profile = profiles.Windows()
     if proxy:
         profile["proxy"] = {
@@ -29,5 +41,14 @@ def get_browser(headless: bool = True, proxy: bool = False, *args, **kwargs) -> 
 
     driver = Chrome(profile, options=options, injector_options=True, uc_driver=False)
     driver.implicitly_wait(config['implicit_wait'])
-
+    _DRIVER = driver
     return driver
+
+
+def shutdown():
+    global _DRIVER
+    if _DRIVER is not None:
+        try:
+            _DRIVER.quit()
+        except:
+            pass

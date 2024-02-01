@@ -56,12 +56,13 @@ ESPORTS_LEAGUES = [
 ]
 
 ALL_LEAGUES = [
-    Sport.RUGBY_UNION,
-    # Sport.ESPORTS,
     Sport.BOXING,
     Sport.BASKETBALL,
+    # Sport.ESPORTS,
+    Sport.FOOTBALL,
     Sport.HOCKEY,
     Sport.MMA,
+    Sport.RUGBY_UNION,
     # Sport.SOCCER,
     Sport.TABLE_TENNIS,
     Sport.TENNIS,

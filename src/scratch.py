@@ -1,3 +1,4 @@
+
 from src.bet.browsers import get_browser
 import json
 import requests
@@ -42,15 +43,22 @@ payload = {"Sport":"soccer","League":"epl","ScheduleText":"english-premier-leagu
 
 from http.client import HTTPConnection
 HTTPConnection.debuglevel = 1
-
-sess = requests.Session()
-res = sess.post(url, json=payload, headers=headers, proxies=get_smart_proxy_dict())
-print(res.ok, res.reason)
-print(len(res.json()))
-
+#
+# sess = requests.Session()
+# # _ = sess.send(b'CONNECT api-offering.betonline.ag:443 HTTP/1.0\r\n\r\n')
+# _ = sess.get("https://sports.betonline.ag", headers=headers, proxies=get_smart_proxy_dict())
+# res = sess.post(
+#     url,
+#     json=payload,
+#     headers=headers,
+#     proxies=get_smart_proxy_dict(),
+#     cookies={"__cf_bm": sess.cookies.get("__cf_bm")}
+# )
+# print(res.ok, res.reason)
+# print(len(res.json()))
 
 jsrequest = build_request(url, headers, payload)
 
-driver = get_browser(headless=True)
+driver = get_browser(headless=True, proxy=True)
 driver.get("https://sports.betonline.ag/sportsbook")
 result = driver.execute_script(jsrequest)

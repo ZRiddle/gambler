@@ -6,6 +6,7 @@ from typing import List, Optional, Union
 
 import grequests
 
+from src.bet import browsers
 from src.betting_data import BettingData
 from src import odds
 from src import leagues
@@ -154,16 +155,16 @@ if __name__ == "__main__":
         _ = bovada.fetch_data(league)
         _ = betonline.fetch_data(league)
         _ = betus.fetch_data(league)
-        _ = everygame.fetch_data(league)
+        # _ = everygame.fetch_data(league)
 
         print(f"# rows Found:")
         print(f" {len(bovada.data)}\tBovada")
         print(f" {len(betonline.data)}\tBetOnline")
         print(f" {len(betus.data)}\tBetUS")
-        print(f" {len(everygame.data)}\tEveryGame")
+        # print(f" {len(everygame.data)}\tEveryGame")
 
         for site1, site2 in [
-            (betus, everygame),
+            # (betus, everygame),
             (betus, bovada),
             (betus, betonline),
 
@@ -178,10 +179,11 @@ if __name__ == "__main__":
             )
             all_matches.add(new_matches)
     all_matches.print_top_n(
-        n=13,
+        n=15,
         limit=-0.03,
         filter_days=5,
         limit_odds=220,
     )
     print(f"\nRuntime = {(time.time()-start)/60:.2f}m")
     print(dt.datetime.now().strftime("%Y-%m-%d %H:%M:%S"))
+    browsers.shutdown()
