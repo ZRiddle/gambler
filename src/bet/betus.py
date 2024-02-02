@@ -1,4 +1,7 @@
-
+"""
+# Pending wagers
+# https://www.betus.com.pa/myhistory/pending-wagers.aspx
+"""
 import json
 import os
 import re
@@ -11,7 +14,7 @@ from selenium.webdriver.support.ui import WebDriverWait
 from selenium.webdriver.support import expected_conditions as ec
 from selenium.webdriver.common.by import By
 
-from src.bet import browsers, auth
+from src.bet import browsers, auth, logger
 from src.bet.utils import red, green, bold
 
 
@@ -53,10 +56,14 @@ def place_bet(
     line_name = line_name.title()
     line_odds = str(line_odds)
 
-    authb = auth.AuthBackend(username=os.environ[_BETUS_USERNAME], password=os.environ[_BETUS_PASSWORD])
-    print("Setting up browser...")
+    authb = auth.AuthBackend(
+        site="betus",
+        username=os.environ[_BETUS_USERNAME],
+        password=os.environ[_BETUS_PASSWORD],
+    )
+    logger.debug("Setting up browser...")
     driver = browsers.get_browser(headless=False, proxy=False)
-    print("Logging in...")
+    logger.debug("Logging in...")
     driver = authb.authenticate_agent(driver)
 
     if driver.current_url != game_url:
@@ -73,38 +80,39 @@ def place_bet(
     confirm_button = driver.find_element(By.CLASS_NAME, "confirm-button")
     if no_prompt or click.confirm(bold("Place Bet?")):
         confirm_button.click()
-        print(green("Bet placed!"))
+        logger.debug(green("Bet placed!"))
     else:
-        print(red("Bet aborted."))
+        logger.debug(red("Bet aborted."))
+        driver.quit()
         return
 
-    print("Waiting for confirmation text...")
+    logger.debug("Waiting for confirmation text...")
     # Check if it worked
     confirm_element = ec.presence_of_element_located((By.ID, "confirmSlip"))
     WebDriverWait(driver, 5).until(confirm_element)
 
     confirm_element = driver.find_element(By.ID, "confirmSlip")
     resp_text = confirm_element.find_element(By.CLASS_NAME, "readback-wagers").text.strip()
-    print(f"Response: {resp_text}")
+    logger.debug(f"Response: {resp_text}")
     # TODO - figure out if text is good or bad.
 
 
 def _set_bet_amount(driver, bet_amount: float):
-    print(f"Setting bet amount to ${bet_amount:.2f}")
+    logger.debug(f"Setting bet amount...")
     amount_input = driver.find_element(By.CLASS_NAME, "riskTxtBox")
     amount_input.send_keys(str(bet_amount))
-    print(green(f"Success! Bet amount set."))
+    logger.debug(green(f"Success! Bet amount set to ${bet_amount:.2f}."))
     # TODO - handle case where I don't have enough money
     # TODO - handle case where odds change
     return
 
 
 def _find_and_click_bet(driver, market_name: str, line_name: str, line_odds: str, line_value: str):
-    print(f"Waiting for page to load...")
+    logger.debug(f"Waiting for page to load...")
     markets_selector = ec.presence_of_element_located((By.CLASS_NAME, "main-markets-container"))
     WebDriverWait(driver, 5).until(markets_selector)
 
-    print(f"Searching for bet...")
+    logger.debug(f"Searching for bet...")
     boxes = driver.find_elements(
         By.CLASS_NAME,
         "main-markets-container",
@@ -115,8 +123,8 @@ def _find_and_click_bet(driver, market_name: str, line_name: str, line_odds: str
     _validate_bet_box_odds(bet_box, line_odds)
     _validate_bet_box_value(bet_box, line_value)
     bet_box.click()
-    print(green("Bet clicked!"))
-    print("Waiting for bet slip pop-up...")
+    logger.debug(green("Bet clicked!"))
+    logger.debug("Waiting for bet slip pop-up...")
 
     bet_slip_selector = ec.presence_of_element_located((By.CLASS_NAME, "riskTxtBox"))
     WebDriverWait(driver, 5).until(bet_slip_selector)
@@ -125,16 +133,16 @@ def _find_and_click_bet(driver, market_name: str, line_name: str, line_odds: str
 def _validate_bet_amount(bet_amount: float, bet_info: dict) -> float:
     bet_limit = bet_info.get("LIMIT")
     bet_limit_min = bet_info.get("LIMIT_MIN")
-    print(f"Bet Limits: ${bet_limit_min:.2f} - ${bet_limit:.2f}")
+    logger.debug(f"Bet Limits: ${bet_limit_min:.2f} - ${bet_limit:.2f}")
 
     if bet_amount < bet_limit_min:
-        print(red(f"Increasing Bet limit from ${bet_amount} to the min of ${bet_limit_min}."))
+        logger.warning(red(f"Increasing Bet limit from ${bet_amount} to the min of ${bet_limit_min}."))
         bet_amount = bet_limit_min
     elif bet_amount > bet_limit:
-        print(red(f"Reducing Bet limit from ${bet_amount} to the max of ${bet_limit}."))
+        logger.warning(red(f"Reducing Bet limit from ${bet_amount} to the max of ${bet_limit}."))
         bet_amount = bet_limit
     else:
-        print(green(f"Bet amount = ${bet_amount}"))
+        logger.debug(green(f"Bet amount = ${bet_amount}"))
 
     return bet_amount
 
@@ -162,14 +170,17 @@ def is_total_bet(title: str) -> bool:
 
 
 def get_bet_box(market_box, market: str, line_name: str):
+    logger.debug("Searching for line...")
     bet_boxes = market_box.find_elements(By.CLASS_NAME, "main-markets-component")
     if market == "Point Spread":
         # Line name will be team name, so we have to get the index of the name
         team1 = market_box.find_element(By.ID, "team-name-1").text.strip()
         team2 = market_box.find_element(By.ID, "team-name-2").text.strip()
         if line_name.lower() in team1.lower():
+            logger.debug(green(f"Found line '{line_name}' in '{team1}'"))
             return bet_boxes[0]
         if line_name.lower() in team2.lower():
+            logger.debug(green(f"Found line '{line_name}' in '{team2}'"))
             return bet_boxes[1]
         raise ValueError(f"Couldn't match line name: '{line_name}' with teams: ['{team1}', '{team2}']")
     # Otherwise, It's MoneyLine or Total
@@ -190,10 +201,10 @@ def _add_plus(text: str) -> str:
 def _validate_bet_box_odds(bet_box, line_odds: any) -> bool:
     line_odds = _add_plus(str(line_odds))
     if line_odds in bet_box.text:
-        print(green(f"Validation: Odds '{line_odds}' found in text'"))
+        logger.debug(green(f"Validation: Odds={line_odds} found in text!"))
         return True
     bet_box_text = bet_box.text.strip().replace("\n", " ")
-    print(red(f"Warning: Odds '{line_odds}' missing from text: '{bet_box_text}'"))
+    logger.warn(red(f"Warning: Odds '{line_odds}' missing from text: '{bet_box_text}'"))
     return False
 
 
@@ -202,19 +213,22 @@ def _validate_bet_box_value(bet_box, value: any) -> bool:
         return True
     value = str(value)
     if value in bet_box.text.replace("½", ".5"):
-        print(green(f"Validation: value '{value}' found in text'"))
+        logger.debug(green(f"Validation: value '{value}' found in text'"))
         return True
     bet_box_text = bet_box.text.strip().replace("½", ".5").replace("\n", " ")
-    print(red(f"Warning: value '{value}' missing from text: '{bet_box_text}'"))
+    logger.warning(red(f"Warning: value '{value}' missing from text: '{bet_box_text}'"))
     return False
 
 
 def get_bet_info(driver) -> dict:
     pattern = r"bettingEngine\.Push\('(\{.*?\})'\);"
     body = driver.find_elements(By.TAG_NAME, "script")
+
     if not sum(["bettingEngine.Push" in x.get_attribute("innerHTML") for x in body]):
         driver.refresh()
         time.sleep(1)
+        body = driver.find_elements(By.TAG_NAME, "script")
+        time.sleep(0.5)
     bb = [x.get_attribute("innerHTML") for x in body if "bettingEngine.Push" in x.get_attribute("innerHTML")][0]
     match = re.search(pattern, bb).group(1)
     dict_str = match.replace("'", '"')
