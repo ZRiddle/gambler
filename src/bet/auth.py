@@ -74,8 +74,7 @@ class AuthBackend:
         logger.debug(green("Authenticating browser with cookies"))
 
         driver.get(config[self.site]['main_page'])
-
-        WebDriverWait(driver, config['explicit_wait']).until(EC.title_contains("BetUS"))
+        WebDriverWait(driver, config['explicit_wait']).until(EC.title_contains(config[self.site]["title_contains"]))
 
         for cookie in self.cookies:
             try:
@@ -139,6 +138,16 @@ def login_accounts(driver=None, site: str = "", accounts=[(None, None)], *args, 
     return cookies
 
 
+def _get_betonline_login_page(driver, site):
+    """For BetOnline, need to click button from main page."""
+    driver.get(config[site]['main_page'])
+    WebDriverWait(driver, config['explicit_wait']).until(EC.title_contains(config[site]["title_contains"]))
+
+    # Find and click "Login" button.
+    login_button = driver.find_element(By.XPATH, "//*[text() = 'Login']")
+    login_button.click()
+
+
 def login(driver, site: str, username: str, password: str):
     """
     Logs in the user using the email and password
@@ -151,12 +160,15 @@ def login(driver, site: str, username: str, password: str):
         driver.delete_all_cookies()
 
     # goes to the login site
-    driver.get(config[site]['login_page'])
+    if site == "betonline":
+        _get_betonline_login_page(driver, site)
+    else:
+        driver.get(config[site]['login_page'])
 
     # selects and fills the login and the password
     username_field = WebDriverWait(driver, config['explicit_wait']).until(
         EC.presence_of_element_located((By.ID, config[site]['login']['username_field']))
-        )
+    )
     username_field.clear()
     username_field.send_keys(username)
 

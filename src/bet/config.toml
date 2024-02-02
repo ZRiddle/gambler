@@ -10,11 +10,24 @@ explicit_wait = 60 # seconds
 [betus] # Selenium XPATH selectors
     main_page = "https://www.betus.com.pa/"
     login_page = "https://www.betus.com.pa/authentication/login"
+	title_contains = "BetUS"
 
 	[betus.login]
-	username_field = "loginAccount"
-	password_field = "loginPassword"
-	login_button = "login-submit"
+	username_field = "loginAccount"  # ID
+	password_field = "loginPassword"  # ID
+	login_button = "login-submit"  # CLASS_NAME
 	cookie_of_interest = "AuthSession" # cookie to check if login was successful
 
 	alert_user_if_failed = true # sends an alert and waits instead of failing
+
+[betonline]
+	main_page = "https://www.betonline.ag/"
+	title_contains = "BetOnline"
+
+
+	[betus.login]
+	username_field = "username"  # ID
+	password_field = "password"  # ID
+	login_button = "login__form__submit-btn"  # CLASS_NAME
+	cookie_of_interest = "key" # cookie to check if login was successful
+

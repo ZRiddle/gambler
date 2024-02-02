@@ -1,3 +1,226 @@
+"""BetOnline placing bets."""
+import json
+import os
+import re
+import time
+from typing import Union, List
+
+import click
+from selenium.webdriver.remote.webelement import WebElement
+from selenium.webdriver.support.ui import WebDriverWait
+from selenium.webdriver.support import expected_conditions as ec
+from selenium.webdriver.common.by import By
+
+from src.bet import browsers, auth, logger
+from src.bet.utils import red, green, bold
+
+
+_USERNAME = "BETONLINE_USERNAME"
+_PASSWORD = "BETONLINE_PASSWORD"
+
+_MARKET_NAMES_MAP = {
+    "Spread": "Point Spread",
+    "Puck Line": "Point Spread",
+    "Money Line": "MoneyLine",
+}
+
+
+def place_bet(
+    game_url: str,
+    market_name: str,
+    line_name: str,
+    line_odds: Union[str, int],
+    line_value: str,
+    bet_amount: float = 5.0,
+    no_prompt: bool = False,
+):
+    """Place a bet on BetOnline.
+
+    :param game_url: url for bets
+    :param market_name: MoneyLine, Spread, Total
+    :param line_name:
+    :param line_odds:
+    :param line_value:
+    :param bet_amount:
+    :param no_prompt: If True, auto-bet without a final prompt
+    :return:
+    """
+    line_name = line_name.title()
+    line_odds = str(line_odds)
+
+    authb = auth.AuthBackend(
+        site="betonline",
+        username=os.environ[_USERNAME],
+        password=os.environ[_PASSWORD],
+    )
+    logger.debug("Setting up browser...")
+    driver = browsers.get_browser(headless=False, proxy=False)
+    # Navigate to login page
+    logger.debug("Logging in...")
+    driver = authb.authenticate_agent(driver)
+
+    if driver.current_url != game_url:
+        driver.get(game_url)
+
+    _find_and_click_bet(driver, market_name, line_name, line_odds, line_value)
+    time.sleep(2)
+
+    bet_amount = _validate_bet_amount(bet_amount)
+
+    _set_bet_amount(driver, bet_amount)
+
+    confirm_button = driver.find_element(By.CLASS_NAME, "confirm-button")
+    if no_prompt or click.confirm(bold("Place Bet?")):
+        confirm_button.click()
+        logger.debug(green("Bet placed!"))
+    else:
+        logger.debug(red("Bet aborted."))
+        driver.quit()
+        return
+
+    logger.debug("Waiting for confirmation text...")
+    # Check if it worked
+    confirm_element = ec.presence_of_element_located((By.ID, "confirmSlip"))
+    WebDriverWait(driver, 5).until(confirm_element)
+
+    confirm_element = driver.find_element(By.ID, "confirmSlip")
+    resp_text = confirm_element.find_element(By.CLASS_NAME, "readback-wagers").text.strip()
+    logger.debug(f"Response: {resp_text}")
+    # TODO - figure out if text is good or bad.
+
+
+def _find_and_click_bet(driver, market_name: str, line_name: str, line_odds: str, line_value: str):
+    logger.debug(f"Waiting for page to load...")
+    markets_selector = ec.presence_of_element_located((By.CLASS_NAME, "eventView-content"))
+    WebDriverWait(driver, 15).until(markets_selector)
+
+    logger.debug(f"Searching for bet...")
+    boxes = driver.find_elements(By.CLASS_NAME, "panel-row")
+
+    market_box = find_market_box(boxes, market_name)
+    bet_box = get_bet_box(market_box, market_name, line_name)
+    _validate_bet_box_odds(bet_box, line_odds)
+    _validate_bet_box_value(bet_box, line_value)
+    bet_box.click()
+    logger.debug(green("Bet clicked!"))
+    logger.debug("Waiting for bet slip pop-up...")
+
+    bet_slip_selector = ec.presence_of_element_located((By.XPATH, "//div[@data-testid='bet-pick-container']"))
+    WebDriverWait(driver, 20).until(bet_slip_selector)
+    logger.debug(green("BetSlip found!"))
+
+
+def find_market_box(boxes, market) -> WebElement:
+    market_title_matches = ["Game Period", "Match Period"]
+    for box in boxes:
+        title = box.find_element(By.CLASS_NAME, "panel-title").text.strip()
+        if title in market_title_matches:
+            return box
+    all_titles = [box.find_element(By.CLASS_NAME, "panel-title").text for box in boxes]
+    raise RuntimeError(f"No box found matching market: {market}. Box titles: {all_titles}")
+
+
+def get_bet_box(market_box, market: str, line_name: str):
+    logger.debug("Searching for line...")
+    # row[0] will be header
+    rows = [row for row in market_box.find_elements(By.CLASS_NAME, "is-header")]
+    market_names = [m.text.strip() for m in rows[0].find_elements(By.CLASS_NAME, "picksTable-cell")]
+    row = _get_bet_row(rows, market, line_name)
+    column_idx = _get_market_column_index(market, market_names)
+    boxes = row.find_elements(By.CLASS_NAME, "picksTable-cell")
+    return boxes[column_idx]
+
+
+def _get_bet_row(rows: List[WebElement], market: str, line_name: str) -> WebElement:
+    """row[0] will be header so don't return that one."""
+    if market == "Total":
+        if line_name == "Over":
+            return rows[1]
+        if line_name == "Under":
+            return rows[2]
+        raise ValueError(red(f"Bad line name: '{line_name}' for market={market}. Expected one of ['Over', 'Under']"))
+    # Otherwise the line_name should be the team name
+    for row in rows[1:]:
+        team_name = row.find_element(By.CLASS_NAME, "is-label").text
+        if line_name.lower() in team_name.lower():
+            logger.debug(green(f"Found line '{line_name}' in '{team_name}'"))
+            return row
+    team_names = [row.find_element(By.CLASS_NAME, "is-label").text.lower() for row in rows[1:]]
+    raise ValueError(red(f"Couldn't find line {line_name} in teams: {team_names}"))
+
+
+def _get_market_column_index(market: str, market_names: List[str]) -> int:
+    names_normalized = [_MARKET_NAMES_MAP.get(m, m) for m in market_names]
+    return names_normalized.index(market)  # Catch ValueError?
+
+
+def _add_plus(text: str) -> str:
+    """Add initial + if it doesn't exist."""
+    if not text[0] in ["+", "-"]:
+        return "+" + text
+    return text
+
+
+def _validate_bet_box_odds(bet_box, line_odds: any) -> bool:
+    line_odds = _add_plus(str(line_odds))
+    if line_odds in bet_box.text:
+        logger.debug(green(f"Validation: Odds={line_odds} found in text!"))
+        return True
+    bet_box_text = bet_box.text.strip().replace("\n", " ")
+    logger.warn(red(f"Warning: Odds '{line_odds}' missing from text: '{bet_box_text}'"))
+    return False
+
+
+def _validate_bet_box_value(bet_box, value: any) -> bool:
+    if not value:
+        return True
+    value = str(value)
+    if value in bet_box.text.replace("½", ".5"):
+        logger.debug(green(f"Validation: value '{value}' found in text'"))
+        return True
+    bet_box_text = bet_box.text.strip().replace("½", ".5").replace("\n", " ")
+    logger.warning(red(f"Warning: value '{value}' missing from text: '{bet_box_text}'"))
+    return False
+
+
+
+#### --------------- TODO ---------------- ####
+#### --------------- TODO ---------------- ####
+#### --------------- TODO ---------------- ####
+#### --------------- TODO ---------------- ####
+
+
+
+def _validate_bet_amount(bet_amount: float) -> float:
+    """Click on 'Risk Max Limit' and check amount."""
+    # TODO-------------------------------------
+    bet_limit = bet_info.get("LIMIT")
+    bet_limit_min = bet_info.get("LIMIT_MIN")
+    logger.debug(f"Bet Limits: ${bet_limit_min:.2f} - ${bet_limit:.2f}")
+
+    if bet_amount < bet_limit_min:
+        logger.warning(red(f"Increasing Bet limit from ${bet_amount} to the min of ${bet_limit_min}."))
+        bet_amount = bet_limit_min
+    elif bet_amount > bet_limit:
+        logger.warning(red(f"Reducing Bet limit from ${bet_amount} to the max of ${bet_limit}."))
+        bet_amount = bet_limit
+    else:
+        logger.debug(green(f"Bet amount = ${bet_amount}"))
+
+    return bet_amount
+
+
+
+
+
+def _set_bet_amount(driver, bet_amount: float):
+    logger.debug(f"Setting bet amount...")
+    amount_input = driver.find_element(By.CLASS_NAME, "riskTxtBox")
+    amount_input.send_keys(str(bet_amount))
+    logger.debug(green(f"Success! Bet amount set to ${bet_amount:.2f}."))
+    # TODO - handle case where I don't have enough money
+    # TODO - handle case where odds change
+    return
 
 
 
