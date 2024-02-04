@@ -2,33 +2,43 @@
 Utilities for TikTok Uploader
 """
 
-HEADER = '\033[95m'
-OKBLUE = '\033[94m'
-OKCYAN = '\033[96m'
+DARKRED = '\033[31m'
+MAGENTA = '\033[35m'
+FAIL = '\033[91m'
 OKGREEN = '\033[92m'
 WARNING = '\033[93m'
-FAIL = '\033[91m'
+OKBLUE = '\033[94m'
+OKCYAN = '\033[96m'
 ENDC = '\033[0m'
 BOLD = '\033[1m'
 UNDERLINE = '\033[4m'
 
 
-def bold(to_bold: str) -> str:
-    """
-    Returns the input bolded
-    """
-    return BOLD + to_bold + ENDC
+def bold(text: str) -> str:
+    """Returns the input bolded."""
+    return BOLD + text + ENDC
 
 
-def green(to_green: str) -> str:
-    """
-    Returns the input green
-    """
-    return OKGREEN + to_green + ENDC
+def green(text: str) -> str:
+    """Returns the input green."""
+    return OKGREEN + text + ENDC
 
 
-def red(to_red: str) -> str:
-    """
-    Returns the input red
-    """
-    return FAIL + to_red + ENDC
+def red(text: str) -> str:
+    """Returns the input red."""
+    return FAIL + text + ENDC
+
+
+def dark_red(text: str) -> str:
+    """Returns the input dark red."""
+    return DARKRED + text + ENDC
+
+
+def blue(text: str) -> str:
+    """Returns the input blue."""
+    return OKBLUE + text + ENDC
+
+
+def magenta(text: str) -> str:
+    """Returns the input magenta."""
+    return MAGENTA + text + ENDC

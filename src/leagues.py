@@ -6,6 +6,9 @@ class Sport(Enum):
     BASEBALL = "BASEBALL"
     BASKETBALL = "BASKETBALL"
     BOXING = "BOXING"
+    BOWLING = "BOWLING"
+    CRICKET = "CRICKET"
+    DARTS = "DARTS"
     ESPORTS = "ESPORTS"
     FOOTBALL = "FOOTBALL"
     HOCKEY = "HOCKEY"
@@ -58,6 +61,7 @@ ESPORTS_LEAGUES = [
 ALL_LEAGUES = [
     Sport.BOXING,
     Sport.BASKETBALL,
+    Sport.CRICKET,
     # Sport.ESPORTS,
     Sport.FOOTBALL,
     Sport.HOCKEY,

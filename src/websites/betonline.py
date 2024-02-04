@@ -8,6 +8,7 @@ import grequests
 import requests
 from tqdm import tqdm
 
+from src.bet.utils import dark_red
 from src.proxy import get_smart_proxy_dict
 from src.bet.browsers import get_browser, get_new_browser
 from src.const import TQDM_BAR_FORMAT
@@ -16,7 +17,10 @@ from src.betting_data import BettingData
 from src.websites.core import SiteBaseClass
 from src.websites import utils
 
-SITE_NAME = "BetOnline"
+_USE_PROXY = True
+_USE_BROWSER_PROXY = False
+
+SITE_NAME = dark_red("BetOnline")
 
 HEADERS = {
     "Accept": "application/json",
@@ -356,7 +360,10 @@ def _async_fetch_esports_lines(tournament_ids: List[str]) -> List[requests.Respo
         time.sleep(0.3)
         sublist = temp_list[:MAX_CONNECTIONS]
         del temp_list[:MAX_CONNECTIONS]
-        rs = (grequests.get(u, headers=HEADERS, timeout=1, proxies=get_smart_proxy_dict()) for u in sublist)
+        if _USE_PROXY:
+            rs = (grequests.get(u, headers=HEADERS, timeout=1, proxies=get_smart_proxy_dict()) for u in sublist)
+        else:
+            rs = (grequests.get(u, headers=HEADERS, timeout=1) for u in sublist)
         results.extend(grequests.map(rs))
     return results
 
@@ -427,7 +434,7 @@ def _parse_menu_leagues(data: dict, sport: leagues.Sport) -> List[_MenuLeague]:
 @functools.lru_cache
 def get_menu() -> List[dict]:
     time.sleep(0.05)
-    resp = requests.post(MENU_URL, json=0, headers=HEADERS, proxies=get_smart_proxy_dict())
+    resp = requests.post(MENU_URL, json=0, headers=HEADERS)
 
     if not resp.ok:
         # TODO handle errors
@@ -490,7 +497,7 @@ class BetOnline(SiteBaseClass):
         league_list = [lg for lg in league_list if lg.num_events > 0 and lg.has_games]
         data = []
 
-        driver = get_browser(proxy=False)
+        driver = get_browser(proxy=_USE_BROWSER_PROXY)
         if 'betonline' not in driver.current_url:
             driver.get("https://sports.betonline.ag/sportsbook")
 

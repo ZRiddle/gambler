@@ -10,6 +10,7 @@ from bs4 import BeautifulSoup
 import requests
 import tqdm
 
+from src.bet.utils import blue
 from src.proxy import get_smart_proxy_dict
 from src.const import TQDM_BAR_FORMAT
 from src import leagues
@@ -18,7 +19,9 @@ from src.betting_data import BettingData
 from src.websites.core import SiteBaseClass
 from src.websites import utils
 
-SITE_NAME = "BetUs"
+_USE_PROXY = True
+
+SITE_NAME = blue("BetUs")
 
 BASE_URL = "https://www.betus.com.pa{}"
 URL = "https://www.betus.com.pa/sportsbook/{}/"
@@ -31,14 +34,6 @@ HEADERS = {
     "Dnt": "1",
 }
 
-_LEAGUE_URL = {
-    leagues.AUSTRALIAN_OPEN: "atp",
-    leagues.COLLEGE_BASKETBALL: "college-basketball",
-    leagues.NFL: "nfl",
-    leagues.NHL: "nhl",
-    leagues.MMA: "ufc",
-}
-
 
 _SPORT_NAME_LOOKUP = {
     leagues.Sport.ESPORTS: 'eSports',
@@ -49,7 +44,20 @@ _SPORT_NAME_LOOKUP = {
 }
 
 _BAD_LEAGUE_MATCHES = [
-    "props", "divisions", "conferences", "specials", "outrights",
+    "awards",
+    "conferences",
+    "divisions",
+    "heisman trophy",
+    "madness",
+    "nba championship",
+    "ncaaf championship",
+    "ncaam championship",
+    "ncaaw championship",
+    "outrights",
+    "props",
+    "season points",
+    "specials",
+    "stanley cup",
 ]
 
 
@@ -377,28 +385,34 @@ def _async_fetch_urls(url_list: List[str]) -> List[requests.Response]:
         time.sleep(0.3)
         sublist = url_list[:MAX_CONNECTIONS]
         del url_list[:MAX_CONNECTIONS]
-        # , proxies=get_smart_proxy_dict()
-        rs = (grequests.get(u, headers=HEADERS, timeout=8) for u in sublist)
+        if _USE_PROXY:
+            rs = (grequests.get(u, headers=HEADERS, proxies=get_smart_proxy_dict(), timeout=8) for u in sublist)
+        else:
+            rs = (grequests.get(u, headers=HEADERS, timeout=8) for u in sublist)
         results.extend(grequests.map(rs))
     return results
+
+
+@functools.lru_cache
+def _fetch_menu_soup() -> bs4.BeautifulSoup:
+    resp = requests.get(URL.format("nhl"), headers=HEADERS, proxies=get_smart_proxy_dict())
+
+    if not resp.ok:
+        # TODO handle errors
+        print(f"\n[BetUS] Response Not okay: {resp.reason}")
+
+    return BeautifulSoup(
+        resp.text.replace('class="col-3 p-0', 'class="g-ln col-3 p-0'),
+        "html.parser",
+    )
 
 
 @functools.lru_cache
 def fetch_leagues(sport: leagues.Sport) -> List[dict]:
     """Fetch all the leagues for a given sport."""
     output = []
-    resp = requests.get(URL.format("nhl"), headers=HEADERS, proxies=get_smart_proxy_dict())
-
-    if not resp.ok:
-        # TODO handle errors
-        print(f"\n[BetUS] Response Not okay: {resp.reason}")
-        pass
-
-    soup = BeautifulSoup(
-        resp.text.replace('class="col-3 p-0', 'class="g-ln col-3 p-0'),
-        "html.parser",
-    )
     sport_name = _SPORT_NAME_LOOKUP.get(sport, sport.capitalize()).replace(" ", "-")
+    soup = _fetch_menu_soup()
     sport_list = soup.find(class_=sport_name)
     if sport_list is None:
         print(f"[BetUS] Failed to find list for Sport={sport}, sport_name={sport_name}")
@@ -440,7 +454,7 @@ class BetUS(SiteBaseClass):
 
     def fetch_league_data(
         self,
-        league: Union[str, leagues.Sport],
+        league: str,
         resp: requests.Response,
         sport: Optional[leagues.Sport] = None,
     ) -> List[BettingData]:
@@ -454,5 +468,6 @@ class BetUS(SiteBaseClass):
         )
         parsed_data = _parse_data(soup, league, sport)
         data = [BettingData.from_dict(res) for res in parsed_data]
+        print(f"[BetUs] {league} = {len(data)}")
         self.data = data
         return data

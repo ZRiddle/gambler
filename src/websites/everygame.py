@@ -31,6 +31,7 @@ from bs4 import BeautifulSoup
 import requests
 import tqdm
 
+from src.bet.utils import magenta
 from src.proxy import get_smart_proxy_dict
 from src.const import TQDM_BAR_FORMAT
 from src import leagues
@@ -38,7 +39,7 @@ from src.betting_data import BettingData
 from src.websites.core import SiteBaseClass
 from src.websites import utils
 
-SITE_NAME = "EveryGame"
+SITE_NAME = magenta("EveryGame")
 
 BASE_URL = "https://sports.everygame.eu"
 
@@ -52,6 +53,7 @@ _SPORT_LOOKUP = {
     "Baseball":  leagues.Sport.BASEBALL,
     "Basketball": leagues.Sport.BASKETBALL,
     "Boxing-UFC": leagues.Sport.MMA,
+    "Cricket": leagues.Sport.CRICKET,
     "Esports":  leagues.Sport.ESPORTS,
     "Ice-Hockey":  leagues.Sport.HOCKEY,
     "Rugby":  leagues.Sport.RUGBY_UNION,
@@ -240,7 +242,7 @@ def _parse_data(soup: bs4.BeautifulSoup, league: str, sport: Optional[leagues.Sp
             if sport == leagues.Sport.ESPORTS:
                 event_name = utils.clean_esports_name(event_name)
             else:
-                event_name = _clean_event_name(event_name)
+                event_name = _clean_event_name(event_name, sport)
 
             columns = game.find_all(class_="res2")
             if not columns:

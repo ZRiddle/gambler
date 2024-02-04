@@ -24,6 +24,7 @@ class MatchPair:
     site1: Optional[str] = None
     site2: Optional[str] = None
     profit: Optional[float] = None
+    profit_norm: Optional[float] = None
     perc1: float = None
     perc2: float = None
 
@@ -34,6 +35,11 @@ class MatchPair:
         p2 = odds.american_to_perc(self.row_match.odds)
         self.perc1 = p1 / (p1 + p2)
         self.perc2 = p2 / (p1 + p2)
+        # Profit normed is total amount / min amount*2 because they
+        if self.profit < 0:
+            self.profit_norm = self.profit * (1 / (min(self.perc1, self.perc2) * 2))
+        else:
+            self.profit_norm = self.profit
 
     def __repr__(self):
         value_str1 = value_str2 = ""
@@ -50,10 +56,11 @@ class MatchPair:
             perc_row2 = self.perc2/self.perc1
         return (
             f"{self.row.sport} - {self.row.league}\n"
-            f"{self.row.start_time} - {self.row.event} - {self.row.market} - ({self.profit*100:.1f}%)\n"
-            f"{self.site1.capitalize()}   \t{value_str1}{self.row.odds:4.0f}\t"
+            f"{self.row.start_time} | {self.row.event} | {self.row.market} | "
+            f"{self.profit_norm*100:.1f}% ({self.profit*100:.1f}%)\n"
+            f"{self.site1}   \t{value_str1}{self.row.odds:4.0f}\t"
             f"{self.row.line:>20}\t${perc_row1*100.00:.2f}\t{self.row.link}\n"
-            f"{self.site2.capitalize()}   \t{value_str2}{self.row_match.odds:4.0f}\t"
+            f"{self.site2}   \t{value_str2}{self.row_match.odds:4.0f}\t"
             f"{self.row_match.line:>20}\t${perc_row2*100:.2f}\t{self.row_match.link}"
         )
 
@@ -65,7 +72,7 @@ class MatchSet:
             missing1: List[BettingData] = None,
             missing2: List[BettingData] = None,
     ):
-        self.matches = sorted(matches, key=lambda x: x.profit, reverse=True)
+        self.matches = sorted(matches, key=lambda x: x.profit_norm, reverse=True)
         self.missing1 = missing1
         self.missing2 = missing2
 
@@ -75,7 +82,7 @@ class MatchSet:
             more_matches = more_matches.matches
         if len(more_matches) > 0:
             self.matches.extend(more_matches)
-            self.matches = sorted(self.matches, key=lambda x: x.profit, reverse=True)
+            self.matches = sorted(self.matches, key=lambda x: x.profit_norm, reverse=True)
 
     def print_top_n(
         self,
@@ -162,22 +169,23 @@ if __name__ == "__main__":
         _ = bovada.fetch_data(league)
         _ = betonline.fetch_data(league)
         _ = betus.fetch_data(league)
-        # _ = everygame.fetch_data(league)
+        _ = everygame.fetch_data(league)
 
         print(f"# rows Found:")
         print(f" {len(bovada.data)}\tBovada")
         print(f" {len(betonline.data)}\tBetOnline")
         print(f" {len(betus.data)}\tBetUS")
-        # print(f" {len(everygame.data)}\tEveryGame")
+        print(f" {len(everygame.data)}\tEveryGame")
 
         for site1, site2 in [
-            # (betus, everygame),
+            (betus, everygame),
             (betus, bovada),
             (betus, betonline),
 
-            # (everygame, betonline),
-            # (everygame, bovada),
-            # (bovada, betonline),
+            (bovada, everygame),
+            (bovada, betonline),
+
+            (everygame, betonline),
         ]:
             new_matches = find_matches(site1, site2)
             print(
@@ -186,10 +194,10 @@ if __name__ == "__main__":
             )
             all_matches.add(new_matches)
     all_matches.print_top_n(
-        n=20,
-        limit=-0.03,
+        n=13,
+        limit=-0.05,
         filter_days=5,
-        limit_odds=220,
+        limit_odds=10000,
     )
     print(f"\nRuntime = {(time.time()-start)/60:.2f}m")
     print(dt.datetime.now().strftime("%Y-%m-%d %H:%M:%S"))

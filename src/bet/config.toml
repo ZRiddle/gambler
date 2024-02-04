@@ -25,9 +25,19 @@ explicit_wait = 60 # seconds
 	title_contains = "BetOnline"
 
 
-	[betus.login]
+	[betonline.login]
 	username_field = "username"  # ID
 	password_field = "password"  # ID
 	login_button = "login__form__submit-btn"  # CLASS_NAME
 	cookie_of_interest = "key" # cookie to check if login was successful
 
+[bovada]
+	main_page = "https://www.bovada.lv/"
+	title_contains = "Bovada"
+
+
+	[bovada.login]
+	username_field = "username"  # ID
+	password_field = "password"  # ID
+	login_button = "login__form__submit-btn"  # CLASS_NAME
+	cookie_of_interest = "key" # cookie to check if login was successful

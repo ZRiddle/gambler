@@ -3,6 +3,7 @@ from typing import List, Union
 
 import requests
 
+from src.bet.utils import green
 from src.proxy import get_smart_proxy_dict
 from src import const
 from src.betting_data import BettingData
@@ -10,23 +11,19 @@ from src import leagues
 from src.websites import utils
 from src.websites.core import SiteBaseClass
 
-SITE_NAME = "Bovada"
+SITE_NAME = green("Bovada")
 DATE_FMT = "%Y-%m-%dT%H:%M:%S"  # TODO - move to const
 
 WEBSITE_URL = "https://www.bovada.lv/sports{}"
 BASE_URL = "https://www.bovada.lv/services/sports/event/coupon/events/A/description/{}?marketFilterId=def&preMatchOnly=true&eventsLimit=5000&lang=en"
 
 URL_PARAMS = {
-    leagues.COLLEGE_BASKETBALL: ["basketball", "college-basketball"],
     leagues.POLITICS: ["politics", "us-politics"],
-    leagues.NHL: ["hockey"],
-    leagues.MMA: ["ufc-mma"],
-    leagues.LEAGUE_OF_LEGENDS: ["esports", "league-of-legends"],
-    leagues.AUSTRALIAN_OPEN: ["tennis", "australian-open"],
     # Sports
     leagues.Sport.BASEBALL: ["baseball"],
     leagues.Sport.BASKETBALL: ["basketball"],
     leagues.Sport.BOXING: ["boxing"],
+    leagues.Sport.CRICKET: ["cricket"],
     leagues.Sport.ESPORTS: ["esports"],
     leagues.Sport.FOOTBALL: ["football"],
     leagues.Sport.HOCKEY: ["hockey"],

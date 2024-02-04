@@ -7,12 +7,12 @@ _PASSWORD = '3CafQt1m3yhpPaS3zg'
 
 
 def get_smart_proxy_url() -> str:
-    return f"http://{_USERNAME}:{_PASSWORD}@gate.smartproxy.com:10001"
+    return f"https://{_USERNAME}:{_PASSWORD}@gate.smartproxy.com:10000"
 
 
 def get_smart_proxy_dict() -> dict:
     proxy = get_smart_proxy_url()
     return {
         "http": proxy,
-        # "https": proxy,
+        "https": proxy,
     }

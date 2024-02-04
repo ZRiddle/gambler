@@ -60,14 +60,20 @@ class BettingData:
             .replace("ö", "o")
             .replace("farjestad", "farjestads")
             .replace(" @ ", " vs ")
-        )
+        ).title()
 
     def _clean_line(self):
         if self.line.lower() == "o":
             return "Over"
         if self.line.lower() == "u":
             return "Under"
-        return self.line
+        return (
+            self.line.lower()
+            .replace("å", "a")
+            .replace("å", "a")
+            .replace("ö", "o")
+            .replace("farjestad", "farjestads")
+        ).title()
 
     def _clean_market(self):
         if (
@@ -81,13 +87,13 @@ class BettingData:
         return self.market
 
     def _parse_teams(self):
-        if " vs " in self.event:
+        if " vs " in self.event.lower():
             sep = " vs "
         elif " @ " in self.event:
             sep = " @ "
         else:
             raise ValueError(f"Couldn't find team separator in {self.event}")
-        return [team.strip().lower() for team in self.event.split(sep)]
+        return [team.strip().lower() for team in self.event.lower().split(sep)]
 
     def has_teams(self, teams: List[str]) -> bool:
         """Check if the teams are the same."""
