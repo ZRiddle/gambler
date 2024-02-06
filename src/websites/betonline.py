@@ -17,7 +17,7 @@ from src.betting_data import BettingData
 from src.websites.core import SiteBaseClass
 from src.websites import utils
 
-_USE_PROXY = True
+_USE_PROXY = False
 _USE_BROWSER_PROXY = False
 
 SITE_NAME = dark_red("BetOnline")

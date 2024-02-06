@@ -7,6 +7,7 @@ from typing import List, Optional, Union
 import grequests
 
 from src.bet import browsers
+from src.bet.utils import green
 from src.betting_data import BettingData
 from src import odds
 from src import leagues
@@ -54,10 +55,14 @@ class MatchPair:
         else:
             perc_row1 = 1
             perc_row2 = self.perc2/self.perc1
+        if self.profit > 0:
+            profit_str = green(f"+{self.profit_norm * 100:.1f}% (+{self.profit * 100:.1f}%)")
+        else:
+            profit_str = f"{self.profit_norm * 100:.1f}% ({self.profit * 100:.1f}%)"
         return (
             f"{self.row.sport} - {self.row.league}\n"
             f"{self.row.start_time} | {self.row.event} | {self.row.market} | "
-            f"{self.profit_norm*100:.1f}% ({self.profit*100:.1f}%)\n"
+            f"{profit_str}\n"
             f"{self.site1}   \t{value_str1}{self.row.odds:4.0f}\t"
             f"{self.row.line:>20}\t${perc_row1*100.00:.2f}\t{self.row.link}\n"
             f"{self.site2}   \t{value_str2}{self.row_match.odds:4.0f}\t"
@@ -166,26 +171,26 @@ if __name__ == "__main__":
 
     for league in leagues.ALL_LEAGUES:
         print(f"\nSearching sport: {league.capitalize()}")
-        _ = bovada.fetch_data(league)
-        _ = betonline.fetch_data(league)
+        # _ = bovada.fetch_data(league)
+        # _ = betonline.fetch_data(league)
         _ = betus.fetch_data(league)
         _ = everygame.fetch_data(league)
 
         print(f"# rows Found:")
-        print(f" {len(bovada.data)}\tBovada")
-        print(f" {len(betonline.data)}\tBetOnline")
+        # print(f" {len(bovada.data)}\tBovada")
+        # print(f" {len(betonline.data)}\tBetOnline")
         print(f" {len(betus.data)}\tBetUS")
         print(f" {len(everygame.data)}\tEveryGame")
 
         for site1, site2 in [
+            # (betus, bovada),
+            # (betus, betonline),
             (betus, everygame),
-            (betus, bovada),
-            (betus, betonline),
 
-            (bovada, everygame),
-            (bovada, betonline),
+            # (bovada, everygame),
+            # (bovada, betonline),
 
-            (everygame, betonline),
+            # (everygame, betonline),
         ]:
             new_matches = find_matches(site1, site2)
             print(

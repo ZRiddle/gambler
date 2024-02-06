@@ -144,7 +144,7 @@ def _get_betonline_login_page(driver, site):
     WebDriverWait(driver, config['explicit_wait']).until(EC.title_contains(config[site]["title_contains"]))
 
     # Find and click "Login" button.
-    login_button = driver.find_element(By.XPATH, "//*[text() = 'Login']")
+    login_button = driver.find_element(By.ID, "btnOpenLogin")
     login_button.click()
 
 

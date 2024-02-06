@@ -47,6 +47,7 @@ _BAD_LEAGUE_MATCHES = [
     "awards",
     "conferences",
     "divisions",
+    "draft",
     "heisman trophy",
     "madness",
     "nba championship",
@@ -468,6 +469,6 @@ class BetUS(SiteBaseClass):
         )
         parsed_data = _parse_data(soup, league, sport)
         data = [BettingData.from_dict(res) for res in parsed_data]
-        print(f"[BetUs] {league} = {len(data)}")
+        # print(f"[BetUs] {league} = {len(data)}")
         self.data = data
         return data

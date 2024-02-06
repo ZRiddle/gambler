@@ -1,9 +1,9 @@
 """BetOnline placing bets."""
-import json
 import os
-import re
 import time
 from typing import Union, List
+
+import grequests
 
 import click
 from selenium.webdriver.remote.webelement import WebElement
@@ -23,6 +23,15 @@ _MARKET_NAMES_MAP = {
     "Puck Line": "Point Spread",
     "Money Line": "MoneyLine",
 }
+
+
+# Testing Params
+game_url = "https://sports.betonline.ag/sportsbook/martial-arts/mma/game/490275879"
+market_name = "MoneyLine"
+line_name = "Blaydes"
+line_odds = "-115"
+line_value = ""
+bet_amount = 5.0
 
 
 def place_bet(
