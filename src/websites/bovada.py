@@ -3,43 +3,13 @@ from typing import List, Union
 
 import requests
 
-from src.bet.utils import green
 from src.proxy import get_smart_proxy_dict
 from src import const
+from src.bet.utils import green
 from src.betting_data import BettingData
-from src import leagues
 from src.websites import utils
 from src.websites.core import SiteBaseClass
-
-SITE_NAME = green("Bovada")
-DATE_FMT = "%Y-%m-%dT%H:%M:%S"  # TODO - move to const
-
-WEBSITE_URL = "https://www.bovada.lv/sports{}"
-BASE_URL = "https://www.bovada.lv/services/sports/event/coupon/events/A/description/{}?marketFilterId=def&preMatchOnly=true&eventsLimit=5000&lang=en"
-
-URL_PARAMS = {
-    leagues.POLITICS: ["politics", "us-politics"],
-    # Sports
-    leagues.Sport.BASEBALL: ["baseball"],
-    leagues.Sport.BASKETBALL: ["basketball"],
-    leagues.Sport.BOXING: ["boxing"],
-    leagues.Sport.CRICKET: ["cricket"],
-    leagues.Sport.ESPORTS: ["esports"],
-    leagues.Sport.FOOTBALL: ["football"],
-    leagues.Sport.HOCKEY: ["hockey"],
-    leagues.Sport.MMA: ["ufc-mma"],
-    leagues.Sport.RUGBY_UNION: ["rugby-union"],
-    leagues.Sport.SOCCER: ["soccer"],
-    leagues.Sport.TENNIS: ["tennis"],
-    leagues.Sport.TABLE_TENNIS: ["table-tennis"],
-}
-
-
-HEADERS = {
-    "User-Agent": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/75.0.3770.142 Safari/537.36",
-    "Dnt": "1",
-    "Gsetting": "bolnasite",
-}
+from src.bovada.core import *
 
 _ESPORTS_NAME_MAP = {
     "Starcraft": leagues.STARCRAFT2,
@@ -88,9 +58,10 @@ def _parse_json_data(json_data: dict, league: Union[str, leagues.Sport]) -> List
                 league_fixed = league.capitalize()
         for event in group["events"]:
             for market in event["displayGroups"][0]["markets"]:
-                if market["status"] == "S":
-                    # This means betting it is suspended
-                    continue
+                period = market.get("period", {}).get("description", "Game")
+                # if market["status"] == "S":
+                #     # This means betting it is suspended
+                #     continue
                 for line in market["outcomes"][:const.TOP_N_ROWS]:
                     event_name = event["description"].strip()
                     line_name = line["description"].strip()
@@ -109,6 +80,7 @@ def _parse_json_data(json_data: dict, league: Union[str, leagues.Sport]) -> List
                         "sport": league,
                         "league": league_fixed,
                         "event": _clean_event_name(event_name, league),
+                        "period": period,
                         "market": _normalize_market_desc(market["description"]),
                         "line": line_name,
                         "value": handicap,
@@ -133,7 +105,7 @@ def _get_url(league: Union[str, leagues.Sport]):
 
 class Bovada(SiteBaseClass):
     def __init__(self):
-        super().__init__(SITE_NAME)
+        super().__init__(green(SITE_NAME))
 
     def fetch_data(self, league: Union[str, leagues.Sport]) -> List[BettingData]:
         url = _get_url(league)

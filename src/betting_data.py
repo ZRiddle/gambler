@@ -13,6 +13,7 @@ class BettingData:
     league: str = None
     event: str = None
     teams: List[str] = None
+    period: str = "Game"
     market: str = None
     line: str = None
     value: any = None
@@ -32,6 +33,7 @@ class BettingData:
         self.market = self._clean_market()
         self.event = self._clean_event()
         self.teams = self._parse_teams()
+        self.period = self._clean_period()
         # Set Sport
         if self.sport is None:
             self.sport = leagues.get_sport(self.league)
@@ -51,6 +53,15 @@ class BettingData:
                 self.value = float(self.value)
             except:
                 pass
+
+    def _clean_period(self):
+        if self.period.lower() in ["game", "match"]:
+            return "Game"
+        if self.period.lower() in ["1st half", "1st period", "1st set"]:
+            return "1st Half"
+        if self.period.lower() in ["2nd half", "2nd period", "2nd set"]:
+            return "2nd Half"
+        return self.period
 
     def _clean_event(self):
         return (
@@ -72,6 +83,8 @@ class BettingData:
             .replace("å", "a")
             .replace("å", "a")
             .replace("ö", "o")
+            .replace("æ", "ae")
+
             .replace("farjestad", "farjestads")
         ).title()
 

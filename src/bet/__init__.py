@@ -1,5 +1,5 @@
 """
-TikTok Uploader Initialization
+Betting Initialization
 """
 from os.path import abspath, join, dirname
 import logging

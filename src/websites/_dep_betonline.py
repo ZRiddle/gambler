@@ -126,7 +126,7 @@ def _fetch_league_data(driver, league: _MenuLeague) -> List[dict]:
     time.sleep(0.3)  # Wait for all buttons to load
     button_section = driver.find_element(By.CLASS_NAME, "MuiTabs-flexContainer")
     buttons = [b for b in button_section.find_elements(By.CLASS_NAME, "MuiButtonBase-root")]
-    driver.save_screenshot(f'img/{league.schedule_text}.png')
+    # driver.save_screenshot(f'img/{league.schedule_text}.png')
     for button in buttons:
         time.sleep(0.1)
         button.click()

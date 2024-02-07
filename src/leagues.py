@@ -11,11 +11,13 @@ class Sport(Enum):
     DARTS = "DARTS"
     ESPORTS = "ESPORTS"
     FOOTBALL = "FOOTBALL"
+    HANDBALL = "HANDBALL"
     HOCKEY = "HOCKEY"
     MMA = "MMA"
     POLITICS = "POLITICS"
     RUGBY_UNION = "RUGBY UNION"
     SOCCER = "SOCCER"
+    SNOOKER = "SNOOKER"
     TENNIS = "TENNIS"
     TABLE_TENNIS = "TABLE TENNIS"
     VOLLEYBALL = "VOLLEYBALL"
@@ -64,12 +66,14 @@ ALL_LEAGUES = [
     Sport.CRICKET,
     # Sport.ESPORTS,
     Sport.FOOTBALL,
+    Sport.HANDBALL,
     Sport.HOCKEY,
     Sport.MMA,
     Sport.RUGBY_UNION,
     # Sport.SOCCER,
     Sport.TABLE_TENNIS,
     Sport.TENNIS,
+    Sport.VOLLEYBALL,
 ]
 
 _SPORT_MAP = {
