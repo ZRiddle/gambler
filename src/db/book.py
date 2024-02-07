@@ -1,6 +1,5 @@
 
-from sqlalchemy import Boolean, Column, Integer, String, ForeignKey
-from sqlalchemy.orm import relationship, backref
+from sqlalchemy import Column, Integer, String
 
 from src.db import Base, BaseMixin
 
@@ -12,6 +11,12 @@ class Book(Base, BaseMixin):
     id = Column(Integer, primary_key=True)
     name = Column(String)
 
+    @classmethod
+    def get(cls, session, name: str):
+        book = session.query(cls).filter_by(name=name).first()
+        if not book:
+            raise ValueError(f"Book {name} does not exist")
+        return book
 
     def __repr__(self):
-        return f"<Line({self.name})>"
+        return f"<Book({self.name})>"

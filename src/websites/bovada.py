@@ -7,7 +7,7 @@ from src.proxy import get_smart_proxy_dict
 from src import const
 from src.bet.utils import green
 from src.betting_data import BettingData
-from src.websites import utils
+import utils
 from src.websites.core import SiteBaseClass
 from src.bovada.core import *
 

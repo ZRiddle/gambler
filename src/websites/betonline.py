@@ -1,4 +1,3 @@
-import datetime as dt
 import json
 import dataclasses as dc
 import functools
@@ -15,7 +14,7 @@ from src.const import TQDM_BAR_FORMAT
 from src import leagues, odds
 from src.betting_data import BettingData
 from src.websites.core import SiteBaseClass
-from src.websites import utils
+import utils
 
 _USE_PROXY = False
 _USE_BROWSER_PROXY = False

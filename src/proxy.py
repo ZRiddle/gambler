@@ -1,5 +1,4 @@
 """Proxy."""
-import os
 
 _SMART_PROXY_URL = 'https://ip.smartproxy.com/json'
 _USERNAME = 'spntsfu4rb'

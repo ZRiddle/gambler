@@ -17,7 +17,7 @@ from src import leagues
 from src import odds
 from src.betting_data import BettingData
 from src.websites.core import SiteBaseClass
-from src.websites import utils
+import utils
 
 _USE_PROXY = True
 

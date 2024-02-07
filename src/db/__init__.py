@@ -1,9 +1,18 @@
 from src.db.core import *
 
+from src.db.book import Book
 from src.db.event import Event
 from src.db.line import Line
+from src.db.pod_alert import PodAlert
 from src.db.sport import Sport
 from src.db.team import Team
+
+_ALL_BOOKS = [
+    "Bovada",
+    "BetUS",
+    "BetOnline",
+    "EveryGame",
+]
 
 _ALL_SPORTS = [
     "Soccer",
@@ -32,7 +41,12 @@ def init_db():
     Base.metadata.create_all(bind=get_engine())
     with get_session() as session:
         all_sports = [s.name for s in session.query(Sport).all()]
-        for sport in _ALL_SPORTS:
+        all_books = [s.name for s in session.query(Book).all()]
+        for sp in _ALL_SPORTS:
             if sport not in all_sports:
-                session.add(Sport(name=sport))
+                session.add(Sport(name=sp))
+        for bk in _ALL_BOOKS:
+            if bk not in all_books:
+                session.add(Book(name=bk))
+
         session.commit()

@@ -3,7 +3,7 @@ from dataclasses import dataclass
 from datetime import datetime
 from typing import List, Optional
 
-from src import const, leagues, odds
+from src import const, leagues, odds, utils
 
 
 @dataclass
@@ -70,7 +70,6 @@ class BettingData:
             .replace("å", "a")
             .replace("ö", "o")
             .replace("farjestad", "farjestads")
-            .replace(" @ ", " vs ")
         ).title()
 
     def _clean_line(self):
@@ -89,15 +88,7 @@ class BettingData:
         ).title()
 
     def _clean_market(self):
-        if (
-            self.market == "Match Winner" or
-            self.market.lower() == "moneyline" or
-            self.market == "To Win the Bout"
-        ):
-            return "MoneyLine"
-        if self.market.lower() in ["over", "under"]:
-            return "Total"
-        return self.market
+        return utils.clean_market(self.market)
 
     def _parse_teams(self):
         if " vs " in self.event.lower():

@@ -4,7 +4,7 @@ SITE_NAME = "Bovada"
 DATE_FMT = "%Y-%m-%dT%H:%M:%S"  # TODO - move to const
 
 WEBSITE_URL = "https://www.bovada.lv/sports{}"
-BASE_URL = "https://www.bovada.lv/services/sports/event/coupon/events/A/description/{}?marketFilterId=def&preMatchOnly=true&eventsLimit=5000&lang=en"
+BASE_URL = "https://www.bovada.lv/services/sports/event/coupon/events/A/description/{}?marketFilterId=def&preMatchOnly=true&eventsLimit=6000&lang=en"
 EVENT_URL = "https://www.bovada.lv/services/sports/event/coupon/events/A/description/{}?lang=en"
 
 URL_PARAMS = {

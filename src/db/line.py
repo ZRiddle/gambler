@@ -10,6 +10,12 @@ class Line(Base, BaseMixin):
     __tablename__ = "line"
 
     id = Column(Integer, primary_key=True)
+    book_id = Column(Integer, ForeignKey("book.id"))
+    book = relationship(
+        "Book",
+        backref=backref("lines", uselist=True),
+        lazy=True,
+    )
     event_id = Column(Integer, ForeignKey("event.id"))
     event = relationship(
         "Event",
@@ -21,10 +27,6 @@ class Line(Base, BaseMixin):
     name = Column(String)
     value = Column(String)
     has_draw_line = Column(Boolean, default=False)
-    is_betonline = Column(Boolean, default=False)
-    is_betus = Column(Boolean, default=False)
-    is_bovada = Column(Boolean, default=False)
-    is_everygame = Column(Boolean, default=False)
 
     def __repr__(self):
-        return f"<Line({self.name})>"
+        return f"<Line({self.event_id}|{self.market}|{self.name})>"
