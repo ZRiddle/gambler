@@ -3,9 +3,9 @@ from src.db.core import *
 from src.db.book import Book
 from src.db.event import Event
 from src.db.line import Line
-from src.db.pod_alert import PodAlert
 from src.db.sport import Sport
 from src.db.team import Team
+from src.db.pod_alert import PodAlert
 
 _ALL_BOOKS = [
     "Bovada",

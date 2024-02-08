@@ -7,7 +7,7 @@ import requests
 ALERT_URL = "https://pod-dolphin.fly.dev/alerts/{user_id}?dropNotificationsCursor={last_alert_id}"
 
 # TODO - save these and get most recent
-LAST_ALERT_ID = "1707341376660-0"
+LAST_ALERT_ID = "1707410877970-1"
 _USER_ID = "user_2bxKfWjhrqqy3ZA6uvclDvzIXnc"
 
 

@@ -27,4 +27,4 @@ class Event(Base, BaseMixin):
     everygame_link = Column(String)
 
     def __repr__(self):
-        return f"<Event({self.name})>"
+        return f"<Event({self.league}|{self.name})>"

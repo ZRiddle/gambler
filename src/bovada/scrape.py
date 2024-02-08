@@ -1,6 +1,5 @@
 """Scrape data from Bovada's website."""
 import datetime as dt
-import time
 from typing import List
 
 import grequests
@@ -15,6 +14,7 @@ from src.db import get_session, Book, Sport, Event, Line, Team
 from src.proxy import get_smart_proxy_dict
 
 _USE_PROXY = True
+_SCRAPE_LINES = False
 
 _SPORTS_TO_SCRAPE = [
     # POD sports
@@ -77,7 +77,7 @@ def _fetch_data(sport_list: List[leagues.Sport]) -> List[requests.Response]:
         if _USE_PROXY:
             resp = requests.get(url, headers=bv.HEADERS, proxies=get_smart_proxy_dict(), verify=False)
         else:
-            resp = requests.get(url, headers=bv.HEADERS)
+            resp = requests.get(url, headers=bv.HEADERS, verify=False)
         output.append(resp)
     return output
 
@@ -126,7 +126,7 @@ def _parse_league_name(group: dict, sport: leagues.Sport) -> str:
             ][0]
         except:
             league_fixed = sport.capitalize()
-    return league_fixed
+    return league_fixed.replace("College Basketball", "NCAA").replace("College Football", "NCAAF")
 
 
 def _parse_json_data(
@@ -150,6 +150,7 @@ def _parse_json_data(
                 session,
                 verbose=True,
                 commit=True,
+                name=event_name,
                 start_date=dt.datetime.fromtimestamp(event["startTime"] / 1000),
                 sport_id=sport_id,
                 league=league,
@@ -157,33 +158,34 @@ def _parse_json_data(
                 team2_id=team2.id,
             )
             new_event.bovada_link = bv.WEBSITE_URL.format(event.get("link"))
-            for market in event["displayGroups"][0]["markets"]:
-                has_draw_line = market["description"] == "3-Way Moneyline"
-                market_name = utils.clean_market(market["description"])
-                period = utils.clean_period_name(market.get("period", {}).get("description"))
-                for line in market["outcomes"][:7]:
-                    line_name = utils.clean_name(line["description"].strip(), sport)
-                    handicap2 = line["price"].get("handicap2", "")
-                    if handicap2:
-                        handicap = line["price"].get("handicap", "") + ", " + handicap2
-                    else:
-                        handicap = line["price"].get("handicap", "")
-                    # odds_american = odds.guess_odds_type_to_american(line["price"]["american"])
-                    new_line = Line.get_or_create(
-                        session,
-                        commit=True,
-                        verbose=True,
-                        book_id=book.id,
-                        event_id=new_event.id,
-                        period=period,
-                        market=market_name,
-                        name=line_name,
-                        has_draw_line=has_draw_line,
-                    )
-                    if handicap and new_line.value and new_line.value != handicap:
-                        _info(f"Updated {new_line} value from '{new_line.value}' to '{handicap}'")
-                        new_line.value = handicap
-                    output.append(new_line)
+            if _SCRAPE_LINES:
+                for market in event["displayGroups"][0]["markets"]:
+                    has_draw_line = market["description"] == "3-Way Moneyline"
+                    market_name = utils.clean_market(market["description"])
+                    period = utils.clean_period_name(market.get("period", {}).get("description"))
+                    for line in market["outcomes"][:7]:
+                        line_name = utils.clean_name(line["description"].strip(), sport)
+                        handicap2 = line["price"].get("handicap2", "")
+                        if handicap2:
+                            handicap = line["price"].get("handicap", "") + ", " + handicap2
+                        else:
+                            handicap = line["price"].get("handicap", "")
+                        # odds_american = odds.guess_odds_type_to_american(line["price"]["american"])
+                        new_line = Line.get_or_create(
+                            session,
+                            commit=True,
+                            verbose=True,
+                            book_id=book.id,
+                            event_id=new_event.id,
+                            period=period,
+                            market=market_name,
+                            name=line_name,
+                            has_draw_line=has_draw_line,
+                        )
+                        if handicap and new_line.value and new_line.value != handicap:
+                            _info(f"Updated {new_line} value from '{new_line.value}' to '{handicap}'")
+                            new_line.value = handicap
+                        output.append(new_line)
     return output
 
 

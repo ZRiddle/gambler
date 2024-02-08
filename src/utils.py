@@ -1,4 +1,5 @@
 import os
+import re
 
 from src.bet import logger
 from src import leagues
@@ -35,6 +36,17 @@ _POINT_SPREAD_MATCHES = [
     "point spread - points",
 ]
 
+_TOTAL_MATCHES = [
+    "game total",
+    "total",
+    "over/under",
+    "over",
+    "under",
+    "total points",
+    "total - points",
+    "total rounds - total rounds under",
+    "total rounds - total rounds over",
+]
 
 def read_site_cookies(site: str) -> dict:
     """Read cookies from Downloads are return dict."""
@@ -110,9 +122,28 @@ def clean_name(name: str, sport: leagues.Sport) -> str:
     name = (
         name.lower()
         .replace("å", "a")
+        .replace("â", "a")
+        .replace("ä", "a")
+        .replace("à", "a")
+        .replace("á", "a")
+        .replace("ã", "a")
+        .replace("ā", "a")
+        .replace("ă", "a")
+        .replace("ą", "a")
+        .replace("ç", "c")
+        .replace("ć", "c")
+        .replace("č", "c")
+        .replace("ĉ", "c")
+        .replace("ċ", "c")
+        .replace("ď", "d")
         .replace("æ", "ae")
         .replace("ǽ", "ae")
         .replace("đ", "d")
+        .replace("é", "e")
+        .replace("ë", "e")
+        .replace("ē", "e")
+        .replace("ė", "e")
+        .replace("ğ", "g")
         .replace("ð", "d")
         .replace("ƒ", "f")
         .replace("ħ", "h")
@@ -123,10 +154,24 @@ def clean_name(name: str, sport: leagues.Sport) -> str:
         .replace("ö", "oe")
         .replace("œ", "oe")
         .replace("ß", "ss")
+        .replace("þ", "th")
         .replace("ŧ", "t")
         .replace("ü", "ue")
+        .replace("fc ", "")
+        .replace("sc ", "")
+        .replace("bc ", "")
+        .replace(" iii", "")
+        .replace("(games)", "")
+        .replace("(points)", "")
         .replace("farjestads", "farjestad")
-    ).title()
+    )
+    for i in range(2):
+        if name[-3:].lower() in [
+            " pr", " nc", " fc", " sc", " bc", " rn", "(w)",
+            " df", " ec", " ap", "u20", " es", " cf", "afc",
+        ]:
+            name = name[:-3]
+    name = re.sub(r"[^A-Za-z ]+", "", name).title().strip()
     if sport in _SPORTS_WITHOUT_TEAM_NAMES:
         return _clean_doubles_name(name)
     return name
@@ -145,9 +190,9 @@ def clean_period_name(period: str) -> str:
     """Clean period name for DB."""
     if not period or period.lower() in ["game", "match", "regulation time", "bout"]:
         return "Game"
-    if period.lower() in ["1st half", "1st period", "1st set"]:
+    if period.lower() in ["1st half", "1st period", "1st set", "first half"]:
         return "1H"
-    if period.lower() in ["2nd half", "2nd period", "2nd set"]:
+    if period.lower() in ["2nd half", "2nd period", "2nd set", "second half"]:
         return "2H"
     if period.lower() in ["q1", "1st quarter", "first quarter"]:
         return "Q1"
@@ -165,7 +210,7 @@ def clean_market(market: str) -> str:
         return "MoneyLine"
     if market.lower() in _POINT_SPREAD_MATCHES:
         return "Spread"
-    if market.lower() in ["game total", "total", "over/under", "over", "under", "total points", "total - points"]:
+    if market.lower() in _TOTAL_MATCHES:
         return "Total"
     logger.warn(f"Warning: Couldn't match market: '{market}'")
     return market

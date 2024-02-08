@@ -29,8 +29,10 @@ Response looks like this:
 },
 """
 from sqlalchemy import Column, Integer, String, Float, ForeignKey
+from sqlalchemy.orm import relationship, backref
 
-from src.db import Base, BaseMixin
+from src import leagues, utils
+from src.db import Base, BaseMixin, Sport
 
 
 class PodAlert(Base, BaseMixin):
@@ -40,9 +42,14 @@ class PodAlert(Base, BaseMixin):
     id = Column(Integer, primary_key=True)
     pod_id = Column(String)
     sport_id = Column(Integer, ForeignKey("sport.id"))
+    sport = relationship(
+        "Sport",
+        backref=backref("alerts", uselist=True),
+        lazy=True,
+    )
     timestamp = Column(Integer)
     game_start_timestamp = Column(Integer)
-    name = Column(String)
+    time_to_game_seconds = Column(Integer)
     league = Column(String)
     event_name = Column(String)
     perc_change = Column(Float)
@@ -65,5 +72,39 @@ class PodAlert(Base, BaseMixin):
         """Get pod alert by id."""
         return session.query(cls).filter(cls.pod_id == pod_id).first()
 
+    @classmethod
+    def create_from_dict(cls, session, alert):
+        """Create a pod alert from a dict."""
+        sport_name = alert["nickname"]
+        sport_id = session.query(Sport).filter(Sport.name == sport_name).first().id
+        sport = leagues.Sport(sport_name.upper())
+        outcome = alert["outcome"]
+        if outcome == "away":
+            outcome = alert['away']
+        elif outcome == "home":
+            outcome = alert['home']
+        elif outcome in ["over", "under"]:
+            outcome = outcome.capitalize()
+        pod_alert = cls(
+            pod_id=alert["id"],
+            sport_id=sport_id,
+            timestamp=int(alert["timestamp"]),
+            game_start_timestamp=alert["starts"],
+            time_to_game_seconds=int(int(alert["starts"])/1000 - int(alert["timestamp"])/1000),
+            league=alert["leagueName"],
+            event_name=utils.clean_event_name(f"{alert['home']} vs {alert['away']}", sport),
+            perc_change=alert["percentageChange"],
+            change_from=alert["changeFrom"],
+            change_to=alert["changeTo"],
+            period=alert["periodNumber"],
+            market=alert["lineType"].capitalize(),
+            points=alert["points"],
+            outcome=outcome,
+            no_vig_price=alert["noVigPrice"],
+        )
+        session.add(pod_alert)
+        session.commit()
+        return pod_alert
+
     def __repr__(self):
-        return f"<Book({self.name})>"
+        return f"<Alert({self.sport.name}|{self.league}|{self.event_name}|{self.perc_change:.2f}%)>"
