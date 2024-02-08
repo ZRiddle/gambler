@@ -7,6 +7,7 @@ from sqlalchemy.orm import Session
 from src.bet.utils import magenta
 from src.db import Event, PodAlert, get_session, Team
 from src import pod
+from src.bovada.scrape import find_event_lines
 
 
 def _info(msg: str):
@@ -31,6 +32,8 @@ def _parse_alerts(new_alerts: List[dict], session: Session):
         new_alert = PodAlert.create_from_dict(session, alert)
         _info(f"Saving new alert {new_alert}")
         matches = find_matching_events(session, new_alert)
+        for match in matches:
+            lines = find_event_lines(session, match[0], new_alert)
 
 
 def find_matching_events(session: Session, alert: PodAlert) -> List[tuple[Event, float]]:
@@ -64,7 +67,7 @@ def find_matching_events(session: Session, alert: PodAlert) -> List[tuple[Event,
         scores.append(score)
         _info(f"  - Match ({score}):\t{match}")
 
-    return [(m, s) for m,s in zip(matches, scores)]
+    return [(m, s) for m, s in zip(matches, scores)]
 
 
 def score_match(match: Event, alert: PodAlert, team1_name: str, team2_name: str) -> float:

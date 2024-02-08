@@ -25,8 +25,11 @@ class Line(Base, BaseMixin):
     period = Column(String, default="game")
     market = Column(String)
     name = Column(String)
+    last_odds = Column(Integer)
     value = Column(String)
     has_draw_line = Column(Boolean, default=False)
+    outcome_id = Column(String, nullable=True)
+    price_id = Column(String, nullable=True)
 
     def __repr__(self):
         return f"<Line({self.event_id}|{self.market}|{self.name})>"

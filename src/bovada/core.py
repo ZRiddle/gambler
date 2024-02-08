@@ -1,3 +1,5 @@
+import requests
+
 from src import leagues
 
 SITE_NAME = "Bovada"
@@ -34,3 +36,13 @@ HEADERS = {
     "Dnt": "1",
     "Gsetting": "bolnasite",
 }
+
+
+def get_event_data(web_url: str) -> dict:
+    """Get lines for a specific event."""
+    url = EVENT_URL.format(web_url.split("sports/")[-1])
+    resp = requests.get(url, headers=HEADERS)
+    if resp.status_code != 200:
+        raise Exception(f"Failed to get event lines for {url}")
+    return resp.json()
+

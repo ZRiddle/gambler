@@ -3,6 +3,9 @@ from typing import Union
 
 
 def guess_odds_type_to_american(odds: Union[str, int, float]) -> int:
+    """Guess the type of odds and convert to american."""
+    if isinstance(odds, str) and odds.lower() in ["even", "evens", "pk", "pick'em"]:
+        return 100
     if isinstance(odds, int):
         return odds
     if isinstance(odds, float) or "." in odds:

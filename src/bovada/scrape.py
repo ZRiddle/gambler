@@ -6,11 +6,11 @@ import grequests
 import requests
 from sqlalchemy.orm import Session
 
-from src import leagues, utils
+from src import leagues, utils, odds
 from src.bet.utils import green
-from src.bovada import logger
+from src.bovada import logger, get_event_data
 from src.bovada import core as bv
-from src.db import get_session, Book, Sport, Event, Line, Team
+from src.db import get_session, Book, Sport, Event, Line, Team, PodAlert
 from src.proxy import get_smart_proxy_dict
 
 _USE_PROXY = True
@@ -141,8 +141,8 @@ def _parse_json_data(
     _debug(f"Parsing {len(json_data)} leagues for sport {sport.capitalize()}")
     for group in json_data:
         league = _parse_league_name(group, sport)
-        for event in group["events"]:
-            event_name = utils.clean_event_name(event["description"].strip(), sport)
+        for event_data in group["events"]:
+            event_name = utils.clean_event_name(event_data["description"].strip(), sport)
             team1_name, team2_name = event_name.split(" vs ")
             team1 = Team.get_or_create(session, commit=True, verbose=True, name=team1_name, sport_id=sport_id)
             team2 = Team.get_or_create(session, commit=True, verbose=True, name=team2_name, sport_id=sport_id)
@@ -151,42 +151,84 @@ def _parse_json_data(
                 verbose=True,
                 commit=True,
                 name=event_name,
-                start_date=dt.datetime.fromtimestamp(event["startTime"] / 1000),
+                start_date=dt.datetime.fromtimestamp(event_data["startTime"] / 1000),
                 sport_id=sport_id,
                 league=league,
                 team1_id=team1.id,
                 team2_id=team2.id,
             )
-            new_event.bovada_link = bv.WEBSITE_URL.format(event.get("link"))
+            new_event.bovada_link = bv.WEBSITE_URL.format(event_data.get("link"))
             if _SCRAPE_LINES:
-                for market in event["displayGroups"][0]["markets"]:
-                    has_draw_line = market["description"] == "3-Way Moneyline"
-                    market_name = utils.clean_market(market["description"])
-                    period = utils.clean_period_name(market.get("period", {}).get("description"))
-                    for line in market["outcomes"][:7]:
-                        line_name = utils.clean_name(line["description"].strip(), sport)
-                        handicap2 = line["price"].get("handicap2", "")
-                        if handicap2:
-                            handicap = line["price"].get("handicap", "") + ", " + handicap2
-                        else:
-                            handicap = line["price"].get("handicap", "")
-                        # odds_american = odds.guess_odds_type_to_american(line["price"]["american"])
-                        new_line = Line.get_or_create(
-                            session,
-                            commit=True,
-                            verbose=True,
-                            book_id=book.id,
-                            event_id=new_event.id,
-                            period=period,
-                            market=market_name,
-                            name=line_name,
-                            has_draw_line=has_draw_line,
-                        )
-                        if handicap and new_line.value and new_line.value != handicap:
-                            _info(f"Updated {new_line} value from '{new_line.value}' to '{handicap}'")
-                            new_line.value = handicap
-                        output.append(new_line)
+                output.extend(parse_lines(session, event_data, new_event, book.id))
     return output
+
+
+def parse_lines(
+    session: Session,
+    event_data: dict,
+    match_event: Event,
+    book_id: int,
+    verbose: bool = True,
+) -> List[Line]:
+    output = []
+    for market_data in event_data["displayGroups"][0]["markets"]:
+        has_draw_line = market_data["description"] == "3-Way Moneyline"
+        market_name = utils.clean_market(market_data["description"])
+        period = utils.clean_period_name(market_data.get("period", {}).get("description"))
+        for line in market_data["outcomes"][:7]:
+            line_name = utils.clean_name(line["description"].strip(), match_event.sport)
+            handicap2 = line["price"].get("handicap2", "")
+            if handicap2:
+                handicap = str((float(line["price"].get("handicap", "")) + float(handicap2)) / 2)
+            else:
+                handicap = line["price"].get("handicap", "")
+            odds_american = odds.guess_odds_type_to_american(line["price"]["american"])
+            new_line = Line.get_or_create(
+                session,
+                verbose=verbose,
+                book_id=book_id,
+                event_id=match_event.id,
+                period=period,
+                market=market_name,
+                name=line_name,
+                has_draw_line=has_draw_line,
+                outcome_id=line["id"],
+            )
+            new_line.last_odds = odds_american
+            new_line.price_id = line["price"]["id"]
+            if handicap and new_line.value != handicap:
+                new_line.value = handicap
+            output.append(new_line)
+    return output
+
+
+def find_event_lines(session: Session, event: Event, alert: PodAlert):
+    book_id = session.query(Book).filter(Book.name == "Bovada").first().id
+    json_data = get_event_data(event.bovada_link)
+    # Parse lines
+    event_data = json_data[0]["events"][0]
+    lines = parse_lines(session, event_data, event, book_id, verbose=False)
+
+    value_txt = ""
+    if alert.points:
+        value_txt = f" {alert.points}"
+
+    print(
+        f"Alert line: [{alert.market}{value_txt}]\t"
+        f"{odds.guess_odds_type_to_american(alert.no_vig_price) }"
+        f"| {alert.period} "
+        f"| {alert.outcome} "
+    )
+
+    for line in lines:
+        value_txt = ""
+        if line.value:
+            value_txt = f" {line.value}"
+        if line.market == alert.market and line.value == alert.points:
+            print(green(f"[{line.market}{value_txt}]\t{line.last_odds} | {alert.period} | {line.name}"))
+        else:
+            print(f"[{line.market}{value_txt}]\t{line.last_odds} | {alert.period} | {line.name}")
+    return lines
 
 
 if __name__ == "__main__":

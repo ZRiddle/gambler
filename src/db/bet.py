@@ -15,11 +15,13 @@ class Bet(Base, BaseMixin):
     event_id = Column(Integer, ForeignKey("event.id"))
     event = relationship("Event", backref=backref("bets", uselist=True), lazy=True)
     line_id = Column(Integer, ForeignKey("line.id"))
-    line = relationship("Line", backref=backref("bets", uselist=True), lazy=True)
+    line = relationship("Line", backref=backref("bets", uselist=False), lazy=True)
+    alert_id = Column(Integer, ForeignKey("pod_alert.id"), nullable=True)
+    alert = relationship("PodAlert", backref=backref("bets", uselist=True), lazy=True)
     bet_amount = Column(Float)
     to_win = Column(Float)
     odds = Column(Integer)
-    is_winner = Column(Boolean, nullable=True)
+    is_winner = Column(Boolean, nullable=True, default=None)
 
     def __repr__(self):
         return (

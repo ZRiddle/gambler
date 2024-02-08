@@ -1,64 +1,43 @@
+from src import odds
+from src.bet.utils import green
+from src.db import *
+from src.bovada import *
+from src.bovada.scrape import parse_lines
+from src.pod.fetch import find_matching_events
 
-from src.bet.browsers import get_browser
-import json
-import requests
-from src.proxy import get_smart_proxy_dict
+session = get_session()
 
-headers = {
-    "Accept": "application/json",
-    "Accept-Encoding": "gzip, deflate, br",
-    "Accept-Language": "en-US",
-    "Content-Type": "application/json",
-    "Dnt": "1",
-    "Gsetting": "bolnasite",
-    "Origin": "https://sports.betonline.ag",
-    "Sec-Ch-Ua": "\"Not A(Brand\";v=\"99\", \"Google Chrome\";v=\"121\", \"Chromium\";v=\"121\"",
-    "Sec-Ch-Ua-Mobile": "?0",
-    "Sec-Ch-Ua-Platform": "\"macOS\"",
-    "Sec-Fetch-Dest": "empty",
-    "Sec-Fetch-Mode": "cors",
-    "Sec-Fetch-Site": "same-site",
-    "User-Agent": "Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/121.0.0.0 Safari/537.36",
-    "Utc-Offset": "420",
-}
-#
-# for k, v in headers.items():
-#     k_fixed = '-'.join([x.capitalize() for x in k.split("-")])
-#     print(f'"{k_fixed}": "{v}",')
+alert = session.query(PodAlert).order_by(PodAlert.id.desc()).first()
 
+def find_event_lines(session, alert):
+    book_id = session.query(Book).filter(Book.name == "Bovada").first().id
+    matches = find_matching_events(session, alert)
+    match_event, score = matches[0]
 
-def build_request(url, headers: dict, payload: dict) -> str:
-    jsrequest = "var xhr = new XMLHttpRequest();\n"
-    jsrequest += f"xhr.open('POST', '{url}', false);\n"
-    for k, v in headers.items():
-        jsrequest += f"xhr.setRequestHeader('{k}', '{v}');\n"
-    param_str = json.dumps(payload).replace(" ", "")
-    jsrequest += f"xhr.send('{param_str}');\n"
-    jsrequest += "return xhr.response;"
-    return jsrequest
+    # TODO - logic using score
 
+    json_data = get_event_data(match_event.bovada_link)
+    # Parse lines
+    event_data = json_data[0]["events"][0]
+    lines = parse_lines(session, event_data, match_event, book_id, verbose=False)
 
-url = "https://api-offering.betonline.ag/api/offering/Sports/offering-by-scheduletext"
-payload = {"Sport":"soccer","League":"epl","ScheduleText":"english-premier-league","filterTime":0}
+    value_txt = ""
+    if alert.points:
+        value_txt = f" {alert.points}"
 
-from http.client import HTTPConnection
-HTTPConnection.debuglevel = 1
-#
-# sess = requests.Session()
-# # _ = sess.send(b'CONNECT api-offering.betonline.ag:443 HTTP/1.0\r\n\r\n')
-# _ = sess.get("https://sports.betonline.ag", headers=headers, proxies=get_smart_proxy_dict())
-# res = sess.post(
-#     url,
-#     json=payload,
-#     headers=headers,
-#     proxies=get_smart_proxy_dict(),
-#     cookies={"__cf_bm": sess.cookies.get("__cf_bm")}
-# )
-# print(res.ok, res.reason)
-# print(len(res.json()))
+    print(
+        f"Alert line: [{alert.market}{value_txt}]\t"
+        f"{odds.guess_odds_type_to_american(alert.no_vig_price) }"
+        f"| {alert.period} "
+        f"| {alert.outcome} "
+    )
 
-jsrequest = build_request(url, headers, payload)
-
-driver = get_browser(headless=True, proxy=True)
-driver.get("https://sports.betonline.ag/sportsbook")
-result = driver.execute_script(jsrequest)
+    for line in lines:
+        value_txt = ""
+        if line.value:
+            value_txt = f" {line.value}"
+        if line.market == alert.market and line.value == alert.points:
+            print(green(f"[{line.market}{value_txt}]\t{line.last_odds} | {alert.period} | {line.name}"))
+        else:
+            print(f"[{line.market}{value_txt}]\t{line.last_odds} | {alert.period} | {line.name}")
+    return lines

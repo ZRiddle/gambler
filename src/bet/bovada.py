@@ -23,7 +23,24 @@ fetch("https://services.bovada.lv/services/sports/bet/betslip", {
   "credentials": "include"
 });
 """
-
+payload = {
+    'device': 'DESKTOP',
+    'channel': 'WEB_BS',
+    'selections':
+        {'selection': [
+            {'outcomeId': '1536001539',
+             'id': 0,
+             'system': 'A',
+             'priceId': '15686756001',
+             'oddsFormat': 'AMERICAN'
+            }]
+        },
+    'groups': {
+        'group': [
+            {'id': 0, 'type': 'STRAIGHT', 'groupSelections': [
+                {'groupSelection': [
+                    {'selectionId': 0, 'order': 0, 'isBanker': False}
+                ]}]}]}, 'bets': {'bet': [{'betGroups': {'groupId': [0]}, 'betType': 'SINGLE', 'isBox': False, 'oddsFormat': 'AMERICAN', 'specifyingRisk': True, 'stakePerLine': 100}]}}
 
 
 
