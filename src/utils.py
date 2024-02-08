@@ -165,6 +165,8 @@ def clean_name(name: str, sport: leagues.Sport) -> str:
         .replace("(points)", "")
         .replace("farjestads", "farjestad")
     )
+    if len(name) > 2 and name[-2] == " ":
+        name = name[:-2]
     for i in range(2):
         if name[-3:].lower() in [
             " pr", " nc", " fc", " sc", " bc", " rn", "(w)",
@@ -206,11 +208,11 @@ def clean_period_name(period: str) -> str:
 
 def clean_market(market: str) -> str:
     """Clean market name for DB."""
-    if market.lower() in _MONEYLINE_MATCHES:
+    if market.lower() in _MONEYLINE_MATCHES or "3-way" in market.lower() or "money line" in market.lower():
         return "MoneyLine"
-    if market.lower() in _POINT_SPREAD_MATCHES:
+    if market.lower() in _POINT_SPREAD_MATCHES or "spread" in market.lower():
         return "Spread"
-    if market.lower() in _TOTAL_MATCHES:
+    if market.lower() in _TOTAL_MATCHES or "total" in market.lower():
         return "Total"
     logger.warn(f"Warning: Couldn't match market: '{market}'")
     return market
