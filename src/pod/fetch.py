@@ -134,10 +134,10 @@ def print_bet_stats():
         risked = sum(b.bet_amount for b in bets)
         won = sum(b.to_win + b.bet_amount for b in bets if b.is_winner)
 
-        pod.logger.info(f"{n_bets}\tTotal bets scored")
+        pod.logger.info(f"{n_bets:4.0f}\tTotal bets scored")
         pod.logger.info(f"${risked:.2f}\tTotal risked")
-        pod.logger.info(f"${won - risked:.2f} Net profit")
-        pod.logger.info(f"{(won - risked)/risked:.2%} ROI")
+        pod.logger.info(f"${won - risked:.2f}\tNet profit")
+        pod.logger.info(f"{(won - risked)/risked:.2%}\tROI")
 
 
 def run(place_bets: bool = False, sleep_time: int = 20):
