@@ -11,21 +11,6 @@ from src.bovada.build_payload import build_payload
 from src.bovada import core as bv
 
 
-def get_headers_with_auth() -> dict:
-    """Get headers for Bovada API."""
-    headers = {k: v for k, v in bv.HEADERS.items()}
-    auth_token = bv.get_auth_token()
-    headers["Authorization"] = f"Bearer {auth_token}"
-    headers["X-Session-Id"] = f"Bearer {auth_token}"
-    headers["X-Channel"] = "desktop"
-    return headers
-
-
-def get_cookies_with_auth() -> dict:
-    """Get cookies for Bovada API."""
-    return {"sid": bv.get_auth_token()}
-
-
 def _parse_bet_id_from_response(response: requests.Response) -> str:
     """Parse bet id from response."""
     try:
@@ -43,8 +28,12 @@ def place_bet(
     wait_for_status_update: bool = True,
 ) -> Bet:
     """Place a bet."""
+    # First check if bet exists
+    if Bet.get_by_line_id(session, line.id):
+        logger.info(f"Bet already exists for line {line.id}")
+        return
     payload = build_payload(line, amount)
-    headers = get_headers_with_auth()
+    headers = bv.get_headers_with_auth()
     book_id = Book.get_id_by_name(session, bv.SITE_NAME)
 
     new_bet = Bet(
@@ -59,7 +48,7 @@ def place_bet(
     session.add(new_bet)
     session.commit()
     logger.info(f"Placing bet {new_bet} with amount {amount}")
-    response = requests.post(bv.BETSLIP_URL, json=payload, headers=headers, cookies=get_cookies_with_auth())
+    response = requests.post(bv.BETSLIP_URL, json=payload, headers=headers, cookies=bv.get_cookies_with_auth())
     session.commit()
 
     if response.status_code != 200:
@@ -96,9 +85,9 @@ def get_bet_status_update(bet_id: str, n_tries: int = 5) -> (str, str):
 
 def _get_bet_status_update(bet_id: str) -> (str, str):
     """Get bet status update."""
-    headers = get_headers_with_auth()
+    headers = bv.get_headers_with_auth()
     url = bv.BETSLIP_STATUS_URL.format(bet_id)
-    response = requests.get(url, headers=headers, cookies=get_cookies_with_auth())
+    response = requests.get(url, headers=headers, cookies=bv.get_cookies_with_auth())
     if response.status_code != 200:
         logger.error(f"Failed to get bet status: {response.status_code} - {response.text}")
         return "REQUEST_FAILED", ""

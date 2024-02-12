@@ -28,6 +28,11 @@ class Bet(Base, BaseMixin):
 
     created_at = Column(DateTime, default=dt.datetime.now())
 
+    @classmethod
+    def get_by_line_id(cls, session, line_id):
+        """Get bet by line id."""
+        return session.query(cls).filter(cls.line_id == line_id).first()
+
     def __repr__(self):
         return (
             f"<Bet({self.book.name}|"

@@ -4,6 +4,13 @@ from typing import Dict
 import click
 
 from src.bet import betus
+from src.bovada import scrape as bovada_scrape
+from src.pod import fetch as pod
+
+
+_SITE_SYNC_FCN_MAPPING: Dict[str, callable] = {
+    "Bovada": bovada_scrape.update_bets_from_txns,
+}
 
 
 _SITE_MAPPING: Dict[str, callable] = {
@@ -14,6 +21,27 @@ _SITE_MAPPING: Dict[str, callable] = {
 @click.group("main")
 def main():
     """Cli entry-point"""
+
+
+@main.command("run")
+@click.option(
+    "-b",
+    "--no-bet",
+    default=False,
+    is_flag=True,
+    help="Whether to place bets.",
+)
+def run(no_bet: bool = False):
+    """Run the main loop."""
+    pod.run(place_bets=not no_bet)
+
+
+@main.command("sync")
+@click.option("-s", "--site", default="Bovada", help="The site to sync.")
+def sync(site: str):
+    """Sync the site."""
+    sync_fcn = _SITE_SYNC_FCN_MAPPING[site]
+    sync_fcn()
 
 
 @main.command()

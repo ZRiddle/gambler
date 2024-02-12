@@ -12,6 +12,7 @@ from src import leagues, utils, odds
 from src.bet.utils import green, magenta, yellow
 from src.bovada import logger, get_event_data
 from src.bovada import core as bv
+from src.bovada.bet import get_bet_status_update
 from src.db import get_session, Book, Sport, Event, Line, Team, PodAlert, Bet
 from src.proxy import get_smart_proxy_dict
 
@@ -367,44 +368,62 @@ def find_event_lines(
 def _parse_txn_response(json_data: dict) -> Dict[str, dict]:
     """Parse transaction response."""
     output = {}
+    logger.debug(f"Got {len(json_data['items'])} txns")
     for row in json_data["items"]:
-        ref_id = row["aggregate"].get("references")[0]
-        outcome = row["aggregate"]["sports"]
-        output[ref_id] = {
-            "ref_id": ref_id,
-            "tx_type": outcome["txType"],
-            "risk": outcome["risk"],
-            "win": outcome["win"],
-            "outcome": outcome.get("outcome", "Pending"),
-        }
+        refs = row["aggregate"].get("wallet", {}).get("references", [""])
+        if not refs:
+            continue
+        ref_id = refs[0]
+        outcome = row["aggregate"].get("sports")
+        if not outcome:
+            # Usually a deposit or withdrawal
+            continue
+        if outcome["txType"] == "Settled":
+            # Only add settled bets
+            output[ref_id] = {
+                "ref_id": ref_id,
+                "risk": outcome["risk"],
+                "win": outcome["win"],
+                "outcome": outcome.get("outcome", "Pending"),
+            }
     return output
 
 
 def update_bets_from_txns(date_filter: Optional[str] = None):
     """Get bet status update."""
     if not date_filter:
-        date_filter = (dt.datetime.now() - dt.timedelta(days=3)).strftime("%Y-%m-%dT%H:%M:%S.000Z")
+        date_filter = (dt.datetime.now() - dt.timedelta(days=2)).strftime("%Y-%m-%dT%H:%M:%S.000Z")
     url = bv.TRANSACTION_HISTORY_URL.format(token=bv.get_auth_token(), date_filter=date_filter)
-    resp = requests.get(url, headers=bv.HEADERS, proxies=get_smart_proxy_dict(), verify=False)
+    resp = requests.get(url, headers=bv.get_headers_with_auth(), cookies=bv.get_cookies_with_auth())
     if not resp.ok:
         _error(f"Failed to get transaction history: {resp.status_code} - {resp.text}")
         return
 
     txns = _parse_txn_response(resp.json())
+    update_count = 0
+    pending_count = 0
     with get_session() as session:
         bets_to_update = session.query(Bet).filter(Bet.is_winner.is_(None)).all()
         for bet in bets_to_update:
+            if bet.status == "PLACING":
+                # Try to update the status
+                status, ref_id = get_bet_status_update(bet.bet_id)
+                bet.status = status
+                bet.ref_id = ref_id
+
             txn = txns.get(bet.ref_id)
             if not txn:
-                logger.info(f"Bet {bet} not found in txns")
+                # logger.info(f"Bet {bet} not found in txns")
+                pending_count += 1
                 continue
 
             if txn["outcome"] in ["Win", "Loss"]:
-                logger.info(f"Updating bet {bet} with outcome {txn['outcome']}")
+                # logger.info(f"Updating bet {bet} with outcome {txn['outcome']}")
                 bet.is_winner = txn["outcome"] == "Win"
-            else:
-                logger.info(f"Bet {bet} is still pending - {txn['outcome']}")
+                update_count += 1
         session.commit()
+    logger.info(f"{update_count} rows updated.")
+    logger.info(f"{pending_count} rows still pending.")
 
 
 if __name__ == "__main__":
