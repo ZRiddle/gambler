@@ -7,7 +7,7 @@ from sqlalchemy import or_, and_
 from sqlalchemy.orm import Session
 
 from src.bet.utils import magenta
-from src.db import Event, PodAlert, get_session, Team
+from src.db import Event, PodAlert, get_session, Team, Bet
 from src import pod
 from src.bovada import bet as bovada_bet
 from src.bovada.scrape import find_event_lines, scrape_lines
@@ -124,6 +124,20 @@ def score_match(match: Event, alert: PodAlert, team1_name: str, team2_name: str)
         score += 1
 
     return score
+
+
+def print_bet_stats():
+    """"""
+    with get_session() as session:
+        bets = Bet.get_scored_bets(session)
+        n_bets = len(bets)
+        risked = sum(b.bet_amount for b in bets)
+        won = sum(b.to_win + b.bet_amount for b in bets if b.is_winner)
+
+        pod.logger.info(f"{n_bets}\tTotal bets scored")
+        pod.logger.info(f"${risked:.2f}\tTotal risked")
+        pod.logger.info(f"${won - risked:.2f} Net profit")
+        pod.logger.info(f"{(won - risked)/risked:.2%} ROI")
 
 
 def run(place_bets: bool = False, sleep_time: int = 20):

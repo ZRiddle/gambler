@@ -33,6 +33,11 @@ class Bet(Base, BaseMixin):
         """Get bet by line id."""
         return session.query(cls).filter(cls.line_id == line_id).first()
 
+    @classmethod
+    def get_scored_bets(cls, session):
+        """Get aggregate stats."""
+        return session.query(cls).filter(cls.is_winner.is_not(None)).all()
+
     def __repr__(self):
         return (
             f"<Bet({self.book.name}|"

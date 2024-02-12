@@ -44,6 +44,12 @@ def sync(site: str):
     sync_fcn()
 
 
+@main.command("bet_stats")
+def bet_stats():
+    """Get stats on bets."""
+    pod.print_bet_stats()
+
+
 @main.command()
 @click.option("-s", "--site", required=True, help="The site where the bet will be placed.")
 @click.option("-u", "--url", required=True, help="URL of the game.")
