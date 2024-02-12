@@ -1,4 +1,3 @@
-import os
 import time
 
 import requests
@@ -11,19 +10,11 @@ from src.bovada import logger
 from src.bovada.build_payload import build_payload
 from src.bovada import core as bv
 
-BOVADA_AUTH_TOKEN = "BOVADA_AUTH_TOKEN"
-
-
-def get_auth_token() -> str:
-    """Get Bovada auth token."""
-    # TODO - figure out how to refresh token programatically
-    return os.environ[BOVADA_AUTH_TOKEN]
-
 
 def get_headers_with_auth() -> dict:
     """Get headers for Bovada API."""
     headers = {k: v for k, v in bv.HEADERS.items()}
-    auth_token = get_auth_token()
+    auth_token = bv.get_auth_token()
     headers["Authorization"] = f"Bearer {auth_token}"
     headers["X-Session-Id"] = f"Bearer {auth_token}"
     headers["X-Channel"] = "desktop"
@@ -32,7 +23,7 @@ def get_headers_with_auth() -> dict:
 
 def get_cookies_with_auth() -> dict:
     """Get cookies for Bovada API."""
-    return {"sid": get_auth_token()}
+    return {"sid": bv.get_auth_token()}
 
 
 def _parse_bet_id_from_response(response: requests.Response) -> str:

@@ -2,7 +2,7 @@
 import dataclasses as dc
 import datetime as dt
 import time
-from typing import List
+from typing import List, Optional, Dict
 
 import grequests
 import requests
@@ -12,7 +12,7 @@ from src import leagues, utils, odds
 from src.bet.utils import green, magenta, yellow
 from src.bovada import logger, get_event_data
 from src.bovada import core as bv
-from src.db import get_session, Book, Sport, Event, Line, Team, PodAlert
+from src.db import get_session, Book, Sport, Event, Line, Team, PodAlert, Bet
 from src.proxy import get_smart_proxy_dict
 
 _USE_PROXY = True
@@ -117,7 +117,6 @@ def _fetch_data(url) -> requests.Response:
     if _USE_PROXY:
         return requests.get(url, headers=bv.HEADERS, proxies=get_smart_proxy_dict(), verify=False)
     return requests.get(url, headers=bv.HEADERS, verify=False)
-
 
 
 def scrape_lines(commit: bool = True) -> List[Line]:
@@ -305,7 +304,6 @@ def _is_name_match(name1: str, name2: str) -> bool:
     )
 
 
-
 def find_event_lines(
     session: Session,
     event: Event,
@@ -364,6 +362,49 @@ def find_event_lines(
         elif line.market == alert.market:
             logger.info(yellow(f"[{line.market}]{value_txt}\t{odds_text} | {line.period.rjust(4)} | {line.name}"))
     return matching_lines
+
+
+def _parse_txn_response(json_data: dict) -> Dict[str, dict]:
+    """Parse transaction response."""
+    output = {}
+    for row in json_data["items"]:
+        ref_id = row["aggregate"].get("references")[0]
+        outcome = row["aggregate"]["sports"]
+        output[ref_id] = {
+            "ref_id": ref_id,
+            "tx_type": outcome["txType"],
+            "risk": outcome["risk"],
+            "win": outcome["win"],
+            "outcome": outcome.get("outcome", "Pending"),
+        }
+    return output
+
+
+def update_bets_from_txns(date_filter: Optional[str] = None):
+    """Get bet status update."""
+    if not date_filter:
+        date_filter = (dt.datetime.now() - dt.timedelta(days=3)).strftime("%Y-%m-%dT%H:%M:%S.000Z")
+    url = bv.TRANSACTION_HISTORY_URL.format(token=bv.get_auth_token(), date_filter=date_filter)
+    resp = requests.get(url, headers=bv.HEADERS, proxies=get_smart_proxy_dict(), verify=False)
+    if not resp.ok:
+        _error(f"Failed to get transaction history: {resp.status_code} - {resp.text}")
+        return
+
+    txns = _parse_txn_response(resp.json())
+    with get_session() as session:
+        bets_to_update = session.query(Bet).filter(Bet.is_winner.is_(None)).all()
+        for bet in bets_to_update:
+            txn = txns.get(bet.ref_id)
+            if not txn:
+                logger.info(f"Bet {bet} not found in txns")
+                continue
+
+            if txn["outcome"] in ["Win", "Loss"]:
+                logger.info(f"Updating bet {bet} with outcome {txn['outcome']}")
+                bet.is_winner = txn["outcome"] == "Win"
+            else:
+                logger.info(f"Bet {bet} is still pending - {txn['outcome']}")
+        session.commit()
 
 
 if __name__ == "__main__":

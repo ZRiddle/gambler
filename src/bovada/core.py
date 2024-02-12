@@ -1,5 +1,5 @@
+import os
 import requests
-from sqlalchemy.orm import Session
 
 from src import leagues
 from src.bet import logger
@@ -44,6 +44,14 @@ HEADERS = {
     "Dnt": "1",
     "Gsetting": "bolnasite",
 }
+
+BOVADA_AUTH_TOKEN = "BOVADA_AUTH_TOKEN"
+
+
+def get_auth_token() -> str:
+    """Get Bovada auth token."""
+    # TODO - figure out how to refresh token programatically
+    return os.environ[BOVADA_AUTH_TOKEN]
 
 
 def get_event_data(web_url: str) -> list:
