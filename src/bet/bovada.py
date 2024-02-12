@@ -83,6 +83,7 @@ fetch("https://services.bovada.lv/services/sports/bet/betslip/0922a76b-3ce0-3f55
 
 
 
+
 # Balances
 """
 fetch("https://services.bovada.lv/services/wallet-gateway/v1/profiles/344014f8-3cda-4552-9ebe-b84810038dc3/balances", {
@@ -171,3 +172,214 @@ resp = [
         "currency": "USD"
     }
 ]
+
+# Txns
+"""
+{
+    "items": [
+        {
+            "id": "BGSS_45107521652_1521776089_LOST",
+            "timestamp": "2024-02-12T17:20:39.098Z",
+            "productGroupId": "BGSS_45107521652_1521776089_LOST",
+            "productGroupTimestamp": "2024-02-12T17:20:39.098Z",
+            "aggregate": {
+                "wallet": {
+                    "currency": "USD",
+                    "delta": {
+                        "total": 0,
+                        "credit": 0,
+                        "debit": 0,
+                        "byType": {},
+                        "internal": {
+                            "total": 0
+                        },
+                        "external": {
+                            "total": 0,
+                            "byType": {}
+                        }
+                    },
+                    "balance": {
+                        "total": 440.44,
+                        "byType": {
+                            "UnlockedFunds": {
+                                "total": 381.11
+                            },
+                            "BonusFunds": {
+                                "total": 59.33
+                            }
+                        },
+                        "external": {
+                            "total": 0
+                        }
+                    },
+                    "category": "BGS-SB-ST",
+                    "categories": [
+                        "BGS-SB-ST"
+                    ],
+                    "references": [
+                        "24021895841227"
+                    ],
+                    "transactions": [
+                        "BGSS_45107521652_1521776089_LOST"
+                    ],
+                    "createdAt": "2024-02-12T17:20:39.098Z",
+                    "count": 1,
+                    "numberOfPayouts": -1
+                },
+                "bonus": {
+                    "bonuses": [
+                        {
+                            "id": "23c59080-5203-4864-97a9-1ba2cc23c02f",
+                            "externalId": "ecdc4385-d903-4e0d-ac0c-0120737bbfcb",
+                            "balance": 59.33,
+                            "products": [
+                                "SPORTS",
+                                "HORSES",
+                                "CASINO"
+                            ],
+                            "nameHash": "2758543966"
+                        }
+                    ],
+                    "deltas": [],
+                    "lastBalanceUpdate": "2024-02-12T17:20:39.098Z",
+                    "balance": {
+                        "byProduct": {}
+                    }
+                },
+                "sports": {
+                    "txType": "Settled",
+                    "betDescription": "Single",
+                    "currencyCode": "USD",
+                    "risk": 1.0,
+                    "win": 2.6,
+                    "outcome": "Loss",
+                    "selections": [
+                        {
+                            "description": "Shintaro Mochizuki/*BRU:OPP:503814*/",
+                            "price": "+260",
+                            "period": "Match",
+                            "outcome": "Loss",
+                            "market": {
+                                "description": "Head To Head"
+                            },
+                            "event": {
+                                "description": "{Thanasi Kokkinakis/*BRU:OPP:71280*/} vs {Shintaro Mochizuki/*BRU:OPP:503814*/}",
+                                "path": "Tennis - Delray Beach - ",
+                                "date": "2024-02-12T16:00:00Z"
+                            }
+                        }
+                    ],
+                    "leg": "",
+                    "price": "+260"
+                }
+            }
+        },
+        {
+            "id": "BGSS_24021895862187_P",
+            "timestamp": "2024-02-12T16:08:34.541Z",
+            "productGroupId": "BGSS_24021895862187_P",
+            "productGroupTimestamp": "2024-02-12T16:08:34.541Z",
+            "aggregate": {
+                "wallet": {
+                    "currency": "USD",
+                    "delta": {
+                        "total": -1.0,
+                        "credit": 0,
+                        "debit": -1.0,
+                        "byType": {
+                            "BonusFunds": {
+                                "total": -1.0,
+                                "credit": 0,
+                                "debit": -1.0
+                            }
+                        },
+                        "internal": {
+                            "total": 0
+                        },
+                        "external": {
+                            "total": 0,
+                            "byType": {}
+                        }
+                    },
+                    "balance": {
+                        "total": 440.44,
+                        "byType": {
+                            "UnlockedFunds": {
+                                "total": 381.11
+                            },
+                            "BonusFunds": {
+                                "total": 59.33
+                            }
+                        },
+                        "external": {
+                            "total": 0
+                        }
+                    },
+                    "category": "BGS-SB-PL",
+                    "categories": [
+                        "BGS-SB-PL"
+                    ],
+                    "references": [
+                        "24021895862187"
+                    ],
+                    "transactions": [
+                        "BGSS_24021895862187_P"
+                    ],
+                    "createdAt": "2024-02-12T16:08:34.541Z",
+                    "count": 1,
+                    "resolutionDate": "2024-04-14T17:00:00Z",
+                    "numberOfPayouts": 1
+                },
+                "bonus": {
+                    "bonuses": [
+                        {
+                            "id": "23c59080-5203-4864-97a9-1ba2cc23c02f",
+                            "externalId": "ecdc4385-d903-4e0d-ac0c-0120737bbfcb",
+                            "balance": 59.33,
+                            "products": [
+                                "SPORTS",
+                                "HORSES",
+                                "CASINO"
+                            ],
+                            "nameHash": "2758543966"
+                        }
+                    ],
+                    "deltas": [
+                        {
+                            "id": "23c59080-5203-4864-97a9-1ba2cc23c02f",
+                            "externalId": "ecdc4385-d903-4e0d-ac0c-0120737bbfcb",
+                            "amount": -1.0,
+                            "nameHash": "2758543966"
+                        }
+                    ],
+                    "lastBalanceUpdate": "2024-02-12T16:08:34.541Z",
+                    "balance": {
+                        "byProduct": {}
+                    }
+                },
+                "sports": {
+                    "txType": "Placed",
+                    "betDescription": "Single",
+                    "currencyCode": "USD",
+                    "risk": 1.0,
+                    "win": 1.45,
+                    "selections": [
+                        {
+                            "description": "Hapoel Nir Ramat Hasharon FC/*BRU:OPP:36274*/",
+                            "price": "+145",
+                            "period": "Regulation Time",
+                            "market": {
+                                "description": "Win/Draw/Win"
+                            },
+                            "event": {
+                                "description": " Sektzia Ness Ziona/*BRU:OPP:34525*/ vs Hapoel Nir Ramat Hasharon FC/*BRU:OPP:36274*/",
+                                "path": "Soccer - Europe - Israel/*LS:EP:CNTRY:6046:60*/ - National League/*BRU:EP:LG:1:727*/",
+                                "date": "2024-02-12T17:00:00Z"
+                            }
+                        }
+                    ],
+                    "price": "+145"
+                }
+            }
+        },
+"""

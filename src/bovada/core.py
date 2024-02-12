@@ -15,7 +15,7 @@ INFO_URL = "https://services.bovada.lv/services/sports/event/v2/nav/A/descriptio
 LEAGUE_LIST_URL = "https://services.bovada.lv/services/sports/event/v2/nav/A/description/{}?azSorting=true&lang=en"
 BETSLIP_URL = "https://services.bovada.lv/services/sports/bet/betslip"
 BETSLIP_STATUS_URL = "https://services.bovada.lv/services/sports/bet/betslip/{}"
-
+TRANSACTION_HISTORY_URL = "https://services.bovada.lv/services/transaction-group/v1/profiles/{token}/transactions?createdAtFrom={date_filter}&size=30&categoryPrefix=&categoryPrefixExclusion=BN-LK-CA,BN-ULK-CA&outcome=&scroll=&language=en&summary=true"
 
 URL_PARAMS = {
     leagues.POLITICS: ["politics", "us-politics"],
