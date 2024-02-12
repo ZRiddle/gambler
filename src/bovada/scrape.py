@@ -40,18 +40,6 @@ _SPORTS_TO_SCRAPE = [
 ]
 
 
-def _info(msg: str):
-    logger.info(f"{green('[Bovada]')} {msg}")
-
-
-def _debug(msg: str):
-    logger.debug(f"{green('[Bovada]')} {msg}")
-
-
-def _error(msg: str):
-    logger.error(f"[Bovada] {msg}")
-
-
 @dc.dataclass
 class League:
     sport: leagues.Sport
@@ -79,7 +67,7 @@ def fetch_league_list(sport: leagues.Sport) -> List[League]:
     else:
         resp = requests.get(url, headers=bv.HEADERS, verify=False)
     if not resp.ok:
-        _error(f"Failed to get leagues for {sport}")
+        logger.error(f"Failed to get leagues for {sport}")
         return []
     json_data = resp.json()
     return [
@@ -103,7 +91,7 @@ def _fetch_num_events(sport: leagues.Sport) -> int:
     else:
         resp = requests.get(url, headers=bv.HEADERS, verify=False)
     if not resp.ok:
-        _error(f"Failed to get data for {sport}")
+        logger.error(f"Failed to get data for {sport}")
         return 0
     json_data = resp.json()
     try:
@@ -123,14 +111,14 @@ def _fetch_data(url) -> requests.Response:
 def scrape_lines(commit: bool = True) -> List[Line]:
     """Scrape lines from Bovada's website."""
     output = []
-    _debug("Fetching data")
+    logger.info("Fetching data")
     with get_session() as session:
         book = Book.get(session, name=bv.SITE_NAME)
         for sport in _SPORTS_TO_SCRAPE:
             output.extend(scrape_sport(session, book, sport))
     if commit:
         session.commit()
-        _info("Committed all lines to the database")
+        logger.info("Committed all lines to the database")
     return output
 
 
@@ -142,7 +130,7 @@ def scrape_sport(
     """Scrape lines for a specific sport."""
     num_events = _fetch_num_events(sport)
     all_events = []
-    _info(f"{sport.capitalize()}: {num_events} events")
+    logger.debug(f"{sport.capitalize()}: {num_events} events")
     if _FETCH_BY_LEAGUE:
         return _scrape_by_league(session, book, sport)
     offset = 0
@@ -168,14 +156,13 @@ def _scrape_league(
     sport: leagues.Sport,
     league: League,
 ) -> List[Line]:
-    _info(f"{sport.capitalize()}:\t[{league.name}] Parsing {league.num_events} events")
+    logger.debug(f"{sport.capitalize()}:\t[{league.name}] Parsing {league.num_events} events")
     resp = _fetch_data(bv.BASE_URL.format(league.link))
     if resp is None or not resp.ok:
-        _error(f"{sport.capitalize()}:\t[{league.name}] Failed to get data")
+        logger.error(f"{sport.capitalize()}:\t[{league.name}] Failed to get data")
         return []
     json_data = resp.json()
     return _parse_json_data(session, book, sport, json_data)
-
 
 
 def _scrape_sport(
@@ -184,10 +171,10 @@ def _scrape_sport(
     sport: leagues.Sport,
     offset: int,
 ) -> List[Line]:
-    _info(f"{sport.capitalize()}: Parsing events {offset}-{offset+_BATCH_SIZE}")
+    logger.debug(f"{sport.capitalize()}: Parsing events {offset}-{offset+_BATCH_SIZE}")
     resp = _fetch_data(_get_url(sport, offset))
     if resp is None or not resp.ok:
-        _error(f"{sport.capitalize()}: Failed to get data")
+        logger.error(f"{sport.capitalize()}: Failed to get data")
         return []
     json_data = resp.json()
     return _parse_json_data(session, book, sport, json_data)
@@ -240,7 +227,7 @@ def _parse_json_data(
             new_event.bovada_link = bv.WEBSITE_URL.format(event_data.get("link"))
             if _SCRAPE_LINES:
                 output.extend(parse_lines(session, event_data, new_event, book.id))
-    _info(f"{sport.capitalize()}: Parsed {num_events} events")
+    logger.debug(f"{sport.capitalize()}: Parsed {num_events} events")
     return output
 
 
@@ -396,7 +383,7 @@ def update_bets_from_txns(date_filter: Optional[str] = None):
     url = bv.TRANSACTION_HISTORY_URL.format(token=bv.get_auth_token(), date_filter=date_filter)
     resp = requests.get(url, headers=bv.get_headers_with_auth(), cookies=bv.get_cookies_with_auth())
     if not resp.ok:
-        _error(f"Failed to get transaction history: {resp.status_code} - {resp.text}")
+        logger.error(f"Failed to get transaction history: {resp.status_code} - {resp.text}")
         return
 
     txns = _parse_txn_response(resp.json())
@@ -428,4 +415,4 @@ def update_bets_from_txns(date_filter: Optional[str] = None):
 
 if __name__ == "__main__":
     scrape_lines()
-    _info("Done!")
+    logger.info("Done!")
