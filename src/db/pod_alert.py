@@ -31,7 +31,7 @@ Response looks like this:
 from sqlalchemy import Column, Integer, String, Float, ForeignKey
 from sqlalchemy.orm import relationship, backref
 
-from src import leagues, utils
+from src import leagues, utils, odds
 from src.db import Base, BaseMixin, Sport
 
 
@@ -53,13 +53,13 @@ class PodAlert(Base, BaseMixin):
     league = Column(String)
     event_name = Column(String)
     perc_change = Column(Float)
-    change_from = Column(Float)
-    change_to = Column(Float)
+    change_from = Column(Integer)
+    change_to = Column(Integer)
     period = Column(String)
     market = Column(String)
     points = Column(String)
     outcome = Column(String)
-    no_vig_price = Column(Float)
+    no_vig_price = Column(Integer)
 
     @classmethod
     def get_last_id(cls, session):
@@ -79,10 +79,11 @@ class PodAlert(Base, BaseMixin):
         sport_id = session.query(Sport).filter(Sport.name == sport_name).first().id
         sport = leagues.Sport(sport_name.upper())
         outcome = alert["outcome"]
+        no_vig = odds.guess_odds_type_to_american(alert['noVigPrice'])
         if outcome == "away":
-            outcome = alert['away']
+            outcome = utils.clean_name(alert['away'], sport)
         elif outcome == "home":
-            outcome = alert['home']
+            outcome =utils.clean_name(alert['home'], sport)
         elif outcome in ["over", "under"]:
             outcome = outcome.capitalize()
         pod_alert = cls(
@@ -91,16 +92,16 @@ class PodAlert(Base, BaseMixin):
             timestamp=int(alert["timestamp"]),
             game_start_timestamp=alert["starts"],
             time_to_game_seconds=int(int(alert["starts"])/1000 - int(alert["timestamp"])/1000),
-            league=alert["leagueName"],
+            league=utils.clean_league_name(alert["leagueName"]),
             event_name=utils.clean_event_name(f"{alert['home']} vs {alert['away']}", sport),
             perc_change=alert["percentageChange"],
-            change_from=alert["changeFrom"],
-            change_to=alert["changeTo"],
-            period=alert["periodNumber"],
-            market=alert["lineType"].capitalize(),
-            points=alert["points"],
+            change_from=odds.guess_odds_type_to_american(alert["changeFrom"]),
+            change_to=odds.guess_odds_type_to_american(alert["changeTo"]),
+            period=_get_period(alert["periodNumber"]),
+            market=alert["lineType"].title().replace("Money_Line", "MoneyLine"),
+            points=alert["points"] or "0",
             outcome=outcome,
-            no_vig_price=alert["noVigPrice"],
+            no_vig_price=no_vig,
         )
         session.add(pod_alert)
         session.commit()
@@ -108,3 +109,13 @@ class PodAlert(Base, BaseMixin):
 
     def __repr__(self):
         return f"<Alert({self.sport.name}|{self.league}|{self.event_name}|{self.perc_change:.2f}%)>"
+
+
+def _get_period(period: str) -> str:
+    """Get the period."""
+    if period == "0":
+        return "Game"
+    elif period == "1":
+        return "1H"
+    print(f"Warning - Unknown period: {period}")
+    return period

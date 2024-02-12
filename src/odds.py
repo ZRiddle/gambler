@@ -41,3 +41,17 @@ def compute_match_bet(odds1: int, odds2: int) -> float:
     perc1 = american_to_perc(odds1)
     perc2 = american_to_perc(odds2)
     return 1 / (perc1 + perc2) - 1
+
+
+def compute_ev_profit(current_odds: int, expected_odds: int) -> float:
+    """Compute the expected value of a bet."""
+    perc1 = american_to_perc(current_odds)
+    perc2 = american_to_perc(expected_odds)
+    return perc2 / perc1 - 1
+
+
+def compute_win_amount(amount: float, odds: int) -> float:
+    """Compute the win amount."""
+    if odds < 0:
+        return round(amount / abs(odds) * 100, 2)
+    return int(amount * odds) / 100

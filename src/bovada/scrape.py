@@ -1,5 +1,7 @@
 """Scrape data from Bovada's website."""
+import dataclasses as dc
 import datetime as dt
+import time
 from typing import List
 
 import grequests
@@ -7,7 +9,7 @@ import requests
 from sqlalchemy.orm import Session
 
 from src import leagues, utils, odds
-from src.bet.utils import green
+from src.bet.utils import green, magenta, yellow
 from src.bovada import logger, get_event_data
 from src.bovada import core as bv
 from src.db import get_session, Book, Sport, Event, Line, Team, PodAlert
@@ -15,6 +17,8 @@ from src.proxy import get_smart_proxy_dict
 
 _USE_PROXY = True
 _SCRAPE_LINES = False
+_BATCH_SIZE = 1000
+_FETCH_BY_LEAGUE = False
 
 _SPORTS_TO_SCRAPE = [
     # POD sports
@@ -47,57 +51,86 @@ def _error(msg: str):
     logger.error(f"[Bovada] {msg}")
 
 
-def _get_url(sport: leagues.Sport):
+@dc.dataclass
+class League:
+    sport: leagues.Sport
+    link: str
+    name: str
+    num_events: int
+
+
+def _get_url(sport: leagues.Sport, offset: int = 0, limit: int = _BATCH_SIZE) -> str:
     url_params = bv.URL_PARAMS[sport]
-    return bv.BASE_URL.format("/".join(url_params))
+    return bv.BASE_URL_W_OFFSET.format(
+        sport_name="/".join(url_params),
+        event_limit=limit,
+        event_offset=offset,
+    )
 
 
-# Doesn't work for Bovada
-# def _async_fetch_data(sport_list: List[leagues.Sport]) -> List[requests.Response]:
-#     MAX_CONNECTIONS = 2
-#     temp_list = [_get_url(sport) for sport in sport_list]
-#     print(temp_list)
-#     results = []
-#     while temp_list:
-#         time.sleep(0.3)
-#         sublist = temp_list[:MAX_CONNECTIONS]
-#         del temp_list[:MAX_CONNECTIONS]
-#         if _USE_PROXY:
-#             rs = (grequests.get(u, headers=bv.HEADERS, timeout=1, proxies=get_smart_proxy_dict()) for u in sublist)
-#         else:
-#             rs = (grequests.get(u, headers=bv.HEADERS, timeout=1) for u in sublist)
-#         results.extend(grequests.map(rs))
-#     return results
+def fetch_league_list(sport: leagues.Sport) -> List[League]:
+    """Fetch list of leagues for a sport."""
+    url = bv.LEAGUE_LIST_URL.format(sport.name.lower())
+    if sport == leagues.Sport.MMA:
+        url = bv.LEAGUE_LIST_URL.format("ufc-mma")
+    if _USE_PROXY:
+        resp = requests.get(url, headers=bv.HEADERS, proxies=get_smart_proxy_dict(), verify=False)
+    else:
+        resp = requests.get(url, headers=bv.HEADERS, verify=False)
+    if not resp.ok:
+        _error(f"Failed to get leagues for {sport}")
+        return []
+    json_data = resp.json()
+    return [
+        League(
+            sport=sport,
+            link=group["link"][1:],  # Ignore first '/'
+            name=group["description"],
+            num_events=group["numEvents"],
+        ) for group in json_data["children"]
+    ]
 
-def _fetch_data(sport_list: List[leagues.Sport]) -> List[requests.Response]:
+
+def _fetch_num_events(sport: leagues.Sport) -> int:
+    """Fetch number of events for a sport."""
+    time.sleep(0.2)
+    url = bv.INFO_URL.format(sport.name.lower())
+    if sport == leagues.Sport.MMA:
+        url = bv.INFO_URL.format("ufc-mma")
+    if _USE_PROXY:
+        resp = requests.get(url, headers=bv.HEADERS, proxies=get_smart_proxy_dict(), verify=False)
+    else:
+        resp = requests.get(url, headers=bv.HEADERS, verify=False)
+    if not resp.ok:
+        _error(f"Failed to get data for {sport}")
+        return 0
+    json_data = resp.json()
+    try:
+        return json_data["current"]["numEvents"]
+    except:
+        print(f"Bad data: {json_data}")
+        raise ZeroDivisionError
+
+
+def _fetch_data(url) -> requests.Response:
     """Fetch data for a list of sports."""
-    output = []
-    for sport in sport_list:
-        url = _get_url(sport)
-        if _USE_PROXY:
-            resp = requests.get(url, headers=bv.HEADERS, proxies=get_smart_proxy_dict(), verify=False)
-        else:
-            resp = requests.get(url, headers=bv.HEADERS, verify=False)
-        output.append(resp)
-    return output
+    if _USE_PROXY:
+        return requests.get(url, headers=bv.HEADERS, proxies=get_smart_proxy_dict(), verify=False)
+    return requests.get(url, headers=bv.HEADERS, verify=False)
+
 
 
 def scrape_lines(commit: bool = True) -> List[Line]:
     """Scrape lines from Bovada's website."""
     output = []
     _debug("Fetching data")
-    resp_list = _fetch_data(_SPORTS_TO_SCRAPE)
-    success_count = sum([(resp is not None and resp.ok) for resp in resp_list])
-    _debug(f"Success: {success_count}/{len(resp_list)}")
-    loop = [[sport, resp] for sport, resp in zip(_SPORTS_TO_SCRAPE, resp_list)]
     with get_session() as session:
         book = Book.get(session, name=bv.SITE_NAME)
-        for sport, resp in loop:
-            output.extend(scrape_sport(session, book, sport, resp))
+        for sport in _SPORTS_TO_SCRAPE:
+            output.extend(scrape_sport(session, book, sport))
     if commit:
         session.commit()
         _info("Committed all lines to the database")
-
     return output
 
 
@@ -105,11 +138,56 @@ def scrape_sport(
     session: Session,
     book: Book,
     sport: leagues.Sport,
-    resp: requests.Response,
 ) -> List[Line]:
     """Scrape lines for a specific sport."""
+    num_events = _fetch_num_events(sport)
+    all_events = []
+    _info(f"{sport.capitalize()}: {num_events} events")
+    if _FETCH_BY_LEAGUE:
+        return _scrape_by_league(session, book, sport)
+    offset = 0
+    while offset < num_events + _BATCH_SIZE/2:
+        time.sleep(0.2)
+        all_events.extend(_scrape_sport(session, book, sport, offset))
+        offset += _BATCH_SIZE
+    return all_events
+
+
+def _scrape_by_league(session: Session, book: Book, sport: leagues.Sport) -> List[Line]:
+    """Scrape lines for a specific sport."""
+    league_list = fetch_league_list(sport)
+    all_events = []
+    for league in league_list:
+        all_events.extend(_scrape_league(session, book, sport, league))
+    return all_events
+
+
+def _scrape_league(
+    session: Session,
+    book: Book,
+    sport: leagues.Sport,
+    league: League,
+) -> List[Line]:
+    _info(f"{sport.capitalize()}:\t[{league.name}] Parsing {league.num_events} events")
+    resp = _fetch_data(bv.BASE_URL.format(league.link))
     if resp is None or not resp.ok:
-        _error(f"Failed to get data for {sport}")
+        _error(f"{sport.capitalize()}:\t[{league.name}] Failed to get data")
+        return []
+    json_data = resp.json()
+    return _parse_json_data(session, book, sport, json_data)
+
+
+
+def _scrape_sport(
+    session: Session,
+    book: Book,
+    sport: leagues.Sport,
+    offset: int,
+) -> List[Line]:
+    _info(f"{sport.capitalize()}: Parsing events {offset}-{offset+_BATCH_SIZE}")
+    resp = _fetch_data(_get_url(sport, offset))
+    if resp is None or not resp.ok:
+        _error(f"{sport.capitalize()}: Failed to get data")
         return []
     json_data = resp.json()
     return _parse_json_data(session, book, sport, json_data)
@@ -138,10 +216,12 @@ def _parse_json_data(
     """Parse the events and lines and add to DB."""
     output = []
     sport_id = Sport.get_or_create(session, name=sport.capitalize(), commit=True, verbose=True).id
-    _debug(f"Parsing {len(json_data)} leagues for sport {sport.capitalize()}")
+    # _debug(f"Parsing {len(json_data)} leagues for sport {sport.capitalize()}")
+    num_events = 0
     for group in json_data:
         league = _parse_league_name(group, sport)
         for event_data in group["events"]:
+            num_events += 1
             event_name = utils.clean_event_name(event_data["description"].strip(), sport)
             team1_name, team2_name = event_name.split(" vs ")
             team1 = Team.get_or_create(session, commit=True, verbose=True, name=team1_name, sport_id=sport_id)
@@ -160,6 +240,7 @@ def _parse_json_data(
             new_event.bovada_link = bv.WEBSITE_URL.format(event_data.get("link"))
             if _SCRAPE_LINES:
                 output.extend(parse_lines(session, event_data, new_event, book.id))
+    _info(f"{sport.capitalize()}: Parsed {num_events} events")
     return output
 
 
@@ -202,33 +283,87 @@ def parse_lines(
     return output
 
 
-def find_event_lines(session: Session, event: Event, alert: PodAlert):
-    book_id = session.query(Book).filter(Book.name == "Bovada").first().id
-    json_data = get_event_data(event.bovada_link)
-    # Parse lines
-    event_data = json_data[0]["events"][0]
-    lines = parse_lines(session, event_data, event, book_id, verbose=False)
+def _is_value_match(line: Line, alert: PodAlert) -> bool:
+    """Check if the line value matches the alert."""
+    if line.market == "MoneyLine":
+        return True
+    if line.market == "Spread":
+        return abs(abs(float(line.value)) - abs(float(alert.points))) < 1
+    # Otherwise Total
+    return abs(abs(float(line.value)) - abs(float(alert.points))) <= 1
 
-    value_txt = ""
-    if alert.points:
-        value_txt = f" {alert.points}"
 
-    print(
-        f"Alert line: [{alert.market}{value_txt}]\t"
-        f"{odds.guess_odds_type_to_american(alert.no_vig_price) }"
-        f"| {alert.period} "
-        f"| {alert.outcome} "
+def _is_name_match(name1: str, name2: str) -> bool:
+    name1 = name1.lower()
+    name2 = name2.lower()
+    return (
+        name1 == name2
+        or name1 in name2
+        or name2 in name1
+        or all([word in name2 for word in name1.split(" ")])
+        or all([word in name1 for word in name2.split(" ")])
     )
 
+
+
+def find_event_lines(
+    session: Session,
+    event: Event,
+    alert: PodAlert,
+    only_return_profitable: bool = False,
+):
+    book_id = Book.get_id_by_name(session, bv.SITE_NAME)
+    json_data = get_event_data(event.bovada_link)
+    # Parse lines
+    try:
+        event_data = json_data[0]["events"][0]
+    except:
+        logger.error(f"Bad data for event: {event}, data={json_data}")
+        return []
+    lines = parse_lines(session, event_data, event, book_id, verbose=False)
+
+    hours_until_game = (alert.game_start_timestamp/1000 - dt.datetime.now().timestamp()) / 3600
+    price = alert.no_vig_price
+    value_txt = "   0"
+    if alert.points:
+        value_txt = f"{alert.points}"
+        if float(alert.points) > 0:
+            value_txt = f"+{alert.points}"
+    if price > 0:
+        price = f"+{price}"
+    logger.info(magenta(
+        f"[{alert.market}]\t{value_txt}\t"
+        f"{price} "
+        f"| {alert.period.rjust(4)} "
+        f"| {alert.outcome} | Starts in {hours_until_game:.2f}h"
+    ))
+    matching_lines = []
     for line in lines:
+
+        is_match = (
+            line.market == alert.market
+            and line.period == alert.period
+            and _is_name_match(line.name, alert.outcome)
+            and _is_value_match(line, alert)
+        )
         value_txt = ""
         if line.value:
-            value_txt = f" {line.value}"
-        if line.market == alert.market and line.value == alert.points:
-            print(green(f"[{line.market}{value_txt}]\t{line.last_odds} | {alert.period} | {line.name}"))
-        else:
-            print(f"[{line.market}{value_txt}]\t{line.last_odds} | {alert.period} | {line.name}")
-    return lines
+            plus = ""
+            if float(line.value) > 0:
+                plus = "+"
+            value_txt = f"\t{plus}{line.value}"
+        odds_text = line.last_odds
+        if odds_text > 0:
+            odds_text = f"+{odds_text}"
+        if is_match:
+            ev = odds.compute_ev_profit(int(line.last_odds), int(alert.no_vig_price))
+            logger.info(green(f"[{line.market}]{value_txt}\t{odds_text} | {line.period.rjust(4)} | {line.name} | {ev*100:.1f}%"))
+            if only_return_profitable and ev < 0:
+                continue
+            matching_lines.append(line)
+        elif line.market == alert.market:
+            logger.info(yellow(f"[{line.market}]{value_txt}\t{odds_text} | {line.period.rjust(4)} | {line.name}"))
+    return matching_lines
 
 
 if __name__ == "__main__":

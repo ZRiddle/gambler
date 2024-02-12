@@ -18,5 +18,10 @@ class Book(Base, BaseMixin):
             raise ValueError(f"Book {name} does not exist")
         return book
 
+    @classmethod
+    def get_id_by_name(cls, session, name: str):
+        book = cls.get(session, name)
+        return book.id
+
     def __repr__(self):
         return f"<Book({self.name})>"

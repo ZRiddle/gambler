@@ -5,8 +5,10 @@ import logging
 logger = logging.getLogger(__name__)
 logger.setLevel(logging.DEBUG)
 
+
+
 formatter = logging.Formatter(
-    '%(asctime)s %(message)s',
+    '%(asctime)s \x1b[92m[Bovada]\x1b[0m %(message)s',
     datefmt='[%H:%M:%S]'
 )
 

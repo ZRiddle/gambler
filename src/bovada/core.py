@@ -1,13 +1,21 @@
 import requests
+from sqlalchemy.orm import Session
 
 from src import leagues
+from src.bet import logger
 
 SITE_NAME = "Bovada"
 DATE_FMT = "%Y-%m-%dT%H:%M:%S"  # TODO - move to const
 
 WEBSITE_URL = "https://www.bovada.lv/sports{}"
-BASE_URL = "https://www.bovada.lv/services/sports/event/coupon/events/A/description/{}?marketFilterId=def&preMatchOnly=true&eventsLimit=6000&lang=en"
+BASE_URL = "https://www.bovada.lv/services/sports/event/coupon/events/A/description/{}?marketFilterId=def&preMatchOnly=true&eventsLimit=5000&lang=en"
+BASE_URL_W_OFFSET = "https://www.bovada.lv/services/sports/event/coupon/events/A/description/{sport_name}?marketFilterId=def&preMatchOnly=true&eventsLimit={event_limit}&eventsOffset={event_offset}&lang=en"
 EVENT_URL = "https://www.bovada.lv/services/sports/event/coupon/events/A/description/{}?lang=en"
+INFO_URL = "https://services.bovada.lv/services/sports/event/v2/nav/A/description/{}?lang=en"
+LEAGUE_LIST_URL = "https://services.bovada.lv/services/sports/event/v2/nav/A/description/{}?azSorting=true&lang=en"
+BETSLIP_URL = "https://services.bovada.lv/services/sports/bet/betslip"
+BETSLIP_STATUS_URL = "https://services.bovada.lv/services/sports/bet/betslip/{}"
+
 
 URL_PARAMS = {
     leagues.POLITICS: ["politics", "us-politics"],
@@ -38,11 +46,11 @@ HEADERS = {
 }
 
 
-def get_event_data(web_url: str) -> dict:
+def get_event_data(web_url: str) -> list:
     """Get lines for a specific event."""
     url = EVENT_URL.format(web_url.split("sports/")[-1])
     resp = requests.get(url, headers=HEADERS)
     if resp.status_code != 200:
-        raise Exception(f"Failed to get event lines for {url}")
+        logger.error(f"Failed ({resp.reason}) to get event lines for {url}")
+        return []
     return resp.json()
-

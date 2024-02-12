@@ -1,5 +1,5 @@
-
-from sqlalchemy import Boolean, Column, Integer, Float, ForeignKey
+import datetime as dt
+from sqlalchemy import Boolean, Column, DateTime, Integer, Float, ForeignKey, String
 from sqlalchemy.orm import relationship, backref
 
 from src.db import Base, BaseMixin
@@ -21,12 +21,17 @@ class Bet(Base, BaseMixin):
     bet_amount = Column(Float)
     to_win = Column(Float)
     odds = Column(Integer)
+    bet_id = Column(String, nullable=True)
+    ref_id = Column(String, nullable=True)
+    status = Column(String, default="PENDING")
     is_winner = Column(Boolean, nullable=True, default=None)
+
+    created_at = Column(DateTime, default=dt.datetime.now())
 
     def __repr__(self):
         return (
             f"<Bet({self.book.name}|"
             f"{self.event.name}|"
             f"{self.line.market}|"
-            f"{self.bet_amount} @ {self.odds})>"
+            f"{self.bet_amount} @ {self.odds}|{self.status})>"
         )

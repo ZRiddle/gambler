@@ -1,5 +1,6 @@
 from src.db.core import *
 
+from src.db.bet import Bet
 from src.db.book import Book
 from src.db.event import Event
 from src.db.line import Line

@@ -26,7 +26,7 @@ class Line(Base, BaseMixin):
     market = Column(String)
     name = Column(String)
     last_odds = Column(Integer)
-    value = Column(String)
+    value = Column(String, default="0")
     has_draw_line = Column(Boolean, default=False)
     outcome_id = Column(String, nullable=True)
     price_id = Column(String, nullable=True)

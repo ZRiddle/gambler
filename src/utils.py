@@ -92,13 +92,13 @@ def _get_last_name_only(name: str) -> str:
     if "," in name:
         # Assume it's Last, First
         names = [x.strip() for x in name.split(",")]
-        return names[0]
+        return names[0].title()
     if " " not in name.strip():
-        return name
+        return name.title()
     names = [x.strip() for x in name.strip().split(" ")]
     if len(names[-1]) > 1 and names[-1].lower() not in ["jr", "sr", "ii", "iii", "iv"]:
-        return names[-1]
-    return names[-2]
+        return names[-1].title()
+    return names[-2].title()
 
 
 def _clean_doubles_name(name: str) -> str:
@@ -109,16 +109,17 @@ def _clean_doubles_name(name: str) -> str:
     """
     if "/" in name:
         p1, p2 = name.strip().split("/")
-        p1 = _get_last_name_only(p1)
-        p2 = _get_last_name_only(p2)
+        p1 = _get_last_name_only(p1).strip()
+        p2 = _get_last_name_only(p2).strip()
         return f"{p1} & {p2}"
     if "&" in name:
-        return name
+        return name.title()
     return _get_last_name_only(name)
 
 
 def clean_name(name: str, sport: leagues.Sport) -> str:
     """Clean name for DB."""
+
     name = (
         name.lower()
         .replace("å", "a")
@@ -191,20 +192,39 @@ def clean_name(name: str, sport: leagues.Sport) -> str:
         .replace(" iii", "")
         .replace("(games)", "")
         .replace("(points)", "")
+        .replace(" - 1h", "")  # Half
+        .replace(" - 1q", "")  # Quarters
+        .replace(" - 2q", "")
+        .replace(" - 3q", "")
+        .replace(" - 4q", "")
+        .replace(" - 1p", "")  # Periods
+        .replace(" - 2p", "")
+        .replace(" - 3p", "")
+        .replace(" - 1s", "")  # Sets
+        .replace(" - 2s", "")
+        .replace(" - 3s", "")
+        .replace(" - 1inn", "")  # Innings
         .replace("farjestads", "farjestad")
+        .replace("homenetmen", "homentmen")
+        .replace("val dor", "valdor")
     )
+
     if len(name) > 2 and name[-2] == " ":
         name = name[:-2]
     for i in range(2):
         if name[-3:].lower() in [
-            " pr", " nc", " fc", " sc", " bc", " rn", "(w)",
-            " df", " ec", " ap", "u20", " es", " cf", "afc",
-            " ce", " hc", " hk", " jr", " sr", " ii", "iii",
+            "afc", " ap", " bc", " ce", " cf", " df",
+            " ec", " es", " fc", " hc", " hk",
+            " ii", " ik", "iii", " jr", " ke", " kk",
+            " nc", " pr", " rn", "(w)", " sc",
+            " sr", "u20", "ulf",
+            "l1h", "l1q", "l2q", "l3q",
+
         ]:
             name = name[:-3]
-    name = re.sub(r"[^A-Za-z ]+", "", name).title().strip()
     if sport in _SPORTS_WITHOUT_TEAM_NAMES:
         return _clean_doubles_name(name)
+    name = re.sub(r"[^A-Za-z ]+", "", name).title().strip()
     return name
 
 
@@ -225,11 +245,11 @@ def clean_period_name(period: str) -> str:
         return "1H"
     if period.lower() in ["2nd half", "2nd period", "2nd set", "second half"]:
         return "2H"
-    if period.lower() in ["q1", "1st quarter", "first quarter"]:
+    if period.lower() in ["q1", "1st quarter", "first quarter", "first set", "s1", "first period", "p1"]:
         return "Q1"
-    if period.lower() in ["q2", "2nd quarter", "second quarter"]:
+    if period.lower() in ["q2", "2nd quarter", "second quarter", "second set", "s2", "second period", "p2"]:
         return "Q2"
-    if period.lower() in ["q3", "3rd quarter", "third quarter"]:
+    if period.lower() in ["q3", "3rd quarter", "third quarter", "third set", "s3", "third period", "p3"]:
         return "Q3"
     print(f"Warning: Couldn't match period: '{period}'")
     return period
@@ -246,3 +266,6 @@ def clean_market(market: str) -> str:
     logger.warn(f"Warning: Couldn't match market: '{market}'")
     return market
 
+
+def clean_league_name(league: str) -> str:
+    return league.replace(" - ", " ")
