@@ -239,6 +239,7 @@ def clean_event_name(event: str, sport: leagues.Sport) -> str:
 
 def clean_period_name(period: str) -> str:
     """Clean period name for DB."""
+    period = period.replace("Live", "").replace("live", "").strip()
     if not period or period.lower() in ["game", "match", "regulation time", "bout"]:
         return "Game"
     if period.lower() in ["1st half", "1st period", "1st set", "first half"]:

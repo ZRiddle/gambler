@@ -126,7 +126,7 @@ def score_match(match: Event, alert: PodAlert, team1_name: str, team2_name: str)
     return score
 
 
-def run(place_bets: bool = False, sleep_time: int = 30):
+def run(place_bets: bool = False, sleep_time: int = 20):
     """Run the fetcher."""
     time_since_scrape = time.time()
     while True:
