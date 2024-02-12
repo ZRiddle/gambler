@@ -217,8 +217,8 @@ def clean_name(name: str, sport: leagues.Sport) -> str:
             " ec", " es", " fc", " hc", " hk",
             " ii", " ik", "iii", " jr", " ke", " kk",
             " nc", " pr", " rn", "(w)", " sc",
-            " sr", "u20", "ulf",
-            "l1h", "l1q", "l2q", "l3q",
+            " sr", "u19", "u20", "u21", "u22", "u23",
+            "ulf", "l1h", "l1q", "l2q", "l3q",
 
         ]:
             name = name[:-3]

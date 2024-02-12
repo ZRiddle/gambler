@@ -45,7 +45,7 @@ def _parse_alerts(new_alerts: List[dict], session: Session, place_bets: bool = F
 
         matches = find_matching_events(session, new_alert)
         for match, score in matches:
-            if score >= 3:
+            if score > 3:
                 _info(f"  - Match ({score}):\t{match}")
                 lines = find_event_lines(session, match, new_alert, only_return_profitable=True)
                 if place_bets and len(lines) == 1:
@@ -96,7 +96,7 @@ def score_match(match: Event, alert: PodAlert, team1_name: str, team2_name: str)
     score = 0
     # If it starts at the same time then +2
     if match.start_date.timestamp() == alert.game_start_timestamp/1000:
-        score += 2
+        score += 2.1
     # Score based on home team
     if home.lower() == team1_name.lower() or home.lower() == team2_name.lower():
         score += 1
