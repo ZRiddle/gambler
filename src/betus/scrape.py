@@ -86,7 +86,6 @@ def fetch_leagues(sport: leagues.Sport) -> List[dict]:
 
 def scrape_lines(commit: bool = True):
     """Scrape lines from BetUS's website."""
-    logger.info("Fetching data")
     with get_session() as session:
         for sport in _SPORTS_TO_SCRAPE:
             scrape_sport(session, sport)
@@ -99,6 +98,7 @@ def scrape_lines(commit: bool = True):
 def scrape_sport(session: Session, sport: leagues.Sport):
     """Scrape lines for a specific sport."""
     # Fetch all leagues for sport and scrape those pages.
+    logger.info(f"Fetching leagues for {sport.capitalize()}")
     league_list = fetch_leagues(sport)
     url_list = [bu.BASE_URL.format(lg["href"]) for lg in league_list if not bu.is_bad_league(lg["name"])]
     resp_list = _async_fetch_urls(url_list)
@@ -182,10 +182,10 @@ def _parse_data(
                 new_event.name = event_name
             if not new_event.league:
                 new_event.league = league
-            new_event.betus_link = game_link
+            new_event.betus_link = bu.BASE_URL.format(game_link)
             session.commit()
 
-    logger.debug(f"{sport.capitalize()}: Parsed {num_events} events")
+    logger.debug(f"{sport.capitalize()} ({league}): Parsed {num_events} events")
     return output
 
 
