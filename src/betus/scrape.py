@@ -1,27 +1,22 @@
 """Scrape data from Bovada's website."""
-import dataclasses as dc
 import datetime as dt
 import functools
 import time
-from typing import List, Optional, Dict
+from typing import List, Optional
 
 import bs4
 import grequests
 import requests
 from sqlalchemy.orm import Session
-from tqdm import tqdm
 
-from src import leagues, utils, odds
+from src import leagues, utils
 from src.betus import logger
 from src.betus import core as bu
 from src.websites.betus import parse_lines
-from src.db import get_session, Book, Sport, Event, Line, Team, PodAlert, Bet
+from src.db import get_session, Sport, Event, Team
 from src.proxy import get_smart_proxy_dict
 
 _USE_PROXY = False
-_SCRAPE_LINES = False
-_BATCH_SIZE = 1000
-_FETCH_BY_LEAGUE = False
 
 _SPORTS_TO_SCRAPE = [
     # POD sports

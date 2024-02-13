@@ -37,7 +37,7 @@ from src.const import TQDM_BAR_FORMAT
 from src import leagues
 from src.betting_data import BettingData
 from src.websites.core import SiteBaseClass
-import utils
+from src import utils
 
 SITE_NAME = magenta("EveryGame")
 
