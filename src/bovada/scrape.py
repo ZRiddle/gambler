@@ -347,7 +347,7 @@ def find_event_lines(
             if only_return_profitable and ev < 0.01:
                 continue
             matching_lines.append(line)
-        elif line.market == alert.market:
+        elif line.market == alert.market and line.period == alert.period:
             logger.info(yellow(f"[{line.market}]{value_txt}\t{odds_text} | {line.period.rjust(4)} | {line.name}"))
     session.commit()
     return matching_lines
