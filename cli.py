@@ -15,13 +15,13 @@ from src.pod import fetch as pod
 
 
 _SITE_SYNC_FCN_MAPPING: Dict[str, callable] = {
-    bovada.SITE_NAME: bovada.scrape.update_bets_from_txns,
+    bovada.SITE_NAME.lower(): bovada.scrape.update_bets_from_txns,
 }
 
 _SITE_SCRAPE_FCN_MAPPING: Dict[str, callable] = {
-    bovada.SITE_NAME: bovada.scrape.scrape_lines,
-    betus.SITE_NAME: betus.scrape.scrape_lines,
-    everygame.SITE_NAME: everygame.scrape.scrape_lines,
+    bovada.SITE_NAME.lower(): bovada.scrape.scrape_lines,
+    betus.SITE_NAME.lower(): betus.scrape.scrape_lines,
+    everygame.SITE_NAME.lower(): everygame.scrape.scrape_lines,
 }
 
 
@@ -52,7 +52,7 @@ def run(no_bet: bool = False):
 def sync(site: str):
     """Sync the site."""
     if site:
-        sync_fcn = _SITE_SYNC_FCN_MAPPING[site]
+        sync_fcn = _SITE_SYNC_FCN_MAPPING[site.lower()]
         sync_fcn()
         return
     for site, fcn in _SITE_SYNC_FCN_MAPPING.items():
@@ -66,6 +66,7 @@ def scrape(site: str):
     if site:
         scrape_fcn = _SITE_SCRAPE_FCN_MAPPING[site]
         scrape_fcn()
+        return
     for site, fcn in _SITE_SCRAPE_FCN_MAPPING.items():
         fcn()
 

@@ -16,7 +16,7 @@ from src.bovada.bet import get_bet_status_update
 from src.db import get_session, Book, Sport, Event, Line, Team, PodAlert, Bet
 from src.proxy import get_smart_proxy_dict
 
-_USE_PROXY = True
+_USE_PROXY = False
 _SCRAPE_LINES = False
 _BATCH_SIZE = 1000
 _FETCH_BY_LEAGUE = False

@@ -18,7 +18,7 @@ from src.everygame import core as eg
 from src.db import get_session, Book, Sport, Event, Line, Team, PodAlert, Bet
 from src.proxy import get_smart_proxy_dict
 
-_USE_PROXY = True
+_USE_PROXY = False
 
 _SPORTS_TO_SCRAPE = [
     # POD sports
@@ -111,6 +111,7 @@ def scrape_sport(session: Session, sport: leagues.Sport):
     # Fetch all leagues for sport and scrape those pages.
     league_list = fetch_leagues(sport)
     url_list = [eg.BASE_URL + row.href for row in league_list]
+    logger.info(f"Scraping {sport.capitalize()} events...")
     resp_list = _async_fetch_urls(url_list)
     success_count = sum([(resp is not None and resp.ok) for resp in resp_list])
     logger.debug(f"  Success: {success_count}/{len(resp_list)}")
