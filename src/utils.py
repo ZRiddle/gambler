@@ -169,7 +169,7 @@ def clean_name(name: str, sport: leagues.Sport) -> str:
         .replace("ò", "o")
         .replace("ô", "o")
         .replace("õ", "o")
-        .replace("ö", "oe")
+        .replace("ö", "o")
         .replace("œ", "oe")
         .replace("ß", "ss")
         .replace("þ", "th")
