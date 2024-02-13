@@ -111,7 +111,6 @@ def _fetch_data(url) -> requests.Response:
 def scrape_lines(commit: bool = True) -> List[Line]:
     """Scrape lines from Bovada's website."""
     output = []
-    logger.info("Fetching data")
     with get_session() as session:
         book = Book.get(session, name=bv.SITE_NAME)
         for sport in _SPORTS_TO_SCRAPE:

@@ -45,7 +45,7 @@ _BAD_LEAGUE_MATCHES = [
 ]
 
 
-def _is_bad_league(league_name: str) -> bool:
+def is_bad_league(league_name: str) -> bool:
     for match in _BAD_LEAGUE_MATCHES:
         if match.lower() in league_name.lower():
             return True

@@ -2,8 +2,9 @@
 import dataclasses as dc
 import datetime as dt
 import functools
+import re
 import time
-from typing import List, Optional, Dict
+from typing import List, Optional
 
 import bs4
 import grequests
@@ -32,6 +33,22 @@ _SPORTS_TO_SCRAPE = [
 ]
 
 
+@dc.dataclass
+class _League:
+    sport: leagues.Sport
+    league: str
+    href: str
+
+    @classmethod
+    def from_tag(cls, tag: bs4.element.Tag) -> "_League":
+        """Creates class from bs4 tag."""
+        league = re.sub(r'\s+', ' ', tag.text.strip())
+        href = tag["href"]
+        sport_name = href.split("/")[3]
+        sport = eg.SPORT_LOOKUP.get(sport_name, leagues.Sport.OTHER)
+        return cls(sport=sport, league=league, href=href)
+
+
 def _async_fetch_urls(url_list: List[str]) -> List[requests.Response]:
     MAX_CONNECTIONS = 7
     results = []
@@ -47,23 +64,32 @@ def _async_fetch_urls(url_list: List[str]) -> List[requests.Response]:
     return results
 
 
-def fetch_leagues(sport: leagues.Sport) -> List[dict]:
-    """Fetch all the leagues for a given sport."""
-    output = []
-    sport_name = bu.SPORT_NAME_LOOKUP.get(sport, sport.capitalize()).replace(" ", "-")
-    soup = _fetch_menu_soup()
-    sport_list = soup.find(class_=sport_name)
-    if sport_list is None:
-        logger.error(f"Failed to find list for Sport={sport}, sport_name={sport_name}")
-        return output
-    league_list = sport_list.find_all('li')
-    for lg in league_list:
-        league_name = lg.a.text.strip()
-        league_href = lg.a['href']
-        if bu.is_bad_league(league_name):
-            continue
-        output.append({"name": league_name, "href": league_href})
-    return output
+@functools.lru_cache
+def _fetch_leagues_from_menu() -> List[_League]:
+    """Cached league list from menu."""
+    resp = requests.get(eg.BASE_URL, headers=eg.HEADERS, proxies=get_smart_proxy_dict())
+    soup = bs4.BeautifulSoup(resp.text, "html.parser")
+    league_list = soup.find_all(class_="cl-c")
+    all_leagues = [_League.from_tag(lg) for lg in league_list]
+
+    # Filter bad leagues to limit calls
+    all_leagues = [lg for lg in all_leagues if not eg.is_bad_league(lg.league)]
+    return all_leagues
+
+
+def fetch_leagues(sport: leagues.Sport) -> List[_League]:
+    all_leagues = _fetch_leagues_from_menu()
+    return [lg for lg in all_leagues if lg.sport == sport and not eg.is_bad_league(lg.league)]
+
+
+def _clean_event_name(event: str, sport: leagues.Sport) -> str:
+    sep = " v "
+    if " vs " in event:
+        sep = " vs "
+    team1, team2 = [x.strip() for x in event.split(sep)]
+    team1 = utils.clean_name(team1, sport)
+    team2 = utils.clean_name(team2, sport)
+    return f"{team1} vs {team2}"
 
 
 def scrape_lines(commit: bool = True):
@@ -79,17 +105,18 @@ def scrape_lines(commit: bool = True):
 
 def scrape_sport(session: Session, sport: leagues.Sport):
     """Scrape lines for a specific sport."""
+    if sport == leagues.Sport.BOXING:
+        # Boxing and MMA are the same for everygame
+        sport = leagues.Sport.MMA
     # Fetch all leagues for sport and scrape those pages.
-    logger.info(f"Fetching leagues for {sport.capitalize()}")
     league_list = fetch_leagues(sport)
-    url_list = [bu.BASE_URL.format(lg["href"]) for lg in league_list if not bu.is_bad_league(lg["name"])]
+    url_list = [eg.BASE_URL + row.href for row in league_list]
     resp_list = _async_fetch_urls(url_list)
     success_count = sum([(resp is not None and resp.ok) for resp in resp_list])
     logger.debug(f"  Success: {success_count}/{len(resp_list)}")
     loop = [(lg, resp) for lg, resp in zip(league_list, resp_list)]
     for lg, resp in loop:
-        fetch_league_data(session, lg["name"], resp, sport)
-
+        fetch_league_data(session, lg.league, resp, sport)
     return
 
 
@@ -102,18 +129,9 @@ def fetch_league_data(
     if resp is None or not resp.ok:
         reason = resp.reason if resp else resp
         logger.error(f"Response not okay for league: {league}, {reason}")
-        return []
-    soup = bs4.BeautifulSoup(
-        resp.text.replace('class="col-3 p-0', 'class="g-ln col-3 p-0'),
-        "html.parser",
-    )
+        return
+    soup = bs4.BeautifulSoup(resp.text, "html.parser")
     return _parse_data(session, sport, league, soup)
-
-
-def _get_event(game_data, sport: Optional[leagues.Sport] = None):
-    team0 = utils.clean_name(game_data[0]['Team'], sport)
-    team1 = utils.clean_name(game_data[1]['Team'], sport)
-    return f"{team0} vs {team1}"
 
 
 def _parse_data(
@@ -122,32 +140,18 @@ def _parse_data(
     league: str,
     soup: bs4.BeautifulSoup,
 ):
-    output = []
     num_events = 0
     sport_id = Sport.get_or_create(session, name=sport.capitalize(), commit=True, verbose=True).id
-    blocks = soup.find_all(id="game-block")
-    if not blocks:
-        blocks = soup.find_all(class_="game-block")
-    for block in blocks:
-        game_date = block.find(class_="date font-weight-normal").text
-        try:
-            game_date = game_date.split("\xa0")[0]
-        except:
-            logger.error(f"broke on game date: {game_date}")
-            continue
-        games = block.find_all(class_="normal")
-        for game in games:
+    section_names = [x.text.strip() for x in soup.find_all(class_="title-string")]
+    sections = soup.find_all(class_="markettable")
+    for section, section_name in zip(sections, section_names):
+        for game in section.find_all(class_="onemarket"):
             num_events += 1
-            game_time = game.find(class_="time").text.strip()
-            gate_datetime = dt.datetime.strptime(
-                dt.datetime.strptime(game_date, '%a, %b %d, %Y').strftime("%Y-%m-%d")
-                + dt.datetime.strptime(game_time, "%I:%M%p").strftime("T%H:%M:%S"),
-                "%Y-%m-%dT%H:%M:%S",
-            ) - dt.timedelta(hours=2)  # Convert from EST
-            game_link = game.find(class_="link-markets")["href"]
-            bet_text = [r.text.strip() for r in game.find_all(class_="g-ln")]
-            game_lines = parse_lines(bet_text)
-            event_name = _get_event(game_lines, sport)
+            start_time_str = section.find(class_="eventdatetime")["title"].replace("<br/>", " ")
+            gate_datetime = dt.datetime.strptime(start_time_str, '%m/%d/%Y %I:%M %p') - dt.timedelta(hours=7)
+            href = game.find(class_="seeall")["href"]
+            event_name = game.find(class_="cl-ttl").text.strip().replace("\n", " vs ").replace(" v ", " vs ")
+            event_name = _clean_event_name(event_name, sport)
             team1_name, team2_name = event_name.split(" vs ")
             team1 = Team.get_or_create(session, commit=True, verbose=True, name=team1_name, sport_id=sport_id)
             team2 = Team.get_or_create(session, commit=True, verbose=True, name=team2_name, sport_id=sport_id)
@@ -164,11 +168,11 @@ def _parse_data(
                 new_event.name = event_name
             if not new_event.league:
                 new_event.league = league
-            new_event.betus_link = bu.BASE_URL.format(game_link)
+            new_event.everygame_link = eg.BASE_URL + href
             session.commit()
 
     logger.debug(f"{sport.capitalize()} ({league}): Parsed {num_events} events")
-    return output
+    return
 
 
 if __name__ == "__main__":

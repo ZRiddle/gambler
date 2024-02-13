@@ -5,12 +5,23 @@ import caffeine
 import click
 
 from src import db
-from src.bovada import scrape as bovada_scrape
+from src import bovada
+import src.bovada.scrape
+from src import betus
+import src.betus.scrape
+from src import everygame
+import src.everygame.scrape
 from src.pod import fetch as pod
 
 
 _SITE_SYNC_FCN_MAPPING: Dict[str, callable] = {
-    "Bovada": bovada_scrape.update_bets_from_txns,
+    bovada.SITE_NAME: bovada.scrape.update_bets_from_txns,
+}
+
+_SITE_SCRAPE_FCN_MAPPING: Dict[str, callable] = {
+    bovada.SITE_NAME: bovada.scrape.scrape_lines,
+    betus.SITE_NAME: betus.scrape.scrape_lines,
+    everygame.SITE_NAME: everygame.scrape.scrape_lines,
 }
 
 
@@ -37,11 +48,26 @@ def run(no_bet: bool = False):
 
 
 @main.command("sync")
-@click.option("-s", "--site", default="Bovada", help="The site to sync.")
-def sync(site: str = "Bovada"):
+@click.option("-s", "--site", default=None, help="The site to sync.")
+def sync(site: str):
     """Sync the site."""
-    sync_fcn = _SITE_SYNC_FCN_MAPPING[site]
-    sync_fcn()
+    if site:
+        sync_fcn = _SITE_SYNC_FCN_MAPPING[site]
+        sync_fcn()
+        return
+    for site, fcn in _SITE_SYNC_FCN_MAPPING.items():
+        fcn()
+
+
+@main.command("scrape")
+@click.option("-s", "--site", default=None, help="The site to scrape.")
+def scrape(site: str):
+    """Scrape the site."""
+    if site:
+        scrape_fcn = _SITE_SCRAPE_FCN_MAPPING[site]
+        scrape_fcn()
+    for site, fcn in _SITE_SCRAPE_FCN_MAPPING.items():
+        fcn()
 
 
 @main.command("bet_stats")
