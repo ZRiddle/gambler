@@ -90,7 +90,8 @@ def score_match(match: Event, alert: PodAlert, team1_name: str, team2_name: str)
     home, away = alert.event_name.split(" vs ")
     score = 0
     # If it starts at the same time then +2
-    if match.start_date.timestamp() == alert.game_start_timestamp/1000:
+    # within 30m
+    if abs(match.start_date.timestamp() - alert.game_start_timestamp/1000) <= 30*60:
         score += 2.1
     # Score based on home team
     if home.lower() == team1_name.lower() or home.lower() == team2_name.lower():
