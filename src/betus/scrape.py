@@ -14,7 +14,7 @@ from tqdm import tqdm
 from src import leagues, utils, odds
 from src.betus import logger
 from src.betus import core as bu
-from src.bovada.bet import get_bet_status_update
+from src.websites.betus import parse_lines
 from src.db import get_session, Book, Sport, Event, Line, Team, PodAlert, Bet
 from src.proxy import get_smart_proxy_dict
 
@@ -84,23 +84,20 @@ def fetch_leagues(sport: leagues.Sport) -> List[dict]:
     return output
 
 
-def scrape_lines(commit: bool = True) -> List[Line]:
+def scrape_lines(commit: bool = True):
     """Scrape lines from BetUS's website."""
-    output = []
     logger.info("Fetching data")
     with get_session() as session:
-        book = Book.get(session, name=bu.SITE_NAME)
         for sport in _SPORTS_TO_SCRAPE:
-            output.extend(scrape_sport(session, book, sport))
-    if commit:
-        session.commit()
-        logger.info("Committed all lines to the database")
-    return output
+            scrape_sport(session, sport)
+        if commit:
+            session.commit()
+            logger.info("Committed all lines to the database")
+    return
 
 
-def scrape_sport(session: Session, book: Book, sport: leagues.Sport) -> List[Line]:
+def scrape_sport(session: Session, sport: leagues.Sport):
     """Scrape lines for a specific sport."""
-    output = []
     # Fetch all leagues for sport and scrape those pages.
     league_list = fetch_leagues(sport)
     url_list = [bu.BASE_URL.format(lg["href"]) for lg in league_list if not bu.is_bad_league(lg["name"])]
@@ -109,17 +106,17 @@ def scrape_sport(session: Session, book: Book, sport: leagues.Sport) -> List[Lin
     logger.debug(f"  Success: {success_count}/{len(resp_list)}")
     loop = [(lg, resp) for lg, resp in zip(league_list, resp_list)]
     for lg, resp in loop:
-        output.extend(fetch_league_data(lg["name"], resp, book, sport))
+        fetch_league_data(session, lg["name"], resp, sport)
 
-    return output
+    return
 
 
 def fetch_league_data(
+    session: Session,
     league: str,
     resp: requests.Response,
-    book: Book,
-    sport: Optional[leagues.Sport] = None,
-) -> List[Line]:
+    sport: leagues.Sport,
+):
     if resp is None or not resp.ok:
         reason = resp.reason if resp else resp
         logger.error(f"Response not okay for league: {league}, {reason}")
@@ -128,4 +125,70 @@ def fetch_league_data(
         resp.text.replace('class="col-3 p-0', 'class="g-ln col-3 p-0'),
         "html.parser",
     )
-    return _parse_data(soup, league, sport)
+    return _parse_data(session, sport, league, soup)
+
+
+def _get_event(game_data, sport: Optional[leagues.Sport] = None):
+    team0 = utils.clean_name(game_data[0]['Team'], sport)
+    team1 = utils.clean_name(game_data[1]['Team'], sport)
+    return f"{team0} vs {team1}"
+
+
+def _parse_data(
+    session: Session,
+    sport: leagues.Sport,
+    league: str,
+    soup: bs4.BeautifulSoup,
+):
+    output = []
+    num_events = 0
+    sport_id = Sport.get_or_create(session, name=sport.capitalize(), commit=True, verbose=True).id
+    blocks = soup.find_all(id="game-block")
+    if not blocks:
+        blocks = soup.find_all(class_="game-block")
+    for block in blocks:
+        game_date = block.find(class_="date font-weight-normal").text
+        try:
+            game_date = game_date.split("\xa0")[0]
+        except:
+            logger.error(f"broke on game date: {game_date}")
+            continue
+        games = block.find_all(class_="normal")
+        for game in games:
+            num_events += 1
+            game_time = game.find(class_="time").text.strip()
+            gate_datetime = dt.datetime.strptime(
+                dt.datetime.strptime(game_date, '%a, %b %d, %Y').strftime("%Y-%m-%d")
+                + dt.datetime.strptime(game_time, "%I:%M%p").strftime("T%H:%M:%S"),
+                "%Y-%m-%dT%H:%M:%S",
+            ) - dt.timedelta(hours=2)  # Convert from EST
+            game_link = game.find(class_="link-markets")["href"]
+            bet_text = [r.text.strip() for r in game.find_all(class_="g-ln")]
+            game_lines = parse_lines(bet_text)
+            event_name = _get_event(game_lines, sport)
+            team1_name, team2_name = event_name.split(" vs ")
+            team1 = Team.get_or_create(session, commit=True, verbose=True, name=team1_name, sport_id=sport_id)
+            team2 = Team.get_or_create(session, commit=True, verbose=True, name=team2_name, sport_id=sport_id)
+            new_event = Event.get_or_create(
+                session,
+                verbose=True,
+                commit=True,
+                start_date=gate_datetime,
+                sport_id=sport_id,
+                team1_id=team1.id,
+                team2_id=team2.id,
+            )
+            if not new_event.name:
+                new_event.name = event_name
+            if not new_event.league:
+                new_event.league = league
+            new_event.betus_link = game_link
+            session.commit()
+
+    logger.debug(f"{sport.capitalize()}: Parsed {num_events} events")
+    return output
+
+
+if __name__ == "__main__":
+    scrape_lines()
+    logger.info("Scrape complete")

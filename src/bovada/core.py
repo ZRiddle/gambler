@@ -67,13 +67,3 @@ def get_headers_with_auth() -> dict:
 def get_cookies_with_auth() -> dict:
     """Get cookies for Bovada API."""
     return {"sid": get_auth_token()}
-
-
-def get_event_data(web_url: str) -> list:
-    """Get lines for a specific event."""
-    url = EVENT_URL.format(web_url.split("sports/")[-1])
-    resp = requests.get(url, headers=HEADERS)
-    if resp.status_code != 200:
-        logger.error(f"Failed ({resp.reason}) to get event lines for {url}")
-        return []
-    return resp.json()

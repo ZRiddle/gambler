@@ -2,7 +2,7 @@
 from sqlalchemy import Column, Integer, String, ForeignKey, DateTime
 from sqlalchemy.orm import relationship, backref
 
-from src.db import Base, BaseMixin
+from src.db import Base, BaseMixin, logger
 
 
 class Event(Base, BaseMixin):
@@ -25,6 +25,39 @@ class Event(Base, BaseMixin):
     betonline_link = Column(String)
     betus_link = Column(String)
     everygame_link = Column(String)
+
+    @classmethod
+    def get_or_create(cls, session, commit: bool = False, verbose: bool = False, **kwargs):
+        """Get or create a model instance.
+
+        Args:
+            session: SQLAlchemy session
+            commit: Whether to commit the session
+            verbose: Whether to print verbose output
+            **kwargs: Model attributes
+        """
+        instance = session.query(cls).filter_by(**kwargs).first()
+        if instance:
+            return instance
+        # Also try switching team1 and team2
+        instance = session.query(cls).filter_by(
+            start_date=kwargs.get("start_date"),
+            sport_id=kwargs.get("sport_id"),
+            league=kwargs.get("league"),
+            name=kwargs.get("name"),
+            team1_id=kwargs["team2_id"],
+            team2_id=kwargs["team1_id"],
+        ).first()
+        if instance:
+            return instance
+        else:
+            if verbose:
+                logger.info(f"Creating new {cls.__name__} with {kwargs}")
+            instance = cls(**kwargs)
+            session.add(instance)
+            if commit:
+                session.commit()
+            return instance
 
     def __repr__(self):
         return f"<Event({self.league}|{self.name})>"

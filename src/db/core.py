@@ -4,7 +4,7 @@ from sqlalchemy.ext.declarative import declarative_base
 from sqlalchemy import create_engine
 from sqlalchemy.orm import scoped_session, sessionmaker, Session
 
-from src.bet import logger
+from src.db import logger
 
 _SQLITE_DB_FILENAME = "bet.db"
 

@@ -1,4 +1,5 @@
 beautifulsoup4~=4.12.2
+caffeine
 click~=8.1.7
 grequests~=0.7.0
 pandas~=2.1.4

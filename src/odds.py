@@ -55,3 +55,10 @@ def compute_win_amount(amount: float, odds: int) -> float:
     if odds < 0:
         return round(amount / abs(odds) * 100, 2)
     return int(amount * odds) / 100
+
+
+def compute_bet_amount(win_amount: float, odds: int) -> float:
+    """Compute bet amount given a desired win amount."""
+    if odds < 0:
+        return round(win_amount * abs(odds) / 100, 2)
+    return int(win_amount * 100 * 100 / odds) / 100 + 0.01

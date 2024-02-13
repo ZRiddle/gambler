@@ -1,3 +1,5 @@
+import logging
+
 from src.db.core import *
 
 from src.db.bet import Bet
@@ -7,6 +9,20 @@ from src.db.line import Line
 from src.db.sport import Sport
 from src.db.team import Team
 from src.db.pod_alert import PodAlert
+
+# Setup Logging
+logger = logging.getLogger(__name__)
+logger.setLevel(logging.DEBUG)
+
+formatter = logging.Formatter(
+    '%(asctime)s \x1b[36m[DB]\x1b[0m %(message)s',
+    datefmt='[%H:%M:%S]'
+)
+
+stream_handler = logging.StreamHandler()
+stream_handler.setLevel(logging.DEBUG)
+stream_handler.setFormatter(formatter)
+logger.addHandler(stream_handler)
 
 _ALL_BOOKS = [
     "Bovada",
@@ -51,3 +67,4 @@ def init_db():
                 session.add(Book(name=bk))
 
         session.commit()
+    print("Initialized db")

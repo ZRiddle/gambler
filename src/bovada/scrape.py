@@ -10,7 +10,7 @@ from sqlalchemy.orm import Session
 
 from src import leagues, utils, odds
 from src.bet.utils import green, magenta, yellow
-from src.bovada import logger, get_event_data
+from src.bovada import logger
 from src.bovada import core as bv
 from src.bovada.bet import get_bet_status_update
 from src.db import get_session, Book, Sport, Event, Line, Team, PodAlert, Bet
@@ -116,9 +116,9 @@ def scrape_lines(commit: bool = True) -> List[Line]:
         book = Book.get(session, name=bv.SITE_NAME)
         for sport in _SPORTS_TO_SCRAPE:
             output.extend(scrape_sport(session, book, sport))
-    if commit:
-        session.commit()
-        logger.info("Committed all lines to the database")
+        if commit:
+            session.commit()
+            logger.info("Committed all lines to the database")
     return output
 
 
@@ -217,13 +217,13 @@ def _parse_json_data(
                 session,
                 verbose=True,
                 commit=True,
-                name=event_name,
                 start_date=dt.datetime.fromtimestamp(event_data["startTime"] / 1000),
                 sport_id=sport_id,
-                league=league,
                 team1_id=team1.id,
                 team2_id=team2.id,
             )
+            new_event.name = event_name
+            new_event.league = league
             new_event.bovada_link = bv.WEBSITE_URL.format(event_data.get("link"))
             if _SCRAPE_LINES:
                 output.extend(parse_lines(session, event_data, new_event, book.id))
@@ -292,6 +292,30 @@ def _is_name_match(name1: str, name2: str) -> bool:
     )
 
 
+def get_event_data(web_url: str) -> list:
+    """Get lines for a specific event."""
+    url = bv.EVENT_URL.format(web_url.split("sports/")[-1])
+    resp = requests.get(url, headers=bv.HEADERS)
+    if resp.status_code != 200:
+        logger.error(f"Failed ({resp.reason}) to get event lines for {url}")
+        return []
+    return resp.json()
+
+
+def refresh_league_data(session: Session, sport: leagues.Sport, event_url: str):
+    """Refresh league data."""
+    book = Book.get(session, name=bv.SITE_NAME)
+    url_args = event_url.split("sports/")[-1]
+    url_args = url_args[:url_args.rfind("/")]
+    resp = _fetch_data(bv.BASE_URL.format(url_args))
+    if resp is None or not resp.ok:
+        logger.error(f"Failed to get league data for {bv.BASE_URL.format(url_args)}")
+        return
+
+    _parse_json_data(session, book, sport, resp.json())
+    session.commit()
+
+
 def find_event_lines(
     session: Session,
     event: Event,
@@ -300,6 +324,10 @@ def find_event_lines(
 ):
     book_id = Book.get_id_by_name(session, bv.SITE_NAME)
     json_data = get_event_data(event.bovada_link)
+    # if not json_data:
+    #     # Try to refresh the event link
+    #     refresh_league_data(session, leagues.Sport(alert.sport.name.upper()), event.bovada_link)
+    #     json_data = get_event_data(event.bovada_link)
     # Parse lines
     try:
         event_data = json_data[0]["events"][0]

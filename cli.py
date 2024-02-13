@@ -4,18 +4,13 @@ from typing import Dict
 import caffeine
 import click
 
-from src.bet import betus
+from src import db
 from src.bovada import scrape as bovada_scrape
 from src.pod import fetch as pod
 
 
 _SITE_SYNC_FCN_MAPPING: Dict[str, callable] = {
     "Bovada": bovada_scrape.update_bets_from_txns,
-}
-
-
-_SITE_MAPPING: Dict[str, callable] = {
-    "betus": betus.place_bet
 }
 
 
@@ -64,34 +59,15 @@ def bet_stats(no_sync: bool = False):
     pod.print_bet_stats()
 
 
-@main.command()
-@click.option("-s", "--site", required=True, help="The site where the bet will be placed.")
-@click.option("-u", "--url", required=True, help="URL of the game.")
-@click.option("-m", "--market", required=True, help="Name of the market.")
-@click.option("-l", "--line-name", required=True, help="Name of the betting line.")
-@click.option("-o", "--line-odds", required=True, help="Odds of the betting line.")
-@click.option("-v", "--line-value", type=str, default="", help="Value of the betting line.")
-@click.option("-a", "--bet-amount", type=float, default=5.0, help="Amount to bet (default is 5.0).")
-@click.option("--no-prompt", is_flag=True, help="Disable prompts for confirmation.")
-def bet(
-    site: str,
-    url: str,
-    market: str,
-    line_name: str,
-    line_odds: str,
-    line_value: str,
-    bet_amount: float = 5.0,
-    no_prompt: bool = False,
-):
-    bet_fcn = get_site_fcn(site)
-    bet_fcn(url, market, line_name, line_odds, line_value, bet_amount, no_prompt)
+@main.group("db")
+def db_group():
+    """DB group"""
 
 
-def get_site_fcn(site: str) -> callable:
-    fcn = _SITE_MAPPING.get(site.lower())
-    if not fcn:
-        raise NotImplemented(f"Site {site} not supported yet for automated betting.")
-    return fcn
+@db_group.command("init")
+def db_init():
+    """Init the db."""
+    db.init_db()
 
 
 if __name__ == "__main__":
