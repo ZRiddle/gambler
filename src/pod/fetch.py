@@ -6,7 +6,6 @@ from typing import List
 from sqlalchemy import or_, and_
 from sqlalchemy.orm import Session
 
-from src.bet.utils import magenta
 from src.db import Event, PodAlert, get_session, Team, Bet
 from src import pod
 from src.bovada import bet as bovada_bet
@@ -18,16 +17,12 @@ _BET_FCN_BY_BOOK = {
 }
 
 
-def _info(msg: str):
-    pod.logger.info(f"{magenta('[POD]')} {msg}")
-
-
 def get_alerts(place_bets: bool = False):
     """Get recent alerts and save them to db."""
     with get_session() as session:
         last_id = PodAlert.get_last_id(session) or pod.LAST_ALERT_ID
         new_alerts = pod.get_alerts(last_id)
-        _info(f"Got {len(new_alerts)} new alerts")
+        pod.logger.info(f"Got {len(new_alerts)} new alerts")
         _parse_alerts(new_alerts, session, place_bets)
 
 
@@ -35,18 +30,18 @@ def _parse_alerts(new_alerts: List[dict], session: Session, place_bets: bool = F
     for alert in new_alerts:
         alert_id = alert["id"]
         if PodAlert.get_by_id(session, alert_id):
-            _info(f"Alert {alert_id} already exists")
+            pod.logger.info(f"Alert {alert_id} already exists")
             continue
         new_alert = PodAlert.create_from_dict(session, alert)
-        _info(f"Saving new alert {new_alert}")
+        pod.logger.info(f"Saving new alert {new_alert}")
         if dt.datetime.fromtimestamp(new_alert.game_start_timestamp / 1000) < dt.datetime.now():
-            _info(f"Game is already over. Skipping match finding.")
+            pod.logger.info(f"Game is already over. Skipping match finding.")
             continue
 
         matches = find_matching_events(session, new_alert)
         for match, score in matches:
             if score > 3:
-                _info(f"  - Match ({score}):\t{match}")
+                pod.logger.info(f"  - Match ({score}):\t{match}")
                 lines = find_event_lines(session, match, new_alert, only_return_profitable=True)
                 if place_bets and len(lines) == 1:
                     line = lines[0]
@@ -54,7 +49,7 @@ def _parse_alerts(new_alerts: List[dict], session: Session, place_bets: bool = F
                     if bet_fcn:
                         bet_fcn(session, line, 1, new_alert)
                     else:
-                        _info(f"  - No bet function for {line.book.name}")
+                        pod.logger.info(f"  - No bet function for {line.book.name}")
 
 
 
@@ -131,27 +126,29 @@ def print_bet_stats():
     with get_session() as session:
         bets = Bet.get_scored_bets(session)
         n_bets = len(bets)
+        n_wins = sum(1 for b in bets if b.is_winner)
         risked = sum(b.bet_amount for b in bets)
         won = sum(b.to_win + b.bet_amount for b in bets if b.is_winner)
 
-        pod.logger.info(f"{n_bets:4.0f}\tTotal bets scored")
-        pod.logger.info(f"${risked:.2f}\tTotal risked")
-        pod.logger.info(f"${won - risked:.2f}\tNet profit")
-        pod.logger.info(f"{(won - risked)/risked:.2%}\tROI")
+        pod.logger.info(f"{n_bets:5.0f}\t Bets scored")
+        pod.logger.info(f"{n_wins:5.0f}\t Bets won")
+        pod.logger.info(f"${risked:.2f}\t Risked")
+        pod.logger.info(f"${won - risked:.2f}\t Net profit")
+        pod.logger.info(f"{(won - risked)/risked:.2%}\t ROI")
 
 
-def run(place_bets: bool = False, sleep_time: int = 20):
+def run(place_bets: bool = False, sleep_time: int = 7):
     """Run the fetcher."""
     time_since_scrape = time.time()
     while True:
-        if time.time() - time_since_scrape >= 15*60:
+        if time.time() - time_since_scrape >= 10*60:
             time_since_scrape = time.time()
             try:
                 scrape_lines()
             except:
                 pod.logger.error("Failed to scrape lines")
         get_alerts(place_bets)
-        pod.logger.info(f"Sleeping for {sleep_time} seconds")
+        # pod.logger.info(f"Sleeping for {sleep_time} seconds")
         time.sleep(sleep_time)
 
 

@@ -1,5 +1,7 @@
 from src import leagues
 
+SITE_NAME = "BetUS"
+
 BASE_URL = "https://www.betus.com.pa{}"
 URL = "https://www.betus.com.pa/sportsbook/{}/"
 ESPORTS_EVENTS_URL = "http://uplay.betus.com.pa/api/bettingfeed/prematch/events?LangCode=en-US"
@@ -19,4 +21,28 @@ SPORT_NAME_LOOKUP = {
     leagues.Sport.TABLE_TENNIS: 'Table Tennis',
 }
 
+BAD_LEAGUE_MATCHES = [
+    "awards",
+    "conferences",
+    "divisions",
+    "draft",
+    "heisman trophy",
+    "madness",
+    "nba championship",
+    "ncaaf championship",
+    "ncaam championship",
+    "ncaaw championship",
+    "outrights",
+    "props",
+    "season points",
+    "specials",
+    "stanley cup",
+]
+
+
+def is_bad_league(league_name: str) -> bool:
+    for match in BAD_LEAGUE_MATCHES:
+        if match.lower() in league_name.lower():
+            return True
+    return False
 

@@ -1,6 +1,7 @@
 """Cli entry point for everything."""
 from typing import Dict
 
+import caffeine
 import click
 
 from src.bet import betus
@@ -33,19 +34,32 @@ def main():
 )
 def run(no_bet: bool = False):
     """Run the main loop."""
-    pod.run(place_bets=not no_bet)
+    try:
+        caffeine.on(display=False)
+        pod.run(place_bets=not no_bet)
+    except KeyboardInterrupt:
+        caffeine.off()
 
 
 @main.command("sync")
 @click.option("-s", "--site", default="Bovada", help="The site to sync.")
-def sync(site: str):
+def sync(site: str = "Bovada"):
     """Sync the site."""
     sync_fcn = _SITE_SYNC_FCN_MAPPING[site]
     sync_fcn()
 
 
 @main.command("bet_stats")
-def bet_stats():
+@click.option(
+    "--no-sync",
+    default=False,
+    is_flag=True,
+    help="Whether to run the sync.",
+)
+def bet_stats(no_sync: bool = False):
+    if not no_sync:
+        for site, fcn in _SITE_SYNC_FCN_MAPPING.items():
+            fcn()
     """Get stats on bets."""
     pod.print_bet_stats()
 
