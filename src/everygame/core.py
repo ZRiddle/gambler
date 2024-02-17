@@ -1,3 +1,4 @@
+import os
 import logging
 from src import leagues
 
@@ -19,6 +20,9 @@ logger.addHandler(stream_handler)\
 SITE_NAME = "EveryGame"
 
 BASE_URL = "https://sports.everygame.eu"
+BETSLIP_ADD_URL = "https://sports.everygame.eu/en/BetSlip/Add/{}"
+BETSLIP_URL = "https://sports.everygame.eu/en/BetSlip/PlaceBets"
+TXN_HISTORY_URL = "https://sports.everygame.eu/en/History?_=1708124757087"
 
 HEADERS = {
     "User-Agent": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/75.0.3770.142 Safari/537.36",
@@ -44,6 +48,9 @@ _BAD_LEAGUE_MATCHES = [
     "props", "divisions", "conferences", "specials", "outrights", "salami"
 ]
 
+_AUTH_TOKEN = None
+_AUTH_TOKEN_FILEPATH = ".everygame_auth_token"
+
 
 def is_bad_league(league_name: str) -> bool:
     for match in _BAD_LEAGUE_MATCHES:
@@ -51,3 +58,18 @@ def is_bad_league(league_name: str) -> bool:
             return True
     return False
 
+
+def get_auth_token() -> str:
+    """Get Bovada auth token."""
+    global _AUTH_TOKEN
+    if _AUTH_TOKEN is None:
+        if not os.path.exists(_AUTH_TOKEN_FILEPATH):
+            raise ValueError(f"Auth token file not found: {_AUTH_TOKEN_FILEPATH}")
+        with open(_AUTH_TOKEN_FILEPATH, "r") as f:
+            _AUTH_TOKEN = f.read().strip()
+    return _AUTH_TOKEN
+
+
+def get_cookies_with_auth() -> dict:
+    """Get cookies for Bovada API."""
+    return {".ASPXFORMSAUTH": get_auth_token()}

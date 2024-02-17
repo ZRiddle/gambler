@@ -162,3 +162,4 @@ cython_debug/
 img/
 
 bet.db
+.*_auth_token

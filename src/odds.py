@@ -12,6 +12,8 @@ def guess_odds_type_to_american(odds: Union[str, int, float]) -> int:
         return decimal_to_american(float(odds))
     if "/" in odds:
         return fractional_to_american(odds)
+    if -99 < int(odds) < 99:
+        return decimal_to_american(float(odds))
     return int(odds)
 
 

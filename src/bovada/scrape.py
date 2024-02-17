@@ -13,7 +13,7 @@ from src.bet.utils import green, magenta, yellow
 from src.bovada import logger
 from src.bovada import core as bv
 from src.bovada.bet import get_bet_status_update
-from src.db import get_session, Book, Sport, Event, Line, Team, PodAlert, Bet
+from src.db import get_session, Book, Sport, Event, Line, Team, PodAlert, Bet, get_matching_lines
 from src.proxy import get_smart_proxy_dict
 
 _USE_PROXY = False
@@ -238,12 +238,13 @@ def parse_lines(
     verbose: bool = True,
 ) -> List[Line]:
     output = []
+    sport = leagues.Sport(match_event.sport.name.upper())
     for market_data in event_data["displayGroups"][0]["markets"]:
         has_draw_line = market_data["description"] == "3-Way Moneyline"
         market_name = utils.clean_market(market_data["description"])
         period = utils.clean_period_name(market_data.get("period", {}).get("description"))
         for line in market_data["outcomes"][:7]:
-            line_name = utils.clean_name(line["description"].strip(), match_event.sport)
+            line_name = utils.clean_name(line["description"].strip(), sport)
             handicap2 = line["price"].get("handicap2", "")
             if handicap2:
                 handicap = str((float(line["price"].get("handicap", "")) + float(handicap2)) / 2)
@@ -267,28 +268,6 @@ def parse_lines(
                 new_line.value = handicap
             output.append(new_line)
     return output
-
-
-def _is_value_match(line: Line, alert: PodAlert) -> bool:
-    """Check if the line value matches the alert."""
-    if line.market == "MoneyLine":
-        return True
-    if line.market == "Spread":
-        return abs(abs(float(line.value)) - abs(float(alert.points))) < 1
-    # Otherwise Total
-    return abs(abs(float(line.value)) - abs(float(alert.points))) <= 1
-
-
-def _is_name_match(name1: str, name2: str) -> bool:
-    name1 = name1.lower()
-    name2 = name2.lower()
-    return (
-        name1 == name2
-        or name1 in name2
-        or name2 in name1
-        or all([word in name2 for word in name1.split(" ")])
-        or all([word in name1 for word in name2.split(" ")])
-    )
 
 
 def get_event_data(web_url: str) -> list:
@@ -320,7 +299,9 @@ def find_event_lines(
     event: Event,
     alert: PodAlert,
     only_return_profitable: bool = False,
-):
+) -> List[Line]:
+    if event.bovada_link is None:
+        return []
     book_id = Book.get_id_by_name(session, bv.SITE_NAME)
     json_data = get_event_data(event.bovada_link)
     # if not json_data:
@@ -334,56 +315,14 @@ def find_event_lines(
         logger.error(f"Bad data for event: {event}, data={json_data}")
         return []
     lines = parse_lines(session, event_data, event, book_id, verbose=False)
-
-    hours_until_game = (alert.game_start_timestamp/1000 - dt.datetime.now().timestamp()) / 3600
-    price = alert.no_vig_price
-    value_txt = "   0"
-    if alert.points:
-        value_txt = f"{alert.points}"
-        if float(alert.points) > 0:
-            value_txt = f"+{alert.points}"
-    if price > 0:
-        price = f"+{price}"
-    logger.info(magenta(
-        f"[{alert.market}]\t{value_txt}\t"
-        f"{price} "
-        f"| {alert.period.rjust(4)} "
-        f"| {alert.outcome} | Starts in {hours_until_game:.2f}h"
-    ))
-    matching_lines = []
-    for line in lines:
-
-        is_match = (
-            line.market == alert.market
-            and line.period == alert.period
-            and _is_name_match(line.name, alert.outcome)
-            and _is_value_match(line, alert)
-        )
-        value_txt = ""
-        if line.value:
-            plus = ""
-            if float(line.value) > 0:
-                plus = "+"
-            value_txt = f"\t{plus}{line.value}"
-        odds_text = line.last_odds
-        if odds_text > 0:
-            odds_text = f"+{odds_text}"
-        if is_match:
-            ev = odds.compute_ev_profit(int(line.last_odds), int(alert.no_vig_price))
-            logger.info(green(f"[{line.market}]{value_txt}\t{odds_text} | {line.period.rjust(4)} | {line.name} | {ev*100:.1f}%"))
-            if only_return_profitable and ev < 0.01:
-                continue
-            matching_lines.append(line)
-        elif line.market == alert.market and line.period == alert.period:
-            logger.info(yellow(f"[{line.market}]{value_txt}\t{odds_text} | {line.period.rjust(4)} | {line.name}"))
     session.commit()
-    return matching_lines
+    return get_matching_lines(lines, alert, logger, only_return_profitable)
 
 
 def _parse_txn_response(json_data: dict) -> Dict[str, dict]:
     """Parse transaction response."""
     output = {}
-    logger.debug(f"Got {len(json_data['items'])} txns")
+    # logger.debug(f"Got {len(json_data['items'])} txns")
     for row in json_data["items"]:
         refs = row["aggregate"].get("wallet", {}).get("references", [""])
         if not refs:
@@ -410,6 +349,12 @@ def update_bets_from_txns(date_filter: Optional[str] = None):
         date_filter = (dt.datetime.now() - dt.timedelta(days=2)).strftime("%Y-%m-%dT%H:%M:%S.000Z")
     url = bv.TRANSACTION_HISTORY_URL.format(token=bv.get_auth_token(), date_filter=date_filter)
     resp = requests.get(url, headers=bv.get_headers_with_auth(), cookies=bv.get_cookies_with_auth())
+
+    if resp.status_code == 401:
+        logger.info(f"Auth token expired. Refreshing and retrying")
+        bv.refresh_auth_token()
+        resp = requests.get(url, headers=bv.get_headers_with_auth(), cookies=bv.get_cookies_with_auth())
+
     if not resp.ok:
         logger.error(f"Failed to get transaction history: {resp.status_code} - {resp.text}")
         return
@@ -438,7 +383,7 @@ def update_bets_from_txns(date_filter: Optional[str] = None):
                 update_count += 1
         session.commit()
     logger.info(f"{update_count} rows updated.")
-    logger.info(f"{pending_count} rows still pending.")
+    # logger.info(f"{pending_count} rows still pending.")
 
 
 if __name__ == "__main__":

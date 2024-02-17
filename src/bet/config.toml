@@ -21,23 +21,23 @@ explicit_wait = 60 # seconds
 	alert_user_if_failed = true # sends an alert and waits instead of failing
 
 [betonline]
-	main_page = "https://www.betonline.ag/"
+	main_page = "https://www.betonline.eu/"
+	login_page = "https://www.betonline.eu/"
 	title_contains = "BetOnline"
-
 
 	[betonline.login]
 	username_field = "username"  # ID
 	password_field = "password"  # ID
 	login_button = "login__form__submit-btn"  # CLASS_NAME
-	cookie_of_interest = "key" # cookie to check if login was successful
+	cookie_of_interest = "KEYCLOAK_IDENTITY" # cookie to check if login was successful
 
 [bovada]
 	main_page = "https://www.bovada.lv/"
+	login_page = "https://www.bovada.lv/?overlay=login"
 	title_contains = "Bovada"
 
-
 	[bovada.login]
-	username_field = "username"  # ID
-	password_field = "password"  # ID
-	login_button = "login__form__submit-btn"  # CLASS_NAME
-	cookie_of_interest = "key" # cookie to check if login was successful
+	username_field = "email"  # ID
+	password_field = "login-password"  # ID
+	login_button = "login-submit"
+	cookie_of_interest = "sid" # cookie to check if login was successful

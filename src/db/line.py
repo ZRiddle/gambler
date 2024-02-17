@@ -28,6 +28,7 @@ class Line(Base, BaseMixin):
     last_odds = Column(Integer)
     value = Column(String, default="0")
     has_draw_line = Column(Boolean, default=False)
+    game_id = Column(String, nullable=True)
     outcome_id = Column(String, nullable=True)
     price_id = Column(String, nullable=True)
 

@@ -1,3 +1,8 @@
+import datetime as dt
+from typing import List
+
+from src import odds
+from src.bet.utils import green, yellow, magenta
 from src.db.core import *
 
 from src.db.bet import Bet
@@ -36,6 +41,80 @@ _ALL_SPORTS = [
     "Snooker",
     "Politics",
 ]
+
+
+def is_value_match(line: Line, alert: PodAlert) -> bool:
+    """Check if the line value matches the alert."""
+    if line.market == "MoneyLine":
+        return True
+    if line.market == "Spread":
+        return abs(abs(float(line.value)) - abs(float(alert.points))) < 1
+    # Otherwise Total
+    return abs(abs(float(line.value)) - abs(float(alert.points))) <= 1
+
+
+def is_name_match(name1: str, name2: str) -> bool:
+    name1 = name1.lower()
+    name2 = name2.lower()
+    return (
+        name1 == name2
+        or name1 in name2
+        or name2 in name1
+        or all([word in name2 for word in name1.split(" ")])
+        or all([word in name1 for word in name2.split(" ")])
+    )
+
+
+def get_matching_lines(
+    lines: List[Line],
+    alert: PodAlert,
+    logger: logging.Logger,
+    only_return_profitable: bool = False,
+) -> List[Line]:
+    mins_until_game = (alert.game_start_timestamp/1000 - dt.datetime.now().timestamp()) / 60
+    price = alert.no_vig_price
+    value_txt = "   0"
+    if alert.points:
+        value_txt = f"{alert.points}"
+        if float(alert.points) > 0:
+            value_txt = f"+{alert.points}"
+    if price > 0:
+        price = f"+{price}"
+    logger.info(magenta(
+        f"[{alert.market}]\t{value_txt}\t"
+        f"{price} "
+        f"| {alert.period.rjust(4)} "
+        f"| {alert.outcome} | Starts in {mins_until_game:.1f}m"
+    ))
+    matching_lines = []
+    for line in lines:
+
+        is_match = (
+            line.market == alert.market
+            and line.period == alert.period
+            and is_name_match(line.name, alert.outcome)
+            and is_value_match(line, alert)
+        )
+        value_txt = ""
+        if line.value:
+            plus = ""
+            if float(line.value) > 0:
+                plus = "+"
+            value_txt = f"\t{plus}{line.value}"
+        odds_text = line.last_odds
+        if odds_text > 0:
+            odds_text = f"+{odds_text}"
+        if is_match:
+            ev = odds.compute_ev_profit(int(line.last_odds), int(alert.no_vig_price))
+            logger.info(
+                green(f"[{line.market}]{value_txt}\t{odds_text} | {line.period.rjust(4)} | {line.name} | {ev*100:.1f}%")
+            )
+            if only_return_profitable and ev < 0.01:
+                continue
+            matching_lines.append(line)
+        elif line.market == alert.market and line.period == alert.period and is_name_match(line.name, alert.outcome):
+            logger.info(yellow(f"[{line.market}]{value_txt}\t{odds_text} | {line.period.rjust(4)} | {line.name}"))
+    return matching_lines
 
 
 def init_db():

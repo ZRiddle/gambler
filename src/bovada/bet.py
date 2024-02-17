@@ -23,10 +23,10 @@ def _parse_bet_id_from_response(response: requests.Response) -> str:
 def place_bet(
     session: Session,
     line: Line,
-    amount: float,
     alert: PodAlert = None,
+    amount: float = 10.0,
     wait_for_status_update: bool = True,
-    balance_amount: bool = True,
+    balance_amount: bool = False,
 ) -> Bet:
     """Place a bet.
 
@@ -64,6 +64,13 @@ def place_bet(
     response = requests.post(bv.BETSLIP_URL, json=payload, headers=headers, cookies=bv.get_cookies_with_auth())
     session.commit()
 
+    if response.status_code == 401:
+        logger.info(f"Auth token expired. Refreshing and retrying")
+        bv.refresh_auth_token()
+        time.sleep(1)
+        headers = bv.get_headers_with_auth()
+        response = requests.post(bv.BETSLIP_URL, json=payload, headers=headers, cookies=bv.get_cookies_with_auth())
+
     if response.status_code != 200:
         logger.error(f"Failed to place bet: {response.status_code} - {response.text}")
         new_bet.status = "FAILED"
@@ -84,13 +91,13 @@ def place_bet(
     return new_bet
 
 
-def get_bet_status_update(bet_id: str, n_tries: int = 5) -> (str, str):
+def get_bet_status_update(bet_id: str, n_tries: int = 3) -> (str, str):
     """Get bet status update."""
     status, ref_id = _get_bet_status_update(bet_id)
     for _ in range(n_tries):
         if status in ["PENDING", "REQUEST_FAILED"]:
             time.sleep(1)
-            status = _get_bet_status_update(bet_id)
+            status, ref_id = _get_bet_status_update(bet_id)
             continue
         return status, ref_id
     return status, ref_id
@@ -101,8 +108,14 @@ def _get_bet_status_update(bet_id: str) -> (str, str):
     headers = bv.get_headers_with_auth()
     url = bv.BETSLIP_STATUS_URL.format(bet_id)
     response = requests.get(url, headers=headers, cookies=bv.get_cookies_with_auth())
+    if response.status_code == 401:
+        logger.info(f"Auth token expired. Refreshing and retrying")
+        bv.refresh_auth_token()
+        headers = bv.get_headers_with_auth()
+        response = requests.get(url, headers=headers, cookies=bv.get_cookies_with_auth())
+
     if response.status_code != 200:
-        logger.error(f"Failed to get bet status: {response.status_code} - {response.text}")
+        logger.error(f"Failed to get bet status for bet {bet_id}: {response.status_code} - {response.text}")
         return "REQUEST_FAILED", ""
     try:
         status = response.json().get("bets").get("bet")[0].get("response").get("status")

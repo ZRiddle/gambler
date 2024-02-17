@@ -7,13 +7,17 @@ from sqlalchemy import or_, and_
 from sqlalchemy.orm import Session
 
 from src.db import Event, PodAlert, get_session, Team, Bet
-from src import pod
-from src.bovada import bet as bovada_bet
-from src.bovada.scrape import find_event_lines, scrape_lines
+from src import pod, leagues
+from src.pod import maps
+import src.betonline.scrape
+import src.betus.scrape
+import src.bovada.scrape
 
 
-_BET_FCN_BY_BOOK = {
-    "Bovada": bovada_bet.place_bet,
+# TODO move to a config
+DEFAULT_BET_AMOUNT = 10
+BET_AMOUNT_BY_SPORT_ID = {
+    0: 3,  # Soccer
 }
 
 
@@ -42,15 +46,25 @@ def _parse_alerts(new_alerts: List[dict], session: Session, place_bets: bool = F
         for match, score in matches:
             if score > 3:
                 pod.logger.info(f"  - Match ({score}):\t{match}")
-                lines = find_event_lines(session, match, new_alert, only_return_profitable=True)
-                if place_bets and len(lines) == 1:
-                    line = lines[0]
-                    bet_fcn = _BET_FCN_BY_BOOK.get(line.book.name)
-                    if bet_fcn:
-                        bet_fcn(session, line, 1, new_alert)
-                    else:
-                        pod.logger.info(f"  - No bet function for {line.book.name}")
-
+                for _, find_lines_fcn in maps.FIND_LINES_FCN_BY_BOOK.items():
+                    lines = find_lines_fcn(session, match, new_alert, only_return_profitable=True)
+                    if place_bets and len(lines) == 1:
+                        line = lines[0]
+                        bet_fcn = maps.BET_FCN_BY_BOOK.get(line.book.name.lower())
+                        if bet_fcn:
+                            bet_fcn(
+                                session,
+                                line,
+                                new_alert,
+                                amount=BET_AMOUNT_BY_SPORT_ID.get(match.sport_id, DEFAULT_BET_AMOUNT))
+                        else:
+                            pod.logger.info(f"  - No bet function for {line.book.name}")
+                # if match.betonline_link:
+                #     pod.logger.info(f"  - BetOnline: {match.betonline_link}")
+                if match.betus_link:
+                    pod.logger.info(f"  - BetUS:     {match.betus_link}")
+                if match.everygame_link:
+                    pod.logger.info(f"  - EveryGame: {match.everygame_link}")
 
 
 def find_matching_events(session: Session, alert: PodAlert) -> List[tuple[Event, float]]:
@@ -65,8 +79,10 @@ def find_matching_events(session: Session, alert: PodAlert) -> List[tuple[Event,
 
     matches = (
         session.query(Event).filter(
-            # Match sport
-            and_(Event.sport_id == alert.sport_id,
+            and_(
+                # Match sport
+                Event.sport_id == alert.sport_id,
+                Event.bovada_link.is_not(None),
                 # Match at least 1 team
                 or_(
                     Event.team1_id == team1_id,
@@ -131,21 +147,30 @@ def print_bet_stats():
         risked = sum(b.bet_amount for b in bets)
         won = sum(b.to_win + b.bet_amount for b in bets if b.is_winner)
 
-        pod.logger.info(f"{n_bets:5.0f}\t Bets scored")
-        pod.logger.info(f"{n_wins:5.0f}\t Bets won")
-        pod.logger.info(f"${risked:.2f}\t Risked")
-        pod.logger.info(f"${won - risked:.2f}\t Net profit")
-        pod.logger.info(f"{(won - risked)/risked:.2%}\t ROI")
+        pod.logger.info(f"Bets scored\t{n_bets:.0f}")
+        pod.logger.info(f"Bets won\t{n_wins:.0f}")
+        pod.logger.info(f"Risked\t\t${risked:.2f}")
+        pod.logger.info(f"Net profit\t${won - risked:.2f}")
+        pod.logger.info(f"ROI\t\t{(won - risked)/risked:.1%}")
 
 
-def run(place_bets: bool = False, sleep_time: int = 7):
+def run(place_bets: bool = False, sleep_time: int = 5):
     """Run the fetcher."""
     time_since_scrape = time.time()
+    time_since_auth = time.time()
     while True:
-        if time.time() - time_since_scrape >= 10*60:
+        if time.time() - time_since_auth >= 10*60:
+            time_since_auth = time.time()
+            try:
+                for _, auth_fcn in maps.SITE_AUTH_FCN.items():
+                    auth_fcn()
+            except:
+                pass
+        if time.time() - time_since_scrape >= 20*60:
             time_since_scrape = time.time()
             try:
-                scrape_lines()
+                src.bovada.scrape.scrape_lines()
+                src.betonline.scrape.scrape_lines()
             except:
                 pod.logger.error("Failed to scrape lines")
         get_alerts(place_bets)

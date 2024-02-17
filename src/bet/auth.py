@@ -71,7 +71,7 @@ class AuthBackend:
         if self.username and self.password:
             self.cookies = login(driver, site=self.site, username=self.username, password=self.password)
 
-        logger.debug(green("Authenticating browser with cookies"))
+        # logger.debug(green("Authenticating browser with cookies"))
 
         driver.get(config[self.site]['main_page'])
         WebDriverWait(driver, config['explicit_wait']).until(EC.title_contains(config[self.site]["title_contains"]))
@@ -148,6 +148,13 @@ def _get_betonline_login_page(driver, site):
     login_button.click()
 
 
+def _save_auth_cookie(site: str, auth_cookie: dict):
+    """Save the auth cookie to a file."""
+    with open(f".{site.lower()}_auth_token", "w") as file:
+        file.write(auth_cookie["value"])
+    logger.debug(green(f"Saved auth token to .{site.lower()}_auth_token"))
+
+
 def login(driver, site: str, username: str, password: str):
     """
     Logs in the user using the email and password
@@ -176,8 +183,14 @@ def login(driver, site: str, username: str, password: str):
     password_field.clear()
     password_field.send_keys(password)
 
-    # submits the form
-    submit = driver.find_element(By.CLASS_NAME, config[site]['login']['login_button'])
+    if site.lower() == "bovada":
+        # Clicks the "Remember Me" checkbox
+        remember_me = driver.find_element(By.ID, "remember-me-label")
+        remember_me.click()
+        submit = driver.find_element(By.ID, config[site]['login']['login_button'])
+    else:
+        # submits the form
+        submit = driver.find_element(By.CLASS_NAME, config[site]['login']['login_button'])
     submit.click()
 
     # Wait until the session id cookie is set
@@ -186,12 +199,19 @@ def login(driver, site: str, username: str, password: str):
     cookie_of_interest = config[site]['login']['cookie_of_interest']
     logger.debug(f"Waiting for cookie='{cookie_of_interest}'...")
 
-    while not driver.get_cookie(cookie_of_interest):
+    while (
+        not driver.get_cookies(cookie_of_interest)
+        or not [x for x in driver.get_cookies() if x["name"] == cookie_of_interest]
+    ):
         sleep(0.5)
         if time() - start_time > config['explicit_wait']:
             logger.error(red(f"Couldn't find cooke={cookie_of_interest}. cookies={driver.get_cookies()}"))
             raise InsufficientAuth()  # TODO: Make this something more real
 
+    cookie = driver.get_cookie(cookie_of_interest)
+    if not cookie:
+        cookie = [x for x in driver.get_cookies() if x["name"] == cookie_of_interest][0]
+    _save_auth_cookie(site, cookie)
     # wait until the url changes
     WebDriverWait(driver, config['explicit_wait']).until(EC.url_changes(config[site]['login_page']))
 

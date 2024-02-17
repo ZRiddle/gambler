@@ -43,5 +43,5 @@ class Bet(Base, BaseMixin):
             f"<Bet({self.book.name}|"
             f"{self.event.name}|"
             f"{self.line.market}|"
-            f"{self.bet_amount} @ {self.odds}|{self.status})>"
+            f"${self.bet_amount:.2f}|{self.odds}|{self.status})>"
         )

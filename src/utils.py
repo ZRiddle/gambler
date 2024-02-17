@@ -1,3 +1,4 @@
+import json
 import os
 import re
 
@@ -122,6 +123,7 @@ def clean_name(name: str, sport: leagues.Sport) -> str:
 
     name = (
         name.lower()
+        .replace(".", "")
         .replace("å", "a")
         .replace("â", "a")
         .replace("ä", "a")
@@ -207,21 +209,31 @@ def clean_name(name: str, sport: leagues.Sport) -> str:
         .replace("farjestads", "farjestad")
         .replace("homenetmen", "homentmen")
         .replace("val dor", "valdor")
+        .replace("-", " ")
     )
 
     if len(name) > 2 and name[-2] == " ":
         name = name[:-2]
+    if name[:3].lower() in [
+        "ac ", "ad ", "as ", "cd ", "cf ", "cs ", "cr ", "cv ",
+        "es ", "fc ", "fk ", "hk ", "hc ", "hp ", "if ", "ifk", "ik ",
+        "ks ", "kks", "kv ", "js ", "nk ", "gs ",
+        "rc ", "rsb", "sd ", "ssv", "sv ", "sk ", "tsg"
+        "ud ", "uts", "us ", "uc ", "uf ", "vfb"
+    ]:
+        name = name[3:].strip()
+
     for i in range(2):
         if name[-3:].lower() in [
-            "afc", " ap", " bc", " ce", " cf", " df",
-            " ec", " es", " fc", " hc", " hk",
-            " ii", " ik", "iii", " jr", " ke", " kk",
-            " nc", " pr", " rn", "(w)", " sc",
-            " sr", "u19", "u20", "u21", "u22", "u23",
+            "afc", " ac", "af", " ap", " bc", " bk", " ce", " cf", " df",
+            " ec", " es", " fc", " hc", " hk", " hf",
+            " if", " ii", " ik", "iii", " jr", " ke", " kk",
+            " nc", " pr", " rn", "(w)", " sc", " sk", " sp",
+            " sr", "u19", "u20", "u21", "u22", "u23", " rj",
             "ulf", "l1h", "l1q", "l2q", "l3q",
 
         ]:
-            name = name[:-3]
+            name = name[:-3].strip()
     if sport in _SPORTS_WITHOUT_TEAM_NAMES:
         return _clean_doubles_name(name)
     name = re.sub(r"[^A-Za-z ]+", "", name).title().strip()
@@ -246,11 +258,11 @@ def clean_period_name(period: str) -> str:
         return "1H"
     if period.lower() in ["2nd half", "2nd period", "2nd set", "second half"]:
         return "2H"
-    if period.lower() in ["q1", "1st quarter", "first quarter", "first set", "s1", "first period", "p1"]:
+    if period.lower() in ["q1", "1st quarter", "first quarter", "first set", "s1", "first period", "p1", "1st Period"]:
         return "Q1"
-    if period.lower() in ["q2", "2nd quarter", "second quarter", "second set", "s2", "second period", "p2"]:
+    if period.lower() in ["q2", "2nd quarter", "second quarter", "second set", "s2", "second period", "p2", "2nd Period"]:
         return "Q2"
-    if period.lower() in ["q3", "3rd quarter", "third quarter", "third set", "s3", "third period", "p3"]:
+    if period.lower() in ["q3", "3rd quarter", "third quarter", "third set", "s3", "third period", "p3", "3rd Period"]:
         return "Q3"
     print(f"Warning: Couldn't match period: '{period}'")
     return period
@@ -270,3 +282,15 @@ def clean_market(market: str) -> str:
 
 def clean_league_name(league: str) -> str:
     return league.replace(" - ", " ")
+
+
+def build_js_request(url, headers: dict, payload: dict) -> str:
+    jsrequest = "var xhr = new XMLHttpRequest();\n"
+    jsrequest += f"xhr.open('POST', '{url}', false);\n"
+    for k, v in headers.items():
+        jsrequest += f"xhr.setRequestHeader('{k}', '{v}');\n"
+    param_str = json.dumps(payload).replace(" ", "")
+    jsrequest += f"xhr.send('{param_str}');\n"
+    jsrequest += "return xhr.response;"
+    return jsrequest
+

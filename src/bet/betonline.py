@@ -26,7 +26,7 @@ _MARKET_NAMES_MAP = {
 
 
 # Testing Params
-game_url = "https://sports.betonline.ag/sportsbook/martial-arts/mma/game/490275879"
+game_url = "https://sports.betonline.eu/sportsbook/martial-arts/mma/game/490275879"
 market_name = "MoneyLine"
 line_name = "Blaydes"
 line_odds = "-115"
@@ -236,13 +236,13 @@ def _set_bet_amount(driver, bet_amount: float):
 
 # Get balances
 """
-fetch("https://api.betonline.ag/customer/api/customer/update-balance", {
+fetch("https://api.betonline.eu/customer/api/customer/update-balance", {
   "headers": {
     "accept": "application/json, text/plain, */*",
     "accept-language": "en-US,en;q=0.9",
     "access-control-allow-headers": "Content-Type",
     "access-control-allow-methods": "GET, POST",
-    "access-control-allow-origin": "https://api.betonline.ag/customer/api/customer/update-balance",
+    "access-control-allow-origin": "https://api.betonline.eu/customer/api/customer/update-balance",
     "actual-time": "1706891186866",
     "authorization": "Bearer REDACTED",
     "content-type": "application/json",
@@ -259,7 +259,7 @@ fetch("https://api.betonline.ag/customer/api/customer/update-balance", {
     "utc-offset": "420",
     "utc-time": "Fri, 02 Feb 2024 16:26:26 GMT"
   },
-  "referrer": "https://www.betonline.ag/",
+  "referrer": "https://www.betonline.eu/",
   "referrerPolicy": "strict-origin-when-cross-origin",
   "body": null,
   "method": "POST",
@@ -270,13 +270,13 @@ fetch("https://api.betonline.ag/customer/api/customer/update-balance", {
 
 # Bet History
 """
-fetch("https://api.betonline.ag/report/api/report/get-bet-history", {
+fetch("https://api.betonline.eu/report/api/report/get-bet-history", {
   "headers": {
     "accept": "application/json, text/plain, */*",
     "accept-language": "en-US,en;q=0.9",
     "access-control-allow-headers": "Content-Type",
     "access-control-allow-methods": "GET, POST",
-    "access-control-allow-origin": "https://api.betonline.ag/report/api/report/get-bet-history",
+    "access-control-allow-origin": "https://api.betonline.eu/report/api/report/get-bet-history",
     "actual-time": "1706891286147",
     "authorization": "Bearer REDACTED",
     "content-type": "application/json",
@@ -293,7 +293,7 @@ fetch("https://api.betonline.ag/report/api/report/get-bet-history", {
     "utc-offset": "420",
     "utc-time": "Fri, 02 Feb 2024 16:28:06 GMT"
   },
-  "referrer": "https://www.betonline.ag/",
+  "referrer": "https://www.betonline.eu/",
   "referrerPolicy": "strict-origin-when-cross-origin",
   "body": "{\"Id\":null,\"EndDate\":\"2024-02-02T09:28:06.146Z\",\"StartDate\":\"2024-01-03T00:00:00.000Z\",\"Status\":null,\"Product\":null,\"WagerType\":null,\"FreePlayFlag\":null,\"StartPosition\":0,\"TotalPerPage\":100,\"IsDailyFigureReport\":false}",
   "method": "POST",
@@ -302,3 +302,154 @@ fetch("https://api.betonline.ag/report/api/report/get-bet-history", {
 });
 """
 
+
+# Place bet
+"""
+fetch("https://api-betslip.betonline.eu/betslip/place-bets", {
+  "headers": {
+    "accept": "application/json",
+    "accept-language": "en-US,en;q=0.9",
+    "authorization": "Bearer REDACTED",
+    "content-type": "application/json",
+    "gsetting": "bolnasite",
+    "sec-ch-ua": "\"Not A(Brand\";v=\"99\", \"Google Chrome\";v=\"121\", \"Chromium\";v=\"121\"",
+    "sec-ch-ua-mobile": "?0",
+    "sec-ch-ua-platform": "\"macOS\"",
+    "sec-fetch-dest": "empty",
+    "sec-fetch-mode": "cors",
+    "sec-fetch-site": "same-site"
+  },
+  "referrer": "https://sports.betonline.eu/",
+  "referrerPolicy": "strict-origin-when-cross-origin",
+  "body": "{\"state\":{\"lines\":[{\"eventId\":490317311,\"marketId\":1,\"selectionId\":341018,\"periodId\":0,\"wagerType\":2,\"overUnder\":0,\"marketType\":0,\"source\":3}],\"straight\":{\"picks\":[{\"lineIndex\":0,\"odds\":300,\"points\":0,\"initialOdds\":300,\"initialPoints\":0,\"toRisk\":1,\"pitcherOption\":-1,\"useFreePlay\":false}]},\"parlay\":{\"picks\":[],\"toRisk\":0},\"robin\":{\"picks\":[],\"robinOptions\":[]},\"teaser\":{\"picks\":[]},\"ifbet\":{\"picks\":[],\"ifBetOptionSelected\":0},\"reverse\":{\"picks\":[]}},\"isConfirmedBet\":true,\"lineChangeOption\":0,\"device\":3}",
+  "method": "POST",
+  "mode": "cors",
+  "credentials": "include"
+});
+
+
+"""
+payload = {
+    "state": {
+        "lines": [{
+          "eventId": 490317311,
+            "marketId": 1,
+            "selectionId": 341018,
+            "periodId": 0,
+            "wagerType": 2,
+            "overUnder": 0,
+            "marketType": 0,  # MoneyLine
+            "source": 3
+                  }], "straight": {
+            "picks": [{
+                          "lineIndex": 0, "odds": 300, "points": 0, "initialOdds": 300, "initialPoints": 0, "toRisk": 1,
+                          "pitcherOption": -1, "useFreePlay": False
+                      }]
+        }, "parlay": {"picks": [], "toRisk": 0}, "robin": {"picks": [], "robinOptions": []}, "teaser": {"picks": []},
+        "ifbet": {"picks": [], "ifBetOptionSelected": 0}, "reverse": {"picks": []}
+    }, "isConfirmedBet": True, "lineChangeOption": 0, "device": 3
+}
+
+"""
+Total - Over
+{"newPick":{"line":{"eventId":490317311,"marketId":1,"selectionId":341016,"periodId":0,"wagerType":3,"overUnder":1,"marketType":0,"source":3},"odds":-110,"points":5.5},"lines":[],"parlay":{"picks":[]},"ifbet":{"picks":[],"ifBetOptionSelected":0},"teaser":{"picks":[]}}
+Total - Under
+{"newPick":{"line":{"eventId":490317311,"marketId":1,"selectionId":341017,"periodId":0,"wagerType":3,"overUnder":2,"marketType":0,"source":3},"odds":-120,"points":5.5},"lines":[],"parlay":{"picks":[],"toRisk":0},"ifbet":{"picks":[],"ifBetOptionSelected":0},"teaser":{"picks":[]}}
+Spread
+{"newPick":{"line":{"eventId":490317311,"marketId":1,"selectionId":341016,"periodId":0,"wagerType":1,"overUnder":0,"marketType":0,"source":3},"odds":220,"points":-1.5},"lines":[],"parlay":{"picks":[],"toRisk":0},"ifbet":{"picks":[],"ifBetOptionSelected":0},"teaser":{"picks":[]}}
+Spread
+{"newPick":{"line":{"eventId":490317614,"marketId":1,"selectionId":513,   "periodId":0,"wagerType":1,"overUnder":0,"marketType":0,"source":3},"odds":-107,"points":-6.5},"lines":[],"parlay":{"picks":[]},"ifbet":{"picks":[],"ifBetOptionSelected":0},"teaser":{"picks":[]}}
+MoneyLine 1H
+{"newPick":{"line":{"eventId":490317614,"marketId":1,"selectionId":513,   "periodId":1,"wagerType":2,"overUnder":0,"marketType":0,"source":3},"odds":-190,"points":0},"lines":[],"parlay":{"picks":[],"toRisk":0},"ifbet":{"picks":[],"ifBetOptionSelected":0},"teaser":{"picks":[],"toRisk":0,"teaserOptionSelected":0}}
+MoneyLine 1Q
+{"newPick":{"line":{"eventId":490317614,"marketId":1,"selectionId":513,   "periodId":3,"wagerType":2,"overUnder":0,"marketType":0,"source":3},"odds":-162,"points":0},"lines":[],"parlay":{"picks":[],"toRisk":0},"ifbet":{"picks":[],"ifBetOptionSelected":0},"teaser":{"picks":[],"toRisk":0,"teaserOptionSelected":0}}
+Spread 1H
+{"newPick":{"line":{"eventId":490317614,"marketId":1,"selectionId":514,   "periodId":1,"wagerType":1,"overUnder":0,"marketType":0,"source":3},"odds":-110,"points":3.5},"lines":[],"parlay":{"picks":[],"toRisk":0},"ifbet":{"picks":[],"ifBetOptionSelected":0},"teaser":{"picks":[],"toRisk":0,"teaserOptionSelected":0}}
+"""
+
+# Token Auth
+"""
+fetch("https://api.betonline.eu/api/auth/realms/betonline/protocol/openid-connect/token", {
+  "headers": {
+    "accept": "*/*",
+    "accept-language": "en-US,en;q=0.9",
+    "content-type": "application/x-www-form-urlencoded",
+    "sec-ch-ua": "\"Not A(Brand\";v=\"99\", \"Google Chrome\";v=\"121\", \"Chromium\";v=\"121\"",
+    "sec-ch-ua-mobile": "?0",
+    "sec-ch-ua-platform": "\"macOS\"",
+    "sec-fetch-dest": "empty",
+    "sec-fetch-mode": "cors",
+    "sec-fetch-site": "same-site"
+  },
+  "referrer": "https://sports.betonline.eu/",
+  "referrerPolicy": "strict-origin-when-cross-origin",
+  "body": "code=5cfc7dc7-d11b-4ca8-97c8-58a6bbd11a88.40e2d860-0501-43bd-9afd-c4268aae2ec5.86959340-fa8e-47db-b831-f194b3b9b9c9&grant_type=authorization_code&client_id=betonline-web&redirect_uri=https%3A%2F%2Fsports.betonline.eu%2Fsilent-check-sso.html&code_verifier=3E2K1vChQ0eNxjOkEUilE4GvUpDmzAdeeetOAd79xYBF7HECV468C1mMHdUY1kfC46LW4hHbPTjUQBipzc0sjgCRwIILFBL9",
+  "method": "POST",
+  "mode": "cors",
+  "credentials": "include"
+});
+"""
+
+"""
+fetch("https://api.betonline.eu/api/auth/realms/betonline/protocol/openid-connect/token", {
+  "headers": {
+    "accept": "*/*",
+    "accept-language": "en-US,en;q=0.9",
+    "content-type": "application/x-www-form-urlencoded",
+    "sec-ch-ua": "\"Not A(Brand\";v=\"99\", \"Google Chrome\";v=\"121\", \"Chromium\";v=\"121\"",
+    "sec-ch-ua-mobile": "?0",
+    "sec-ch-ua-platform": "\"macOS\"",
+    "sec-fetch-dest": "empty",
+    "sec-fetch-mode": "cors",
+    "sec-fetch-site": "same-site"
+  },
+  "referrer": "https://www.betonline.eu/",
+  "referrerPolicy": "strict-origin-when-cross-origin",
+  "body": "grant_type=refresh_token&refresh_token=eyJhbGciOiJIUzI1NiIsInR5cCIgOiAiSldUIiwia2lkIiA6ICI0MmVjYWRjZC00MjBiLTQ0MGItODFhMC1kNGZmZThiOWNhNWQifQ.eyJleHAiOjE3MDgyODc1NjEsImlhdCI6MTcwODAyODM2MSwianRpIjoiZTE1MDg2NmEtZjkwZS00NTA5LTlhYzUtMzEwNjBhMzZiMWY3IiwiaXNzIjoiaHR0cHM6Ly9hcGkuYmV0b25saW5lLmV1L2FwaS9hdXRoL3JlYWxtcy9iZXRvbmxpbmUiLCJhdWQiOiJodHRwczovL2FwaS5iZXRvbmxpbmUuZXUvYXBpL2F1dGgvcmVhbG1zL2JldG9ubGluZSIsInN1YiI6ImY6NmRmMjgzYWMtNWE0NC00OTE0LWEwZjQtMTdhMTcwZmQ5ZTEwOkI0ODQ2ODYzIiwidHlwIjoiUmVmcmVzaCIsImF6cCI6ImJldG9ubGluZS13ZWIiLCJub25jZSI6IjQ2NGUxYzAzLTVjYzgtNDBkNC1iN2JmLWE5ZDM0MzZhYjkwOCIsInNlc3Npb25fc3RhdGUiOiI0MGUyZDg2MC0wNTAxLTQzYmQtOWFmZC1jNDI2OGFhZTJlYzUiLCJzY29wZSI6Im9wZW5pZCBwcm9maWxlIGVtYWlsIn0.WCoflU6O1wpT42USFM1UyRs46GTlX8drM5MWIsQkngw&client_id=betonline-web",
+  "method": "POST",
+  "mode": "cors",
+  "credentials": "include"
+});
+"""
+from src.betonline.bet import *
+import json
+import requests
+# body = "grant_type=refresh_token&refresh_token=eyJhbGciOiJIUzI1NiIsInR5cCIgOiAiSldUIiwia2lkIiA6ICI0MmVjYWRjZC00MjBiLTQ0MGItODFhMC1kNGZmZThiOWNhNWQifQ.eyJleHAiOjE3MDgzMTA0MzEsImlhdCI6MTcwODA1MTIzMSwianRpIjoiMjFmNGJjYjQtNWFlMC00Nzk0LWJhMTktYWJiNjE0MjQxMjY3IiwiaXNzIjoiaHR0cHM6Ly9hcGkuYmV0b25saW5lLmV1L2FwaS9hdXRoL3JlYWxtcy9iZXRvbmxpbmUiLCJhdWQiOiJodHRwczovL2FwaS5iZXRvbmxpbmUuZXUvYXBpL2F1dGgvcmVhbG1zL2JldG9ubGluZSIsInN1YiI6ImY6NmRmMjgzYWMtNWE0NC00OTE0LWEwZjQtMTdhMTcwZmQ5ZTEwOkI0ODQ2ODYzIiwidHlwIjoiUmVmcmVzaCIsImF6cCI6ImJldG9ubGluZS13ZWIiLCJub25jZSI6IjVhNGM0ODUwLTZkNzQtNGM5OC04ZmVhLTEzYmU0MjJjMmRjYyIsInNlc3Npb25fc3RhdGUiOiI0MzUxNDk2MC02ZjZiLTQ4MGQtOGU0YS05NGFlMGUyYzkxOTEiLCJzY29wZSI6Im9wZW5pZCBwcm9maWxlIGVtYWlsIn0.oV4oU7ixPCPbI55rwaP9z8AtCjKVwfyQVx-zjNAJRzY&client_id=betonline-web"
+# body = "code=3d67cb56-77fb-4c81-bf68-91f27dd59234.43514960-6f6b-480d-8e4a-94ae0e2c9191.86959340-fa8e-47db-b831-f194b3b9b9c9&grant_type=authorization_code&client_id=betonline-web&redirect_uri=https%3A%2F%2Fwww.betonline.eu%2F&code_verifier=q2p6jB9CrF3GA8GIzGdUKUNCh3pvr786AAKpUncxFMSGzgDYhFTA0IAok0oruNkeaT3kNtJwrWAbOQ4jwgypXieEsZ8SmIfe"
+
+with open(".betonline_auth_token", "r") as f:
+    data = json.load(f)
+
+body = f"grant_type=refresh_token&refresh_token={data['refresh_token']}&client_id=betonline-web"
+headers = {k: v for k,v in bo.HEADERS.items()}
+headers["Content-Type"] = "application/x-www-form-urlencoded"
+
+resp = requests.post("https://api.betonline.eu/api/auth/realms/betonline/protocol/openid-connect/token", data=body, headers=headers,)
+if resp.status_code != 200:
+    print(resp)
+    print(resp.text)
+
+with open(".betonline_auth_token", "w") as f:
+    json.dump(resp.json(), f, indent=4)
+
+
+
+with open(".betonline_auth_token", "r") as f:
+    data = json.load(f)
+
+# Check token
+headers = {k: v for k,v in bo.HEADERS.items()}
+headers["Authorization"] = f"Bearer {data['access_token']}"
+resp = requests.post("https://api.betonline.eu/customer/api/customer/update-balance", headers=headers)
+print(resp)
+
+
+
+# HERITAGE
+HERITAGE_WSS_GET = "https://sys-wss.heritagesports.eu/socket.io/?EIO=3&transport=polling&t=OsokSnq"
+
+headers = {k: v for k,v in bo.HEADERS.items()}
+headers.pop("Content-Type")
+resp = requests.get(HERITAGE_WSS_GET, headers=headers)
+
+WSS_URL = f"https://sys-wss.heritagesports.eu/socket.io/?EIO=3&transport=polling&t=OsokSsF&sid={resp.text[12:32]}"

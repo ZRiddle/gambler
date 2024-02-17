@@ -17,25 +17,26 @@ from src.db import get_session, Sport, Event, Team
 from src.proxy import get_smart_proxy_dict
 
 _USE_PROXY = False
+_ASYNC_CALLS = False
 
 _SPORTS_TO_SCRAPE = [
     # POD sports
     leagues.Sport.SOCCER,
-    leagues.Sport.TENNIS,
     leagues.Sport.BASKETBALL,
     leagues.Sport.HOCKEY,
     leagues.Sport.VOLLEYBALL,
     leagues.Sport.HANDBALL,
-    leagues.Sport.FOOTBALL,
+    # leagues.Sport.FOOTBALL,
+    leagues.Sport.TENNIS,
     leagues.Sport.MMA,
 ]
 
 
 def _async_fetch_urls(url_list: List[str]) -> List[requests.Response]:
-    MAX_CONNECTIONS = 5
+    MAX_CONNECTIONS = 1
     results = []
     while url_list:
-        time.sleep(0.3)
+        time.sleep(0.5)
         sublist = url_list[:MAX_CONNECTIONS]
         del url_list[:MAX_CONNECTIONS]
         if _USE_PROXY:
@@ -79,11 +80,14 @@ def fetch_leagues(sport: leagues.Sport) -> List[dict]:
     return output
 
 
-def scrape_lines(commit: bool = True):
+def scrape_lines(commit: bool = True, sport: Optional[leagues.Sport] = None):
     """Scrape lines from BetUS's website."""
+    sports_to_scrape = _SPORTS_TO_SCRAPE
+    if sport:
+        sports_to_scrape = [sport]
     with get_session() as session:
-        for sport in _SPORTS_TO_SCRAPE:
-            scrape_sport(session, sport)
+        for spr in sports_to_scrape:
+            scrape_sport(session, spr)
         if commit:
             session.commit()
             logger.info("Committed all lines to the database")
@@ -95,15 +99,25 @@ def scrape_sport(session: Session, sport: leagues.Sport):
     # Fetch all leagues for sport and scrape those pages.
     logger.info(f"Fetching leagues for {sport.capitalize()}")
     league_list = fetch_leagues(sport)
-    url_list = [bu.BASE_URL.format(lg["href"]) for lg in league_list if not bu.is_bad_league(lg["name"])]
-    resp_list = _async_fetch_urls(url_list)
-    success_count = sum([(resp is not None and resp.ok) for resp in resp_list])
-    logger.debug(f"  Success: {success_count}/{len(resp_list)}")
-    loop = [(lg, resp) for lg, resp in zip(league_list, resp_list)]
-    for lg, resp in loop:
+    if _ASYNC_CALLS:
+        url_list = [bu.BASE_URL.format(lg["href"]) for lg in league_list if not bu.is_bad_league(lg["name"])]
+        resp_list = _async_fetch_urls(url_list)
+        success_count = sum([(resp is not None and resp.ok) for resp in resp_list])
+        logger.debug(f"  Success: {success_count}/{len(resp_list)}")
+        loop = [(lg, resp) for lg, resp in zip(league_list, resp_list)]
+        for lg, resp in loop:
+            fetch_league_data(session, lg["name"], resp, sport)
+        return
+    for lg in league_list:
+        time.sleep(0.4)
+        if bu.is_bad_league(lg["name"]):
+            continue
+        resp = requests.get(bu.BASE_URL.format(lg["href"]), headers=bu.HEADERS)
+        if resp.status_code == 429:
+            logger.error("Too many requests")
+            time.sleep(5)
+            return
         fetch_league_data(session, lg["name"], resp, sport)
-
-    return
 
 
 def fetch_league_data(

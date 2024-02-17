@@ -1,33 +1,27 @@
 """Cli entry point for everything."""
-from typing import Dict
-
 import caffeine
 import click
 
 from src import db
-from src import bovada
-import src.bovada.scrape
-from src import betus
-import src.betus.scrape
-from src import everygame
-import src.everygame.scrape
 from src.pod import fetch as pod
-
-
-_SITE_SYNC_FCN_MAPPING: Dict[str, callable] = {
-    bovada.SITE_NAME.lower(): bovada.scrape.update_bets_from_txns,
-}
-
-_SITE_SCRAPE_FCN_MAPPING: Dict[str, callable] = {
-    bovada.SITE_NAME.lower(): bovada.scrape.scrape_lines,
-    betus.SITE_NAME.lower(): betus.scrape.scrape_lines,
-    everygame.SITE_NAME.lower(): everygame.scrape.scrape_lines,
-}
+from src.pod import maps
 
 
 @click.group("main")
 def main():
     """Cli entry-point"""
+
+
+@main.command("auth")
+@click.option("-s", "--site", default=None, help="The site to sync.")
+def auth(site: str):
+    """Authenticate the site."""
+    if site:
+        auth_fcn = maps.SITE_AUTH_FCN[site]
+        auth_fcn()
+        return
+    for site, auth_fcn in maps.SITE_AUTH_FCN.items():
+        auth_fcn()
 
 
 @main.command("run")
@@ -52,11 +46,11 @@ def run(no_bet: bool = False):
 def sync(site: str):
     """Sync the site."""
     if site:
-        sync_fcn = _SITE_SYNC_FCN_MAPPING[site.lower()]
+        sync_fcn = maps.SITE_SYNC_FCN[site.lower()]
         sync_fcn()
         return
-    for site, fcn in _SITE_SYNC_FCN_MAPPING.items():
-        fcn()
+    for site, sync_fcn in maps.SITE_SYNC_FCN.items():
+        sync_fcn()
 
 
 @main.command("scrape")
@@ -64,14 +58,14 @@ def sync(site: str):
 def scrape(site: str):
     """Scrape the site."""
     if site:
-        scrape_fcn = _SITE_SCRAPE_FCN_MAPPING[site]
+        scrape_fcn = maps.SITE_SCRAPE_FCN[site]
         scrape_fcn()
         return
-    for site, fcn in _SITE_SCRAPE_FCN_MAPPING.items():
+    for site, fcn in maps.SITE_SCRAPE_FCN.items():
         fcn()
 
 
-@main.command("bet_stats")
+@main.command("stats")
 @click.option(
     "--no-sync",
     default=False,
@@ -80,8 +74,8 @@ def scrape(site: str):
 )
 def bet_stats(no_sync: bool = False):
     if not no_sync:
-        for site, fcn in _SITE_SYNC_FCN_MAPPING.items():
-            fcn()
+        for site, sync_fcn in maps.SITE_SYNC_FCN.items():
+            sync_fcn()
     """Get stats on bets."""
     pod.print_bet_stats()
 

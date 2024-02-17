@@ -43,8 +43,6 @@ class Event(Base, BaseMixin):
         instance = session.query(cls).filter_by(
             start_date=kwargs.get("start_date"),
             sport_id=kwargs.get("sport_id"),
-            league=kwargs.get("league"),
-            name=kwargs.get("name"),
             team1_id=kwargs["team2_id"],
             team2_id=kwargs["team1_id"],
         ).first()

@@ -31,8 +31,8 @@ Response looks like this:
 from sqlalchemy import Column, Integer, String, Float, ForeignKey
 from sqlalchemy.orm import relationship, backref
 
-from src import leagues, utils, odds
 from src.db import Base, BaseMixin, Sport
+from src import leagues, utils, odds
 
 
 class PodAlert(Base, BaseMixin):
