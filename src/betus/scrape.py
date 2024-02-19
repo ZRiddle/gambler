@@ -14,7 +14,7 @@ from src import leagues, utils
 from src.betus import logger
 from src.betus import core as bu
 from src.websites.betus import parse_lines
-from src.db import get_session, Sport, Event, Team
+from src.db import get_session, Sport, Event, Team, PodAlert, Book, get_matching_lines, Line
 from src.proxy import get_smart_proxy_dict
 
 _USE_PROXY = False
@@ -203,6 +203,76 @@ def _parse_data(
             session.commit()
 
     logger.debug(f"{sport.capitalize()} ({league}): Parsed {num_events} events")
+    return output
+
+
+def find_event_lines(
+    session: Session,
+    event: Event,
+    alert: PodAlert,
+    only_return_profitable: bool = False,
+):
+    if event.betonline_link is None:
+        return []
+    book_id = Book.get_id_by_name(session, bu.SITE_NAME)
+    proxies = {}
+    if _USE_PROXY:
+        proxies = get_smart_proxy_dict()
+    resp = requests.get(event.betus_link, headers=bu.HEADERS, proxies=proxies)
+    if not resp.ok:
+        logger.error(f"Failed to fetch event link: {resp.reason} - {resp.text}")
+        return []
+    soup = bs4.BeautifulSoup(resp.text, "html.parser")
+
+    lines = parse_event_lines(session, soup, event, book_id, verbose=False)
+    session.commit()
+    return get_matching_lines(lines, alert, logger, only_return_profitable=only_return_profitable)
+
+
+def parse_event_lines(
+    session: Session,
+    soup: bs4.BeautifulSoup,
+    match_event: Event,
+    book_id: int,
+    verbose: bool = True,
+) -> List[Line]:
+    """Parse lines for event."""
+    output = []
+    sport = leagues.Sport(match_event.sport.name.upper())
+    # Assume each section is a different market
+    sections = soup.find_all(class_="main-markets-container")
+    for section in sections:
+        title = section.find(class_="main-markets-title").text.strip()
+        if "Team Total" in title:
+            continue
+        has_draw = "Draw" in [x.text.strip() for x in section.find_all(class_="team-name")]
+        period = "Game"  # Only game right now. Need to click to get other periods...
+        market_name = utils.clean_market(title)
+        items = section.find_all(class_="main-markets-component left")
+        for items in items:
+            line_id = items[0]["id"]
+            # TODO
+            # line_name = _get_line_name(col.find(class_="tablebutton").get("title"), market_name, sport)
+            # value = col.find(class_="bs").get("data-o-pts")
+            # last_odds = int(col.find(class_="odds")["data-o-cnt"])
+            # dec_odds = col.find(class_="odds")["data-o-dec"]
+            #
+            # new_line = Line.get_or_create(
+            #     session,
+            #     verbose=verbose,
+            #     book_id=book_id,
+            #     event_id=match_event.id,
+            #     period=period,
+            #     market=market_name,
+            #     name=line_name,
+            #     has_draw_line=has_draw,
+            #     outcome_id=line_id,
+            # )
+            # new_line.last_odds = last_odds
+            # new_line.price_id = dec_odds
+            # if value:
+            #     new_line.value = value
+            # output.append(new_line)
     return output
 
 
