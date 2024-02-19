@@ -17,7 +17,7 @@ def place_bet(
     alert: PodAlert = None,
     amount: float = 10.0,
     wait_for_status_update: bool = True,
-    balance_amount: bool = True,
+    balance_amount: bool = False,
 ) -> Bet:
     """Place a bet.
 
@@ -35,8 +35,10 @@ def place_bet(
         logger.info(f"Bet already exists for line {line.id}")
         return
     # If positive odds, reduce bet amount so that the to_win amount = amount
-    if balance_amount and line.last_odds < 0:
-        amount = odds.compute_bet_amount(amount, line.last_odds)
+    amount_win = odds.compute_bet_amount(amount, line.last_odds)
+    if amount < 1 or amount_win < 1:
+        logger.info(f"Bet amount too low: {amount} - {amount_win}")
+        amount = max(1.0, odds.compute_bet_amount(1.0, line.last_odds))
     payload = build_payload(line, amount)
     headers = bo.get_headers_with_auth()
     book_id = Book.get_id_by_name(session, bo.SITE_NAME)

@@ -38,7 +38,10 @@ def place_bet(
     # If positive odds, reduce bet amount so that the to_win amount = amount
     if balance_amount and line.last_odds > 0:
         amount = odds.compute_bet_amount(amount, line.last_odds)
-        amount = max(amount, 1.0)
+    if amount < 1:
+        logger.info(f"Bet amount too low: {amount}")
+        amount = 1.0
+
     s = requests.session()
     if not clear_bet_slip(s):
         return

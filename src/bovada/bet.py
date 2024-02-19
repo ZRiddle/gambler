@@ -45,6 +45,9 @@ def place_bet(
     # If positive odds, reduce bet amount so that the to_win amount = amount
     if balance_amount and line.last_odds > 0:
         amount = odds.compute_bet_amount(amount, line.last_odds)
+    if amount < 1:
+        logger.info(f"Bet amount too low: {amount}")
+        amount = 1.0
     payload = build_payload(line, amount)
     headers = bv.get_headers_with_auth()
     book_id = Book.get_id_by_name(session, bv.SITE_NAME)
