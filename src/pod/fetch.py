@@ -37,7 +37,10 @@ def _parse_alerts(new_alerts: List[dict], session: Session, place_bets: bool = F
             continue
         new_alert = PodAlert.create_from_dict(session, alert)
         pod.logger.info(f"Saving new alert {new_alert}")
-        if dt.datetime.fromtimestamp(new_alert.game_start_timestamp / 1000) < dt.datetime.now():
+        if (
+            dt.datetime.fromtimestamp(new_alert.game_start_timestamp / 1000)
+            < (dt.datetime.now() + dt.timedelta(minutes=5))
+        ):
             pod.logger.info(f"Game is already over. Skipping match finding.")
             continue
 
@@ -54,7 +57,7 @@ def _parse_alerts(new_alerts: List[dict], session: Session, place_bets: bool = F
                     if place_bets and len(lines) > 0:
                         for line in lines:
                             bet_fcn = maps.BET_FCN_BY_BOOK.get(line.book.name.lower())
-                            amount = bet_amount.get_bet_amount(line, new_alert, len(lines))
+                            amount = bet_amount.get_bet_amount(line, new_alert)
                             if bet_fcn:
                                 bet_fcn(
                                     session,

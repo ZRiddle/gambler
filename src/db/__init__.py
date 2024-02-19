@@ -73,6 +73,7 @@ def get_matching_lines(
     alert: PodAlert,
     logger: logging.Logger,
     only_return_profitable: bool = False,
+    only_show_good_matches: bool = True,
 ) -> List[Line]:
     mins_until_game = (alert.game_start_timestamp/1000 - dt.datetime.now().timestamp()) / 60
     price = alert.no_vig_price
@@ -115,7 +116,12 @@ def get_matching_lines(
             if only_return_profitable and ev < 0.005:
                 continue
             matching_lines.append(line)
-        elif line.market == alert.market and line.period == alert.period and is_name_match(line.name, alert.outcome):
+        elif (
+            not only_show_good_matches
+            and line.market == alert.market
+            and line.period == alert.period
+            and is_name_match(line.name, alert.outcome)
+        ):
             logger.info(yellow(f"[{line.market}]{value_txt}\t{odds_text} | {line.period.rjust(4)} | {line.name}"))
     return matching_lines
 

@@ -54,6 +54,13 @@ def sync(site: str):
         sync_fcn()
 
 
+@main.command("bal")
+def balance():
+    """Get the balance."""
+    for site, balance_fcn in maps.BALANCE_FCN_BY_BOOK.items():
+        _ = balance_fcn(log=True)
+
+
 @main.command("scrape")
 @click.option("-s", "--site", default=None, help="The site to scrape.")
 def scrape(site: str):

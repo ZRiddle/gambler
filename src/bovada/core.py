@@ -34,6 +34,7 @@ BETSLIP_URL = "https://services.bovada.lv/services/sports/bet/betslip"
 BETSLIP_STATUS_URL = "https://services.bovada.lv/services/sports/bet/betslip/{}"
 TRANSACTION_HISTORY_URL = "https://services.bovada.lv/services/transaction-group/v1/profiles/{token}/transactions?createdAtFrom={date_filter}&size=30&categoryPrefix=BGS-SB,%20BGS-DST&categoryPrefixExclusion=BN-LK-CA,BN-ULK-CA&outcome=&scroll=&language=en&summary=true"
 LOGIN_URL = "https://services.bovada.lv/services/login-service/v1/login"
+BALANCE_URL = "https://services.bovada.lv/services/wallet-gateway/v1/profiles/{}/balances"
 
 URL_PARAMS = {
     leagues.POLITICS: ["politics", "us-politics"],
@@ -137,3 +138,22 @@ def get_headers_with_auth() -> dict:
 def get_cookies_with_auth() -> dict:
     """Get cookies for Bovada API."""
     return {"sid": get_auth_token()}
+
+
+def get_balance(log: bool = False) -> float:
+    """Get the balance."""
+    resp = requests.get(
+        BALANCE_URL.format(get_auth_token()),
+        headers=get_headers_with_auth(),
+        cookies=get_cookies_with_auth(),
+    )
+    if resp.status_code != 200:
+        logger.error(f"Bad Request: {resp.status_code} - {resp.text} - {resp.reason}")
+        return 0
+    for row in resp.json()[::-1]:
+        if row["type"] == "Total":
+            if log:
+                logger.info(f"Balance: ${row['amount']}")
+            return float(row["amount"])
+    logger.error(f"Failed to get balance: {resp.text}")
+    return 0

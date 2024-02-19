@@ -42,3 +42,9 @@ SITE_AUTH_FCN = {
     betonline.SITE_NAME.lower(): betonline.refresh_auth_if_bad,
     everygame.SITE_NAME.lower(): everygame.refresh_auth_if_bad,
 }
+
+BALANCE_FCN_BY_BOOK = {
+    bovada.SITE_NAME.lower(): bovada.get_balance,
+    betonline.SITE_NAME.lower(): betonline.get_balance,
+    everygame.SITE_NAME.lower(): everygame.get_balance,
+}

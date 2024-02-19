@@ -174,3 +174,15 @@ def build_js_request(url, headers: dict, payload: dict) -> str:
     jsrequest += f"xhr.send('{param_str}');\n"
     jsrequest += "return xhr.response;"
     return jsrequest
+
+
+def get_balance(log: bool = False) -> float:
+    """Get the balance."""
+    resp = requests.post(BALANCE_URL, headers=get_headers_with_auth())
+    if resp.status_code != 200:
+        logger.error(f"Bad Request: {resp.status_code} - {resp.text} - {resp.reason}")
+        return 0
+    balance = float(resp.json()["Profile"]["TotalBalance"])
+    if log:
+        logger.info(f"Balance: ${balance}")
+    return balance

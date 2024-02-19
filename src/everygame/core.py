@@ -16,7 +16,7 @@ formatter = logging.Formatter(
 stream_handler = logging.StreamHandler()
 stream_handler.setLevel(logging.DEBUG)
 stream_handler.setFormatter(formatter)
-logger.addHandler(stream_handler)\
+logger.addHandler(stream_handler)
 
 SITE_NAME = "EveryGame"
 
@@ -92,3 +92,14 @@ def get_auth_token() -> str:
 def get_cookies_with_auth() -> dict:
     """Get cookies for Bovada API."""
     return {".ASPXFORMSAUTH": get_auth_token()}
+
+
+def get_balance(log: bool = False) -> float:
+    """Get the balance."""
+    resp = requests.get(BALANCE_URL, headers=HEADERS, cookies=get_cookies_with_auth())
+    if resp.status_code != 200:
+        logger.error(f"Bad Request: {resp.status_code} - {resp.text} - {resp.reason}")
+        return 0
+    if log:
+        logger.info(f"Balance: ${float(resp.json())}")
+    return float(resp.json())

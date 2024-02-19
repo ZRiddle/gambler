@@ -15,4 +15,4 @@ def print_bet_stats():
         logger.info(f"Bets won\t\t{n_wins:.0f}")
         logger.info(f"Risked\t\t${risked:.2f}")
         logger.info(f"Net profit\t${won - risked:.2f}")
-        logger.info(f"ROI\t\t{(won - risked)/risked:.1%}")
+        logger.info(f"Exp Value\t{(won - risked)/risked:.1%}")

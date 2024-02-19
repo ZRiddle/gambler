@@ -222,7 +222,7 @@ def _get_period_and_market(market_name: str) -> tuple[str, str]:
         market = "MoneyLine"
     elif "Total" in market_name or "Goal" in market_name:
         market = "Total"
-    elif "Spread" in market_name:
+    elif "Spread" in market_name or "Handicap" in market_name:
         market = "Spread"
     return period, market
 
