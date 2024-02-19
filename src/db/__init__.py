@@ -47,10 +47,13 @@ def is_value_match(line: Line, alert: PodAlert) -> bool:
     """Check if the line value matches the alert."""
     if line.market == "MoneyLine":
         return True
-    if line.market == "Spread":
-        return abs(abs(float(line.value)) - abs(float(alert.points))) < 1
-    # Otherwise Total
-    return abs(abs(float(line.value)) - abs(float(alert.points))) <= 1
+    # Make sure the sign is the same
+    if float(line.value) * float(alert.points) < 0:
+        return False
+    if abs(float(alert.points)) <= 5:
+        # Tighter diff for lower totals and spreads (like soccer)
+        return abs(abs(float(line.value)) - abs(float(alert.points))) < 0.5
+    return abs(abs(float(line.value)) - abs(float(alert.points))) < 1
 
 
 def is_name_match(name1: str, name2: str) -> bool:

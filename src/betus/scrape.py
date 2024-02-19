@@ -1,4 +1,5 @@
 """Scrape data from Bovada's website."""
+import dataclasses as dc
 import datetime as dt
 import functools
 import time
@@ -18,6 +19,7 @@ from src.proxy import get_smart_proxy_dict
 
 _USE_PROXY = False
 _ASYNC_CALLS = False
+_LEAGUE_MENU_IDX = 0
 
 _SPORTS_TO_SCRAPE = [
     # POD sports
@@ -30,6 +32,13 @@ _SPORTS_TO_SCRAPE = [
     leagues.Sport.TENNIS,
     leagues.Sport.MMA,
 ]
+
+
+@dc.dataclass
+class MenuLeague:
+    name: str
+    href: str
+    sport: leagues.Sport
 
 
 def _async_fetch_urls(url_list: List[str]) -> List[requests.Response]:
@@ -61,63 +70,61 @@ def _fetch_menu_soup() -> bs4.BeautifulSoup:
     )
 
 
-def fetch_leagues(sport: leagues.Sport) -> List[dict]:
+def fetch_leagues() -> List[MenuLeague]:
     """Fetch all the leagues for a given sport."""
     output = []
-    sport_name = bu.SPORT_NAME_LOOKUP.get(sport, sport.capitalize()).replace(" ", "-")
-    soup = _fetch_menu_soup()
-    sport_list = soup.find(class_=sport_name)
-    if sport_list is None:
-        logger.error(f"Failed to find list for Sport={sport}, sport_name={sport_name}")
-        return output
-    league_list = sport_list.find_all('li')
-    for lg in league_list:
-        league_name = lg.a.text.strip()
-        league_href = lg.a['href']
-        if bu.is_bad_league(league_name):
+    for sport in _SPORTS_TO_SCRAPE:
+        sport_name = bu.SPORT_NAME_LOOKUP.get(sport, sport.capitalize()).replace(" ", "-")
+        soup = _fetch_menu_soup()
+        sport_list = soup.find(class_=sport_name)
+        if sport_list is None:
+            logger.error(f"Failed to find list for Sport={sport}, sport_name={sport_name}")
             continue
-        output.append({"name": league_name, "href": league_href})
+        league_list = sport_list.find_all('li')
+        for lg in league_list:
+            league_name = lg.a.text.strip()
+            league_href = lg.a['href']
+            if bu.is_bad_league(league_name):
+                continue
+            output.append(MenuLeague(
+                name=league_name,
+                href=league_href,
+                sport=sport,
+            ))
     return output
 
 
-def scrape_lines(commit: bool = True, sport: Optional[leagues.Sport] = None):
+def scrape_lines(commit: bool = True):
     """Scrape lines from BetUS's website."""
-    sports_to_scrape = _SPORTS_TO_SCRAPE
-    if sport:
-        sports_to_scrape = [sport]
     with get_session() as session:
-        for spr in sports_to_scrape:
-            scrape_sport(session, spr)
+        _scrape_lines(session)
         if commit:
             session.commit()
             logger.info("Committed all lines to the database")
     return
 
 
-def scrape_sport(session: Session, sport: leagues.Sport):
-    """Scrape lines for a specific sport."""
-    # Fetch all leagues for sport and scrape those pages.
-    logger.info(f"Fetching leagues for {sport.capitalize()}")
-    league_list = fetch_leagues(sport)
-    if _ASYNC_CALLS:
-        url_list = [bu.BASE_URL.format(lg["href"]) for lg in league_list if not bu.is_bad_league(lg["name"])]
-        resp_list = _async_fetch_urls(url_list)
-        success_count = sum([(resp is not None and resp.ok) for resp in resp_list])
-        logger.debug(f"  Success: {success_count}/{len(resp_list)}")
-        loop = [(lg, resp) for lg, resp in zip(league_list, resp_list)]
-        for lg, resp in loop:
-            fetch_league_data(session, lg["name"], resp, sport)
-        return
-    for lg in league_list:
+def _scrape_lines(session: Session):
+    """Scrape leagues until we get a too many requests."""
+    # Fetch all leagues
+    global _LEAGUE_MENU_IDX
+    league_list = fetch_leagues()
+    while _LEAGUE_MENU_IDX < len(league_list):
         time.sleep(0.4)
-        if bu.is_bad_league(lg["name"]):
-            continue
-        resp = requests.get(bu.BASE_URL.format(lg["href"]), headers=bu.HEADERS)
+        resp = requests.get(bu.BASE_URL.format(league_list[_LEAGUE_MENU_IDX].href), headers=bu.HEADERS)
         if resp.status_code == 429:
-            logger.error("Too many requests")
-            time.sleep(5)
+            logger.error(f"Error: {resp.status_code} Too many requests")
+            time.sleep(1)
             return
-        fetch_league_data(session, lg["name"], resp, sport)
+        fetch_league_data(
+            session,
+            league_list[_LEAGUE_MENU_IDX].name,
+            resp,
+            league_list[_LEAGUE_MENU_IDX].sport,
+        )
+        _LEAGUE_MENU_IDX += 1
+    # Reset to 0 if we get to the end
+    _LEAGUE_MENU_IDX = 0
 
 
 def fetch_league_data(

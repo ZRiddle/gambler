@@ -6,10 +6,11 @@ from typing import List
 from sqlalchemy import or_, and_
 from sqlalchemy.orm import Session
 
-from src.db import Event, PodAlert, get_session, Team, Bet
+from src.db import Event, PodAlert, get_session, Team
 from src import pod
 from src.pod import maps
 import src.betonline.scrape
+import src.betus.scrape
 import src.bovada.scrape
 import src.everygame.scrape
 
@@ -56,7 +57,7 @@ def _parse_alerts(new_alerts: List[dict], session: Session, place_bets: bool = F
                     except Exception as e:
                         pod.logger.error(f"Failed to find lines for {site_name}: {e}")
                         continue
-                    if place_bets and len(lines) == 1:
+                    if place_bets and len(lines) > 0:
                         line = lines[0]
                         bet_fcn = maps.BET_FCN_BY_BOOK.get(line.book.name.lower())
                         amount = BET_AMOUNT_BY_SPORT_ID.get(match.sport_id, DEFAULT_BET_AMOUNT)
@@ -162,6 +163,7 @@ def run(place_bets: bool = False, sleep_time: int = 5):
                 src.bovada.scrape.scrape_lines()
                 src.everygame.scrape.scrape_lines()
                 src.betonline.scrape.scrape_lines()
+                src.betus.scrape.scrape_lines()
             except:
                 pod.logger.error("Failed to scrape lines")
         get_alerts(place_bets)

@@ -39,6 +39,16 @@ _SPORTS_TO_SCRAPE = [
     # leagues.Sport.TABLE_TENNIS,
 ]
 
+_GOOD_API_MARKETS = [
+    "Game Lines",
+    "Game Spreads/Totals",
+    "Alternate Lines",
+]
+
+_BAD_MARKETS = [
+    "Draw No Bet",
+]
+
 
 @dc.dataclass
 class League:
@@ -239,11 +249,18 @@ def parse_lines(
 ) -> List[Line]:
     output = []
     sport = leagues.Sport(match_event.sport.name.upper())
-    for market_data in event_data["displayGroups"][0]["markets"]:
+    markets_data = []
+    num_markets = 1
+    if sport == leagues.Sport.BASKETBALL:
+        num_markets = 3
+    [markets_data.extend(m["markets"]) for m in event_data["displayGroups"] if m["description"] in _GOOD_API_MARKETS]
+    for market_data in markets_data:
+        if market_data["description"] in _BAD_MARKETS:
+            continue
         has_draw_line = market_data["description"] == "3-Way Moneyline"
         market_name = utils.clean_market(market_data["description"])
         period = utils.clean_period_name(market_data.get("period", {}).get("description"))
-        for line in market_data["outcomes"][:7]:
+        for line in market_data["outcomes"]:
             line_name = utils.clean_name(line["description"].strip(), sport)
             handicap2 = line["price"].get("handicap2", "")
             if handicap2:

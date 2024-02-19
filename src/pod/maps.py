@@ -20,9 +20,9 @@ SITE_SYNC_FCN: Dict[str, callable] = {
 
 SITE_SCRAPE_FCN: Dict[str, callable] = {
     betonline.SITE_NAME.lower(): betonline.scrape.scrape_lines,
-    betus.SITE_NAME.lower(): betus.scrape.scrape_lines,
     bovada.SITE_NAME.lower(): bovada.scrape.scrape_lines,
     everygame.SITE_NAME.lower(): everygame.scrape.scrape_lines,
+    betus.SITE_NAME.lower(): betus.scrape.scrape_lines,
 }
 
 BET_FCN_BY_BOOK = {
