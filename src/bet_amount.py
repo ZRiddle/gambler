@@ -43,9 +43,9 @@ def get_bet_amount(line: Line, alert: PodAlert, n_lines: int = 1) -> float:
 
     # Add multiplier based on EV
     if ev > 20:
-        amount *= 1.6
+        amount *= 1.4
     elif ev > 10:
-        amount *= 1.3
+        amount *= 1.2
     elif ev > 5:
         amount *= 1.1
 
