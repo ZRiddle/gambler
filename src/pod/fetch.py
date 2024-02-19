@@ -7,7 +7,7 @@ from sqlalchemy import or_, and_
 from sqlalchemy.orm import Session
 
 from src.db import Event, PodAlert, get_session, Team
-from src import pod
+from src import pod, bet_amount
 from src.pod import maps
 import src.betonline.scrape
 import src.betus.scrape
@@ -18,12 +18,6 @@ import src.everygame.scrape
 # TODO move to a config
 RE_SCRAPE_MINUTES = 20  # Re-scrape lines every X minutes
 RE_AUTH_MINUTES = 10  # Re-check authentications every X minutes
-DEFAULT_BET_AMOUNT = 30
-BET_AMOUNT_LARGE_ODDS = 5
-BET_AMOUNT_BY_SPORT_ID = {
-    1: 25,  # Soccer
-    2: 8,  # Tennis
-}
 
 
 def get_alerts(place_bets: bool = False):
@@ -58,20 +52,18 @@ def _parse_alerts(new_alerts: List[dict], session: Session, place_bets: bool = F
                         pod.logger.error(f"Failed to find lines for {site_name}: {e}")
                         continue
                     if place_bets and len(lines) > 0:
-                        line = lines[0]
-                        bet_fcn = maps.BET_FCN_BY_BOOK.get(line.book.name.lower())
-                        amount = BET_AMOUNT_BY_SPORT_ID.get(match.sport_id, DEFAULT_BET_AMOUNT)
-                        if line.last_odds >= 250:
-                            amount = BET_AMOUNT_LARGE_ODDS
-                        if bet_fcn:
-                            bet_fcn(
-                                session,
-                                line,
-                                new_alert,
-                                amount=amount,
-                            )
-                        else:
-                            pod.logger.info(f"  - No bet function for {line.book.name}")
+                        for line in lines:
+                            bet_fcn = maps.BET_FCN_BY_BOOK.get(line.book.name.lower())
+                            amount = bet_amount.get_bet_amount(line, new_alert, len(lines))
+                            if bet_fcn:
+                                bet_fcn(
+                                    session,
+                                    line,
+                                    new_alert,
+                                    amount=amount,
+                                )
+                            else:
+                                pod.logger.info(f"  - No bet function for {line.book.name}")
 
 
 def find_matching_events(session: Session, alert: PodAlert) -> List[tuple[Event, float]]:

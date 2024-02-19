@@ -112,7 +112,7 @@ def get_matching_lines(
             logger.info(
                 green(f"[{line.market}]{value_txt}\t{odds_text} | {line.period.rjust(4)} | {line.name} | {ev*100:.1f}%")
             )
-            if only_return_profitable and ev < 0.01:
+            if only_return_profitable and ev < 0.005:
                 continue
             matching_lines.append(line)
         elif line.market == alert.market and line.period == alert.period and is_name_match(line.name, alert.outcome):

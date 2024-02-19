@@ -91,6 +91,7 @@ def _async_fetch_urls(url_list: List[str]) -> List[requests.Response]:
         results.extend(grequests.map(rs))
     return results
 
+
 def scrape_lines(commit: bool = True):
     """Scrape lines from EveryGames's website."""
     with get_session() as session:
@@ -217,7 +218,7 @@ def _get_period_and_market(market_name: str) -> tuple[str, str]:
     elif "4th" in market_name:
         period = "Q4"
     # Market
-    if "Win" in market_name:
+    if "Win" in market_name and "Both" not in market_name:
         market = "MoneyLine"
     elif "Total" in market_name or "Goal" in market_name:
         market = "Total"
