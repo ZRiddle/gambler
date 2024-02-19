@@ -23,14 +23,14 @@ _LEAGUE_MENU_IDX = 0
 
 _SPORTS_TO_SCRAPE = [
     # POD sports
-    leagues.Sport.SOCCER,
-    leagues.Sport.BASKETBALL,
     leagues.Sport.HOCKEY,
     leagues.Sport.VOLLEYBALL,
     leagues.Sport.HANDBALL,
     # leagues.Sport.FOOTBALL,
     leagues.Sport.TENNIS,
     leagues.Sport.MMA,
+    leagues.Sport.SOCCER,
+    leagues.Sport.BASKETBALL,
 ]
 
 
@@ -108,6 +108,7 @@ def _scrape_lines(session: Session):
     """Scrape leagues until we get a too many requests."""
     # Fetch all leagues
     global _LEAGUE_MENU_IDX
+    logger.info(f"Scraping BetUS lines - League Index: {_LEAGUE_MENU_IDX}")
     league_list = fetch_leagues()
     while _LEAGUE_MENU_IDX < len(league_list):
         time.sleep(0.4)
