@@ -107,9 +107,9 @@ def refresh_auth_if_bad():
         resp = requests.post(TRANSACTION_HISTORY_URL, json=build_txn_payload(1), headers=get_headers_with_auth(True))
 
     if resp.status_code != 200:
-        logger.error(f"Failed to refresh Auth Token: {resp.status_code} - {resp.text}")
+        logger.error(f"❌Failed to refresh Auth Token: {resp.status_code} - {resp.text}")
         return
-    logger.info("Auth token is good")
+    logger.info("✅ Auth token is good")
     return
 
 

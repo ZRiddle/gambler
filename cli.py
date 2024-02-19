@@ -3,6 +3,7 @@ import caffeine
 import click
 
 from src import db
+from src.report.stats import print_bet_stats
 from src.pod import fetch as pod
 from src.pod import maps
 
@@ -77,7 +78,7 @@ def bet_stats(no_sync: bool = False):
         for site, sync_fcn in maps.SITE_SYNC_FCN.items():
             sync_fcn()
     """Get stats on bets."""
-    pod.print_bet_stats()
+    print_bet_stats()
 
 
 @main.group("db")

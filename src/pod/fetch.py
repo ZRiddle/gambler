@@ -144,22 +144,6 @@ def score_match(match: Event, alert: PodAlert, team1_name: str, team2_name: str)
     return score
 
 
-def print_bet_stats():
-    """"""
-    with get_session() as session:
-        bets = Bet.get_scored_bets(session)
-        n_bets = len(bets)
-        n_wins = sum(1 for b in bets if b.is_winner)
-        risked = sum(b.bet_amount for b in bets)
-        won = sum(b.to_win + b.bet_amount for b in bets if b.is_winner)
-
-        pod.logger.info(f"Bets scored\t{n_bets:.0f}")
-        pod.logger.info(f"Bets won\t{n_wins:.0f}")
-        pod.logger.info(f"Risked\t\t${risked:.2f}")
-        pod.logger.info(f"Net profit\t${won - risked:.2f}")
-        pod.logger.info(f"ROI\t\t{(won - risked)/risked:.1%}")
-
-
 def run(place_bets: bool = False, sleep_time: int = 5):
     """Run the fetcher."""
     time_since_scrape = time.time()

@@ -91,9 +91,9 @@ def refresh_auth_if_bad():
         resp = requests.get(url, headers=get_headers_with_auth(), cookies=get_cookies_with_auth())
 
     elif resp.status_code != 200:
-        logger.error(f"Failed to refresh auth token: {resp.status_code} - {resp.text}")
+        logger.error(f"❌ Failed to refresh auth token: {resp.status_code} - {resp.text}")
         return
-    logger.info("Auth token is good")
+    logger.info("✅ Auth token is good")
     return
 
 def refresh_auth_token():
