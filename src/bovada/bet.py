@@ -58,11 +58,10 @@ def place_bet(
         to_win=odds.compute_win_amount(amount, line.last_odds),
         odds=line.last_odds,
     )
+    response = requests.post(bv.BETSLIP_URL, json=payload, headers=headers, cookies=bv.get_cookies_with_auth())
     session.add(new_bet)
     session.commit()
     logger.info(f"Placing bet {new_bet} with amount {amount}")
-    response = requests.post(bv.BETSLIP_URL, json=payload, headers=headers, cookies=bv.get_cookies_with_auth())
-    session.commit()
 
     if response.status_code == 401:
         logger.info(f"Auth token expired. Refreshing and retrying")
@@ -73,7 +72,7 @@ def place_bet(
 
     if response.status_code != 200:
         logger.error(f"Failed to place bet: {response.status_code} - {response.text}")
-        new_bet.status = "FAILED"
+        new_bet.status = "FAIL"
         session.commit()
         return new_bet
 
@@ -120,6 +119,17 @@ def _get_bet_status_update(bet_id: str) -> (str, str):
     try:
         status = response.json().get("bets").get("bet")[0].get("response").get("status")
         betref = response.json().get("bets").get("bet")[0].get("betRef")
+        if status == "FAIL":
+            try:
+                msg = response.json().get("bets").get("bet")[0].get("response").get("error")[0].get("message")
+                args = response.json().get("bets").get("bet")[0].get("response").get("error")[0].get("args")
+                args.pop("outcomeDescription")
+                args.pop("eventDescription")
+            except:
+                msg = "Unknown"
+                args = None
+
+            logger.error(f"Failed to place bet: {msg} - {args}")
         return status, betref
     except Exception as e:
         logger.error(f"Failed to parse bet status: {e}. Response: {response.json()}")

@@ -15,10 +15,10 @@ from tqdm import tqdm
 from src import leagues, utils, odds
 from src.everygame import logger
 from src.everygame import core as eg
-from src.db import get_session, Book, Sport, Event, Line, Team, PodAlert, Bet
+from src.db import get_session, Book, Sport, Event, Line, Team, PodAlert, get_matching_lines
 from src.proxy import get_smart_proxy_dict
 
-_USE_PROXY = False
+_USE_PROXY = True
 
 _SPORTS_TO_SCRAPE = [
     # POD sports
@@ -49,25 +49,11 @@ class _League:
         return cls(sport=sport, league=league, href=href)
 
 
-def _async_fetch_urls(url_list: List[str]) -> List[requests.Response]:
-    MAX_CONNECTIONS = 7
-    results = []
-    while url_list:
-        time.sleep(0.3)
-        sublist = url_list[:MAX_CONNECTIONS]
-        del url_list[:MAX_CONNECTIONS]
-        if _USE_PROXY:
-            rs = (grequests.get(u, headers=eg.HEADERS, proxies=get_smart_proxy_dict(), timeout=8) for u in sublist)
-        else:
-            rs = (grequests.get(u, headers=eg.HEADERS, timeout=8) for u in sublist)
-        results.extend(grequests.map(rs))
-    return results
-
-
 @functools.lru_cache
 def _fetch_leagues_from_menu() -> List[_League]:
     """Cached league list from menu."""
-    resp = requests.get(eg.BASE_URL, headers=eg.HEADERS, proxies=get_smart_proxy_dict())
+    proxies = get_smart_proxy_dict() if _USE_PROXY else {}
+    resp = requests.get(eg.BASE_URL, headers=eg.HEADERS, proxies=proxies)
     soup = bs4.BeautifulSoup(resp.text, "html.parser")
     league_list = soup.find_all(class_="cl-c")
     all_leagues = [_League.from_tag(lg) for lg in league_list]
@@ -92,8 +78,21 @@ def _clean_event_name(event: str, sport: leagues.Sport) -> str:
     return f"{team1} vs {team2}"
 
 
+# TODO - pull this out to utils
+def _async_fetch_urls(url_list: List[str]) -> List[requests.Response]:
+    MAX_CONNECTIONS = 10
+    results = []
+    proxies = get_smart_proxy_dict() if _USE_PROXY else {}
+    while url_list:
+        time.sleep(0.3)
+        sublist = url_list[:MAX_CONNECTIONS]
+        del url_list[:MAX_CONNECTIONS]
+        rs = (grequests.get(u, headers=eg.HEADERS, timeout=5, proxies=proxies) for u in sublist)
+        results.extend(grequests.map(rs))
+    return results
+
 def scrape_lines(commit: bool = True):
-    """Scrape lines from BetUS's website."""
+    """Scrape lines from EveryGames's website."""
     with get_session() as session:
         for sport in _SPORTS_TO_SCRAPE:
             scrape_sport(session, sport)
@@ -174,6 +173,159 @@ def _parse_data(
 
     logger.debug(f"{sport.capitalize()} ({league}): Parsed {num_events} events")
     return
+
+
+def find_event_lines(
+    session: Session,
+    event: Event,
+    alert: PodAlert,
+    only_return_profitable: bool = False,
+) -> List[Line]:
+    if event.everygame_link is None:
+        return []
+    book_id = Book.get_id_by_name(session, eg.SITE_NAME)
+    event_soup = get_event_data(event.everygame_link)
+    if event_soup is None:
+        return []
+    lines = parse_lines(session, event_soup, event, book_id, verbose=False)
+    session.commit()
+    return get_matching_lines(lines, alert, logger, only_return_profitable)
+
+
+def get_event_data(web_url: str) -> Optional[bs4.BeautifulSoup]:
+    """Get lines for a specific event."""
+    resp = requests.get(web_url, headers=eg.HEADERS)
+    if resp.status_code != 200:
+        logger.error(f"Failed ({resp.reason}) to get event lines for {web_url}")
+        return None
+    return bs4.BeautifulSoup(resp.text, "html.parser")
+
+
+def _get_period_and_market(market_name: str) -> tuple[str, str]:
+    market = market_name
+    period = "Game"
+    if "1st Half" in market_name:
+        period = "1H"
+    elif "2nd Half" in market_name:
+        period = "2H"
+    elif "1st" in market_name:
+        period = "Q1"
+    elif "2nd" in market_name:
+        period = "Q2"
+    elif "3rd" in market_name:
+        period = "Q3"
+    elif "4th" in market_name:
+        period = "Q4"
+    # Market
+    if "Win" in market_name:
+        market = "MoneyLine"
+    elif "Total" in market_name or "Goal" in market_name:
+        market = "Total"
+    elif "Spread" in market_name:
+        market = "Spread"
+    return period, market
+
+
+def _get_line_name(name: str, market_name: str, sport: leagues.Sport) -> str:
+    if market_name == "Total":
+        return "Over" if "over" in name.lower() else "Under"
+    elif market_name == "Spread":
+        # Remove the trailing spread from name.
+        # Example: "New Mexico State +9.5" -> "New Mexico State"
+        name = name.rsplit(" ", 1)[0]
+    return utils.clean_name(name, sport)
+
+
+def parse_lines(
+    session: Session,
+    soup: bs4.BeautifulSoup,
+    match_event: Event,
+    book_id: int,
+    verbose: bool = True,
+) -> List[Line]:
+    output = []
+    sport = leagues.Sport(match_event.sport.name.upper())
+    sections = soup.find_all(class_="markettable")
+    for section in sections[:5]:  # Only parse first 5 sections to ignore props
+        colnames = [x.text.strip() for x in section.find(class_="thead").find_all(class_="res2")]
+        if not colnames:
+            colnames = [x.text.strip() for x in section.find(class_="thead").find_all(class_="res3")]
+        has_draw = "X" in colnames
+        if "Money Line" in colnames:
+            # This needs a different parser...
+            return _parse_special_lines(session, section, match_event, book_id, verbose)
+        rows = section.find_all(class_="onemarket")
+        for row in rows:
+            row_market = row.get("data-mt-nm")
+            period, market_name = _get_period_and_market(row_market)
+            columns = row.find_all(class_="res2") or row.find_all(class_="res3")
+            for col in columns:
+                line_name = _get_line_name(col.find(class_="tablebutton").get("title"), market_name, sport)
+                line_id = col.find(class_="bs")["data-o-id"]
+                value = col.find(class_="bs").get("data-o-pts")
+                last_odds = int(col.find(class_="odds")["data-o-cnt"])
+                dec_odds = col.find(class_="odds")["data-o-dec"]
+
+                new_line = Line.get_or_create(
+                    session,
+                    verbose=verbose,
+                    book_id=book_id,
+                    event_id=match_event.id,
+                    period=period,
+                    market=market_name,
+                    name=line_name,
+                    has_draw_line=has_draw,
+                    outcome_id=line_id,
+                )
+                new_line.last_odds = last_odds
+                new_line.price_id = dec_odds
+                if value:
+                    new_line.value = value
+                output.append(new_line)
+    return output
+
+
+def _parse_special_lines(
+    session: Session,
+    section: bs4.Tag,
+    match_event: Event,
+    book_id: int,
+    verbose: bool = True,
+) -> List[Line]:
+    output = []
+    sport = leagues.Sport(match_event.sport.name.upper())
+    colnames = [x.text.strip() for x in section.find(class_="thead").find_all(class_="res2")]
+    colnames = [utils.clean_market(c) for c in colnames]
+    colnames_double = []
+    _ = [colnames_double.extend([x ,x]) for x in colnames]
+    for period_section in section.find_all(class_="onemarket"):
+        period = utils.clean_period_name(period_section.get("data-mt-nm"))
+        for button, market_name in zip(
+            period_section.find_all(class_="tablebutton"),
+            colnames_double,
+        ):
+            line_name = _get_line_name(button["title"], market_name, sport)
+            line_id = button.find(class_="bs")["data-o-id"]
+            value = button.find(class_="bs").get("data-o-pts")
+            last_odds = int(button.find(class_="odds")["data-o-cnt"])
+            new_line = Line.get_or_create(
+                session,
+                verbose=verbose,
+                book_id=book_id,
+                event_id=match_event.id,
+                period=period,
+                market=market_name,
+                name=line_name,
+                has_draw_line=False,
+                outcome_id=line_id,
+            )
+            new_line.last_odds = last_odds
+            if value:
+                new_line.value = value
+            output.append(new_line)
+
+    return output
+
 
 
 if __name__ == "__main__":

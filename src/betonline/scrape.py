@@ -4,6 +4,7 @@ import datetime as dt
 import functools
 import json
 import logging
+import os
 import time
 from typing import List, Optional, Dict
 
@@ -20,6 +21,7 @@ from src.bet.browsers import get_browser, get_new_browser
 
 _USE_PROXY = False
 _USE_BROWSER_PROXY = False
+_MENU_CACHE_PATH = "betonline.menu.cache.json"
 
 _SPORTS_TO_SCRAPE = [
     # POD sports
@@ -95,14 +97,6 @@ def _fetch_league_api(league: _MenuLeague):
         logger.error(f"Failed to fetch league data for {league.league}")
         return None
 
-
-def _fetch_data(url) -> requests.Response:
-    """Fetch data for a list of sports."""
-    if _USE_PROXY:
-        return requests.get(url, headers=bo.HEADERS, proxies=get_smart_proxy_dict(), verify=False)
-    return requests.get(url, headers=bo.HEADERS, verify=False)
-
-
 def scrape_lines(commit: bool = True):
     """Scrape lines from BetOnline's website."""
     with get_session() as session:
@@ -148,18 +142,21 @@ def fetch_league_data(driver, session: Session, league: _MenuLeague):
             parsed_data = _parse_json_data(session, league, data_dict)
         except:
             logger.error(f"Broke on {league.league}")
-            logger.error(f"Retrying once...")
-            driver.quit()
-
-            driver = get_new_browser(proxy=False)
-            driver.fullscreen_window()
-            driver.get("https://sports.betonline.eu/sportsbook")
-            try:
-                data_dict = _fetch_league_data(driver, league)
-                parsed_data = _parse_json_data(session, league, data_dict)
-            except:
-                logger.error(f"Broke on {league.league} twice")
-                parsed_data = []
+            data_dict = _fetch_league_data(driver, league)
+            parsed_data = _parse_json_data(session, league, data_dict)
+            parsed_data = []
+            # logger.error(f"Retrying once...")
+            # driver.quit()
+            #
+            # driver = get_new_browser(proxy=False)
+            # driver.fullscreen_window()
+            # driver.get("https://sports.betonline.eu/sportsbook")
+            # try:
+            #     data_dict = _fetch_league_data(driver, league)
+            #     parsed_data = _parse_json_data(session, league, data_dict)
+            # except:
+            #     logger.error(f"Broke on {league.league} twice")
+            #     parsed_data = []
     return parsed_data
 
 
@@ -231,14 +228,28 @@ def get_leagues_from_menu(sport: leagues.Sport) -> List[_MenuLeague]:
 
 @functools.lru_cache
 def get_menu() -> List[dict]:
-    time.sleep(0.05)
-    resp = requests.post(bo.MENU_URL, json=0, headers=bo.HEADERS)
+    if _USE_PROXY:
+        resp = requests.post(
+            bo.MENU_URL,
+            json=0,
+            headers=bo.HEADERS,
+            proxies=get_smart_proxy_dict(),
+            verify=False,
+        )
+    else:
+        resp = requests.post(bo.MENU_URL, json=0, headers=bo.HEADERS, verify=False)
 
     if not resp.ok:
-        logger.error(f"Response Not okay: {resp.reason}")
-        raise ValueError(f"Failed to get menu: {resp.reason}")
-
-    data = resp.json()
+        logger.error(f"get_menu() - Response Not okay: {resp.reason} - {resp.text} - {resp.headers}")
+        logger.info("Using cache...")
+        if not os.path.exists(_MENU_CACHE_PATH):
+            raise ValueError(f"Failed to get menu: {resp.reason}")
+        with open(_MENU_CACHE_PATH, "r") as f:
+            data = json.load(f)
+    else:
+        data = resp.json()
+        with open(_MENU_CACHE_PATH, "w") as f:
+            json.dump(data, f)
     all_menus = []
     for menu_items in data["MenuItems"]:
         all_menus.extend(menu_items["SubMenuItems"])
@@ -340,7 +351,13 @@ def _get_event_payload_from_url(link: str) -> dict:
 def get_event_data(link: str) -> dict:
     """Build payload from url."""
     payload = _get_event_payload_from_url(link)
-    resp = requests.post(bo.EVENT_URL, json=payload, headers=bo.HEADERS, proxies=get_smart_proxy_dict())
+    resp = requests.post(
+        bo.EVENT_URL,
+        json=payload,
+        headers=bo.HEADERS,
+        proxies=get_smart_proxy_dict(),
+        verify=False,
+    )
     if resp.status_code != 200:
         logger.error(f"Failed ({resp.reason}) to get event lines for {link}")
         return {}
@@ -383,7 +400,7 @@ def parse_event_lines(
                 game_id=game_id,
             )
             new_line.last_odds = row[3]
-            new_line.value = row[2]
+            new_line.value = row[2] or "0"
             output.append(new_line)
 
     return output

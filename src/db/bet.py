@@ -31,7 +31,10 @@ class Bet(Base, BaseMixin):
     @classmethod
     def get_by_line_id(cls, session, line_id):
         """Get bet by line id."""
-        return session.query(cls).filter(cls.line_id == line_id, cls.status != "FAIL").first()
+        return session.query(cls).filter(
+            cls.line_id == line_id,
+            cls.status != "FAIL",
+        ).first()
 
     @classmethod
     def get_scored_bets(cls, session):

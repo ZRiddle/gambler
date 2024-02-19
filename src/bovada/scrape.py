@@ -304,11 +304,6 @@ def find_event_lines(
         return []
     book_id = Book.get_id_by_name(session, bv.SITE_NAME)
     json_data = get_event_data(event.bovada_link)
-    # if not json_data:
-    #     # Try to refresh the event link
-    #     refresh_league_data(session, leagues.Sport(alert.sport.name.upper()), event.bovada_link)
-    #     json_data = get_event_data(event.bovada_link)
-    # Parse lines
     try:
         event_data = json_data[0]["events"][0]
     except:

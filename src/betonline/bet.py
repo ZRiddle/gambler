@@ -65,14 +65,14 @@ def place_bet(
 
     if resp.status_code != 200:
         logger.error(f"Failed to place bet: {resp.status_code} - {resp.text}")
-        new_bet.status = "FAILED"
+        new_bet.status = "FAIL"
         session.commit()
         return new_bet
 
     resp_json = resp.json()
     if resp_json.get("errors"):
         logger.error(f"Failed to place bet: {resp_json.get('errors')[0]['description']}")
-        new_bet.status = "FAILED"
+        new_bet.status = "FAIL"
         session.commit()
         return new_bet
 

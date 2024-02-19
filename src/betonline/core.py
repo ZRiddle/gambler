@@ -8,23 +8,24 @@ import time
 LOGIN_URL = ""
 HEADERS = {
     "Accept": "application/json",
-    "Accept-Encoding": "gzip, deflate, br",
-    "Accept-Language": "en-US",
+    "Accept-Language": "en-US,en;q=0.9",
     "Content-Type": "application/json",
     "Dnt": "1",
     "Gsetting": "bolnasite",
     "Origin": "https://sports.betonline.eu",
-    "Sec-Ch-Ua": "\"Not A(Brand\";v=\"99\", \"Google Chrome\";v=\"121\", \"Chromium\";v=\"121\"",
-    "Sec-Ch-Ua-Mobile": "?0",
-    "Sec-Ch-Ua-Platform": "\"macOS\"",
+    "sec-ch-ua": "\"Not A(Brand\";v=\"99\", \"Google Chrome\";v=\"121\", \"Chromium\";v=\"121\"",
+    "sec-ch-ua-Mobile": "?0",
+    "contests": "na",
+    "sec-ch-ua-Platform": "\"macOS\"",
     "Sec-Fetch-Dest": "empty",
     "Sec-Fetch-Mode": "cors",
     "Sec-Fetch-Site": "same-site",
     "User-Agent": "Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/121.0.0.0 Safari/537.36",
     "Utc-Offset": "420",
+    "gmt-offset": "-7",
 }
 
-_BASE_SPORT_URL = "https://api-offering.betonline.eu/api/offering/sports/"
+_BASE_SPORT_URL = "https://api-offering.betonline.ag/api/offering/Sports/"
 
 BASE_URL = "https://sports.betonline.eu/"
 WEBSITE_URL = "https://sports.betonline.eu/sportsbook/{sport}/{league}/game/{game_id}"
@@ -33,9 +34,10 @@ LEAGUE_URL = _BASE_SPORT_URL + "offering-by-league"
 SCHEDULE_TEXT_URL = _BASE_SPORT_URL + "offering-by-scheduletext"
 MENU_URL = _BASE_SPORT_URL + "get-menu"
 EVENT_URL = _BASE_SPORT_URL + "get-event"
-ACCESS_TOKEN_URL = "https://api.betonline.eu/api/auth/realms/betonline/protocol/openid-connect/token"
-BETSLIP_URL = "https://api-betslip.betonline.eu/betslip/place-bets"
-TRANSACTION_HISTORY_URL = "https://api.betonline.eu/report/api/report/get-bet-history"
+ACCESS_TOKEN_URL = "https://api.betonline.ag/api/auth/realms/betonline/protocol/openid-connect/token"
+BETSLIP_URL = "https://api-betslip.betonline.ag/betslip/place-bets"
+TRANSACTION_HISTORY_URL = "https://api.betonline.ag/report/api/report/get-bet-history"
+BALANCE_URL = "https://api.betonline.ag/customer/api/customer/update-balance"
 
 # For esports
 TOURNAMENT_URL = "https://ultraplay.betonline.eu/api/bettingfeed/preview/markets/bytournament?LangCode=en-US&TournamentId={}"
@@ -75,8 +77,9 @@ def is_bad_league(league_name: str) -> bool:
     return False
 
 
-def build_txn_payload(n_days: int = 2) -> dict:
-    date_filter = (dt.datetime.now() - dt.timedelta(days=n_days)).strftime("%Y-%m-%dT%H:%M:%S.000Z")
+def build_txn_payload(n_days: int = 1) -> dict:
+    now = dt.datetime.now()
+    date_filter = (now - dt.timedelta(days=n_days)).strftime("%Y-%m-%dT00:00:00.000Z")
     return {
         'Id': None,
         'EndDate': dt.datetime.now().strftime("%Y-%m-%dT%H:%M:%S.000Z"),
@@ -96,14 +99,14 @@ def refresh_auth_if_bad():
     logger.info("Checking BetOnline auth token")
     # First check auth token with a txn query
 
-    resp = requests.post(TRANSACTION_HISTORY_URL, json=build_txn_payload(1), headers=get_headers_with_auth())
+    resp = requests.post(TRANSACTION_HISTORY_URL, json=build_txn_payload(1), headers=get_headers_with_auth(True))
     if resp.status_code == 401:
         logger.info(f"Auth token expired. Refreshing and retrying")
         refresh_auth_token()
         time.sleep(1)
-        resp = requests.post(TRANSACTION_HISTORY_URL, json=build_txn_payload(1), headers=get_headers_with_auth())
+        resp = requests.post(TRANSACTION_HISTORY_URL, json=build_txn_payload(1), headers=get_headers_with_auth(True))
 
-    elif resp.status_code != 200:
+    if resp.status_code != 200:
         logger.error(f"Failed to refresh Auth Token: {resp.status_code} - {resp.text}")
         return
     logger.info("Auth token is good")
@@ -123,12 +126,12 @@ def refresh_auth_token():
     headers = {k: v for k, v in HEADERS.items()}
     headers["Content-Type"] = "application/x-www-form-urlencoded"
     resp = requests.post(
-        "https://api.betonline.eu/api/auth/realms/betonline/protocol/openid-connect/token",
+        "https://api.betonline.ag/api/auth/realms/betonline/protocol/openid-connect/token",
         data=body,
         headers=headers,
     )
     if resp.status_code != 200:
-        logger.error(f"Failed to refresh auth token: {resp.status_code} - {resp.text}")
+        logger.error(f"Failed to refresh auth token: {resp.status_code} - {resp.text} - {resp.reason}")
         raise ValueError("Failed to refresh auth token")
     # Save data
     with open(_AUTH_TOKEN_FILEPATH, "w") as f:
@@ -149,12 +152,16 @@ def get_auth_data() -> str:
     return _AUTH_DATA
 
 
-def get_headers_with_auth() -> dict:
+def get_headers_with_auth(add_current_time: bool = False) -> dict:
     """Get headers for BetOnline API."""
     headers = {k: v for k, v in HEADERS.items()}
     auth_data = get_auth_data()
     headers["Authorization"] = f"Bearer {auth_data['access_token']}"
     headers["X-Channel"] = "desktop"
+    headers["X-Version"] = "2.0"
+    if add_current_time:
+        headers["actual-time"] = str(int(dt.datetime.now().timestamp()*1000))
+        headers["iso-time"] = dt.datetime.now().isoformat()
     return headers
 
 

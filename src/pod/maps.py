@@ -2,17 +2,20 @@ from typing import Dict
 
 from src import betonline, betus, bovada, everygame
 import src.betonline.txn_history
+import src.everygame.txn_history
 import src.betonline.scrape
 import src.betus.scrape
 import src.bovada.scrape
 import src.everygame.scrape
 from src.bovada import bet as bovada_bet
 from src.betonline import bet as betonline_bet
+from src.everygame import bet as everygame_bet
 
 
 SITE_SYNC_FCN: Dict[str, callable] = {
-    bovada.SITE_NAME.lower(): bovada.scrape.update_bets_from_txns,
+    everygame.SITE_NAME.lower(): everygame.txn_history.update_bets_from_txns,
     betonline.SITE_NAME.lower(): betonline.txn_history.update_bets_from_txns,
+    bovada.SITE_NAME.lower(): bovada.scrape.update_bets_from_txns,
 }
 
 SITE_SCRAPE_FCN: Dict[str, callable] = {
@@ -25,14 +28,17 @@ SITE_SCRAPE_FCN: Dict[str, callable] = {
 BET_FCN_BY_BOOK = {
     bovada.SITE_NAME.lower(): bovada_bet.place_bet,
     betonline.SITE_NAME.lower(): betonline_bet.place_bet,
+    everygame.SITE_NAME.lower(): everygame_bet.place_bet,
 }
 
 FIND_LINES_FCN_BY_BOOK = {
     bovada.SITE_NAME.lower(): bovada.scrape.find_event_lines,
     betonline.SITE_NAME.lower(): betonline.scrape.find_event_lines,
+    everygame.SITE_NAME.lower(): everygame.scrape.find_event_lines,
 }
 
 SITE_AUTH_FCN = {
     bovada.SITE_NAME.lower(): bovada.refresh_auth_if_bad,
     betonline.SITE_NAME.lower(): betonline.refresh_auth_if_bad,
+    everygame.SITE_NAME.lower(): everygame.refresh_auth_if_bad,
 }

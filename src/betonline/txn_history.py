@@ -21,7 +21,7 @@ def _parse_txn_response(json_data: dict) -> Dict[str, dict]:
             continue
 
         output[str(ticket_number)] = {
-            "ticket_numbner": str(ticket_number),
+            "ticket_number": str(ticket_number),
             "risk": row["Risk"],
             "win": row["ToWin"],
             "outcome": row.get("WagerStatus", "Pending"),
@@ -31,11 +31,11 @@ def _parse_txn_response(json_data: dict) -> Dict[str, dict]:
 
 def update_bets_from_txns(date_filter: int = 7):
     """Get bet status update."""
-    payload = _build_paylod(date_filter)
+    payload = bo.build_txn_payload(date_filter)
     resp = requests.post(
         bo.TRANSACTION_HISTORY_URL,
         json=payload,
-        headers=bo.get_headers_with_auth(),
+        headers=bo.get_headers_with_auth(True),
     )
 
     if resp.status_code == 401:
@@ -45,7 +45,7 @@ def update_bets_from_txns(date_filter: int = 7):
         resp = requests.post(
             bo.TRANSACTION_HISTORY_URL,
             json=payload,
-            headers=bo.get_headers_with_auth(),
+            headers=bo.get_headers_with_auth(add_current_time=True),
         )
 
     if not resp.ok:
@@ -53,6 +53,7 @@ def update_bets_from_txns(date_filter: int = 7):
         return
 
     txns = _parse_txn_response(resp.json())
+    # print(txns.keys())
     update_count = 0
     with get_session() as session:
         bets_to_update = session.query(Bet).filter(
@@ -68,27 +69,10 @@ def update_bets_from_txns(date_filter: int = 7):
                 continue
 
             if txn["outcome"] in ["Won", "Lost"]:
-                logger.info(f"Updating bet {bet} with outcome {txn['outcome']}")
+                # logger.info(f"Updating bet {bet} with outcome {txn['outcome']}")
                 bet.is_winner = txn["outcome"] == "Won"
                 bet.status = "SUCCESS"
                 update_count += 1
         session.commit()
     logger.info(f"{update_count} rows updated.")
 
-
-def _build_paylod(date_filter: int = 7) -> dict:
-    """Build payload."""
-    now = dt.datetime.now()
-    start_date = now - dt.timedelta(days=date_filter)
-    return {
-        "Id": None,
-        "EndDate": now.strftime("%Y-%m-%dT%H:%M:%S.000Z"),
-        "StartDate": start_date.strftime("%Y-%m-%dT%H:%M:%S.000Z"),
-        "Status": None,
-        "Product": None,
-        "WagerType": None,
-        "FreePlayFlag": None,
-        "StartPosition": 0,
-        "TotalPerPage": 100,
-        "IsDailyFigureReport": False,
-    }

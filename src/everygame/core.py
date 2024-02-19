@@ -1,5 +1,6 @@
 import os
 import logging
+import requests
 from src import leagues
 
 # Setup Logging
@@ -20,9 +21,14 @@ logger.addHandler(stream_handler)\
 SITE_NAME = "EveryGame"
 
 BASE_URL = "https://sports.everygame.eu"
+BALANCE_URL = "https://sports.everygame.eu/en/Account/GetBalance?_=1708044483345"
+BETSLIP_CLEAR_URL = "https://sports.everygame.eu/en/BetSlip/Clear"
 BETSLIP_ADD_URL = "https://sports.everygame.eu/en/BetSlip/Add/{}"
+BETSLIP_ACCEPT_URL = "https://sports.everygame.eu/en/BetSlip/AcceptAll"
 BETSLIP_URL = "https://sports.everygame.eu/en/BetSlip/PlaceBets"
 TXN_HISTORY_URL = "https://sports.everygame.eu/en/History?_=1708124757087"
+PARTIAL_TXN_HISTORY_URL = "https://sports.everygame.eu/en/History/SportsBets?_=1708124757087"
+
 
 HEADERS = {
     "User-Agent": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/75.0.3770.142 Safari/537.36",
@@ -57,6 +63,19 @@ def is_bad_league(league_name: str) -> bool:
         if match.lower() in league_name.lower():
             return True
     return False
+
+
+def refresh_auth_if_bad():
+    logger.info("Checking EveryGame auth token")
+    resp = requests.get(BALANCE_URL, headers=HEADERS, cookies=get_cookies_with_auth())
+    if resp.status_code != 200:
+        logger.info(f"Bad Request: {resp.status_code} - {resp.text} - {resp.reason}")
+        return
+    if resp.json() == "logged-out":
+        logger.info(f"Auth token expired!")
+        return
+    logger.info("Auth token is good")
+
 
 
 def get_auth_token() -> str:

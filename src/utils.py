@@ -252,17 +252,17 @@ def clean_event_name(event: str, sport: leagues.Sport) -> str:
 def clean_period_name(period: str) -> str:
     """Clean period name for DB."""
     period = period.replace("Live", "").replace("live", "").strip()
-    if not period or period.lower() in ["game", "match", "regulation time", "bout"]:
+    if not period or period.lower() in ["game", "match", "regulation time", "bout", "game lines"]:
         return "Game"
     if period.lower() in ["1st half", "1st period", "1st set", "first half"]:
         return "1H"
     if period.lower() in ["2nd half", "2nd period", "2nd set", "second half"]:
         return "2H"
-    if period.lower() in ["q1", "1st quarter", "first quarter", "first set", "s1", "first period", "p1", "1st Period"]:
+    if period.lower() in ["q1", "1st quarter", "first quarter", "first set", "s1", "first period", "p1", "1st period"]:
         return "Q1"
-    if period.lower() in ["q2", "2nd quarter", "second quarter", "second set", "s2", "second period", "p2", "2nd Period"]:
+    if period.lower() in ["q2", "2nd quarter", "second quarter", "second set", "s2", "second period", "p2", "2nd period"]:
         return "Q2"
-    if period.lower() in ["q3", "3rd quarter", "third quarter", "third set", "s3", "third period", "p3", "3rd Period"]:
+    if period.lower() in ["q3", "3rd quarter", "third quarter", "third set", "s3", "third period", "p3", "3rd period"]:
         return "Q3"
     print(f"Warning: Couldn't match period: '{period}'")
     return period

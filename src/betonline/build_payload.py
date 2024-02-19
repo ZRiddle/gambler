@@ -3,6 +3,9 @@ from src.db import Line
 
 def build_payload(line: Line, amount: float) -> dict:
     """Build payload to place a bet."""
+    value = 0
+    if line.value is not None:
+        value = float(line.value)
     over_under = 0
     if line.market == "Total":
         over_under = 1 if line.name == "Over" else 2
@@ -22,9 +25,9 @@ def build_payload(line: Line, amount: float) -> dict:
                 "picks": [{
                     "lineIndex": 0,
                     "odds": line.last_odds,
-                    "points": 0,
+                    "points": value,
                     "initialOdds": line.last_odds,
-                    "initialPoints": 0,
+                    "initialPoints": value,
                     "toRisk": amount,
                     "pitcherOption": -1,
                     "useFreePlay": False,

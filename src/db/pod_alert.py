@@ -78,13 +78,13 @@ class PodAlert(Base, BaseMixin):
         sport_name = alert["nickname"]
         sport_id = session.query(Sport).filter(Sport.name == sport_name).first().id
         sport = leagues.Sport(sport_name.upper())
-        outcome = alert["outcome"]
+        outcome = alert["outcome"].capitalize()
         no_vig = odds.guess_odds_type_to_american(alert['noVigPrice'])
-        if outcome == "away":
+        if outcome.lower() == "away":
             outcome = utils.clean_name(alert['away'], sport)
-        elif outcome == "home":
-            outcome =utils.clean_name(alert['home'], sport)
-        elif outcome in ["over", "under"]:
+        elif outcome.lower() == "home":
+            outcome = utils.clean_name(alert['home'], sport)
+        elif outcome.lower() in ["over", "under"]:
             outcome = outcome.capitalize()
         pod_alert = cls(
             pod_id=alert["id"],
