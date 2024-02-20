@@ -290,7 +290,11 @@ def parse_lines(
 def get_event_data(web_url: str) -> list:
     """Get lines for a specific event."""
     url = bv.EVENT_URL.format(web_url.split("sports/")[-1])
-    resp = requests.get(url, headers=bv.HEADERS)
+    resp = requests.get(
+        url,
+        headers=bv.HEADERS,
+        cookies=bv.get_cookies_with_auth(),
+    )
     if resp.status_code != 200:
         logger.error(f"Failed ({resp.reason}) to get event lines for {url}")
         return []
@@ -415,6 +419,47 @@ def update_bets_from_txns(date_filter: Optional[str] = None):
         session.commit()
     logger.info(f"{update_count} rows updated.")
     # logger.info(f"{pending_count} rows still pending.")
+
+
+def validate_bets():
+    """Validate lines."""
+    date_filter = (dt.datetime.now() - dt.timedelta(days=14)).strftime("%Y-%m-%dT%H:%M:%S.000Z")
+    update_count = 0
+    with get_session() as session:
+        book = Book.get(session, name=bv.SITE_NAME)
+        bets = session.query(Bet).filter(
+            Bet.book_id == book.id,
+        ).all()
+        txns = {}
+        scroll_next = ""
+        for i in range(15):
+            time.sleep(0.4)
+            resp = requests.get(
+                bv.TRANSACTION_HISTORY_URL.format(token=bv.get_auth_token(), date_filter=date_filter, scroll=scroll_next),
+                headers=bv.get_headers_with_auth(),
+                cookies=bv.get_cookies_with_auth(),
+            )
+            scroll_next = resp.json().get("scroll").get("next").replace("#", "%23")
+            txns.update(_parse_txn_response(resp.json()))
+
+        for bet in bets:
+            txn = txns.get(str(bet.ref_id))
+            if not txn:
+                # Likely still pending
+                continue
+            if bet.status == "SUCCESS" and bet.is_winner is not None:
+                continue
+            if txn["outcome"] in ["No Action", "Push"]:
+                bet.to_win = 0
+                bet.is_winner = True
+                bet.status = "SUCCESS"
+                update_count += 1
+            else:
+                bet.is_winner = txn["outcome"] == "Win"
+                bet.status = "SUCCESS"
+                update_count += 1
+        session.commit()
+    logger.info(f"{update_count} rows updated.")
 
 
 if __name__ == "__main__":

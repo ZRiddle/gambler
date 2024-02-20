@@ -2,10 +2,11 @@
 from src import odds
 from src.db import Line, PodAlert
 
-DEFAULT_BET_AMOUNT = 35
+DEFAULT_BET_AMOUNT = 30
 BET_AMOUNT_BY_SPORT_ID = {
     1: 25,  # Soccer
-    2: 6,  # Tennis
+    2: 10,  # Tennis
+    3: 40,  # Basketball
 }
 
 

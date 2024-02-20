@@ -67,6 +67,8 @@ def _parse_alerts(new_alerts: List[dict], session: Session, place_bets: bool = F
                                 )
                             else:
                                 pod.logger.info(f"  - No bet function for {line.book.name}")
+                if match.betus_link is not None:
+                    pod.logger.info(f"  - BetUS: {match.betus_link}")
 
 
 def find_matching_events(session: Session, alert: PodAlert) -> List[tuple[Event, float]]:
