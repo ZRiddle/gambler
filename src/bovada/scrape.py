@@ -344,22 +344,24 @@ def _parse_txn_response(json_data: dict) -> Dict[str, dict]:
         if not outcome:
             # Usually a deposit or withdrawal
             continue
-        if outcome["txType"] == "Settled":
-            # Only add settled bets
-            output[ref_id] = {
-                "ref_id": ref_id,
-                "risk": outcome["risk"],
-                "win": outcome["win"],
-                "outcome": outcome.get("outcome", "Pending"),
-            }
+        win_loss = outcome.get("outcome")
+        if not win_loss:
+            continue
+        output[str(ref_id)] = {
+            "is_settled": outcome["txType"] == "Settled",
+            "ref_id": ref_id,
+            "risk": outcome["risk"],
+            "win": outcome["win"],
+            "outcome": win_loss,
+        }
     return output
 
 
 def update_bets_from_txns(date_filter: Optional[str] = None):
     """Get bet status update."""
     if not date_filter:
-        date_filter = (dt.datetime.now() - dt.timedelta(days=2)).strftime("%Y-%m-%dT%H:%M:%S.000Z")
-    url = bv.TRANSACTION_HISTORY_URL.format(token=bv.get_auth_token(), date_filter=date_filter)
+        date_filter = (dt.datetime.now() - dt.timedelta(days=7)).strftime("%Y-%m-%dT%H:%M:%S.000Z")
+    url = bv.TRANSACTION_HISTORY_URL.format(token=bv.get_auth_token(), date_filter=date_filter, scroll="")
     resp = requests.get(url, headers=bv.get_headers_with_auth(), cookies=bv.get_cookies_with_auth())
 
     if resp.status_code == 401:
@@ -370,12 +372,28 @@ def update_bets_from_txns(date_filter: Optional[str] = None):
     if not resp.ok:
         logger.error(f"Failed to get transaction history: {resp.status_code} - {resp.text}")
         return
-
-    txns = _parse_txn_response(resp.json())
     update_count = 0
     pending_count = 0
+    txns = _parse_txn_response(resp.json())
+    txns = {}
+    scroll_next = ""
+    for i in range(2):
+        time.sleep(1)
+        resp = requests.get(
+            bv.TRANSACTION_HISTORY_URL.format(token=bv.get_auth_token(), date_filter=date_filter, scroll=scroll_next),
+            headers=bv.get_headers_with_auth(),
+            cookies=bv.get_cookies_with_auth(),
+        )
+        scroll_next = resp.json().get("scroll").get("next").replace("#", "%23")
+        txns.update(_parse_txn_response(resp.json()))
+    # logger.info(f"Got {len(txns)} txns")
+    # print(txns.keys())
     with get_session() as session:
-        bets_to_update = session.query(Bet).filter(Bet.is_winner.is_(None)).all()
+        bets_to_update = session.query(Bet).filter(
+            Bet.is_winner.is_(None),
+            Bet.book_id == Book.get_id_by_name(session, bv.SITE_NAME),
+            Bet.status.in_(["PENDING", "SUCCESS", "FAIL"]),
+        ).all()
         for bet in bets_to_update:
             if bet.status == "PLACING":
                 # Try to update the status
@@ -383,9 +401,10 @@ def update_bets_from_txns(date_filter: Optional[str] = None):
                 bet.status = status
                 bet.ref_id = ref_id
 
-            txn = txns.get(bet.ref_id)
+            txn = txns.get(str(bet.ref_id))
             if not txn:
-                # logger.info(f"Bet {bet} not found in txns")
+                # logger.info(f"Bet {bet.ref_id} not found in txns")
+                # bet.status = "FAIL"
                 pending_count += 1
                 continue
 

@@ -1,5 +1,5 @@
-
-from sqlalchemy import Column, Integer, String
+import datetime as dt
+from sqlalchemy import Column, DateTime, Integer, String
 
 from src.db import Base, BaseMixin
 
@@ -10,6 +10,7 @@ class Sport(Base, BaseMixin):
 
     id = Column(Integer, primary_key=True)
     name = Column(String)
+    created_at = Column(DateTime, default=dt.datetime.now)
 
     def __repr__(self):
         return f"<Sport({self.name})>"

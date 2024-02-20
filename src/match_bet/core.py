@@ -1,5 +1,5 @@
 import logging
-from operator import and_
+from sqlalchemy import and_
 
 from src.db import get_session, Event, Line
 

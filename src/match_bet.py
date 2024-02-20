@@ -187,7 +187,7 @@ if __name__ == "__main__":
             # (betus, betonline),
             # (betus, everygame),
 
-            (bovada, everygame),
+            # (bovada, everygame),
             (bovada, betonline),
 
             (everygame, betonline),

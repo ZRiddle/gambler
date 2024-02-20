@@ -32,7 +32,7 @@ INFO_URL = "https://services.bovada.lv/services/sports/event/v2/nav/A/descriptio
 LEAGUE_LIST_URL = "https://services.bovada.lv/services/sports/event/v2/nav/A/description/{}?azSorting=true&lang=en"
 BETSLIP_URL = "https://services.bovada.lv/services/sports/bet/betslip"
 BETSLIP_STATUS_URL = "https://services.bovada.lv/services/sports/bet/betslip/{}"
-TRANSACTION_HISTORY_URL = "https://services.bovada.lv/services/transaction-group/v1/profiles/{token}/transactions?createdAtFrom={date_filter}&size=30&categoryPrefix=BGS-SB,%20BGS-DST&categoryPrefixExclusion=BN-LK-CA,BN-ULK-CA&outcome=&scroll=&language=en&summary=true"
+TRANSACTION_HISTORY_URL = "https://services.bovada.lv/services/transaction-group/v1/profiles/{token}/transactions?createdAtFrom={date_filter}&size=50&categoryPrefix=&categoryPrefixExclusion=BN-LK-CA,BN-ULK-CA&outcome=&scroll={scroll}&language=en&summary=true"
 LOGIN_URL = "https://services.bovada.lv/services/login-service/v1/login"
 BALANCE_URL = "https://services.bovada.lv/services/wallet-gateway/v1/profiles/{}/balances"
 
@@ -83,7 +83,7 @@ def refresh_auth_if_bad():
     logger.info("Checking Bovada auth token")
     # First check auth token with a txn query
     date_filter = (dt.datetime.now() - dt.timedelta(days=1)).strftime("%Y-%m-%dT%H:%M:%S.000Z")
-    url = TRANSACTION_HISTORY_URL.format(token=get_auth_token(), date_filter=date_filter)
+    url = TRANSACTION_HISTORY_URL.format(token=get_auth_token(), date_filter=date_filter, scroll="")
     resp = requests.get(url, headers=get_headers_with_auth(), cookies=get_cookies_with_auth())
     if resp.status_code == 401:
         logger.info(f"Auth token expired. Refreshing and retrying")

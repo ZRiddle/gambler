@@ -1,5 +1,5 @@
 import datetime as dt
-from sqlalchemy import Boolean, Column, DateTime, Integer, Float, ForeignKey, String
+from sqlalchemy import Boolean, Column, DateTime, Integer, Float, ForeignKey, String, and_
 from sqlalchemy.orm import relationship, backref
 
 from src.db import Base, BaseMixin
@@ -26,7 +26,7 @@ class Bet(Base, BaseMixin):
     status = Column(String, default="PENDING")
     is_winner = Column(Boolean, nullable=True, default=None)
 
-    created_at = Column(DateTime, default=dt.datetime.now())
+    created_at = Column(DateTime, default=dt.datetime.now)
 
     @classmethod
     def get_by_line_id(cls, session, line_id):
@@ -41,10 +41,25 @@ class Bet(Base, BaseMixin):
         """Get aggregate stats."""
         return session.query(cls).filter(cls.is_winner.is_not(None)).all()
 
+    @classmethod
+    def get_open_bets(cls, session):
+        return session.query(cls).filter(and_(
+            cls.status.in_(["PENDING", "SUCCESS"]),
+            cls.bet_id.is_not(None),
+            cls.is_winner.is_(None),
+        )).all()
+
     def __repr__(self):
+        market = event_name = book_name = "NA"
+        if self.line:
+            market = self.line.market
+        if self.event:
+            event_name = self.event.name
+        if self.book:
+            book_name = self.book.name
         return (
-            f"<Bet({self.book.name}|"
-            f"{self.event.name}|"
-            f"{self.line.market}|"
+            f"<Bet({book_name}|"
+            f"{event_name}|"
+            f"{market}|"
             f"${self.bet_amount:.2f}|{self.odds}|{self.status})>"
         )

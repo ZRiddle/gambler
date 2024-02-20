@@ -16,10 +16,6 @@ def _parse_txn_response(json_data: dict) -> Dict[str, dict]:
     output = {}
     for row in json_data["Data"]:
         ticket_number = row["TicketNumber"]
-        if row["WagerStatus"] == "Pending":
-            # Only add settled bets
-            continue
-
         output[str(ticket_number)] = {
             "ticket_number": str(ticket_number),
             "risk": row["Risk"],
@@ -66,6 +62,8 @@ def update_bets_from_txns(date_filter: int = 7):
         for bet in bets_to_update:
             txn = txns.get(bet.bet_id)
             if not txn:
+                # logger.info(f"Bet {bet} not found in txns")
+                bet.status = "FAIL"
                 continue
 
             if txn["outcome"] in ["Won", "Lost"]:

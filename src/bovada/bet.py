@@ -48,10 +48,14 @@ def place_bet(
     if amount < 1:
         logger.info(f"Bet amount too low: {amount}")
         amount = 1.0
-    payload = build_payload(line, amount)
-    headers = bv.get_headers_with_auth()
-    book_id = Book.get_id_by_name(session, bv.SITE_NAME)
+    response = requests.post(
+        bv.BETSLIP_URL,
+        json=build_payload(line, amount),
+        headers=bv.get_headers_with_auth(),
+        cookies=bv.get_cookies_with_auth(),
+    )
 
+    book_id = Book.get_id_by_name(session, bv.SITE_NAME)
     new_bet = Bet(
         book_id=book_id,
         event_id=line.event_id,
@@ -61,7 +65,7 @@ def place_bet(
         to_win=odds.compute_win_amount(amount, line.last_odds),
         odds=line.last_odds,
     )
-    response = requests.post(bv.BETSLIP_URL, json=payload, headers=headers, cookies=bv.get_cookies_with_auth())
+
     session.add(new_bet)
     session.commit()
     logger.info(f"Placing bet {new_bet} with amount {amount}")
@@ -70,8 +74,12 @@ def place_bet(
         logger.info(f"Auth token expired. Refreshing and retrying")
         bv.refresh_auth_token()
         time.sleep(1)
-        headers = bv.get_headers_with_auth()
-        response = requests.post(bv.BETSLIP_URL, json=payload, headers=headers, cookies=bv.get_cookies_with_auth())
+        response = requests.post(
+            bv.BETSLIP_URL,
+            json=build_payload(line, amount),
+            headers=bv.get_headers_with_auth(),
+            cookies=bv.get_cookies_with_auth(),
+        )
 
     if response.status_code != 200:
         logger.error(f"Failed to place bet: {response.status_code} - {response.text}")

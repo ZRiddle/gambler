@@ -1,5 +1,5 @@
-
-from sqlalchemy import Column, Integer, String, ForeignKey
+import datetime as dt
+from sqlalchemy import Column, DateTime, Integer, String, ForeignKey
 from sqlalchemy.orm import relationship, backref
 
 from src.db import Base, BaseMixin
@@ -17,6 +17,7 @@ class Team(Base, BaseMixin):
         backref=backref("teams", uselist=True),
         lazy=True,
     )
+    created_at = Column(DateTime, default=dt.datetime.now)
 
     def __repr__(self):
         return f"<Team({self.name})>"

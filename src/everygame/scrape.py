@@ -135,6 +135,15 @@ def fetch_league_data(
     return _parse_data(session, sport, league, soup)
 
 
+def _clean_league(league_name: str) -> str:
+    return (
+        league_name
+        .replace(" Lines", "")
+        .replace("NCAAB", "NCAA")
+        .replace("- Extra Games", "")
+    ).strip()
+
+
 def _parse_data(
     session: Session,
     sport: leagues.Sport,
@@ -168,7 +177,7 @@ def _parse_data(
             if not new_event.name:
                 new_event.name = event_name
             if not new_event.league:
-                new_event.league = league
+                new_event.league = _clean_league(league)
             new_event.everygame_link = eg.BASE_URL + href
             session.commit()
 

@@ -4,7 +4,7 @@ from src.db import Line, PodAlert
 
 DEFAULT_BET_AMOUNT = 35
 BET_AMOUNT_BY_SPORT_ID = {
-    1: 17,  # Soccer
+    1: 25,  # Soccer
     2: 6,  # Tennis
 }
 
@@ -33,17 +33,17 @@ def get_bet_amount(line: Line, alert: PodAlert) -> float:
     if line.last_odds >= 300:
         amount *= 0.5
     elif line.last_odds >= 250:
-        amount *= 0.7
-    elif line.last_odds >= 200:
         amount *= 0.8
-    elif line.last_odds >= 150:
+    elif line.last_odds >= 200:
         amount *= 0.9
+    elif line.last_odds >= 150:
+        amount *= 0.95
 
     # Add multiplier based on EV
     if ev > 20:
-        amount *= 1.5
+        amount *= 1.4
     elif ev > 10:
-        amount *= 1.3
+        amount *= 1.2
     elif ev > 5:
         amount *= 1.1
 

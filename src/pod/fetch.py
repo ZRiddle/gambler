@@ -39,7 +39,7 @@ def _parse_alerts(new_alerts: List[dict], session: Session, place_bets: bool = F
         pod.logger.info(f"Saving new alert {new_alert}")
         if (
             dt.datetime.fromtimestamp(new_alert.game_start_timestamp / 1000)
-            < (dt.datetime.now() + dt.timedelta(minutes=5))
+            < (dt.datetime.now() - dt.timedelta(minutes=5))
         ):
             pod.logger.info(f"Game is already over. Skipping match finding.")
             continue
@@ -140,7 +140,7 @@ def score_match(match: Event, alert: PodAlert, team1_name: str, team2_name: str)
     return score
 
 
-def run(place_bets: bool = False, sleep_time: int = 5):
+def run(place_bets: bool = False, sleep_time: int = 4):
     """Run the fetcher."""
     time_since_scrape = time.time()
     time_since_auth = time.time()
@@ -154,13 +154,16 @@ def run(place_bets: bool = False, sleep_time: int = 5):
                 pass
         if time.time() - time_since_scrape >= RE_SCRAPE_MINUTES*60:
             time_since_scrape = time.time()
-            try:
-                src.bovada.scrape.scrape_lines()
-                src.everygame.scrape.scrape_lines()
-                src.betonline.scrape.scrape_lines()
-                src.betus.scrape.scrape_lines()
-            except:
-                pod.logger.error("Failed to scrape lines")
+            for fnc in [
+                src.bovada.scrape.scrape_lines(),
+                src.everygame.scrape.scrape_lines(),
+                src.betonline.scrape.scrape_lines(),
+                src.betus.scrape.scrape_lines(),
+            ]:
+                try:
+                    fnc()
+                except:
+                    pod.logger.error("Failed to scrape lines")
         get_alerts(place_bets)
         # pod.logger.info(f"Sleeping for {sleep_time} seconds")
         time.sleep(sleep_time)

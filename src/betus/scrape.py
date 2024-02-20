@@ -23,7 +23,6 @@ _LEAGUE_MENU_IDX = 0
 
 _SPORTS_TO_SCRAPE = [
     # POD sports
-    leagues.Sport.SOCCER,
     leagues.Sport.HOCKEY,
     leagues.Sport.VOLLEYBALL,
     leagues.Sport.HANDBALL,
@@ -31,6 +30,7 @@ _SPORTS_TO_SCRAPE = [
     leagues.Sport.TENNIS,
     leagues.Sport.MMA,
     leagues.Sport.BASKETBALL,
+    leagues.Sport.SOCCER,
 ]
 
 

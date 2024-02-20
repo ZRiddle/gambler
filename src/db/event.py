@@ -1,5 +1,5 @@
-
-from sqlalchemy import Column, Integer, String, ForeignKey, DateTime
+import datetime as dt
+from sqlalchemy import Column, DateTime, Integer, String, ForeignKey, DateTime
 from sqlalchemy.orm import relationship, backref
 
 from src.db import Base, BaseMixin, logger
@@ -25,6 +25,7 @@ class Event(Base, BaseMixin):
     betonline_link = Column(String)
     betus_link = Column(String)
     everygame_link = Column(String)
+    created_at = Column(DateTime, default=dt.datetime.now)
 
     @classmethod
     def get_or_create(cls, session, commit: bool = False, verbose: bool = False, **kwargs):

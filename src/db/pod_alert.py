@@ -28,7 +28,8 @@ Response looks like this:
     "starts": "1707179400000",
 },
 """
-from sqlalchemy import Column, Integer, String, Float, ForeignKey
+import datetime as dt
+from sqlalchemy import Column, DateTime, Integer, String, Float, ForeignKey
 from sqlalchemy.orm import relationship, backref
 
 from src.db import Base, BaseMixin, Sport
@@ -60,6 +61,7 @@ class PodAlert(Base, BaseMixin):
     points = Column(String)
     outcome = Column(String)
     no_vig_price = Column(Integer)
+    created_at = Column(DateTime, default=dt.datetime.now)
 
     @classmethod
     def get_last_id(cls, session):

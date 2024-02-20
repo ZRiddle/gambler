@@ -39,18 +39,18 @@ HEADERS = {
     "Utc-Offset": "420",
 }
 
-_BASE_SPORT_URL = "https://api-offering.betonline.eu/api/offering/Sports/"
+_BASE_SPORT_URL = "https://api-offering.betonline.ag/api/offering/Sports/"
 
-_BASE_URL = "https://sports.betonline.eu/"
-WEBSITE_URL = "https://sports.betonline.eu/sportsbook/{sport}/{league}/game/{game_id}"
+_BASE_URL = "https://sports.betonline.ag/"
+WEBSITE_URL = "https://sports.betonline.ag/sportsbook/{sport}/{league}/game/{game_id}"
 CONTEST_URL = _BASE_SPORT_URL + "get-contests-by-contest-type2"
 LEAGUE_URL = _BASE_SPORT_URL + "offering-by-league"
 SCHEDULE_TEXT_URL = _BASE_SPORT_URL + "offering-by-scheduletext"
 MENU_URL = _BASE_SPORT_URL + "get-menu"
 
 # For esports
-TOURNAMENT_URL = "https://ultraplay.betonline.eu/api/bettingfeed/preview/markets/bytournament?LangCode=en-US&TournamentId={}"
-EVENTS_URL = "https://ultraplay.betonline.eu/api/bettingfeed/prematch/events?LangCode=en-US"
+TOURNAMENT_URL = "https://ultraplay.betonline.ag/api/bettingfeed/preview/markets/bytournament?LangCode=en-US&TournamentId={}"
+EVENTS_URL = "https://ultraplay.betonline.ag/api/bettingfeed/prematch/events?LangCode=en-US"
 
 _BAD_LEAGUE_MATCHES = [
     "props", "divisions", "conferences", "draft",
@@ -290,7 +290,7 @@ class _Game:
                     group_id=0,
                     event_id=self.id,
                     line_id=line.id,
-                    link="https://www.betonline.eu/esports",
+                    link="https://www.betonline.ag/esports",
                 )
             )
 
@@ -498,7 +498,7 @@ class BetOnline(SiteBaseClass):
 
         driver = get_browser(proxy=_USE_BROWSER_PROXY)
         if 'betonline' not in driver.current_url:
-            driver.get("https://sports.betonline.eu/sportsbook")
+            driver.get("https://sports.betonline.ag/sportsbook")
 
         for league in tqdm(
             league_list, desc=f"[BetOnline] searching {len(league_list):2.0f} leagues", bar_format=TQDM_BAR_FORMAT
@@ -528,7 +528,7 @@ class BetOnline(SiteBaseClass):
 
                 driver = get_new_browser(proxy=False)
                 driver.fullscreen_window()
-                driver.get("https://sports.betonline.eu/sportsbook")
+                driver.get("https://sports.betonline.ag/sportsbook")
                 try:
                     data_dict = _fetch_league_data(driver, league)
                     parsed_data = _parse_json_data(data_dict, league)

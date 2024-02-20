@@ -1,5 +1,5 @@
-
-from sqlalchemy import Boolean, Column, Integer, String, ForeignKey
+import datetime as dt
+from sqlalchemy import Boolean, DateTime, Column, Integer, String, ForeignKey
 from sqlalchemy.orm import relationship, backref
 
 from src.db import Base, BaseMixin
@@ -31,6 +31,7 @@ class Line(Base, BaseMixin):
     game_id = Column(String, nullable=True)
     outcome_id = Column(String, nullable=True)
     price_id = Column(String, nullable=True)
+    created_at = Column(DateTime, default=dt.datetime.now)
 
     def __repr__(self):
         return f"<Line({self.event_id}|{self.market}|{self.name})>"

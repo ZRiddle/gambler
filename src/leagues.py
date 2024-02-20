@@ -63,17 +63,17 @@ ESPORTS_LEAGUES = [
 ALL_LEAGUES = [
     Sport.BOXING,
     Sport.BASKETBALL,
-    Sport.CRICKET,
+    # Sport.CRICKET,
     # Sport.ESPORTS,
-    Sport.FOOTBALL,
-    Sport.HANDBALL,
-    Sport.HOCKEY,
+    # Sport.FOOTBALL,
+    # Sport.HANDBALL,
+    # Sport.HOCKEY,
     Sport.MMA,
-    Sport.RUGBY_UNION,
+    # Sport.RUGBY_UNION,
     # Sport.SOCCER,
     Sport.TABLE_TENNIS,
     Sport.TENNIS,
-    Sport.VOLLEYBALL,
+    # Sport.VOLLEYBALL,
 ]
 
 _SPORT_MAP = {
