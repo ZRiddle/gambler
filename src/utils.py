@@ -35,6 +35,10 @@ _POINT_SPREAD_MATCHES = [
     "handicap game",
     "goal spread",
     "point spread - points",
+    "handicap alternate line 1",
+    "handicap alternate line 2",
+    "handicap alternate line 3",
+    "handicap alternate line 4",
 ]
 
 _TOTAL_MATCHES = [
@@ -47,6 +51,10 @@ _TOTAL_MATCHES = [
     "total - points",
     "total rounds - total rounds under",
     "total rounds - total rounds over",
+    "total alternate line 1",
+    "total alternate line 2",
+    "total alternate line 3",
+    "total alternate line 4",
 ]
 
 def read_site_cookies(site: str) -> dict:
