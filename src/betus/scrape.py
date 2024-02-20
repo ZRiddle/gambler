@@ -248,31 +248,40 @@ def parse_event_lines(
         has_draw = "Draw" in [x.text.strip() for x in section.find_all(class_="team-name")]
         period = "Game"  # Only game right now. Need to click to get other periods...
         market_name = utils.clean_market(title)
-        items = section.find_all(class_="main-markets-component left")
-        for items in items:
-            line_id = items[0]["id"]
-            # TODO
-            # line_name = _get_line_name(col.find(class_="tablebutton").get("title"), market_name, sport)
-            # value = col.find(class_="bs").get("data-o-pts")
-            # last_odds = int(col.find(class_="odds")["data-o-cnt"])
-            # dec_odds = col.find(class_="odds")["data-o-dec"]
-            #
-            # new_line = Line.get_or_create(
-            #     session,
-            #     verbose=verbose,
-            #     book_id=book_id,
-            #     event_id=match_event.id,
-            #     period=period,
-            #     market=market_name,
-            #     name=line_name,
-            #     has_draw_line=has_draw,
-            #     outcome_id=line_id,
-            # )
-            # new_line.last_odds = last_odds
-            # new_line.price_id = dec_odds
-            # if value:
-            #     new_line.value = value
-            # output.append(new_line)
+        items = section.find_all(class_="main-markets-component")
+        for idx, item in enumerate(items):
+            line_id = item["id"]
+            text = item.find(class_="team-name").text.strip()
+            last_odds = item.find(class_="team-bet").text.strip()
+            if market_name == "MoneyLine":
+                line_name = text
+                value = "0"
+            elif market_name == "Spread":
+                # text is the spread value and the line is the team-name headers.
+                line_name = section.find(class_=f"team-name-{idx+1}").text.strip()
+                value = text.replace("½", ".5")
+            elif market_name == "Total":
+                # Looks like "Under 145" or "Over 145"
+                line_name, value = text.replace("½", ".5").split(" ")
+            else:
+                logger.error(f"Unknown market: {market_name}")
+                continue
+
+            new_line = Line.get_or_create(
+                session,
+                verbose=verbose,
+                book_id=book_id,
+                event_id=match_event.id,
+                period=period,
+                market=market_name,
+                name=line_name,
+                has_draw_line=has_draw,
+                outcome_id=line_id,
+            )
+            new_line.last_odds = last_odds
+            if value:
+                new_line.value = value
+            output.append(new_line)
     return output
 
 
