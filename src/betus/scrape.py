@@ -11,6 +11,7 @@ import requests
 from sqlalchemy.orm import Session
 
 from src import leagues, utils
+from src import global_config as conf
 from src.betus import logger
 from src.betus import core as bu
 from src.websites.betus import parse_lines
@@ -23,6 +24,7 @@ _LEAGUE_MENU_IDX = 0
 
 _SPORTS_TO_SCRAPE = [
     # POD sports
+    leagues.Sport.SOCCER,
     leagues.Sport.HOCKEY,
     leagues.Sport.VOLLEYBALL,
     leagues.Sport.HANDBALL,
@@ -30,7 +32,6 @@ _SPORTS_TO_SCRAPE = [
     leagues.Sport.TENNIS,
     leagues.Sport.MMA,
     leagues.Sport.BASKETBALL,
-    leagues.Sport.SOCCER,
 ]
 
 
@@ -172,13 +173,15 @@ def _parse_data(
             continue
         games = block.find_all(class_="normal")
         for game in games:
-            num_events += 1
             game_time = game.find(class_="time").text.strip()
-            gate_datetime = dt.datetime.strptime(
+            game_datetime = dt.datetime.strptime(
                 dt.datetime.strptime(game_date, '%a, %b %d, %Y').strftime("%Y-%m-%d")
                 + dt.datetime.strptime(game_time, "%I:%M%p").strftime("T%H:%M:%S"),
                 "%Y-%m-%dT%H:%M:%S",
             ) - dt.timedelta(hours=2)  # Convert from EST
+            if dt.datetime.now() + dt.timedelta(hours=conf.MAX_EVENT_START_OFFSET_HOURS) < game_datetime:
+                continue
+            num_events += 1
             game_link = game.find(class_="link-markets")["href"]
             bet_text = [r.text.strip() for r in game.find_all(class_="g-ln")]
             game_lines = parse_lines(bet_text)
@@ -190,7 +193,7 @@ def _parse_data(
                 session,
                 verbose=True,
                 commit=True,
-                start_date=gate_datetime,
+                start_date=game_datetime,
                 sport_id=sport_id,
                 team1_id=team1.id,
                 team2_id=team2.id,
@@ -212,7 +215,7 @@ def find_event_lines(
     alert: PodAlert,
     only_return_profitable: bool = False,
 ):
-    if event.betonline_link is None:
+    if event.betus_link is None or alert.period != "Game":  # Only support Game right now.
         return []
     book_id = Book.get_id_by_name(session, bu.SITE_NAME)
     proxies = {}
@@ -220,13 +223,26 @@ def find_event_lines(
         proxies = get_smart_proxy_dict()
     resp = requests.get(event.betus_link, headers=bu.HEADERS, proxies=proxies)
     if not resp.ok:
-        logger.error(f"Failed to fetch event link: {resp.reason} - {resp.text}")
+        logger.error(f"Failed to fetch event link: {resp.reason} - {resp.text[:300]}")
         return []
     soup = bs4.BeautifulSoup(resp.text, "html.parser")
 
     lines = parse_event_lines(session, soup, event, book_id, verbose=False)
     session.commit()
     return get_matching_lines(lines, alert, logger, only_return_profitable=only_return_profitable)
+
+
+def _get_value(text: str) -> str:
+    """
+    Convert "½" to ".5"
+    Convert "pk" to "0"
+    Convert "2, 2½" to "2.25"
+
+    """
+    text = text.replace("½", ".5").replace("pk", "0")
+    if "," in text:
+        text = str(sum([float(x.strip()) for x in text.split(",")]) / 2)
+    return text
 
 
 def parse_event_lines(
@@ -243,7 +259,7 @@ def parse_event_lines(
     sections = soup.find_all(class_="main-markets-container")
     for section in sections:
         title = section.find(class_="main-markets-title").text.strip()
-        if "Team Total" in title:
+        if "Team Total" in title or "Corners" in title:
             continue
         has_draw = "Draw" in [x.text.strip() for x in section.find_all(class_="team-name")]
         period = "Game"  # Only game right now. Need to click to get other periods...
@@ -252,17 +268,18 @@ def parse_event_lines(
         for idx, item in enumerate(items):
             line_id = item["id"]
             text = item.find(class_="team-name").text.strip()
-            last_odds = item.find(class_="team-bet").text.strip()
+            last_odds = item.find(class_="team-bet").text.strip().replace("pk", "100")
             if market_name == "MoneyLine":
-                line_name = text
+                line_name = utils.clean_name(text, sport)
                 value = "0"
             elif market_name == "Spread":
                 # text is the spread value and the line is the team-name headers.
-                line_name = section.find(class_=f"team-name-{idx+1}").text.strip()
-                value = text.replace("½", ".5")
+                line_name = utils.clean_name(section.find(class_=f"team-name-{idx+1}").text.strip(), sport)
+                value = _get_value(text)
             elif market_name == "Total":
                 # Looks like "Under 145" or "Over 145"
-                line_name, value = text.replace("½", ".5").split(" ")
+                line_name, value = text.replace("pk", "0").split(" ", 1)
+                value = _get_value(value)
             else:
                 logger.error(f"Unknown market: {market_name}")
                 continue

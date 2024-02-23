@@ -10,9 +10,8 @@ import bs4
 import grequests
 import requests
 from sqlalchemy.orm import Session
-from tqdm import tqdm
 
-from src import leagues, utils, odds
+from src import leagues, utils, global_config as conf
 from src.everygame import logger
 from src.everygame import core as eg
 from src.db import get_session, Book, Sport, Event, Line, Team, PodAlert, get_matching_lines
@@ -156,9 +155,12 @@ def _parse_data(
     sections = soup.find_all(class_="markettable")
     for section, section_name in zip(sections, section_names):
         for game in section.find_all(class_="onemarket"):
-            num_events += 1
             start_time_str = section.find(class_="eventdatetime")["title"].replace("<br/>", " ")
-            gate_datetime = dt.datetime.strptime(start_time_str, '%m/%d/%Y %I:%M %p') - dt.timedelta(hours=7)
+            game_datetime = dt.datetime.strptime(start_time_str, '%m/%d/%Y %I:%M %p') - dt.timedelta(hours=6)
+            if dt.datetime.now() + dt.timedelta(hours=conf.MAX_EVENT_START_OFFSET_HOURS) < game_datetime:
+                continue
+
+            num_events += 1
             href = game.find(class_="seeall")["href"]
             event_name = game.find(class_="cl-ttl").text.strip().replace("\n", " vs ").replace(" v ", " vs ")
             event_name = _clean_event_name(event_name, sport)
@@ -169,7 +171,7 @@ def _parse_data(
                 session,
                 verbose=True,
                 commit=True,
-                start_date=gate_datetime,
+                start_date=game_datetime,
                 sport_id=sport_id,
                 team1_id=team1.id,
                 team2_id=team2.id,

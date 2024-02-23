@@ -1,4 +1,5 @@
 import time
+from typing import Optional
 
 import requests
 
@@ -15,9 +16,8 @@ def place_bet(
     session: Session,
     line: Line,
     alert: PodAlert = None,
-    amount: float = 10.0,
-    wait_for_status_update: bool = True,
-    balance_amount: bool = False,
+    amount: float = 1.0,
+    **kwargs,
 ) -> Bet:
     """Place a bet.
 
@@ -26,12 +26,9 @@ def place_bet(
         line: Line to bet on.
         amount: Bet amount.
         alert: Alert associated with bet.
-        wait_for_status_update:
-        balance_amount: If positive odds, reduce bet amount so that the to_win amount = amount.
     """
-    del wait_for_status_update
     # First check if bet exists
-    if Bet.get_by_line_id(session, line.id):
+    if Bet.get_by_line_id(session, line):
         logger.info(f"Bet already exists for line {line.id}")
         return
     # If positive odds, reduce bet amount so that the to_win amount = amount
@@ -73,12 +70,17 @@ def place_bet(
 
     resp_json = resp.json()
     if resp_json.get("errors"):
-        logger.error(f"Failed to place bet: {resp_json.get('errors')[0]['description']}")
+        logger.error(f"Possible failure to place bet: {resp_json.get('errors')[0]['description']}")
         new_bet.status = "FAIL"
         session.commit()
         return new_bet
 
     new_bet.bet_id = _parse_bet_id_from_response(resp)
+    if not new_bet.bet_id:
+        new_bet.status = "FAIL"
+        logger.error(f"Failed to parse bet id from response: {resp.text}")
+    else:
+        new_bet.status = "SUCCESS"
     logger.info(f"Bet placed: {new_bet} - {new_bet.bet_id}")
     session.commit()
 

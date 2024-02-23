@@ -107,6 +107,8 @@ def _get_last_name_only(name: str) -> str:
     names = [x.strip() for x in name.strip().split(" ")]
     if len(names[-1]) > 1 and names[-1].lower() not in ["jr", "sr", "ii", "iii", "iv"]:
         return names[-1].title()
+    if len(names) > 2 and len(names[-2]) == 1:
+        return names[-3].title()
     return names[-2].title()
 
 
@@ -220,32 +222,27 @@ def clean_name(name: str, sport: leagues.Sport) -> str:
         .replace("-", " ")
     )
 
-    if len(name) > 2 and name[-2] == " ":
-        name = name[:-2]
-    if name[:3].lower() in [
-        "ac ", "ad ", "as ", "cd ", "cf ", "cs ", "cr ", "cv ",
-        "es ", "fc ", "fk ", "hk ", "hc ", "hp ", "if ", "ifk", "ik ",
-        "ks ", "kks", "kv ", "js ", "nk ", "gs ",
-        "rc ", "rsb", "sd ", "ssv", "sv ", "sk ", "tsg"
-        "ud ", "uts", "us ", "uc ", "uf ", "vfb"
-    ]:
-        name = name[3:].strip()
-
-    for i in range(2):
-        if name[-3:].lower() in [
-            "afc", " ac", "af", " ap", " bc", " bk", " ce", " cf", " df",
-            " ec", " es", " fc", " hc", " hk", " hf",
-            " if", " ii", " ik", "iii", " jr", " ke", " kk",
-            " nc", " pr", " rn", "(w)", " sc", " sk", " sp",
-            " sr", "u19", "u20", "u21", "u22", "u23", " rj",
-            "ulf", "l1h", "l1q", "l2q", "l3q",
-
-        ]:
-            name = name[:-3].strip()
     if sport in _SPORTS_WITHOUT_TEAM_NAMES:
         return _clean_doubles_name(name)
+
+    for i in range(2):
+        if len(name) > 2 and name[-2] == " ":
+            name = name[:-2]
+        if len(name) > 3 and name[2] == " ":
+            name = name[3:].strip()
+        if len(name) > 3 and name[:3].lower() in [
+            "ifk", "kks", "rsb", "ssv", "tsg", "uts", "vfb", "utd",
+        ]:
+            name = name[3:].strip()
+        if len(name) > 3 and name[-3] == " ":
+            name = name[:-3].strip()
+        if len(name) > 3 and name[-3:].lower() in [
+            "afc", "iii", "(r)", "u19", "u20", "u21", "u22", "u23",
+            "ulf", "l1h", "l1q", "l2q", "l3q", "(w)",
+        ]:
+            name = name[:-3].strip()
     name = re.sub(r"[^A-Za-z ]+", "", name).title().strip()
-    return name
+    return name.replace("  ", " ")
 
 
 def clean_event_name(event: str, sport: leagues.Sport) -> str:

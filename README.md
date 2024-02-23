@@ -4,8 +4,11 @@
 - [X] Add everygame scraping
 - [X] Add everygame betting
 - [X] Add everygame betting history
-- [ ] Create bet_amount module
-- [ ] Add amounts to cli
+- [X] Create bet_amount module
+- [X] Add amounts to cli
+- [ ] Bovada - half-losses
+- [ ] BetUS betting??
+- [ ] BetUS line scraping bug
 - [ ] Add Lay Betting searching
 - [ ] Add arb searching
 - [ ] Refactor constants

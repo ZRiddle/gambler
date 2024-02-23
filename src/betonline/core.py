@@ -82,7 +82,7 @@ def build_txn_payload(n_days: int = 1) -> dict:
     date_filter = (now - dt.timedelta(days=n_days)).strftime("%Y-%m-%dT00:00:00.000Z")
     return {
         'Id': None,
-        'EndDate': dt.datetime.now().strftime("%Y-%m-%dT%H:%M:%S.000Z"),
+        'EndDate': (dt.datetime.now() + dt.timedelta(hours=7)).strftime("%Y-%m-%dT%H:%M:%S.000Z"),
         'StartDate': date_filter,
         'Status': None,
         'Product': None,
@@ -107,7 +107,7 @@ def refresh_auth_if_bad():
         resp = requests.post(TRANSACTION_HISTORY_URL, json=build_txn_payload(1), headers=get_headers_with_auth(True))
 
     if resp.status_code != 200:
-        logger.error(f"❌Failed to refresh Auth Token: {resp.status_code} - {resp.text}")
+        logger.error(f"❌ Failed to refresh Auth Token: {resp.status_code} - {resp.text}")
         return
     logger.info("✅ Auth token is good")
     return

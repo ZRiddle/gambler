@@ -3,7 +3,6 @@ import dataclasses as dc
 import datetime as dt
 import functools
 import json
-import logging
 import os
 import time
 from typing import List, Optional, Dict
@@ -13,6 +12,7 @@ import requests
 from sqlalchemy.orm import Session
 
 from src import leagues, utils
+from src import global_config as conf
 from src.betonline import logger
 from src.betonline import core as bo
 from src.db import get_session, Book, Sport, Event, Line, Team, PodAlert, Bet, get_matching_lines
@@ -175,6 +175,8 @@ def _parse_json_data(
     sport_id = Sport.get_or_create(session, name=league.sport.capitalize(), commit=True, verbose=True).id
     for game in json_data["GameOffering"]["GamesDescription"]:
         start_time = dt.datetime.strptime(game["Game"]["WagerCutOff"], "%Y-%m-%dT%H:%M:%S")
+        if dt.datetime.now() + dt.timedelta(hours=conf.MAX_EVENT_START_OFFSET_HOURS) < start_time:
+            continue
         link = _get_link(
             json_data["GameOffering"]["Sport"], json_data["GameOffering"]["League"], game["Game"]["GameId"],
         )
@@ -339,7 +341,7 @@ def _get_event_payload_from_url(link: str) -> dict:
         "scheduleText": None,
     }
     """
-    items = link.split("sportsbook/")[-1].split("/")
+    items = link.replace("%20", " ").split("sportsbook/")[-1].split("/")
     return {
         "sport": items[0],
         "league": items[1],
@@ -355,11 +357,11 @@ def get_event_data(link: str) -> dict:
         bo.EVENT_URL,
         json=payload,
         headers=bo.HEADERS,
-        proxies=get_smart_proxy_dict(),
+        # proxies=get_smart_proxy_dict(),
         verify=False,
     )
     if resp.status_code != 200:
-        logger.error(f"Failed ({resp.reason}) to get event lines for {link}")
+        logger.error(f"Failed - {resp.status_code} - ({resp.reason}) to get event lines for {link}, payload={payload}")
         return {}
     return resp.json()
 

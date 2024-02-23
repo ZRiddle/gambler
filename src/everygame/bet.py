@@ -17,9 +17,8 @@ def place_bet(
     session: Session,
     line: Line,
     alert: PodAlert = None,
-    amount: float = 10.0,
-    wait_for_status_update: bool = True,
-    balance_amount: bool = False,
+    amount: float = 1.0,
+    **kwargs,
 ) -> Bet:
     """Place a bet.
 
@@ -28,16 +27,11 @@ def place_bet(
         line: Line to bet on.
         amount: Bet amount.
         alert: Alert associated with bet.
-        wait_for_status_update: Wait for status update.
-        balance_amount: If positive odds, reduce bet amount so that the to_win amount = amount.
     """
     # First check if bet exists
-    if Bet.get_by_line_id(session, line.id):
+    if Bet.get_by_line_id(session, line, include_outcome_id=True):
         logger.info(f"Bet already exists for line {line.id}")
         return
-    # If positive odds, reduce bet amount so that the to_win amount = amount
-    if balance_amount and line.last_odds > 0:
-        amount = odds.compute_bet_amount(amount, line.last_odds)
     if amount < 1:
         logger.info(f"Bet amount too low: {amount}")
         amount = 1.0
@@ -85,6 +79,7 @@ def place_bet(
         logger.error(f"Failed to parse bet id from response: {response.text}")
         new_bet.status = "FAIL"
     else:
+        new_bet.status = "SUCCESS"
         logger.info(f"Bet placed: {new_bet}")
     session.commit()
     return new_bet
@@ -122,6 +117,15 @@ def add_to_betslip(s: requests.Session, line: Line, amount: float) -> bool:
 
 def _parse_bet_id_from_response(response: requests.Response) -> str:
     """Parse bet id from response."""
+    # TODO - catch errors
+    """ {"SingleBets":[{"OptionID":67606908,"Event":"Duke @ Miami-Florida",
+    "Market":"1st Half Total","Type":"1st Half Total","Points":"70","Related":false,"NonParlayable":false,
+    "ToteBet":false,"OddsChanged":false,"PointsChanged":false,"Parlayed":null,
+    "TeaseredPoints":null,"BetID":3,"Name":"1st Half Total OVER","Odds":1.9091,"OddsText":"-110","MinStake":1.00,
+    "MaxStake":550.00,"LimitExceeded":false,"Disabled":false,"MaxStakeConsumed":false,"MaxWinExceeded":false,"Stake":50,
+    "OddsDec":"1.90","OddsFrc":"10/11","OddsCnt":"-110"}],"MultiBets":[],"ScorecastBets":[],"TeaserBets":[],
+    "MaxWin":100000,"MaxSelections":14,"Balance":38.44,"HasNonCombinable":false,"PurchaseID":null}
+    """
     try:
         return response.json()["PurchaseID"]
     except Exception as e:

@@ -13,10 +13,15 @@ from src.everygame import core as eg
 from src.db import get_session, Book, Bet
 
 
+TXN_HISTORY_URL = "https://sports.everygame.eu/en/History/SportsBets?page={page_num}&loadPartial=true&from={start_date}&to={end_date}&url=%2Fen%2FHistory%2FSportsBets"
+
+
 def _parse_soup(soup: bs4.BeautifulSoup) -> Dict[str, dict]:
     """Parse transaction response."""
     output = {}
     table = soup.find(class_="panel-body")
+    if not table:
+        table = soup
     rows = table.find_all(class_="lostbet") + table.find_all(class_="wonbet")
     for row in rows:
         href = row.find(class_="gm").get("href")
@@ -28,9 +33,8 @@ def _parse_soup(soup: bs4.BeautifulSoup) -> Dict[str, dict]:
     return output
 
 
-def update_bets_from_txns(date_filter: int = 7):
+def update_bets_from_txns(**kwargs):
     """Get bet status update."""
-    del date_filter
     resp = requests.post(eg.TXN_HISTORY_URL, headers=eg.HEADERS, cookies=eg.get_cookies_with_auth())
 
     if not resp.ok:
@@ -39,6 +43,10 @@ def update_bets_from_txns(date_filter: int = 7):
 
     soup = bs4.BeautifulSoup(resp.text, "html.parser")
     txns = _parse_soup(soup)
+    return _update_bets_from_txns(txns)
+
+
+def _update_bets_from_txns(txns: dict):
     update_count = 0
     with get_session() as session:
         bets_to_update = session.query(Bet).filter(
@@ -58,3 +66,25 @@ def update_bets_from_txns(date_filter: int = 7):
             update_count += 1
         session.commit()
     logger.info(f"{update_count} rows updated.")
+
+
+def sync_txns():
+    start_date = (dt.datetime.utcnow() - dt.timedelta(days=7)).strftime("%Y-%m-%dT%H:%M:%S")
+    end_date = dt.datetime.utcnow().strftime("%Y-%m-%dT%H:%M:%S")
+
+    for i in range(1, 6):
+        logger.info(f"Getting transaction history page {i}")
+        url = TXN_HISTORY_URL.format(
+            page_num=i,
+            start_date=start_date.replace(":", "%3A"),
+            end_date=end_date.replace(":", "%3A"),
+        )
+        resp = requests.get(url, headers=eg.HEADERS, cookies=eg.get_cookies_with_auth())
+        if not resp.ok:
+            logger.error(f"Failed to get transaction history: {resp.status_code} - {resp.text} - {resp.reason}")
+            continue
+        _update_bets_from_txns(_parse_soup(bs4.BeautifulSoup(resp.text, "html.parser")))
+
+
+if __name__ == "__main__":
+    sync_txns()

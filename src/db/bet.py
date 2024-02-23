@@ -1,8 +1,9 @@
 import datetime as dt
-from sqlalchemy import Boolean, Column, DateTime, Integer, Float, ForeignKey, String, and_
+from sqlalchemy import Boolean, Column, DateTime, Integer, Float, ForeignKey, String, and_, or_
 from sqlalchemy.orm import relationship, backref
 
 from src.db import Base, BaseMixin
+from src.db.line import Line
 
 
 class Bet(Base, BaseMixin):
@@ -29,12 +30,27 @@ class Bet(Base, BaseMixin):
     created_at = Column(DateTime, default=dt.datetime.now)
 
     @classmethod
-    def get_by_line_id(cls, session, line_id):
+    def get_by_line_id(cls, session, line: Line, include_outcome_id: bool = False):
         """Get bet by line id."""
-        return session.query(cls).filter(
-            cls.line_id == line_id,
-            cls.status != "FAIL",
-        ).first()
+        if include_outcome_id:
+            return (
+                session.query(cls)
+                .join(Line)
+                .filter(
+                    or_(
+                        cls.line_id == line.id,
+                        Line.outcome_id == line.outcome_id,
+                    ),
+                    cls.status != "FAIL",
+                ).first()
+            )
+        return (
+            session.query(cls)
+            .filter(
+                cls.line_id == line.id,
+                cls.status != "FAIL",
+            ).first()
+        )
 
     @classmethod
     def get_scored_bets(cls, session):

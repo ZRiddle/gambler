@@ -72,7 +72,7 @@ def refresh_auth_if_bad():
         logger.info(f"Bad Request: {resp.status_code} - {resp.text} - {resp.reason}")
         return
     if resp.json() == "logged-out":
-        logger.info(f"❌Auth token expired!")
+        logger.info(f"❌ Auth token expired!")
         return
     logger.info("✅ Auth token is good")
 

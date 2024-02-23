@@ -3,17 +3,21 @@ import json
 import os
 import re
 import time
-from typing import Union
+from typing import Union, Optional
 
 import click
 from selenium.webdriver.remote.webelement import WebElement
 from selenium.webdriver.support.ui import WebDriverWait
 from selenium.webdriver.support import expected_conditions as ec
 from selenium.webdriver.common.by import By
+from sqlalchemy.orm import Session
 
 from src.bet import browsers, auth
 from src.bet.utils import red, green, bold
 from src.betus import logger
+from src.db import Bet, PodAlert, Line
+
+_BET_DISABLED = True
 
 
 _MONEYLINE_MATCHES = ["Money Line", "MoneyLine"]
@@ -31,7 +35,33 @@ _BETUS_USERNAME = "BETUS_USERNAME"
 _BETUS_PASSWORD = "BETUS_PASSWORD"
 
 
+
 def place_bet(
+    session: Session,
+    line: Line,
+    alert: PodAlert = None,
+    amount: float = 1.0,
+    wait_for_status_update: bool = True,
+    min_odds: Optional[int] = None,
+    **kwargs,
+) -> Bet:
+    """
+
+    :param session:
+    :param line:
+    :param alert:
+    :param amount:
+    :param wait_for_status_update:
+    :param min_odds:
+    :param kwargs:
+    :return:
+    """
+    if _BET_DISABLED:
+        logger.info(f"Bet is disabled. {line.event.betus_link}")
+        return
+
+
+def _place_bet(
     game_url: str,
     market_name: str,
     line_name: str,

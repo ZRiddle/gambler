@@ -2,6 +2,7 @@ import datetime as dt
 from typing import List
 
 from src import odds
+from src import global_config as conf
 from src.bet.utils import green, yellow, magenta
 from src.db.core import *
 
@@ -53,6 +54,9 @@ def is_value_match(line: Line, alert: PodAlert) -> bool:
     if abs(float(alert.points)) <= 5:
         # Tighter diff for lower totals and spreads (like soccer)
         return abs(abs(float(line.value)) - abs(float(alert.points))) < 0.5
+    if abs(float(alert.points)) <= 10:
+        # Tighter diff for lower totals and spreads (like soccer)
+        return abs(abs(float(line.value)) - abs(float(alert.points))) <= 0.5
     return abs(abs(float(line.value)) - abs(float(alert.points))) < 1
 
 
@@ -113,7 +117,7 @@ def get_matching_lines(
             logger.info(
                 green(f"[{line.market}]{value_txt}\t{odds_text} | {line.period.rjust(4)} | {line.name} | {ev*100:.1f}%")
             )
-            if only_return_profitable and ev < 0.005:
+            if only_return_profitable and ev < conf.MIN_PROFIT_PERCENT:
                 continue
             matching_lines.append(line)
         elif (

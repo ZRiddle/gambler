@@ -9,7 +9,7 @@ import requests
 from sqlalchemy.orm import Session
 
 from src import leagues, utils, odds
-from src.bet.utils import green, magenta, yellow
+from src import global_config as conf
 from src.bovada import logger
 from src.bovada import core as bv
 from src.bovada.bet import get_bet_status_update
@@ -217,6 +217,9 @@ def _parse_json_data(
     for group in json_data:
         league = _parse_league_name(group, sport)
         for event_data in group["events"]:
+            game_datetime = dt.datetime.fromtimestamp(event_data["startTime"] / 1000)
+            if dt.datetime.now() + dt.timedelta(hours=conf.MAX_EVENT_START_OFFSET_HOURS) < game_datetime:
+                continue
             num_events += 1
             event_name = utils.clean_event_name(event_data["description"].strip(), sport)
             team1_name, team2_name = event_name.split(" vs ")
@@ -226,7 +229,7 @@ def _parse_json_data(
                 session,
                 verbose=True,
                 commit=True,
-                start_date=dt.datetime.fromtimestamp(event_data["startTime"] / 1000),
+                start_date=game_datetime,
                 sport_id=sport_id,
                 team1_id=team1.id,
                 team2_id=team2.id,
@@ -379,19 +382,6 @@ def update_bets_from_txns(date_filter: Optional[str] = None):
     update_count = 0
     pending_count = 0
     txns = _parse_txn_response(resp.json())
-    txns = {}
-    scroll_next = ""
-    for i in range(2):
-        time.sleep(1)
-        resp = requests.get(
-            bv.TRANSACTION_HISTORY_URL.format(token=bv.get_auth_token(), date_filter=date_filter, scroll=scroll_next),
-            headers=bv.get_headers_with_auth(),
-            cookies=bv.get_cookies_with_auth(),
-        )
-        scroll_next = resp.json().get("scroll").get("next").replace("#", "%23")
-        txns.update(_parse_txn_response(resp.json()))
-    # logger.info(f"Got {len(txns)} txns")
-    # print(txns.keys())
     with get_session() as session:
         bets_to_update = session.query(Bet).filter(
             Bet.is_winner.is_(None),
@@ -401,7 +391,7 @@ def update_bets_from_txns(date_filter: Optional[str] = None):
         for bet in bets_to_update:
             if bet.status == "PLACING":
                 # Try to update the status
-                status, ref_id = get_bet_status_update(bet.bet_id)
+                status, ref_id, new_odds = get_bet_status_update(bet.bet_id)
                 bet.status = status
                 bet.ref_id = ref_id
 
@@ -463,5 +453,5 @@ def validate_bets():
 
 
 if __name__ == "__main__":
-    scrape_lines()
+    validate_bets()
     logger.info("Done!")
