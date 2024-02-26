@@ -10,6 +10,8 @@ BET_AMOUNT_BY_SPORT_ID = {
     4: 45,  # Hockey
 }
 BOOK_MULTIPLIER = {
+    1: 1.5,  # Bovada
+    3: 1.3,  # BetOnline
     4: 0.4,  # Everygame
 }
 

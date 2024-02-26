@@ -65,19 +65,22 @@ def place_bet(
     if resp.status_code != 200:
         logger.error(f"Failed to place bet: {resp.status_code} - {resp.text}")
         new_bet.status = "FAIL"
+        new_bet.fail_reason = f"{resp.status_code} - {resp.text}"
         session.commit()
         return new_bet
 
     resp_json = resp.json()
     if resp_json.get("errors"):
-        logger.error(f"Possible failure to place bet: {resp_json.get('errors')[0]['description']}")
         new_bet.status = "FAIL"
+        new_bet.fail_reason = resp_json.get("errors", [{}])[0].get("description")
         session.commit()
+        logger.error(f"Possible failure to place bet: {resp_json.get('errors')[0]['description']}")
         return new_bet
 
     new_bet.bet_id = _parse_bet_id_from_response(resp)
     if not new_bet.bet_id:
         new_bet.status = "FAIL"
+        new_bet.fail_reason = f"Failed to parse bet id from response: {resp.text}"
         logger.error(f"Failed to parse bet id from response: {resp.text}")
     else:
         new_bet.status = "SUCCESS"

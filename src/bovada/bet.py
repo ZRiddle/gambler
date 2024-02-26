@@ -76,6 +76,7 @@ def place_bet(
     if response.status_code != 200:
         logger.error(f"Failed to place bet: {response.status_code} - {response.text}")
         new_bet.status = "FAIL"
+        new_bet.fail_reason = f"{response.status_code} - {response.text}"
         session.commit()
         return new_bet
 
@@ -84,9 +85,10 @@ def place_bet(
     session.commit()
 
     if wait_for_status_update:
-        status, ref_id, new_odds = get_bet_status_update(new_bet.bet_id)
+        status, ref_id, new_odds, fail_reason = get_bet_status_update(new_bet.bet_id)
         new_bet.status = status
         new_bet.ref_id = ref_id
+        new_bet.fail_reason = fail_reason
         if _RETRY_ON_ODDS_UPDATE and new_odds and min_odds and new_odds[0] > min_odds and new_odds[1] is not None:
             # Retry with new odds
             logger.info(f"Odds changed from {line.last_odds} --> {new_odds[0]} > {min_odds}. Retrying bet.")
@@ -95,7 +97,6 @@ def place_bet(
             return place_bet(
                 session, line, alert, amount, wait_for_status_update, None
             )
-
 
     session.commit()
 
@@ -112,21 +113,22 @@ def _parse_bet_id_from_response(response: requests.Response) -> str:
         return ""
 
 
-def get_bet_status_update(bet_id: str, n_tries: int = 1) -> (str, str, str):
+def get_bet_status_update(bet_id: str, n_tries: int = 1) -> (str, str, str, str):
     """Get bet status update."""
-    status, ref_id, new_odds = _get_bet_status_update(bet_id)
+    status, ref_id, new_odds, fail_reason = _get_bet_status_update(bet_id)
     for _ in range(n_tries):
         if status in ["PENDING", "PLACING"]:
             time.sleep(0.4)
-            status, ref_id, new_odds = _get_bet_status_update(bet_id)
+            status, ref_id, new_odds, fail_reason = _get_bet_status_update(bet_id)
             continue
-        return status, ref_id, new_odds
-    return status, ref_id, new_odds
+        return status, ref_id, new_odds, fail_reason
+    return status, ref_id, new_odds, fail_reason
 
 
-def _get_bet_status_update(bet_id: str) -> (str, str, int):
+def _get_bet_status_update(bet_id: str) -> (str, str, int, str):
     """Get bet status update."""
     new_odds = []
+    fail_reason = None
     headers = bv.get_headers_with_auth()
     url = bv.BETSLIP_STATUS_URL.format(bet_id)
     response = requests.get(url, headers=headers, cookies=bv.get_cookies_with_auth())
@@ -138,14 +140,14 @@ def _get_bet_status_update(bet_id: str) -> (str, str, int):
 
     if response.status_code != 200:
         logger.error(f"Failed to get bet status for bet {bet_id}: {response.status_code} - {response.text}")
-        return "REQUEST_FAILED", "", new_odds
+        return "REQUEST_FAILED", "", new_odds, f"{response.status_code} - {response.text}"
     try:
         status = response.json().get("bets").get("bet")[0].get("response").get("status")
         betref = response.json().get("bets").get("bet")[0].get("betRef")
         if status == "FAIL":
-            msg = None
+            fail_reason = None
             try:
-                msg = response.json().get("bets").get("bet")[0].get("response").get("error")[0].get("message")
+                fail_reason = response.json().get("bets").get("bet")[0].get("response").get("error")[0].get("message")
                 args = response.json().get("bets").get("bet")[0].get("response").get("error")[0].get("args", {})
                 new_price_id = response.json().get("selections", {}).get("selection", [{}])[0].get("priceId")
                 if "outcomeDescription" in args:
@@ -153,16 +155,16 @@ def _get_bet_status_update(bet_id: str) -> (str, str, int):
                     args.pop("eventDescription")
                 _new_odds = args.get("currentPrice")
                 if _new_odds:
-                    print(response.json())
+                    # print(response.json())
                     _new_odds = int(_new_odds)
                     new_odds = [_new_odds, new_price_id]
             except:
                 logger.error(response.json())
-                msg = msg or "Unknown"
+                fail_reason = fail_reason or "Unknown"
                 args = None
 
-            logger.error(f"Failed to place bet: {msg} - {args}")
-        return status, betref, new_odds
+            logger.error(f"Failed to place bet: {fail_reason} - {args}")
+        return status, betref, new_odds, fail_reason
     except Exception as e:
         logger.error(f"Failed to parse bet status: {e}. Response: {response.json()}")
-        return "PARSE_FAILED", "", new_odds
+        return "PARSE_FAILED", "", new_odds, fail_reason

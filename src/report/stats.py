@@ -41,7 +41,7 @@ def print_bet_stats():
             book_open_bets = [b for b in open_bets if b.book_id == book_id]
             n_bets = len(book_bets)
             risked = sum(b.bet_amount for b in book_bets)
-            won = sum(b.to_win + b.bet_amount for b in book_bets if b.is_winner)
+            won = sum(b.win_amount for b in book_bets)
             n_open_bets = len(book_open_bets)
             open_risked = sum(b.bet_amount for b in book_open_bets)
 
@@ -64,7 +64,7 @@ def print_bet_stats():
             )
         n_bets = len(bets)
         risked = sum(b.bet_amount for b in bets)
-        won = sum(b.to_win + b.bet_amount for b in bets if b.is_winner)
+        won = sum(b.win_amount for b in bets)
         n_open_bets = len(open_bets)
         open_risked = sum(b.bet_amount for b in open_bets)
         logger.info(sep)

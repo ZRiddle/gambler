@@ -348,6 +348,7 @@ def _parse_txn_response(json_data: dict) -> Dict[str, dict]:
         if not outcome:
             # Usually a deposit or withdrawal
             continue
+        win_amount = row["aggregate"].get("wallet", {}).get("delta", {}).get("total", 0)
         win_loss = outcome.get("outcome")
         if not win_loss:
             continue
@@ -356,6 +357,7 @@ def _parse_txn_response(json_data: dict) -> Dict[str, dict]:
             "ref_id": ref_id,
             "risk": outcome["risk"],
             "win": outcome["win"],
+            "win_amount": win_amount,
             "outcome": win_loss,
         }
     return output
@@ -388,8 +390,9 @@ def update_bets_from_txns(date_filter: Optional[str] = None):
         for bet in bets_to_update:
             if bet.status == "PLACING":
                 # Try to update the status
-                status, ref_id, new_odds = get_bet_status_update(bet.bet_id)
+                status, ref_id, new_odds, fail_reason = get_bet_status_update(bet.bet_id)
                 bet.status = status
+                bet.fail_reason = fail_reason
                 bet.ref_id = ref_id
 
             txn = txns.get(str(bet.ref_id))
@@ -402,15 +405,17 @@ def update_bets_from_txns(date_filter: Optional[str] = None):
             if txn["outcome"] in ["Win", "Loss"]:
                 # logger.info(f"Updating bet {bet} with outcome {txn['outcome']}")
                 bet.is_winner = txn["outcome"] == "Win"
+                bet.graded_status = txn["outcome"]
+                bet.win_amount = txn["win_amount"]
                 update_count += 1
         session.commit()
-    logger.info(f"{update_count} rows updated.")
+    logger.info(f"{update_count} rows updated")
     # logger.info(f"{pending_count} rows still pending.")
 
 
-def validate_bets():
+def validate_bets(update_all: bool = False):
     """Validate lines."""
-    date_filter = (dt.datetime.now() - dt.timedelta(days=14)).strftime("%Y-%m-%dT%H:%M:%S.000Z")
+    date_filter = (dt.datetime.now() - dt.timedelta(days=30)).strftime("%Y-%m-%dT%H:%M:%S.000Z")
     with get_session() as session:
         book = Book.get(session, name=bv.SITE_NAME)
         bets = session.query(Bet).filter(
@@ -418,7 +423,7 @@ def validate_bets():
         ).all()
         txns = {}
         scroll_next = ""
-        for i in range(20):
+        for i in range(15):
             update_count = 0
             time.sleep(0.6)
             resp = requests.get(
@@ -434,16 +439,22 @@ def validate_bets():
                 if not txn:
                     # Likely still pending
                     continue
-                if bet.status == "SUCCESS" and bet.is_winner is not None:
+                if not update_all and bet.status == "SUCCESS" and bet.is_winner is not None:
                     continue
                 if txn["outcome"] in ["No Action", "Push"]:
-                    bet.to_win = 0
+                    outcome = txn["outcome"]
+                    if txn["outcome"] == "No Action":
+                        outcome = "CANCELLED"
                     bet.is_winner = True
+                    bet.graded_status = outcome.upper()
+                    bet.win_amount = txn["win_amount"]
                     bet.status = "SUCCESS"
                     update_count += 1
                 else:
                     bet.is_winner = txn["outcome"] == "Win"
                     bet.status = "SUCCESS"
+                    bet.graded_status = txn["outcome"].upper()
+                    bet.win_amount = txn["win_amount"]
                     update_count += 1
             logger.info(f"Page {i+1:2.0f}: {update_count} rows updated (scroll_next={scroll_next})")
             session.commit()

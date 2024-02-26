@@ -26,9 +26,11 @@ def _parse_soup(soup: bs4.BeautifulSoup) -> Dict[str, dict]:
     for row in rows:
         href = row.find(class_="gm").get("href")
         ticket_number = href.split("/")[-1].split("?")[0]
+        paid = float(row.find(class_="history-paid").text.strip())
         output[ticket_number] = {
             "ticket_number": ticket_number,
             "is_winner": row["class"][0] == "wonbet",
+            "win_amount": paid,
         }
     return output
 
@@ -63,13 +65,15 @@ def _update_bets_from_txns(txns: dict):
 
             bet.is_winner = txn["is_winner"]
             bet.status = "SUCCESS"
+            bet.graded_status = "WIN" if txn["is_winner"] else "LOSS"
+            bet.win_amount = txn["win_amount"]
             update_count += 1
         session.commit()
-    logger.info(f"{update_count} rows updated.")
+    logger.info(f"{update_count} rows updated")
 
 
-def update_bets_from_txns(n_pages: int = 6, **kwargs):
-    start_date = (dt.datetime.utcnow() - dt.timedelta(days=7)).strftime("%Y-%m-%dT%H:%M:%S")
+def update_bets_from_txns(n_pages: int = 3, **kwargs):
+    start_date = (dt.datetime.utcnow() - dt.timedelta(days=30)).strftime("%Y-%m-%dT%H:%M:%S")
     end_date = dt.datetime.utcnow().strftime("%Y-%m-%dT%H:%M:%S")
 
     for i in range(1, n_pages):
@@ -88,4 +92,4 @@ def update_bets_from_txns(n_pages: int = 6, **kwargs):
 
 
 if __name__ == "__main__":
-    update_bets_from_txns(15)
+    update_bets_from_txns(12)

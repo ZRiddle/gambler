@@ -21,11 +21,14 @@ class Bet(Base, BaseMixin):
     alert = relationship("PodAlert", backref=backref("bets", uselist=True), lazy=True)
     bet_amount = Column(Float)
     to_win = Column(Float)
+    graded_status = Column(String, nullable=True)
+    win_amount = Column(Float, default=0.0)
     odds = Column(Integer)
     bet_id = Column(String, nullable=True)
     ref_id = Column(String, nullable=True)
     status = Column(String, default="PENDING")
     is_winner = Column(Boolean, nullable=True, default=None)
+    fail_reason = Column(String, nullable=True)
 
     created_at = Column(DateTime, default=dt.datetime.now)
 

@@ -19,11 +19,19 @@ def _parse_txn_response(json_data: dict) -> Dict[str, dict]:
         return output
     for row in json_data["Data"]:
         ticket_number = str(row["TicketNumber"])
+        outcome = row.get("WagerStatus", "Pending")
+        if outcome == "Won":
+            outcome = "WIN"
+        elif outcome == "Lost":
+            outcome = "LOSS"
+        else:
+            outcome = outcome.upper()
         output[ticket_number] = {
             "ticket_number": ticket_number,
             "risk": row["Risk"],
             "win": row["ToWin"],
-            "outcome": row.get("WagerStatus", "Pending"),
+            "win_amount": row.get("ToReturn") or 0.0,
+            "outcome": outcome,
         }
     return output
 
@@ -70,16 +78,19 @@ def update_bets_from_txns(date_filter: int = 7):
                 continue
 
             bet.status = "SUCCESS"
-            if txn["outcome"] in ["Won", "Lost"]:
+            if txn["outcome"] in ["WIN", "LOSS"]:
                 # logger.info(f"Updating bet {bet} with outcome {txn['outcome']}")
-                bet.is_winner = txn["outcome"] == "Won"
+                bet.is_winner = txn["outcome"] == "WIN"
+                bet.graded_status = txn["outcome"]
+                bet.win_amount = txn["win_amount"]
                 update_count += 1
-            elif txn["outcome"] in ["Cancelled", "Push"]:
+            elif txn["outcome"] in ["CANCELLED", "PUSH"]:
                 logger.info(f"Updating bet {bet} with outcome {txn['outcome']}")
-                bet.to_win = 0
                 bet.is_winner = True
+                bet.graded_status = txn["outcome"]
+                bet.win_amount = txn["win_amount"]
                 bet.status = "SUCCESS"
                 update_count += 1
         session.commit()
-    logger.info(f"{update_count} rows updated.")
+    logger.info(f"{update_count} rows updated")
 

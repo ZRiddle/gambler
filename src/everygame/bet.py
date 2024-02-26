@@ -65,12 +65,14 @@ def place_bet(
     if response.status_code == 401:
         logger.info(f"Auth token expired!")
         new_bet.status = "FAIL"
+        new_bet.fail_reason = "AUTH"
         session.commit()
         return
 
     if response.status_code != 200:
         logger.error(f"Failed to place bet: {response.status_code} - {response.text}")
         new_bet.status = "FAIL"
+        new_bet.fail_reason = f"{response.status_code} - {response.text}"
         session.commit()
         return new_bet
 
@@ -78,6 +80,7 @@ def place_bet(
     if not new_bet.bet_id:
         logger.error(f"Failed to parse bet id from response: {response.text}")
         new_bet.status = "FAIL"
+        new_bet.fail_reason = response.text
     else:
         new_bet.status = "SUCCESS"
         logger.info(f"Bet placed: {new_bet}")
