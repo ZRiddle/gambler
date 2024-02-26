@@ -37,7 +37,7 @@ FIND_LINES_FCN_BY_BOOK = {
     bovada.SITE_NAME.lower(): bovada.scrape.find_event_lines,
     betonline.SITE_NAME.lower(): betonline.scrape.find_event_lines,
     everygame.SITE_NAME.lower(): everygame.scrape.find_event_lines,
-    # betus.SITE_NAME.lower(): betus.scrape.find_event_lines,
+    betus.SITE_NAME.lower(): betus.scrape.find_event_lines,
 }
 
 SITE_AUTH_FCN = {

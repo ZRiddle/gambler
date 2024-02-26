@@ -28,7 +28,7 @@ def place_bet(
         alert: Alert associated with bet.
     """
     # First check if bet exists
-    if Bet.get_by_line_id(session, line):
+    if Bet.get_by_line_id(session, line, include_outcome_id=True):
         logger.info(f"Bet already exists for line {line.id}")
         return
     # If positive odds, reduce bet amount so that the to_win amount = amount

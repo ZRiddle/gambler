@@ -20,7 +20,7 @@ from src.proxy import get_smart_proxy_dict
 
 _USE_PROXY = False
 _ASYNC_CALLS = False
-_LEAGUE_MENU_IDX = 0
+_LEAGUE_MENU_IDX = 100
 
 _SPORTS_TO_SCRAPE = [
     # POD sports
@@ -268,7 +268,7 @@ def parse_event_lines(
         for idx, item in enumerate(items):
             line_id = item["id"]
             text = item.find(class_="team-name").text.strip()
-            last_odds = item.find(class_="team-bet").text.strip().replace("pk", "100")
+            last_odds = item.find(class_="team-bet").text.strip().replace("pk", "100").replace("Ev", "100")
             if market_name == "MoneyLine":
                 line_name = utils.clean_name(text, sport)
                 value = "0"
@@ -295,7 +295,7 @@ def parse_event_lines(
                 has_draw_line=has_draw,
                 outcome_id=line_id,
             )
-            new_line.last_odds = last_odds
+            new_line.last_odds = int(last_odds)
             if value:
                 new_line.value = value
             output.append(new_line)

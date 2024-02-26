@@ -29,7 +29,7 @@ _SPORTS_TO_SCRAPE = [
     leagues.Sport.HOCKEY,
     leagues.Sport.VOLLEYBALL,
     leagues.Sport.HANDBALL,
-    leagues.Sport.FOOTBALL,
+    # leagues.Sport.FOOTBALL,
     leagues.Sport.MMA,
     # leagues.Sport.BASEBALL,
 
@@ -253,12 +253,9 @@ def parse_lines(
     output = []
     sport = leagues.Sport(match_event.sport.name.upper())
     markets_data = []
-    num_markets = 1
-    if sport == leagues.Sport.BASKETBALL:
-        num_markets = 3
     [markets_data.extend(m["markets"]) for m in event_data["displayGroups"] if m["description"] in _GOOD_API_MARKETS]
     for market_data in markets_data:
-        if market_data["description"] in _BAD_MARKETS:
+        if market_data["description"] in _BAD_MARKETS or "Total Goals O/U -" in market_data["description"]:
             continue
         has_draw_line = market_data["description"] == "3-Way Moneyline"
         market_name = utils.clean_market(market_data["description"])
@@ -414,7 +411,6 @@ def update_bets_from_txns(date_filter: Optional[str] = None):
 def validate_bets():
     """Validate lines."""
     date_filter = (dt.datetime.now() - dt.timedelta(days=14)).strftime("%Y-%m-%dT%H:%M:%S.000Z")
-    update_count = 0
     with get_session() as session:
         book = Book.get(session, name=bv.SITE_NAME)
         bets = session.query(Bet).filter(
@@ -422,8 +418,9 @@ def validate_bets():
         ).all()
         txns = {}
         scroll_next = ""
-        for i in range(15):
-            time.sleep(0.4)
+        for i in range(20):
+            update_count = 0
+            time.sleep(0.6)
             resp = requests.get(
                 bv.TRANSACTION_HISTORY_URL.format(token=bv.get_auth_token(), date_filter=date_filter, scroll=scroll_next),
                 headers=bv.get_headers_with_auth(),
@@ -432,24 +429,24 @@ def validate_bets():
             scroll_next = resp.json().get("scroll").get("next").replace("#", "%23")
             txns.update(_parse_txn_response(resp.json()))
 
-        for bet in bets:
-            txn = txns.get(str(bet.ref_id))
-            if not txn:
-                # Likely still pending
-                continue
-            if bet.status == "SUCCESS" and bet.is_winner is not None:
-                continue
-            if txn["outcome"] in ["No Action", "Push"]:
-                bet.to_win = 0
-                bet.is_winner = True
-                bet.status = "SUCCESS"
-                update_count += 1
-            else:
-                bet.is_winner = txn["outcome"] == "Win"
-                bet.status = "SUCCESS"
-                update_count += 1
-        session.commit()
-    logger.info(f"{update_count} rows updated.")
+            for bet in bets:
+                txn = txns.get(str(bet.ref_id))
+                if not txn:
+                    # Likely still pending
+                    continue
+                if bet.status == "SUCCESS" and bet.is_winner is not None:
+                    continue
+                if txn["outcome"] in ["No Action", "Push"]:
+                    bet.to_win = 0
+                    bet.is_winner = True
+                    bet.status = "SUCCESS"
+                    update_count += 1
+                else:
+                    bet.is_winner = txn["outcome"] == "Win"
+                    bet.status = "SUCCESS"
+                    update_count += 1
+            logger.info(f"Page {i+1:2.0f}: {update_count} rows updated (scroll_next={scroll_next})")
+            session.commit()
 
 
 if __name__ == "__main__":

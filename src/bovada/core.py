@@ -1,6 +1,7 @@
 import datetime as dt
 import logging
 import os
+import grequests
 import requests
 import time
 
@@ -137,7 +138,11 @@ def get_headers_with_auth() -> dict:
 
 def get_cookies_with_auth() -> dict:
     """Get cookies for Bovada API."""
-    return {"sid": get_auth_token()}
+    return {
+        "sid": get_auth_token(),
+        "JSESSIONID": "CEF7ED21C618FD2855E1287CCFDAA614",
+        "TS018b8cb2030": "011c38c90b77b64d396edb7d2d8635a1141dfe4596ea6d68cb988bde25b9afbf15d0c196ca487cd93784b57fdf9e8f6e31c73e5ec9",
+    }
 
 
 def get_balance(log: bool = False) -> float:
@@ -157,3 +162,7 @@ def get_balance(log: bool = False) -> float:
             return float(row["amount"])
     logger.error(f"Failed to get balance: {resp.text}")
     return 0
+
+
+if __name__ == "__main__":
+    refresh_auth_token()

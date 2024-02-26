@@ -112,11 +112,11 @@ def _parse_bet_id_from_response(response: requests.Response) -> str:
         return ""
 
 
-def get_bet_status_update(bet_id: str, n_tries: int = 3) -> (str, str, str):
+def get_bet_status_update(bet_id: str, n_tries: int = 1) -> (str, str, str):
     """Get bet status update."""
     status, ref_id, new_odds = _get_bet_status_update(bet_id)
     for _ in range(n_tries):
-        if status in ["PENDING", "REQUEST_FAILED"]:
+        if status in ["PENDING", "PLACING"]:
             time.sleep(0.4)
             status, ref_id, new_odds = _get_bet_status_update(bet_id)
             continue

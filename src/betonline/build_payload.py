@@ -1,7 +1,7 @@
 from src.db import Line
 
 
-def build_payload(line: Line, amount: float) -> dict:
+def build_payload(line: Line, amount: float, use_free_play: bool = False) -> dict:
     """Build payload to place a bet."""
     value = 0
     if line.value is not None:
@@ -30,7 +30,7 @@ def build_payload(line: Line, amount: float) -> dict:
                     "initialPoints": value,
                     "toRisk": amount,
                     "pitcherOption": -1,
-                    "useFreePlay": False,
+                    "useFreePlay": use_free_play,
                 }]
             },
             "parlay": {"picks": [], "toRisk": 0}, "robin": {"picks": [], "robinOptions": []},

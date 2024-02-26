@@ -47,8 +47,8 @@ def _parse_alerts(new_alerts: List[dict], session: Session, place_bets: bool = F
         for match, score in matches:
             if score > conf.MIN_EVENT_MATCH_SCORE:
                 pod.logger.info(f"  - Match ({score}):\t{match}")
-                if match.betus_link is not None:
-                    pod.logger.info(f"  - BetUS: {match.betus_link}")
+                # if match.betus_link is not None:
+                #     pod.logger.info(f"  - BetUS: {match.betus_link}")
                 for site_name, find_lines_fcn in maps.FIND_LINES_FCN_BY_BOOK.items():
                     try:
                         lines = find_lines_fcn(session, match, new_alert, only_return_profitable=True)
@@ -139,9 +139,11 @@ def score_match(match: Event, alert: PodAlert, team1_name: str, team2_name: str)
     ):
         score += 0.5
     # Score based on league
-    if alert.league.lower() == match.league.lower():
+    alert_league = alert.league.lower() or "NA_ALERT_LEAGUE"
+    match_league = match.league.lower() or "NA_MATCH_LEAGUE"
+    if alert_league == match_league:
         score += 1
-    elif alert.league.lower() in match.league.lower() or match.league.lower() in alert.league.lower():
+    elif alert_league in match_league or match_league in alert_league:
         score += 1
 
     return score
@@ -163,6 +165,7 @@ def run(place_bets: bool = False, sleep_time: int = conf.CHECK_ALERT_SECONDS):
         if time.time() - time_since_scrape >= conf.RE_SCRAPE_MINUTES*60:
             time_since_scrape = time.time()
             for fnc in [
+                src.betus.scrape.scrape_lines,
                 src.bovada.scrape.scrape_lines,
                 src.everygame.scrape.scrape_lines,
                 src.betonline.scrape.scrape_lines,

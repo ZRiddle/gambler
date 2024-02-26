@@ -130,7 +130,8 @@ def _clean_doubles_name(name: str) -> str:
 
 def clean_name(name: str, sport: leagues.Sport) -> str:
     """Clean name for DB."""
-
+    if name[-4:] == " Alt":
+        name = name[:-4]
     name = (
         name.lower()
         .replace(".", "")

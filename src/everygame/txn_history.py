@@ -33,7 +33,7 @@ def _parse_soup(soup: bs4.BeautifulSoup) -> Dict[str, dict]:
     return output
 
 
-def update_bets_from_txns(**kwargs):
+def __update_bets_from_txns(**kwargs):
     """Get bet status update."""
     resp = requests.post(eg.TXN_HISTORY_URL, headers=eg.HEADERS, cookies=eg.get_cookies_with_auth())
 
@@ -68,12 +68,13 @@ def _update_bets_from_txns(txns: dict):
     logger.info(f"{update_count} rows updated.")
 
 
-def sync_txns():
+def update_bets_from_txns(n_pages: int = 6, **kwargs):
     start_date = (dt.datetime.utcnow() - dt.timedelta(days=7)).strftime("%Y-%m-%dT%H:%M:%S")
     end_date = dt.datetime.utcnow().strftime("%Y-%m-%dT%H:%M:%S")
 
-    for i in range(1, 6):
-        logger.info(f"Getting transaction history page {i}")
+    for i in range(1, n_pages):
+        time.sleep(0.3)
+        # logger.info(f"Getting transaction history page {i}")
         url = TXN_HISTORY_URL.format(
             page_num=i,
             start_date=start_date.replace(":", "%3A"),
@@ -87,4 +88,4 @@ def sync_txns():
 
 
 if __name__ == "__main__":
-    sync_txns()
+    update_bets_from_txns(15)

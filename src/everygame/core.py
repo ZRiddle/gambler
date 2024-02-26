@@ -103,3 +103,4 @@ def get_balance(log: bool = False) -> float:
     if log:
         logger.info(f"Balance: ${float(resp.json())}")
     return float(resp.json())
+

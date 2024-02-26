@@ -2,14 +2,16 @@
 from src import odds
 from src.db import Line, PodAlert
 
-DEFAULT_BET_AMOUNT = 60
+DEFAULT_BET_AMOUNT = 40
 BET_AMOUNT_BY_SPORT_ID = {
-    1: 70,  # Soccer
-    2: 50,  # Tennis
-    3: 80,  # Basketball
-    4: 50,  # Hockey
+    1: 55,  # Soccer
+    2: 45,  # Tennis
+    3: 70,  # Basketball
+    4: 45,  # Hockey
 }
-
+BOOK_MULTIPLIER = {
+    4: 0.4,  # Everygame
+}
 
 def is_exact_value_match(line: Line, alert: PodAlert) -> bool:
     """Check if the line value matches the alert."""
@@ -31,7 +33,12 @@ def get_bet_amount(line: Line, alert: PodAlert) -> float:
     amount = BET_AMOUNT_BY_SPORT_ID.get(alert.sport_id, DEFAULT_BET_AMOUNT)
 
     if line.event.sport_id == 1 and line.market != "Total":
+        # Soccer spread and moneyline aren't as good
         amount = amount * 0.5
+
+    if line.event.sport_id == 4 and line.market == "MoneyLine":
+        # Hockey moneyline is risky because it might include draw or not.
+        amount = amount * 0.3
 
     # Add multiplier based on difference from spread
     if not is_exact_value_match(line, alert):
@@ -50,21 +57,23 @@ def get_bet_amount(line: Line, alert: PodAlert) -> float:
         amount *= 0.95
 
     # Add multiplier based on EV
-    if ev > 0.20:
-        amount *= 2
+    if ev > 0.40:
+        # Probably too good to be true
+        amount *= 0.5
+    elif ev > 0.20:
+        amount *= 2.2
     elif ev > 0.16:
-        amount *= 1.8
+        amount *= 1.9
     elif ev > 0.12:
-        amount *= 1.6
+        amount *= 1.7
     elif ev > 0.75:
-        amount *= 1.4
+        amount *= 1.5
     elif ev > 0.04:
-        amount *= 1.1
+        amount *= 1.3
     elif ev < 0.02:
-        amount *= 0.85
+        amount *= 0.80
 
-    if line.book_id == 4:
-        # Everygame...
-        amount *= 0.35
+    book_mult = BOOK_MULTIPLIER.get(line.book_id, 1.0)
+    amount *= book_mult
 
     return round(amount, 2)
