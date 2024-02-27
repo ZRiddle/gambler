@@ -171,7 +171,7 @@ def build_js_request(url, headers: dict, payload: dict) -> str:
     for k, v in headers.items():
         jsrequest += f"xhr.setRequestHeader('{k}', '{v}');\n"
     param_str = json.dumps(payload).replace(" ", "")
-    jsrequest += f"xhr.send('{param_str}');\n"
+    jsrequest += f"xhr.send(JSON.stringify({param_str}));\n"
     jsrequest += "return xhr.response;"
     return jsrequest
 

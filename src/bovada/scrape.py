@@ -363,7 +363,7 @@ def _parse_txn_response(json_data: dict) -> Dict[str, dict]:
     return output
 
 
-def update_bets_from_txns(date_filter: Optional[str] = None):
+def __update_bets_from_txns(date_filter: Optional[str] = None):
     """Get bet status update."""
     if not date_filter:
         date_filter = (dt.datetime.now() - dt.timedelta(days=7)).strftime("%Y-%m-%dT%H:%M:%S.000Z")
@@ -405,7 +405,7 @@ def update_bets_from_txns(date_filter: Optional[str] = None):
             if txn["outcome"] in ["Win", "Loss"]:
                 # logger.info(f"Updating bet {bet} with outcome {txn['outcome']}")
                 bet.is_winner = txn["outcome"] == "Win"
-                bet.graded_status = txn["outcome"]
+                bet.graded_status = txn["outcome"].upper()
                 bet.win_amount = txn["win_amount"]
                 update_count += 1
         session.commit()
@@ -413,7 +413,7 @@ def update_bets_from_txns(date_filter: Optional[str] = None):
     # logger.info(f"{pending_count} rows still pending.")
 
 
-def validate_bets(update_all: bool = False):
+def update_bets_from_txns(n_pages: int = 3, update_all: bool = False):
     """Validate lines."""
     date_filter = (dt.datetime.now() - dt.timedelta(days=30)).strftime("%Y-%m-%dT%H:%M:%S.000Z")
     with get_session() as session:
@@ -423,9 +423,9 @@ def validate_bets(update_all: bool = False):
         ).all()
         txns = {}
         scroll_next = ""
-        for i in range(15):
+        for i in range(n_pages):
             update_count = 0
-            time.sleep(0.6)
+            time.sleep(0.3)
             resp = requests.get(
                 bv.TRANSACTION_HISTORY_URL.format(token=bv.get_auth_token(), date_filter=date_filter, scroll=scroll_next),
                 headers=bv.get_headers_with_auth(),
@@ -456,10 +456,10 @@ def validate_bets(update_all: bool = False):
                     bet.graded_status = txn["outcome"].upper()
                     bet.win_amount = txn["win_amount"]
                     update_count += 1
-            logger.info(f"Page {i+1:2.0f}: {update_count} rows updated (scroll_next={scroll_next})")
+            logger.info(f"Page {i+1:2.0f}: {update_count} rows updated")
             session.commit()
 
 
 if __name__ == "__main__":
-    validate_bets()
+    update_bets_from_txns(20)
     logger.info("Done!")

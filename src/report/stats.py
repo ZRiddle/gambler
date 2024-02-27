@@ -28,7 +28,12 @@ def print_bet_stats():
             "Book\t\t‖ Bets\t Risked\t  Profit    EV\t"
             "‖ Open\t Risked\t‖ Deps\t   Bal\t Profit\t  ROI"
         )
-        total_deposit = sum([sum(x) for x in conf.BOOK_DEPOSITS.values()])
+        # TODO - change back to total_deposits
+        #  and add on withdraws for profit calc
+        net_deposit = (
+            sum([sum(x) for x in conf.BOOK_DEPOSITS.values()])
+            - sum([sum(x) for x in conf.BOOK_WITHDRAWS.values()])
+        )
         total_balance = 0
 
         bets = Bet.get_scored_bets(session)
@@ -76,9 +81,9 @@ def print_bet_stats():
             f" {(won - risked)/risked:6.1%}\t‖ "
             f"{n_open_bets:4,.0f}\t"
             f"{dollar_str(open_risked)}\t‖"
-            f"{dollar_str(total_deposit)}\t"
+            f"{dollar_str(net_deposit)}\t"
             f"{dollar_str(total_balance, 5)}\t"
-            f"{dollar_str(total_balance - total_deposit, 4)}\t"
-            f"{(total_balance / total_deposit) - 1:6.1%}"
+            f"{dollar_str(total_balance - net_deposit, 4)}\t"
+            f"{(total_balance / net_deposit) - 1:6.1%}"
         )))
         logger.info(sep)

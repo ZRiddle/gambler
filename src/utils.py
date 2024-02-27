@@ -232,7 +232,8 @@ def clean_name(name: str, sport: leagues.Sport) -> str:
         if len(name) > 3 and name[2] == " ":
             name = name[3:].strip()
         if len(name) > 3 and name[:3].lower() in [
-            "ifk", "kks", "rsb", "ssv", "tsg", "uts", "vfb", "utd",
+            "ifk", "kks", "rsb", "ssv", "tsg", "uts",
+            "vfb", "utd", "zkk",
         ]:
             name = name[3:].strip()
         if len(name) > 3 and name[-3] == " ":

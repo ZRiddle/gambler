@@ -17,7 +17,10 @@ def get_data() -> pd.DataFrame:
             session.query(Bet)
             .filter(
                 Bet.is_winner.is_not(None),
-                Bet.to_win > 0
+                Bet.to_win > 0,
+                Bet.odds < 300,
+                Bet.alert_id.is_not(None),
+                Bet.alert_id > 0,
             )
             .all()
         )
@@ -65,6 +68,13 @@ if __name__ == "__main__":
     df = prep_data(get_data())
     model = LogisticRegression(max_iter=3000, C=0.05)
     model.fit(df.drop([TARGET_COL], axis=1), df[TARGET_COL])
-
-    for col, coef in zip(df.drop([TARGET_COL], axis=1).columns, model.coef_[0]):
-        print(f"{np.exp(coef)-1:7.4f}\t {col}")
+    print("Coef\tFeature")
+    print("========================")
+    df = pd.DataFrame({
+        "coef": model.coef_[0],
+        "feature": df.drop([TARGET_COL], axis=1).columns,
+    })
+    df = df.sort_values("coef", ascending=False)
+    for i in range(len(df)):
+        row = df.iloc[i]
+        print(f"{row.coef:.4f}\t{row.feature}")

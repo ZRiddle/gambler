@@ -18,7 +18,7 @@ def main():
 def auth(site: str):
     """Authenticate the site."""
     if site:
-        auth_fcn = maps.SITE_AUTH_FCN[site]
+        auth_fcn = maps.SITE_AUTH_FCN[site.strip().lower()]
         auth_fcn()
         return
     for site, auth_fcn in maps.SITE_AUTH_FCN.items():
@@ -47,7 +47,7 @@ def run(no_bet: bool = False):
 def sync(site: str):
     """Sync the site."""
     if site:
-        sync_fcn = maps.SITE_SYNC_FCN[site.lower()]
+        sync_fcn = maps.SITE_SYNC_FCN[site.lower().strip()]
         sync_fcn()
         return
     for site, sync_fcn in maps.SITE_SYNC_FCN.items():
@@ -66,7 +66,7 @@ def balance():
 def scrape(site: str):
     """Scrape the site."""
     if site:
-        scrape_fcn = maps.SITE_SCRAPE_FCN[site]
+        scrape_fcn = maps.SITE_SCRAPE_FCN[site.strip().lower()]
         scrape_fcn()
         return
     for site, fcn in maps.SITE_SCRAPE_FCN.items():

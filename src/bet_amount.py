@@ -6,13 +6,13 @@ DEFAULT_BET_AMOUNT = 40
 BET_AMOUNT_BY_SPORT_ID = {
     1: 55,  # Soccer
     2: 45,  # Tennis
-    3: 70,  # Basketball
+    3: 90,  # Basketball
     4: 45,  # Hockey
 }
 BOOK_MULTIPLIER = {
     1: 1.5,  # Bovada
-    3: 1.3,  # BetOnline
-    4: 0.4,  # Everygame
+    3: 1.5,  # BetOnline
+    4: 0.5,  # Everygame
 }
 
 def is_exact_value_match(line: Line, alert: PodAlert) -> bool:
@@ -40,7 +40,7 @@ def get_bet_amount(line: Line, alert: PodAlert) -> float:
 
     if line.event.sport_id == 4 and line.market == "MoneyLine":
         # Hockey moneyline is risky because it might include draw or not.
-        amount = amount * 0.3
+        amount = amount * 0.25
 
     # Add multiplier based on difference from spread
     if not is_exact_value_match(line, alert):

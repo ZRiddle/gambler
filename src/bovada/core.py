@@ -36,6 +36,7 @@ BETSLIP_STATUS_URL = "https://services.bovada.lv/services/sports/bet/betslip/{}"
 TRANSACTION_HISTORY_URL = "https://services.bovada.lv/services/transaction-group/v1/profiles/{token}/transactions?createdAtFrom={date_filter}&size=50&categoryPrefix=&categoryPrefixExclusion=BN-LK-CA,BN-ULK-CA&outcome=&scroll={scroll}&language=en&summary=true"
 LOGIN_URL = "https://services.bovada.lv/services/login-service/v1/login"
 BALANCE_URL = "https://services.bovada.lv/services/wallet-gateway/v1/profiles/{}/balances"
+OUTCOME_UPDATE_URL = "https://services.bovada.lv/services/sports/bet/betslip?outcomeId=A:{outcome_id}:1"
 
 URL_PARAMS = {
     leagues.POLITICS: ["politics", "us-politics"],

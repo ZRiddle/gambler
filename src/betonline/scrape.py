@@ -114,7 +114,9 @@ def scrape_sport(
 ) -> List[Line]:
     """Scrape lines for a specific sport."""
     league_list = get_leagues_from_menu(sport)
-    league_list = [lg for lg in league_list if lg.num_events > 0 and lg.has_games]
+    league_list = [
+        lg for lg in league_list if lg.num_events > 0 and lg.has_games
+    ]
     data = []
 
     driver = get_browser(proxy=_USE_BROWSER_PROXY)

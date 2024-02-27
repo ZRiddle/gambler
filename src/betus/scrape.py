@@ -20,7 +20,7 @@ from src.proxy import get_smart_proxy_dict
 
 _USE_PROXY = False
 _ASYNC_CALLS = False
-_LEAGUE_MENU_IDX = 100
+_LEAGUE_MENU_IDX = 0
 
 _SPORTS_TO_SCRAPE = [
     # POD sports
@@ -111,7 +111,12 @@ def _scrape_lines(session: Session):
     global _LEAGUE_MENU_IDX
     logger.info(f"Scraping BetUS lines - League Index: {_LEAGUE_MENU_IDX}")
     league_list = fetch_leagues()
+    i = 0
     while _LEAGUE_MENU_IDX < len(league_list):
+        i+= 1
+        if i > 30:
+            # Only do 30 each time to avoid getting blocked
+            return
         time.sleep(0.4)
         resp = requests.get(bu.BASE_URL.format(league_list[_LEAGUE_MENU_IDX].href), headers=bu.HEADERS)
         if resp.status_code == 429:

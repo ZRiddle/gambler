@@ -1,7 +1,7 @@
 """Transaction history."""
 import datetime as dt
 import time
-from typing import Dict
+from typing import Dict, Optional
 
 import bs4
 import grequests
@@ -35,20 +35,7 @@ def _parse_soup(soup: bs4.BeautifulSoup) -> Dict[str, dict]:
     return output
 
 
-def __update_bets_from_txns(**kwargs):
-    """Get bet status update."""
-    resp = requests.post(eg.TXN_HISTORY_URL, headers=eg.HEADERS, cookies=eg.get_cookies_with_auth())
-
-    if not resp.ok:
-        logger.error(f"Failed to get transaction history: {resp.status_code} - {resp.text} - {resp.reason}")
-        return
-
-    soup = bs4.BeautifulSoup(resp.text, "html.parser")
-    txns = _parse_soup(soup)
-    return _update_bets_from_txns(txns)
-
-
-def _update_bets_from_txns(txns: dict):
+def _update_bets_from_txns(txns: dict, page_num: Optional[int] = None):
     update_count = 0
     with get_session() as session:
         bets_to_update = session.query(Bet).filter(
@@ -69,14 +56,17 @@ def _update_bets_from_txns(txns: dict):
             bet.win_amount = txn["win_amount"]
             update_count += 1
         session.commit()
-    logger.info(f"{update_count} rows updated")
+    if page_num:
+        logger.info(f"Page {page_num:2.0f}: {update_count} rows updated")
+    else:
+        logger.info(f"{update_count} rows updated")
 
 
 def update_bets_from_txns(n_pages: int = 3, **kwargs):
     start_date = (dt.datetime.utcnow() - dt.timedelta(days=30)).strftime("%Y-%m-%dT%H:%M:%S")
     end_date = dt.datetime.utcnow().strftime("%Y-%m-%dT%H:%M:%S")
 
-    for i in range(1, n_pages):
+    for i in range(1, n_pages+1):
         time.sleep(0.3)
         # logger.info(f"Getting transaction history page {i}")
         url = TXN_HISTORY_URL.format(
@@ -88,7 +78,7 @@ def update_bets_from_txns(n_pages: int = 3, **kwargs):
         if not resp.ok:
             logger.error(f"Failed to get transaction history: {resp.status_code} - {resp.text} - {resp.reason}")
             continue
-        _update_bets_from_txns(_parse_soup(bs4.BeautifulSoup(resp.text, "html.parser")))
+        _update_bets_from_txns(_parse_soup(bs4.BeautifulSoup(resp.text, "html.parser")), page_num=i)
 
 
 if __name__ == "__main__":

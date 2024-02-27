@@ -14,6 +14,13 @@ MAX_EVENT_START_OFFSET_HOURS = 72  # Max hours in the future to scrape events
 BOOK_DEPOSITS = {
     "betonline": [200.04, 252.22, 499, 1001.80],
     "bovada": [236.06, 145.05, 310.03, 50.81, 1543.59],
-    "everygame": [614.73, 597.52, 1239.03],
+    "everygame": [614.73, 597.52, 1239.03, 148.01],
+    "betus": [],
+}
+
+BOOK_WITHDRAWS = {
+    "betonline": [],
+    "bovada": [],
+    "everygame": [],
     "betus": [],
 }

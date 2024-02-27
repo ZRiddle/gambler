@@ -11,7 +11,7 @@ from src.bovada import logger
 from src.bovada.build_payload import build_payload
 from src.bovada import core as bv
 
-_RETRY_ON_ODDS_UPDATE = False
+_RETRY_ON_ODDS_UPDATE = True
 
 
 def place_bet(
@@ -89,19 +89,37 @@ def place_bet(
         new_bet.status = status
         new_bet.ref_id = ref_id
         new_bet.fail_reason = fail_reason
+        session.commit()
         if _RETRY_ON_ODDS_UPDATE and new_odds and min_odds and new_odds[0] > min_odds and new_odds[1] is not None:
             # Retry with new odds
             logger.info(f"Odds changed from {line.last_odds} --> {new_odds[0]} > {min_odds}. Retrying bet.")
-            line.last_odds = new_odds[0]
-            line.price_id = new_odds[1]
-            return place_bet(
-                session, line, alert, amount, wait_for_status_update, None
-            )
+            # Get new price id
+            new_price_id = get_new_price_id(line.outcome_id)
+            if new_price_id:
+                # logger.info(f"PriceId changed from {line.price_id} --> {new_price_id}")
+                line.price_id = new_price_id
+                line.last_odds = new_odds[0]
+                return place_bet(
+                    session, line, alert, amount, wait_for_status_update, None
+                )
 
     session.commit()
 
     logger.info(f"Bet placed: {new_bet}")
     return new_bet
+
+
+def get_new_price_id(outcome_id: str) -> Optional[str]:
+    # logger.info(f"Getting new price id for outcome: '{outcome_id}'")
+    resp = requests.get(bv.OUTCOME_UPDATE_URL.format(outcome_id=outcome_id))
+    if resp.status_code != 200:
+        logger.error(f"Failed to get new price id: {resp.status_code} - {resp.text}")
+        return
+    try:
+        return resp.json().get("selections")["selection"][0]["priceId"]
+    except Exception as e:
+        logger.error(f"Failed to parse new price id: {e}. Response: {resp.json()}")
+        return
 
 
 def _parse_bet_id_from_response(response: requests.Response) -> str:

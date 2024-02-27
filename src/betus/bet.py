@@ -1,4 +1,10 @@
-"""Place a bet on BetUS."""
+"""Place a bet on BetUS.
+
+async subproc
+>>> from subprocess import Popen
+>>> p = Popen([sys.executable, "cli.py", "stats"])
+"""
+
 import json
 import os
 import re
