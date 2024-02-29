@@ -37,9 +37,14 @@ def place_bet(
     if Bet.get_by_line_id(session, line, include_outcome_id=True):
         logger.info(f"Bet already exists for line {line.id}")
         return
-    if amount < 1:
+    if amount < 1.0:
         logger.info(f"Bet amount too low: {amount}")
         amount = 1.0
+    max_amount = get_max_bet_amount(line)
+    # logger.info(f"Max bet amount: ${max_amount}")
+    if amount > max_amount:
+        logger.info(f"Bet amount (${amount}) too high. Betting max: ${max_amount}")
+        amount = max_amount
     response = requests.post(
         bv.BETSLIP_URL,
         json=build_payload(line, amount),
@@ -111,7 +116,7 @@ def place_bet(
 
 def get_max_bet_amount(line: Line) -> float:
     """Get max bet amount."""
-    resp = requests.get(
+    resp = requests.post(
         bv.MAX_BET_URL,
         json=build_payload(line, 1.0),
         headers=bv.get_headers_with_auth(),

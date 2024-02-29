@@ -257,7 +257,7 @@ def parse_lines(
     # First make sure the game is within the next few hours
     event_datetime_txt = soup.find(class_='eventdatetime')["title"].strip().replace("<br/>", "T")
     event_datetime = dt.datetime.strptime(event_datetime_txt, "%m/%d/%YT%I:%M %p")
-    if event_datetime > dt.datetime.now() + dt.timedelta(hours=24):
+    if event_datetime > dt.datetime.now() + dt.timedelta(hours=16):
         logger.warning(f"Event {match_event.name} is too far in the future {event_datetime}. Skipping.")
         return output
     sport = leagues.Sport(match_event.sport.name.upper())

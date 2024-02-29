@@ -11,9 +11,9 @@ BET_AMOUNT_BY_SPORT_ID = {
     4: 40,  # Hockey
 }
 BOOK_MULTIPLIER = {
-    1: 2,  # Bovada
+    1: 2.0,  # Bovada
     3: 1.8,  # BetOnline
-    4: 1,  # Everygame
+    4: 1.0,  # Everygame
 }
 
 def is_exact_value_match(line: Line, alert: PodAlert) -> bool:
