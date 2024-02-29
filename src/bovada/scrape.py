@@ -2,7 +2,7 @@
 import dataclasses as dc
 import datetime as dt
 import time
-from typing import List, Optional, Dict
+from typing import List
 
 import grequests
 import requests
@@ -12,8 +12,7 @@ from src import leagues, utils, odds
 from src import global_config as conf
 from src.bovada import logger
 from src.bovada import core as bv
-from src.bovada.bet import get_bet_status_update
-from src.db import get_session, Book, Sport, Event, Line, Team, PodAlert, Bet, get_matching_lines
+from src.db import get_session, Book, Sport, Event, Line, Team, PodAlert, get_matching_lines
 from src.proxy import get_smart_proxy_dict
 
 _USE_PROXY = False
@@ -47,6 +46,14 @@ _GOOD_API_MARKETS = [
 
 _BAD_MARKETS = [
     "Draw No Bet",
+]
+
+_GOOD_MARKETS = [
+    "Total Points  - First Half",
+    "Total Goals O/U  - First Half",
+    "Total Goals O/U  - 1st Period",
+    "Total Goals O/U  - 2nd Period",
+    "Total Goals O/U  - 3rd Period",
 ]
 
 
@@ -121,32 +128,27 @@ def _fetch_data(url) -> requests.Response:
 def scrape_lines(commit: bool = True) -> List[Line]:
     """Scrape lines from Bovada's website."""
     output = []
-    with get_session() as session:
-        book = Book.get(session, name=bv.SITE_NAME)
-        for sport in _SPORTS_TO_SCRAPE:
-            output.extend(scrape_sport(session, book, sport))
-        if commit:
-            session.commit()
-            logger.info("Committed all lines to the database")
+    for sport in _SPORTS_TO_SCRAPE:
+        output.extend(scrape_sport(sport))
     return output
 
 
 def scrape_sport(
-    session: Session,
-    book: Book,
     sport: leagues.Sport,
 ) -> List[Line]:
     """Scrape lines for a specific sport."""
-    num_events = _fetch_num_events(sport)
     all_events = []
-    logger.debug(f"{sport.capitalize()}: {num_events} events")
-    if _FETCH_BY_LEAGUE:
-        return _scrape_by_league(session, book, sport)
-    offset = 0
-    while offset < num_events + _BATCH_SIZE/2:
-        time.sleep(0.2)
-        all_events.extend(_scrape_sport(session, book, sport, offset))
-        offset += _BATCH_SIZE
+    with get_session() as session:
+        book = Book.get(session, name=bv.SITE_NAME)
+        num_events = _fetch_num_events(sport)
+        logger.debug(f"{sport.capitalize()}: {num_events} events")
+        if _FETCH_BY_LEAGUE:
+            return _scrape_by_league(session, book, sport)
+        offset = 0
+        while offset < num_events + _BATCH_SIZE/2:
+            time.sleep(0.2)
+            all_events.extend(_scrape_sport(session, book, sport, offset))
+            offset += _BATCH_SIZE
     return all_events
 
 
@@ -255,7 +257,10 @@ def parse_lines(
     markets_data = []
     [markets_data.extend(m["markets"]) for m in event_data["displayGroups"] if m["description"] in _GOOD_API_MARKETS]
     for market_data in markets_data:
-        if market_data["description"] in _BAD_MARKETS or "Total Goals O/U -" in market_data["description"]:
+        if market_data["description"] not in _GOOD_MARKETS and (
+            market_data["description"] in _BAD_MARKETS
+            or "Total Goals O/U -" in market_data["description"]
+        ):
             continue
         has_draw_line = market_data["description"] == "3-Way Moneyline"
         market_name = utils.clean_market(market_data["description"])
@@ -333,133 +338,3 @@ def find_event_lines(
     lines = parse_lines(session, event_data, event, book_id, verbose=False)
     session.commit()
     return get_matching_lines(lines, alert, logger, only_return_profitable)
-
-
-def _parse_txn_response(json_data: dict) -> Dict[str, dict]:
-    """Parse transaction response."""
-    output = {}
-    # logger.debug(f"Got {len(json_data['items'])} txns")
-    for row in json_data["items"]:
-        refs = row["aggregate"].get("wallet", {}).get("references", [""])
-        if not refs:
-            continue
-        ref_id = refs[0]
-        outcome = row["aggregate"].get("sports")
-        if not outcome:
-            # Usually a deposit or withdrawal
-            continue
-        win_amount = row["aggregate"].get("wallet", {}).get("delta", {}).get("total", 0)
-        win_loss = outcome.get("outcome")
-        if not win_loss:
-            continue
-        output[str(ref_id)] = {
-            "is_settled": outcome["txType"] == "Settled",
-            "ref_id": ref_id,
-            "risk": outcome["risk"],
-            "win": outcome["win"],
-            "win_amount": win_amount,
-            "outcome": win_loss,
-        }
-    return output
-
-
-def __update_bets_from_txns(date_filter: Optional[str] = None):
-    """Get bet status update."""
-    if not date_filter:
-        date_filter = (dt.datetime.now() - dt.timedelta(days=7)).strftime("%Y-%m-%dT%H:%M:%S.000Z")
-    url = bv.TRANSACTION_HISTORY_URL.format(token=bv.get_auth_token(), date_filter=date_filter, scroll="")
-    resp = requests.get(url, headers=bv.get_headers_with_auth(), cookies=bv.get_cookies_with_auth())
-
-    if resp.status_code == 401:
-        logger.info(f"Auth token expired. Refreshing and retrying")
-        bv.refresh_auth_token()
-        resp = requests.get(url, headers=bv.get_headers_with_auth(), cookies=bv.get_cookies_with_auth())
-
-    if not resp.ok:
-        logger.error(f"Failed to get transaction history: {resp.status_code} - {resp.text}")
-        return
-    update_count = 0
-    pending_count = 0
-    txns = _parse_txn_response(resp.json())
-    with get_session() as session:
-        bets_to_update = session.query(Bet).filter(
-            Bet.is_winner.is_(None),
-            Bet.book_id == Book.get_id_by_name(session, bv.SITE_NAME),
-            Bet.status.in_(["PENDING", "SUCCESS", "FAIL"]),
-        ).all()
-        for bet in bets_to_update:
-            if bet.status == "PLACING":
-                # Try to update the status
-                status, ref_id, new_odds, fail_reason = get_bet_status_update(bet.bet_id)
-                bet.status = status
-                bet.fail_reason = fail_reason
-                bet.ref_id = ref_id
-
-            txn = txns.get(str(bet.ref_id))
-            if not txn:
-                # logger.info(f"Bet {bet.ref_id} not found in txns")
-                # bet.status = "FAIL"
-                pending_count += 1
-                continue
-
-            if txn["outcome"] in ["Win", "Loss"]:
-                # logger.info(f"Updating bet {bet} with outcome {txn['outcome']}")
-                bet.is_winner = txn["outcome"] == "Win"
-                bet.graded_status = txn["outcome"].upper()
-                bet.win_amount = txn["win_amount"]
-                update_count += 1
-        session.commit()
-    logger.info(f"{update_count} rows updated")
-    # logger.info(f"{pending_count} rows still pending.")
-
-
-def update_bets_from_txns(n_pages: int = 3, update_all: bool = False):
-    """Validate lines."""
-    date_filter = (dt.datetime.now() - dt.timedelta(days=30)).strftime("%Y-%m-%dT%H:%M:%S.000Z")
-    with get_session() as session:
-        book = Book.get(session, name=bv.SITE_NAME)
-        bets = session.query(Bet).filter(
-            Bet.book_id == book.id,
-        ).all()
-        txns = {}
-        scroll_next = ""
-        for i in range(n_pages):
-            update_count = 0
-            time.sleep(0.3)
-            resp = requests.get(
-                bv.TRANSACTION_HISTORY_URL.format(token=bv.get_auth_token(), date_filter=date_filter, scroll=scroll_next),
-                headers=bv.get_headers_with_auth(),
-                cookies=bv.get_cookies_with_auth(),
-            )
-            scroll_next = resp.json().get("scroll").get("next").replace("#", "%23")
-            txns.update(_parse_txn_response(resp.json()))
-
-            for bet in bets:
-                txn = txns.get(str(bet.ref_id))
-                if not txn:
-                    # Likely still pending
-                    continue
-                if not update_all and bet.status == "SUCCESS" and bet.is_winner is not None:
-                    continue
-                if txn["outcome"] in ["No Action", "Push"]:
-                    outcome = txn["outcome"]
-                    if txn["outcome"] == "No Action":
-                        outcome = "CANCELLED"
-                    bet.is_winner = True
-                    bet.graded_status = outcome.upper()
-                    bet.win_amount = txn["win_amount"]
-                    bet.status = "SUCCESS"
-                    update_count += 1
-                else:
-                    bet.is_winner = txn["outcome"] == "Win"
-                    bet.status = "SUCCESS"
-                    bet.graded_status = txn["outcome"].upper()
-                    bet.win_amount = txn["win_amount"]
-                    update_count += 1
-            logger.info(f"Page {i+1:2.0f}: {update_count} rows updated")
-            session.commit()
-
-
-if __name__ == "__main__":
-    update_bets_from_txns(20)
-    logger.info("Done!")

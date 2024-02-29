@@ -13,7 +13,13 @@ from src.everygame import core as eg
 from src.db import get_session, Book, Bet
 
 
-TXN_HISTORY_URL = "https://sports.everygame.eu/en/History/SportsBets?page={page_num}&loadPartial=true&from={start_date}&to={end_date}&url=%2Fen%2FHistory%2FSportsBets"
+TXN_HISTORY_URL = "https://sports.everygame.eu/en/History/SportsBets?page={page_num}&loadPartial=true&from={start_date}&to={end_date}&pending=false&url=%2Fen%2FHistory%2FSportsBets"
+
+_GRADED_STATUS_MAP = {
+    "wonbet": "WIN",
+    "lostbet": "LOSS",
+    "refunded": "PUSH",
+}
 
 
 def _parse_soup(soup: bs4.BeautifulSoup) -> Dict[str, dict]:
@@ -22,14 +28,18 @@ def _parse_soup(soup: bs4.BeautifulSoup) -> Dict[str, dict]:
     table = soup.find(class_="panel-body")
     if not table:
         table = soup
-    rows = table.find_all(class_="lostbet") + table.find_all(class_="wonbet")
+    rows = (
+        table.find_all(class_="lostbet")
+        + table.find_all(class_="wonbet")
+        + table.find_all(class_="refunded")
+    )
     for row in rows:
         href = row.find(class_="gm").get("href")
         ticket_number = href.split("/")[-1].split("?")[0]
         paid = float(row.find(class_="history-paid").text.strip())
         output[ticket_number] = {
             "ticket_number": ticket_number,
-            "is_winner": row["class"][0] == "wonbet",
+            "outcome": row["class"][0],
             "win_amount": paid,
         }
     return output
@@ -50,9 +60,9 @@ def _update_bets_from_txns(txns: dict, page_num: Optional[int] = None):
             if not txn:
                 continue
 
-            bet.is_winner = txn["is_winner"]
+            bet.is_winner = txn["outcome"] != "lostbet"
             bet.status = "SUCCESS"
-            bet.graded_status = "WIN" if txn["is_winner"] else "LOSS"
+            bet.graded_status = _GRADED_STATUS_MAP[txn["outcome"]]
             bet.win_amount = txn["win_amount"]
             update_count += 1
         session.commit()
@@ -82,4 +92,4 @@ def update_bets_from_txns(n_pages: int = 3, **kwargs):
 
 
 if __name__ == "__main__":
-    update_bets_from_txns(12)
+    update_bets_from_txns(13)

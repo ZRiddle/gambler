@@ -11,7 +11,6 @@ from src import pod, bet_amount, async_fcns
 from src.pod import maps
 from src import global_config as conf
 import src.betonline.scrape
-import src.betus.scrape
 import src.bovada.scrape
 import src.everygame.scrape
 
@@ -47,8 +46,6 @@ def _parse_alerts(new_alerts: List[dict], session: Session, place_bets: bool = F
         for match, score in matches:
             if score > conf.MIN_EVENT_MATCH_SCORE:
                 pod.logger.info(f"  - Match ({score}):\t{match}")
-                # if match.betus_link is not None:
-                #     pod.logger.info(f"  - BetUS: {match.betus_link}")
                 for site_name, find_lines_fcn in maps.FIND_LINES_FCN_BY_BOOK.items():
                     try:
                         lines = find_lines_fcn(session, match, new_alert, only_return_profitable=True)
@@ -139,8 +136,8 @@ def score_match(match: Event, alert: PodAlert, team1_name: str, team2_name: str)
     ):
         score += 0.5
     # Score based on league
-    alert_league = alert.league.lower() or "NA_ALERT_LEAGUE"
-    match_league = match.league.lower() or "NA_MATCH_LEAGUE"
+    alert_league = alert.league.lower() if alert.league else "NA_ALERT_LEAGUE"
+    match_league = match.league.lower() if match.league else "NA_MATCH_LEAGUE"
     if alert_league == match_league:
         score += 1
     elif alert_league in match_league or match_league in alert_league:
@@ -151,33 +148,23 @@ def score_match(match: Event, alert: PodAlert, team1_name: str, team2_name: str)
 
 def run(place_bets: bool = False, sleep_time: int = conf.CHECK_ALERT_SECONDS):
     """Run the fetcher."""
-    time_since_scrape = time.time()  # - conf.RE_SCRAPE_MINUTES*60
+    time_since_scrape = time.time()   # - conf.RE_SCRAPE_MINUTES*60
     time_since_auth = time.time()
     time_since_log = time.time()
     while True:
         if time.time() - time_since_auth >= conf.RE_AUTH_MINUTES*60:
             time_since_auth = time.time()
-            try:
-                for _, auth_fcn in maps.SITE_AUTH_FCN.items():
+            for site, auth_fcn in maps.SITE_AUTH_FCN.items():
+                try:
                     auth_fcn()
-            except:
-                pass
+                    maps.SITE_SYNC_FCN[site]()
+                except:
+                    pass
         if time.time() - time_since_scrape >= conf.RE_SCRAPE_MINUTES*60:
             time_since_scrape = time.time()
             async_fcns.scrape(src.bovada.SITE_NAME.lower())
             async_fcns.scrape(src.everygame.SITE_NAME.lower())
             async_fcns.scrape(src.betonline.SITE_NAME.lower())
-            for fnc in [
-                src.betus.scrape.scrape_lines,
-                # src.bovada.scrape.scrape_lines,
-                # src.everygame.scrape.scrape_lines,
-                # src.betonline.scrape.scrape_lines,
-                # src.betus.scrape.scrape_lines,
-            ]:
-                try:
-                    fnc()
-                except:
-                    pod.logger.error("Failed to scrape lines")
         if get_alerts(place_bets):
             time_since_log = time.time()
         if time.time() - time_since_log >= conf.CLI_PRINT_MINUTES*60:

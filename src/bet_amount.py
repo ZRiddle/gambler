@@ -2,17 +2,18 @@
 from src import odds
 from src.db import Line, PodAlert
 
-DEFAULT_BET_AMOUNT = 40
+DEFAULT_BET_AMOUNT = 50
+PROFITABLE_BET_MULTIPLIER = 2.0
 BET_AMOUNT_BY_SPORT_ID = {
-    1: 55,  # Soccer
-    2: 45,  # Tennis
-    3: 90,  # Basketball
-    4: 45,  # Hockey
+    1: 50,  # Soccer
+    2: 40,  # Tennis
+    3: 80,  # Basketball
+    4: 40,  # Hockey
 }
 BOOK_MULTIPLIER = {
-    1: 1.5,  # Bovada
-    3: 1.5,  # BetOnline
-    4: 0.5,  # Everygame
+    1: 2,  # Bovada
+    3: 1.8,  # BetOnline
+    4: 1,  # Everygame
 }
 
 def is_exact_value_match(line: Line, alert: PodAlert) -> bool:
@@ -34,15 +35,18 @@ def get_bet_amount(line: Line, alert: PodAlert) -> float:
     ev = odds.compute_ev_profit(int(line.last_odds), int(alert.no_vig_price))
     amount = BET_AMOUNT_BY_SPORT_ID.get(alert.sport_id, DEFAULT_BET_AMOUNT)
 
-    if line.event.sport_id == 1 and line.market != "Total":
-        # Soccer spread and moneyline aren't as good
+    if line.market == "MoneyLine" and line.event.sport_id in (1, 4):
+        # Hockey and Soccer moneylines is risky because it might include draw or not.
+        amount = amount * 0.2
+    elif line.event.sport_id == 3 and line.market == "Total":
+        # Basketball Total has been unprofitable
+        # need to check if statistically significant
         amount = amount * 0.5
 
-    if line.event.sport_id == 4 and line.market == "MoneyLine":
-        # Hockey moneyline is risky because it might include draw or not.
-        amount = amount * 0.25
+    if is_profitable_bet(line):
+        amount *= PROFITABLE_BET_MULTIPLIER
 
-    # Add multiplier based on difference from spread
+    # Add multiplier based on difference from value
     if not is_exact_value_match(line, alert):
         amount *= 0.10
 
@@ -50,18 +54,20 @@ def get_bet_amount(line: Line, alert: PodAlert) -> float:
     if line.last_odds >= 400:
         amount *= 0.2
     if line.last_odds >= 300:
-        amount *= 0.5
+        amount *= 0.4
     elif line.last_odds >= 250:
         amount *= 0.7
     elif line.last_odds >= 200:
         amount *= 0.8
     elif line.last_odds >= 150:
-        amount *= 0.95
+        amount *= 0.9
+    elif line.last_odds <= -120:
+        amount *= 1.3
 
     # Add multiplier based on EV
-    if ev > 0.40:
+    if ev > 0.35:
         # Probably too good to be true
-        amount *= 0.5
+        amount *= 0.4
     elif ev > 0.20:
         amount *= 2.2
     elif ev > 0.16:
@@ -79,3 +85,13 @@ def get_bet_amount(line: Line, alert: PodAlert) -> float:
     amount *= book_mult
 
     return round(amount, 2)
+
+
+def is_profitable_bet(line: Line) -> bool:
+    """Check if the line is profitable."""
+    # Basketball MoneyLines and Soccer Totals have been VERY good
+    if line.event.sport_id == 3 and line.market == "MoneyLine":
+        return True
+    if line.event.sport_id == 1 and line.market == "Total":
+        return True
+    return False

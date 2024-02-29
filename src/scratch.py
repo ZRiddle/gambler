@@ -100,6 +100,20 @@ HERITAGE_WSS_GET = "https://sys-wss.heritagesports.eu/socket.io/?EIO=3&transport
 resp = requests.get(HERITAGE_WSS_GET, headers=headers)
 
 
+# Create Lines
+# https://www.betus.com.pa/sportsbook/usa-mls/houston-vs-new-york-red-bu/
+session = get_session()
+event_id = 49296
+event = session.query(Event).filter_by(id=49296).first()
+alert = PodAlert(
+    period="Game",
+    game_start_timestamp=dt.datetime.now().timestamp(),
+    no_vig_price=150,
+)
 
-
+lines = find_event_lines(session, event, alert)
+#
+# New session
+line_id = 215626
+line = session.query(Line).filter_by(id=line_id).first()
 

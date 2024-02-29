@@ -109,6 +109,24 @@ def place_bet(
     return new_bet
 
 
+def get_max_bet_amount(line: Line) -> float:
+    """Get max bet amount."""
+    resp = requests.get(
+        bv.MAX_BET_URL,
+        json=build_payload(line, 1.0),
+        headers=bv.get_headers_with_auth(),
+        cookies=bv.get_cookies_with_auth(),
+    )
+    if resp.status_code != 200:
+        logger.error(f"Failed to get max bet amount: {resp.status_code} - {resp.text}")
+        return 250.0
+    try:
+        return float(resp.json().get("maxStake"))
+    except Exception as e:
+        logger.error(f"Failed to parse max bet amount: {e}. Response: {resp.json()}")
+        return 250.0
+
+
 def get_new_price_id(outcome_id: str) -> Optional[str]:
     # logger.info(f"Getting new price id for outcome: '{outcome_id}'")
     resp = requests.get(bv.OUTCOME_UPDATE_URL.format(outcome_id=outcome_id))

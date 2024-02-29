@@ -93,16 +93,12 @@ def _async_fetch_urls(url_list: List[str]) -> List[requests.Response]:
 
 def scrape_lines(commit: bool = True):
     """Scrape lines from EveryGames's website."""
-    with get_session() as session:
-        for sport in _SPORTS_TO_SCRAPE:
-            scrape_sport(session, sport)
-        if commit:
-            session.commit()
-            logger.info("Committed all lines to the database")
+    for sport in _SPORTS_TO_SCRAPE:
+        scrape_sport(sport)
     return
 
 
-def scrape_sport(session: Session, sport: leagues.Sport):
+def scrape_sport(sport: leagues.Sport):
     """Scrape lines for a specific sport."""
     if sport == leagues.Sport.BOXING:
         # Boxing and MMA are the same for everygame
@@ -116,12 +112,14 @@ def scrape_sport(session: Session, sport: leagues.Sport):
     logger.debug(f"  Success: {success_count}/{len(resp_list)}")
     loop = [(lg, resp) for lg, resp in zip(league_list, resp_list)]
     for lg, resp in loop:
-        fetch_league_data(session, lg.league, resp, sport)
+        try:
+            fetch_league_data(lg.league, resp, sport)
+        except Exception as e:
+            logger.error(f"Failed to fetch league data for {lg.league}: {e}")
     return
 
 
 def fetch_league_data(
-    session: Session,
     league: str,
     resp: requests.Response,
     sport: leagues.Sport,
@@ -131,7 +129,7 @@ def fetch_league_data(
         logger.error(f"Response not okay for league: {league}, {reason}")
         return
     soup = bs4.BeautifulSoup(resp.text, "html.parser")
-    return _parse_data(session, sport, league, soup)
+    return _parse_data(sport, league, soup)
 
 
 def _clean_league(league_name: str) -> str:
@@ -144,44 +142,44 @@ def _clean_league(league_name: str) -> str:
 
 
 def _parse_data(
-    session: Session,
     sport: leagues.Sport,
     league: str,
     soup: bs4.BeautifulSoup,
 ):
-    num_events = 0
-    sport_id = Sport.get_or_create(session, name=sport.capitalize(), commit=True, verbose=True).id
-    section_names = [x.text.strip() for x in soup.find_all(class_="title-string")]
-    sections = soup.find_all(class_="markettable")
-    for section, section_name in zip(sections, section_names):
-        for game in section.find_all(class_="onemarket"):
-            start_time_str = section.find(class_="eventdatetime")["title"].replace("<br/>", " ")
-            game_datetime = dt.datetime.strptime(start_time_str, '%m/%d/%Y %I:%M %p') - dt.timedelta(hours=6)
-            if dt.datetime.now() + dt.timedelta(hours=conf.MAX_EVENT_START_OFFSET_HOURS) < game_datetime:
-                continue
+    with get_session() as session:
+        num_events = 0
+        sport_id = Sport.get_or_create(session, name=sport.capitalize(), commit=True, verbose=True).id
+        section_names = [x.text.strip() for x in soup.find_all(class_="title-string")]
+        sections = soup.find_all(class_="markettable")
+        for section, section_name in zip(sections, section_names):
+            for game in section.find_all(class_="onemarket"):
+                start_time_str = section.find(class_="eventdatetime")["title"].replace("<br/>", " ")
+                game_datetime = dt.datetime.strptime(start_time_str, '%m/%d/%Y %I:%M %p') - dt.timedelta(hours=6)
+                if dt.datetime.now() + dt.timedelta(hours=conf.MAX_EVENT_START_OFFSET_HOURS) < game_datetime:
+                    continue
 
-            num_events += 1
-            href = game.find(class_="seeall")["href"]
-            event_name = game.find(class_="cl-ttl").text.strip().replace("\n", " vs ").replace(" v ", " vs ")
-            event_name = _clean_event_name(event_name, sport)
-            team1_name, team2_name = event_name.split(" vs ")
-            team1 = Team.get_or_create(session, commit=True, verbose=True, name=team1_name, sport_id=sport_id)
-            team2 = Team.get_or_create(session, commit=True, verbose=True, name=team2_name, sport_id=sport_id)
-            new_event = Event.get_or_create(
-                session,
-                verbose=True,
-                commit=True,
-                start_date=game_datetime,
-                sport_id=sport_id,
-                team1_id=team1.id,
-                team2_id=team2.id,
-            )
-            if not new_event.name:
-                new_event.name = event_name
-            if not new_event.league:
-                new_event.league = _clean_league(league)
-            new_event.everygame_link = eg.BASE_URL + href
-            session.commit()
+                num_events += 1
+                href = game.find(class_="seeall")["href"]
+                event_name = game.find(class_="cl-ttl").text.strip().replace("\n", " vs ").replace(" v ", " vs ")
+                event_name = _clean_event_name(event_name, sport)
+                team1_name, team2_name = event_name.split(" vs ")
+                team1 = Team.get_or_create(session, commit=True, verbose=True, name=team1_name, sport_id=sport_id)
+                team2 = Team.get_or_create(session, commit=True, verbose=True, name=team2_name, sport_id=sport_id)
+                new_event = Event.get_or_create(
+                    session,
+                    verbose=True,
+                    commit=True,
+                    start_date=game_datetime,
+                    sport_id=sport_id,
+                    team1_id=team1.id,
+                    team2_id=team2.id,
+                )
+                if not new_event.name:
+                    new_event.name = event_name
+                if not new_event.league:
+                    new_event.league = _clean_league(league)
+                new_event.everygame_link = eg.BASE_URL + href
+                session.commit()
 
     logger.debug(f"{sport.capitalize()} ({league}): Parsed {num_events} events")
     return
@@ -256,6 +254,12 @@ def parse_lines(
     verbose: bool = True,
 ) -> List[Line]:
     output = []
+    # First make sure the game is within the next few hours
+    event_datetime_txt = soup.find(class_='eventdatetime')["title"].strip().replace("<br/>", "T")
+    event_datetime = dt.datetime.strptime(event_datetime_txt, "%m/%d/%YT%I:%M %p")
+    if event_datetime > dt.datetime.now() + dt.timedelta(hours=24):
+        logger.warning(f"Event {match_event.name} is too far in the future {event_datetime}. Skipping.")
+        return output
     sport = leagues.Sport(match_event.sport.name.upper())
     sections = soup.find_all(class_="markettable")
     for section in sections[:5]:  # Only parse first 5 sections to ignore props

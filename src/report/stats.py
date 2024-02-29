@@ -1,9 +1,30 @@
+import datetime as dt
+import sqlalchemy as sqla
 
 from src import global_config as conf
-from src.bet.utils import bold, green
+from src.bet.utils import bold, green, red
 from src.db import get_session, Bet
 from src.pod import maps
 from src.report import logger
+
+
+DAILY_QUERY = """
+select date(created_at) as 'date',
+       count(1) num_bets,
+    --sum(case when is_winner then 1 else 0 end) num_wins,
+    sum(bet_amount) total_bet_amount,
+    sum(win_amount - bet_amount) net_profit,
+    sum(win_amount - bet.bet_amount)/sum(bet.bet_amount) roi
+from bet
+where status = 'SUCCESS'
+    and is_winner is not null
+    --and created_at > date('now', '-30 days')
+    --and created_at > '2024-02-14'
+group by 1
+order by 1
+;
+
+"""
 
 
 def dollar_str(value: float, n: int = 4) -> str:
@@ -87,3 +108,36 @@ def print_bet_stats():
             f"{(total_balance / net_deposit) - 1:6.1%}"
         )))
         logger.info(sep)
+
+
+def print_daily_bet_stats():
+    with get_session() as session:
+        sep = "≡"*69
+        header = "Date\t    ‖  Bets\t Risked\t  Profit    EV\t ‖ Cumulative  ROI"
+
+        data = session.execute(sqla.text(DAILY_QUERY)).all()
+        profit_cml = risked_cml = 0
+
+        logger.info(sep)
+        logger.info(header)
+        logger.info(sep)
+        for row in data:
+            profit_cml += row[3]
+            risked_cml += row[2]
+            color_fn = green if row[4] > 0 else red
+            color_fn_cml = green if profit_cml > 0 else red
+            if row[0] > (dt.datetime.utcnow().date() - dt.timedelta(days=10)).strftime("%Y-%m-%d"):
+                logger.info(
+                    f"{row[0]}   ‖ " +
+                    color_fn(f"{row[1]:4,.0f}\t"
+                    f"{dollar_str(row[2], 5)}\t"
+                    f" {dollar_str(row[3])}\t"
+                    f" {row[4]:6.1%}\t") +" ‖ " +
+                    color_fn_cml(f" {dollar_str(profit_cml, 5)}"
+                    f"  {profit_cml/risked_cml:6.1%}\t"
+                ))
+        logger.info(sep)
+
+
+if __name__ == "__main__":
+    print_daily_bet_stats()

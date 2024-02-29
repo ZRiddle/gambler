@@ -1,10 +1,8 @@
 """Place a bet on BetUS.
 
 async subproc
->>> from subprocess import Popen
->>> p = Popen([sys.executable, "cli.py", "stats"])
 """
-
+import grequests
 import json
 import os
 import re
@@ -24,7 +22,6 @@ from src.betus import logger
 from src.db import Bet, PodAlert, Line
 
 _BET_DISABLED = True
-
 
 _MONEYLINE_MATCHES = ["Money Line", "MoneyLine"]
 _SPREAD_MATCHES = ["Game Hcp"]
@@ -63,7 +60,7 @@ def place_bet(
     :return:
     """
     if _BET_DISABLED:
-        logger.info(f"Bet is disabled. {line.event.betus_link}")
+        logger.info(f"Betting disabled. {line.event.betus_link}")
         return
 
 

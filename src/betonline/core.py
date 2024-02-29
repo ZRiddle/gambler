@@ -182,7 +182,11 @@ def get_balance(log: bool = False) -> float:
     if resp.status_code != 200:
         logger.error(f"Bad Request: {resp.status_code} - {resp.text} - {resp.reason}")
         return 0
-    balance = float(resp.json()["Profile"]["TotalBalance"])
+    try:
+        balance = float(resp.json()["Profile"]["TotalBalance"])
+    except Exception as e:
+        logger.error(f"Failed to parse balance: {resp.text} - {e}")
+        balance = 0
     if log:
         logger.info(f"Balance: ${balance}")
     return balance

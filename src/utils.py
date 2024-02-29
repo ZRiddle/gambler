@@ -2,6 +2,8 @@ import json
 import os
 import re
 
+from unidecode import unidecode
+
 from src.bet import logger
 from src import leagues
 
@@ -129,76 +131,15 @@ def _clean_doubles_name(name: str) -> str:
 
 
 def clean_name(name: str, sport: leagues.Sport) -> str:
-    """Clean name for DB."""
+    """Clean name for DB and for comparisons across books."""
+    if name == "HV 71":
+        # Special case where the whole name gets removed...
+        return name
     if name[-4:] == " Alt":
         name = name[:-4]
     name = (
-        name.lower()
+        unidecode(name.lower())
         .replace(".", "")
-        .replace("å", "a")
-        .replace("â", "a")
-        .replace("ä", "a")
-        .replace("à", "a")
-        .replace("á", "a")
-        .replace("ã", "a")
-        .replace("ā", "a")
-        .replace("ă", "a")
-        .replace("ą", "a")
-        .replace("ç", "c")
-        .replace("ć", "c")
-        .replace("č", "c")
-        .replace("ĉ", "c")
-        .replace("ċ", "c")
-        .replace("ď", "d")
-        .replace("æ", "ae")
-        .replace("ǽ", "ae")
-        .replace("đ", "d")
-        .replace("é", "e")
-        .replace("ë", "e")
-        .replace("ē", "e")
-        .replace("ė", "e")
-        .replace("ę", "e")
-        .replace("è", "e")
-        .replace("ê", "e")
-        .replace("ğ", "g")
-        .replace("ð", "d")
-        .replace("ƒ", "f")
-        .replace("ħ", "h")
-        .replace("ı", "i")
-        .replace("ì", "i")
-        .replace("í", "i")
-        .replace("î", "i")
-        .replace("ï", "i")
-        .replace("į", "i")
-        .replace("ĵ", "j")
-        .replace("ķ", "k")
-        .replace("ĺ", "l")
-        .replace("ľ", "l")
-        .replace("ł", "l")
-        .replace("ñ", "n")
-        .replace("ø", "o")
-        .replace("ǿ", "o")
-        .replace("ó", "o")
-        .replace("ò", "o")
-        .replace("ô", "o")
-        .replace("õ", "o")
-        .replace("ö", "o")
-        .replace("œ", "oe")
-        .replace("ß", "ss")
-        .replace("þ", "th")
-        .replace("ŧ", "t")
-        .replace("ù", "u")
-        .replace("ú", "u")
-        .replace("û", "u")
-        .replace("ū", "u")
-        .replace("ů", "u")
-        .replace("ŭ", "u")
-        .replace("ũ", "u")
-        .replace("ų", "u")
-        .replace("ŵ", "w")
-        .replace("ý", "y")
-        .replace("ÿ", "y")
-        .replace("ü", "ue")
         .replace("fc ", "")
         .replace("sc ", "")
         .replace("bc ", "")

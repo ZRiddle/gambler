@@ -49,6 +49,11 @@ def shutdown():
     global _DRIVER
     if _DRIVER is not None:
         try:
+            windows = _DRIVER.window_handles
+            for w in windows:
+                _DRIVER.switch_to.window(w)
+                _DRIVER.close()
+
             _DRIVER.quit()
         except:
             pass

@@ -3,7 +3,7 @@ import caffeine
 import click
 
 from src import db
-from src.report.stats import print_bet_stats
+from src.report import stats
 from src.pod import fetch as pod
 from src.pod import maps
 
@@ -75,17 +75,36 @@ def scrape(site: str):
 
 @main.command("stats")
 @click.option(
+    "--daily",
+    "-d",
+    default=False,
+    is_flag=True,
+    help="Whether to run daily stats."
+)
+@click.option(
+    "--n-pages",
+    "-n",
+    default=1,
+    help="The number of pages to scrape.",
+)
+@click.option(
     "--no-sync",
     default=False,
     is_flag=True,
     help="Whether to run the sync.",
 )
-def bet_stats(no_sync: bool = False):
-    if not no_sync:
-        for site, sync_fcn in maps.SITE_SYNC_FCN.items():
-            sync_fcn()
+def bet_stats(
+    daily: bool = False,
+    n_pages: int = 1,
+    no_sync: bool = False,
+):
     """Get stats on bets."""
-    print_bet_stats()
+    if not no_sync and not daily:
+        for site, sync_fcn in maps.SITE_SYNC_FCN.items():
+            sync_fcn(n_pages=n_pages)
+    if daily:
+        return stats.print_daily_bet_stats()
+    return stats.print_bet_stats()
 
 
 @main.group("db")

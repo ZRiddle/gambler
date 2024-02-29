@@ -17,7 +17,7 @@ from src.betonline import logger
 from src.betonline import core as bo
 from src.db import get_session, Book, Sport, Event, Line, Team, PodAlert, Bet, get_matching_lines
 from src.proxy import get_smart_proxy_dict
-from src.bet.browsers import get_browser, get_new_browser
+from src.bet.browsers import get_browser, shutdown
 
 _USE_PROXY = False
 _USE_BROWSER_PROXY = False
@@ -99,17 +99,12 @@ def _fetch_league_api(league: _MenuLeague):
 
 def scrape_lines(commit: bool = True):
     """Scrape lines from BetOnline's website."""
-    with get_session() as session:
-        for sport in _SPORTS_TO_SCRAPE:
-            scrape_sport(session, sport)
-        if commit:
-            session.commit()
-            logger.info("Committed all lines to the database")
+    for sport in _SPORTS_TO_SCRAPE:
+        scrape_sport(sport)
     return
 
 
 def scrape_sport(
-    session: Session,
     sport: leagues.Sport,
 ) -> List[Line]:
     """Scrape lines for a specific sport."""
@@ -124,84 +119,75 @@ def scrape_sport(
         driver.get("https://sports.betonline.eu/sportsbook")
 
     for league in league_list:
-        fetch_league_data(driver, session, league)
-
+        try:
+            fetch_league_data(driver, league)
+        except Exception as e:
+            logger.error(f"Failed to fetch league data for {league.league}: {e}")
+    shutdown()
     return data
 
 
-def fetch_league_data(driver, session: Session, league: _MenuLeague):
+def fetch_league_data(driver, league: _MenuLeague):
     if not league.schedule_text:
         resp = _fetch_league_api(league)
         if resp is not None and resp.ok:
-            parsed_data = _parse_json_data(session, league, resp.json())
+            parsed_data = _parse_json_data(league, resp.json())
         else:
             logger.error(f"Broke on {league.league}")
             data_dict = _fetch_league_data(driver, league)
-            parsed_data = _parse_json_data(session, league, data_dict)
+            parsed_data = _parse_json_data(league, data_dict)
     else:
         try:
             data_dict = _fetch_league_data(driver, league)
-            parsed_data = _parse_json_data(session, league, data_dict)
+            parsed_data = _parse_json_data(league, data_dict)
         except:
             logger.error(f"Broke on {league.league}")
-            data_dict = _fetch_league_data(driver, league)
-            parsed_data = _parse_json_data(session, league, data_dict)
+            # data_dict = _fetch_league_data(driver, league)
+            # parsed_data = _parse_json_data(league, data_dict)
             parsed_data = []
-            # logger.error(f"Retrying once...")
-            # driver.quit()
-            #
-            # driver = get_new_browser(proxy=False)
-            # driver.fullscreen_window()
-            # driver.get("https://sports.betonline.eu/sportsbook")
-            # try:
-            #     data_dict = _fetch_league_data(driver, league)
-            #     parsed_data = _parse_json_data(session, league, data_dict)
-            # except:
-            #     logger.error(f"Broke on {league.league} twice")
-            #     parsed_data = []
     return parsed_data
 
 
 def _parse_json_data(
-    session: Session,
     league: _MenuLeague,
     json_data: dict,
 ) -> List[Event]:
-    output = []
-    if (
-            json_data is None or
-            json_data["GameOffering"] is None or
-            json_data["GameOffering"]["GamesDescription"] is None
-    ):
-        return output
-    sport_id = Sport.get_or_create(session, name=league.sport.capitalize(), commit=True, verbose=True).id
-    for game in json_data["GameOffering"]["GamesDescription"]:
-        start_time = dt.datetime.strptime(game["Game"]["WagerCutOff"], "%Y-%m-%dT%H:%M:%S")
-        if dt.datetime.now() + dt.timedelta(hours=conf.MAX_EVENT_START_OFFSET_HOURS) < start_time:
-            continue
-        link = _get_link(
-            json_data["GameOffering"]["Sport"], json_data["GameOffering"]["League"], game["Game"]["GameId"],
-        )
-        event_name = _get_event(game["Game"], league.sport)
-        team1_name, team2_name = event_name.split(" vs ")
-        team1 = Team.get_or_create(session, commit=True, verbose=True, name=team1_name, sport_id=sport_id)
-        team2 = Team.get_or_create(session, commit=True, verbose=True, name=team2_name, sport_id=sport_id)
-        new_event = Event.get_or_create(
-            session,
-            verbose=True,
-            commit=True,
-            start_date=start_time,
-            sport_id=sport_id,
-            team1_id=team1.id,
-            team2_id=team2.id,
-        )
-        if not new_event.name:
-            new_event.name = event_name
-        if not new_event.league:
-            new_event.league = league.league
-        new_event.betonline_link = link
-        session.commit()
-        output.append(new_event)
+    with get_session() as session:
+        output = []
+        if (
+                json_data is None or
+                json_data["GameOffering"] is None or
+                json_data["GameOffering"]["GamesDescription"] is None
+        ):
+            return output
+        sport_id = Sport.get_or_create(session, name=league.sport.capitalize(), commit=True, verbose=True).id
+        for game in json_data["GameOffering"]["GamesDescription"]:
+            start_time = dt.datetime.strptime(game["Game"]["WagerCutOff"], "%Y-%m-%dT%H:%M:%S")
+            if dt.datetime.now() + dt.timedelta(hours=conf.MAX_EVENT_START_OFFSET_HOURS) < start_time:
+                continue
+            link = _get_link(
+                json_data["GameOffering"]["Sport"], json_data["GameOffering"]["League"], game["Game"]["GameId"],
+            )
+            event_name = _get_event(game["Game"], league.sport)
+            team1_name, team2_name = event_name.split(" vs ")
+            team1 = Team.get_or_create(session, commit=True, verbose=True, name=team1_name, sport_id=sport_id)
+            team2 = Team.get_or_create(session, commit=True, verbose=True, name=team2_name, sport_id=sport_id)
+            new_event = Event.get_or_create(
+                session,
+                verbose=True,
+                commit=True,
+                start_date=start_time,
+                sport_id=sport_id,
+                team1_id=team1.id,
+                team2_id=team2.id,
+            )
+            if not new_event.name:
+                new_event.name = event_name
+            if not new_event.league:
+                new_event.league = league.league
+            new_event.betonline_link = link
+            session.commit()
+            output.append(new_event)
     logger.debug(f"{league.sport.capitalize()} - {league.league}: Parsed {len(output)} events")
     return output
 

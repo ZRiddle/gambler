@@ -8,13 +8,13 @@ MIN_EVENT_MATCH_SCORE = 3.0  # Min score for an alert to be considered a match
 MIN_PROFIT_PERCENT = 0.007  # Min profit percent to place a bet
 
 # Scraping
-MAX_EVENT_START_OFFSET_HOURS = 72  # Max hours in the future to scrape events
+MAX_EVENT_START_OFFSET_HOURS = 24  # Max hours in the future to scrape events
 
 
 BOOK_DEPOSITS = {
     "betonline": [200.04, 252.22, 499, 1001.80],
     "bovada": [236.06, 145.05, 310.03, 50.81, 1543.59],
-    "everygame": [614.73, 597.52, 1239.03, 148.01],
+    "everygame": [1805.39, 614.73, 597.52, 1239.03, 148.01],
     "betus": [],
 }
 

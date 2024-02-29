@@ -36,7 +36,7 @@ def _parse_txn_response(json_data: dict) -> Dict[str, dict]:
     return output
 
 
-def update_bets_from_txns(date_filter: int = 7):
+def update_bets_from_txns(n_pages=1, date_filter: int = 7):
     """Get bet status update."""
     payload = bo.build_txn_payload(date_filter)
     resp = requests.post(

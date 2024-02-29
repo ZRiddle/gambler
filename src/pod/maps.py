@@ -2,6 +2,7 @@ from typing import Dict
 
 from src import betonline, betus, bovada, everygame
 import src.betonline.txn_history
+import src.bovada.txn_history
 import src.everygame.txn_history
 import src.betonline.scrape
 import src.betus.scrape
@@ -14,7 +15,7 @@ from src.betus import bet as betus_bet
 
 
 SITE_SYNC_FCN: Dict[str, callable] = {
-    bovada.SITE_NAME.lower(): bovada.scrape.update_bets_from_txns,
+    bovada.SITE_NAME.lower(): bovada.txn_history.update_bets_from_txns,
     everygame.SITE_NAME.lower(): everygame.txn_history.update_bets_from_txns,
     betonline.SITE_NAME.lower(): betonline.txn_history.update_bets_from_txns,
 }
@@ -37,7 +38,7 @@ FIND_LINES_FCN_BY_BOOK = {
     bovada.SITE_NAME.lower(): bovada.scrape.find_event_lines,
     betonline.SITE_NAME.lower(): betonline.scrape.find_event_lines,
     everygame.SITE_NAME.lower(): everygame.scrape.find_event_lines,
-    betus.SITE_NAME.lower(): betus.scrape.find_event_lines,
+    # betus.SITE_NAME.lower(): betus.scrape.find_event_lines,
 }
 
 SITE_AUTH_FCN = {
