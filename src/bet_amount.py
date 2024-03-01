@@ -7,12 +7,13 @@ PROFITABLE_BET_MULTIPLIER = 2.0
 BET_AMOUNT_BY_SPORT_ID = {
     1: 50,  # Soccer
     2: 40,  # Tennis
-    3: 80,  # Basketball
+    3: 70,  # Basketball
     4: 40,  # Hockey
+    5: 60,  # Volleyball
 }
 BOOK_MULTIPLIER = {
     1: 2.0,  # Bovada
-    3: 1.8,  # BetOnline
+    3: 2.0,  # BetOnline
     4: 1.0,  # Everygame
 }
 

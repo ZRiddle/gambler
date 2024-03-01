@@ -302,6 +302,7 @@ def find_event_lines(
     session: Session,
     event: Event,
     alert: PodAlert,
+    commit: bool = True,
     only_return_profitable: bool = False,
 ):
     if event.betonline_link is None:
@@ -313,7 +314,7 @@ def find_event_lines(
     except:
         logger.error(f"Bad data for event: {event}, data={json_data}")
         return []
-    lines = parse_event_lines(session, event_data, event, book_id, verbose=False)
+    lines = parse_event_lines(session, event_data, event, book_id, commit=commit, verbose=False)
     session.commit()
     return get_matching_lines(lines, alert, logger, only_return_profitable=only_return_profitable)
 
@@ -359,6 +360,7 @@ def parse_event_lines(
     event_data: dict,
     match_event: Event,
     book_id: int,
+    commit: bool = True,
     verbose: bool = True,
 ) -> List[Line]:
     """Parse lines for event."""
@@ -388,9 +390,12 @@ def parse_event_lines(
                 has_draw_line=has_draw_line,
                 outcome_id=row[4],
                 game_id=game_id,
+                commit=commit,
             )
             new_line.last_odds = row[3]
             new_line.value = row[2] or "0"
+            if commit:
+                session.commit()
             output.append(new_line)
 
     return output

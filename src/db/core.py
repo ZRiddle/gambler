@@ -44,8 +44,8 @@ class BaseMixin:
             if verbose:
                 logger.info(f"Creating new {cls.__name__} with {kwargs}")
             instance = cls(**kwargs)
-            session.add(instance)
             if commit:
+                session.add(instance)
                 session.commit()
             return instance
 

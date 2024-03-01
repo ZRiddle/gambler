@@ -190,6 +190,7 @@ def find_event_lines(
     event: Event,
     alert: PodAlert,
     only_return_profitable: bool = False,
+    commit: bool = True,
 ) -> List[Line]:
     if event.everygame_link is None:
         return []
@@ -197,7 +198,7 @@ def find_event_lines(
     event_soup = get_event_data(event.everygame_link)
     if event_soup is None:
         return []
-    lines = parse_lines(session, event_soup, event, book_id, verbose=False)
+    lines = parse_lines(session, event_soup, event, book_id, commit=commit, verbose=False)
     session.commit()
     return get_matching_lines(lines, alert, logger, only_return_profitable)
 
@@ -251,14 +252,19 @@ def parse_lines(
     soup: bs4.BeautifulSoup,
     match_event: Event,
     book_id: int,
+    commit: bool = True,
     verbose: bool = True,
 ) -> List[Line]:
     output = []
     # First make sure the game is within the next few hours
-    event_datetime_txt = soup.find(class_='eventdatetime')["title"].strip().replace("<br/>", "T")
-    event_datetime = dt.datetime.strptime(event_datetime_txt, "%m/%d/%YT%I:%M %p")
-    if event_datetime > dt.datetime.now() + dt.timedelta(hours=16):
-        logger.warning(f"Event {match_event.name} is too far in the future {event_datetime}. Skipping.")
+    try:
+        event_datetime_txt = soup.find(class_='eventdatetime')["title"].strip().replace("<br/>", "T")
+        event_datetime = dt.datetime.strptime(event_datetime_txt, "%m/%d/%YT%I:%M %p")
+        if event_datetime > dt.datetime.now() + dt.timedelta(hours=16):
+            logger.warning(f"Event {match_event.name} is too far in the future {event_datetime}. Skipping.")
+            return output
+    except:
+        logger.error(f"Failed to parse event datetime for {soup.find(class_='eventdatetime')}")
         return output
     sport = leagues.Sport(match_event.sport.name.upper())
     sections = soup.find_all(class_="markettable")
@@ -278,7 +284,7 @@ def parse_lines(
             for col in columns:
                 line_name = _get_line_name(col.find(class_="tablebutton").get("title"), market_name, sport)
                 line_id = col.find(class_="bs")["data-o-id"]
-                value = col.find(class_="bs").get("data-o-pts")
+                value = col.find(class_="bs").get("data-o-pts", "0")
                 last_odds = int(col.find(class_="odds")["data-o-cnt"])
                 dec_odds = col.find(class_="odds")["data-o-dec"]
 
@@ -292,11 +298,13 @@ def parse_lines(
                     name=line_name,
                     has_draw_line=has_draw,
                     outcome_id=line_id,
+                    commit=commit,
                 )
                 new_line.last_odds = last_odds
                 new_line.price_id = dec_odds
-                if value:
-                    new_line.value = value
+                new_line.value = value
+                if commit:
+                    session.commit()
                 output.append(new_line)
     return output
 

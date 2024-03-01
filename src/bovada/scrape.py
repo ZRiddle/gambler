@@ -250,6 +250,7 @@ def parse_lines(
     event_data: dict,
     match_event: Event,
     book_id: int,
+    commit: bool = True,
     verbose: bool = True,
 ) -> List[Line]:
     output = []
@@ -271,7 +272,7 @@ def parse_lines(
             if handicap2:
                 handicap = str((float(line["price"].get("handicap", "")) + float(handicap2)) / 2)
             else:
-                handicap = line["price"].get("handicap", "")
+                handicap = line["price"].get("handicap", "0")
             odds_american = odds.guess_odds_type_to_american(line["price"]["american"])
             new_line = Line.get_or_create(
                 session,
@@ -283,11 +284,13 @@ def parse_lines(
                 name=line_name,
                 has_draw_line=has_draw_line,
                 outcome_id=line["id"],
+                commit=commit,
             )
             new_line.last_odds = odds_american
             new_line.price_id = line["price"]["id"]
-            if handicap and new_line.value != handicap:
-                new_line.value = handicap
+            new_line.value = handicap
+            if commit:
+                session.commit()
             output.append(new_line)
     return output
 
@@ -325,6 +328,7 @@ def find_event_lines(
     event: Event,
     alert: PodAlert,
     only_return_profitable: bool = False,
+    commit: bool = True,
 ) -> List[Line]:
     if event.bovada_link is None:
         return []
@@ -335,6 +339,6 @@ def find_event_lines(
     except:
         logger.error(f"Bad data for event: {event}, data={json_data}")
         return []
-    lines = parse_lines(session, event_data, event, book_id, verbose=False)
+    lines = parse_lines(session, event_data, event, book_id, commit=commit, verbose=False)
     session.commit()
     return get_matching_lines(lines, alert, logger, only_return_profitable)

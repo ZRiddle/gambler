@@ -165,8 +165,11 @@ def run(place_bets: bool = False, sleep_time: int = conf.CHECK_ALERT_SECONDS):
             async_fcns.scrape(src.bovada.SITE_NAME.lower())
             async_fcns.scrape(src.everygame.SITE_NAME.lower())
             async_fcns.scrape(src.betonline.SITE_NAME.lower())
-        if get_alerts(place_bets):
-            time_since_log = time.time()
+        try:
+            if get_alerts(place_bets):
+                time_since_log = time.time()
+        except Exception as e:
+            pod.logger.error(f"Failed to get alerts: {e}")
         if time.time() - time_since_log >= conf.CLI_PRINT_MINUTES*60:
             pod.logger.info("Still running...")
             time_since_log = time.time()
