@@ -31,6 +31,15 @@ class Sport(Enum):
             return self.value
         return self.value.title()
 
+# Sports not being monitored by POD alerts
+ADDITIONAL_SPORTS = [
+    Sport.BOXING,
+    Sport.CRICKET,
+    Sport.RUGBY_UNION,
+    Sport.TABLE_TENNIS,
+    Sport.SNOOKER,
+]
+
 
 POLITICS = "politics"
 COLLEGE_BASKETBALL = "NCAA"

@@ -24,18 +24,15 @@ _SPORTS_TO_SCRAPE = [
     # POD sports
     leagues.Sport.SOCCER,
     leagues.Sport.TENNIS,
-    leagues.Sport.BASKETBALL,
     leagues.Sport.HOCKEY,
+    leagues.Sport.BASKETBALL,
     leagues.Sport.VOLLEYBALL,
     leagues.Sport.HANDBALL,
     # leagues.Sport.FOOTBALL,
     leagues.Sport.MMA,
     # leagues.Sport.BASEBALL,
 
-    # leagues.Sport.BOXING,
-    # leagues.Sport.CRICKET,
-    # leagues.Sport.RUGBY_UNION,
-    # leagues.Sport.TABLE_TENNIS,
+
 ]
 
 _GOOD_API_MARKETS = [
@@ -125,10 +122,13 @@ def _fetch_data(url) -> requests.Response:
     return requests.get(url, headers=bv.HEADERS, verify=False)
 
 
-def scrape_lines(commit: bool = True) -> List[Line]:
+def scrape_lines(commit: bool = True, all_sports: bool = False) -> List[Line]:
     """Scrape lines from Bovada's website."""
     output = []
-    for sport in _SPORTS_TO_SCRAPE:
+    sports_to_scrape = _SPORTS_TO_SCRAPE
+    if all_sports:
+        sports_to_scrape += leagues.ADDITIONAL_SPORTS
+    for sport in sports_to_scrape:
         output.extend(scrape_sport(sport))
     return output
 
@@ -139,7 +139,7 @@ def scrape_sport(
     """Scrape lines for a specific sport."""
     all_events = []
     with get_session() as session:
-        book = Book.get(session, name=bv.SITE_NAME)
+        book = Book.get_by_name(session, name=bv.SITE_NAME)
         num_events = _fetch_num_events(sport)
         logger.debug(f"{sport.capitalize()}: {num_events} events")
         if _FETCH_BY_LEAGUE:
@@ -240,7 +240,7 @@ def _parse_json_data(
             new_event.league = league
             new_event.bovada_link = bv.WEBSITE_URL.format(event_data.get("link"))
             if _SCRAPE_LINES:
-                output.extend(parse_lines(session, event_data, new_event, book.id))
+                output.extend(parse_lines(session, event_data, new_event, book))
     logger.debug(f"{sport.capitalize()}: Parsed {num_events} events")
     return output
 
@@ -249,7 +249,7 @@ def parse_lines(
     session: Session,
     event_data: dict,
     match_event: Event,
-    book_id: int,
+    book: Book,
     commit: bool = True,
     verbose: bool = True,
 ) -> List[Line]:
@@ -274,23 +274,37 @@ def parse_lines(
             else:
                 handicap = line["price"].get("handicap", "0")
             odds_american = odds.guess_odds_type_to_american(line["price"]["american"])
-            new_line = Line.get_or_create(
-                session,
-                verbose=verbose,
-                book_id=book_id,
-                event_id=match_event.id,
-                period=period,
-                market=market_name,
-                name=line_name,
-                has_draw_line=has_draw_line,
-                outcome_id=line["id"],
-                commit=commit,
-            )
+            if commit:
+                new_line = Line.get_or_create(
+                    session,
+                    verbose=verbose,
+                    book_id=book.id,
+                    event_id=match_event.id,
+                    period=period,
+                    market=market_name,
+                    name=line_name,
+                    has_draw_line=has_draw_line,
+                    outcome_id=line["id"],
+                    commit=commit,
+                )
+            else:
+                new_line = Line(
+                    book_id=book.id,
+                    event_id=match_event.id,
+                    period=period,
+                    market=market_name,
+                    name=line_name,
+                    has_draw_line=has_draw_line,
+                    outcome_id=line["id"],
+                )
             new_line.last_odds = odds_american
             new_line.price_id = line["price"]["id"]
             new_line.value = handicap
             if commit:
                 session.commit()
+            else:
+                new_line.book = book
+                new_line.event = match_event
             output.append(new_line)
     return output
 
@@ -311,7 +325,7 @@ def get_event_data(web_url: str) -> list:
 
 def refresh_league_data(session: Session, sport: leagues.Sport, event_url: str):
     """Refresh league data."""
-    book = Book.get(session, name=bv.SITE_NAME)
+    book = Book.get_by_name(session, name=bv.SITE_NAME)
     url_args = event_url.split("sports/")[-1]
     url_args = url_args[:url_args.rfind("/")]
     resp = _fetch_data(bv.BASE_URL.format(url_args))
@@ -330,15 +344,24 @@ def find_event_lines(
     only_return_profitable: bool = False,
     commit: bool = True,
 ) -> List[Line]:
+    lines = get_event_lines(session, event, commit=commit)
+    return get_matching_lines(lines, alert, logger, only_return_profitable)
+
+
+def get_event_lines(
+    session: Session,
+    event: Event,
+    commit: bool = True,
+    **kwargs,
+) -> List[Line]:
+    """Get lines for an event."""
     if event.bovada_link is None:
         return []
-    book_id = Book.get_id_by_name(session, bv.SITE_NAME)
+    book = Book.get_by_name(session, bv.SITE_NAME)
     json_data = get_event_data(event.bovada_link)
     try:
         event_data = json_data[0]["events"][0]
     except:
         logger.error(f"Bad data for event: {event}, data={json_data}")
         return []
-    lines = parse_lines(session, event_data, event, book_id, commit=commit, verbose=False)
-    session.commit()
-    return get_matching_lines(lines, alert, logger, only_return_profitable)
+    return parse_lines(session, event_data, event, book, commit=commit, verbose=False)

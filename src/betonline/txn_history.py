@@ -92,5 +92,5 @@ def update_bets_from_txns(n_pages=1, date_filter: int = 7):
                 bet.status = "SUCCESS"
                 update_count += 1
         session.commit()
-    logger.info(f"{update_count} rows updated")
+    logger.info(f"Page  1: {update_count} rows updated")
 

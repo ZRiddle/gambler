@@ -25,14 +25,14 @@ _MENU_CACHE_PATH = "betonline.menu.cache.json"
 
 _SPORTS_TO_SCRAPE = [
     # POD sports
-    leagues.Sport.SOCCER,
     leagues.Sport.TENNIS,
-    leagues.Sport.BASKETBALL,
-    leagues.Sport.HOCKEY,
-    leagues.Sport.VOLLEYBALL,
-    leagues.Sport.HANDBALL,
-    leagues.Sport.FOOTBALL,
     leagues.Sport.MMA,
+    leagues.Sport.VOLLEYBALL,
+    leagues.Sport.HOCKEY,
+    leagues.Sport.BASKETBALL,
+    leagues.Sport.SOCCER,
+    leagues.Sport.HANDBALL,
+    # leagues.Sport.FOOTBALL,
 ]
 
 
@@ -97,9 +97,12 @@ def _fetch_league_api(league: _MenuLeague):
         logger.error(f"Failed to fetch league data for {league.league}")
         return None
 
-def scrape_lines(commit: bool = True):
+def scrape_lines(commit: bool = True, all_sports: bool = False):
     """Scrape lines from BetOnline's website."""
-    for sport in _SPORTS_TO_SCRAPE:
+    sports_to_scrape = _SPORTS_TO_SCRAPE
+    if all_sports:
+        sports_to_scrape += leagues.ADDITIONAL_SPORTS
+    for sport in sports_to_scrape:
         scrape_sport(sport)
     return
 
@@ -305,18 +308,27 @@ def find_event_lines(
     commit: bool = True,
     only_return_profitable: bool = False,
 ):
+    lines = get_event_lines(session, event, commit=commit)
+    return get_matching_lines(lines, alert, logger, only_return_profitable=only_return_profitable)
+
+
+def get_event_lines(
+    session: Session,
+    event: Event,
+    commit: bool = True,
+    **kwargs,
+) -> List[Line]:
+    """Get lines for an event."""
     if event.betonline_link is None:
         return []
-    book_id = Book.get_id_by_name(session, bo.SITE_NAME)
+    book = Book.get_by_name(session, bo.SITE_NAME)
     json_data = get_event_data(event.betonline_link)
     try:
         event_data = json_data["EventOffering"]["PeriodEvents"]
     except:
         logger.error(f"Bad data for event: {event}, data={json_data}")
         return []
-    lines = parse_event_lines(session, event_data, event, book_id, commit=commit, verbose=False)
-    session.commit()
-    return get_matching_lines(lines, alert, logger, only_return_profitable=only_return_profitable)
+    return parse_event_lines(session, event_data, event, book, commit=commit, verbose=False)
 
 
 def _get_event_payload_from_url(link: str) -> dict:
@@ -359,9 +371,9 @@ def parse_event_lines(
     session: Session,
     event_data: dict,
     match_event: Event,
-    book_id: int,
+    book: Book,
     commit: bool = True,
-    verbose: bool = True,
+    verbose: bool = False,
 ) -> List[Line]:
     """Parse lines for event."""
     output = []
@@ -370,7 +382,6 @@ def parse_event_lines(
         period = utils.clean_period_name(period_data["Name"])
         period_data = period_data["Event"]
         game_id = period_data["GameId"]
-        has_draw_line = False  # Doesn't really matter anymore
         # output is market, line_name, points, odds, line_id
         line_data = _parse_market_line_odds(period_data)
         for row in line_data:
@@ -379,23 +390,38 @@ def parse_event_lines(
                 continue
             market_name = utils.clean_market(row[0])
             line_name = utils.clean_name(row[1], sport)
-            new_line = Line.get_or_create(
-                session,
-                verbose=verbose,
-                book_id=book_id,
-                event_id=match_event.id,
-                period=period,
-                market=market_name,
-                name=line_name,
-                has_draw_line=has_draw_line,
-                outcome_id=row[4],
-                game_id=game_id,
-                commit=commit,
-            )
+            if commit:
+                new_line = Line.get_or_create(
+                    session,
+                    verbose=verbose,
+                    book_id=book.id,
+                    event_id=match_event.id,
+                    period=period,
+                    market=market_name,
+                    name=line_name,
+                    has_draw_line=row[5],
+                    outcome_id=row[4],
+                    game_id=game_id,
+                    commit=commit,
+                )
+            else:
+                new_line = Line(
+                    book_id=book.id,
+                    event_id=match_event.id,
+                    period=period,
+                    market=market_name,
+                    name=line_name,
+                    has_draw_line=row[5],
+                    outcome_id=row[4],
+                    game_id=game_id,
+                )
             new_line.last_odds = row[3]
             new_line.value = row[2] or "0"
             if commit:
                 session.commit()
+            else:
+                new_line.book = book
+                new_line.event = match_event
             output.append(new_line)
 
     return output
@@ -406,23 +432,26 @@ def _parse_market_line_odds(game_data: dict) -> List[tuple]:
         (
             "MoneyLine",
             game_data["AwayTeam"],
-            None,
+            "0",
             game_data["AwayLine"]["MoneyLine"]["Line"],
             game_data["AwayRotation"],
+            game_data.get("DrawRotation", game_data.get("DrawRotaion")) is not None,
         ),
         (
             "MoneyLine",
             game_data["HomeTeam"],
-            None,
+            "0",
             game_data["HomeLine"]["MoneyLine"]["Line"],
             game_data["HomeRotation"],
+            game_data.get("DrawRotation", game_data.get("DrawRotaion")) is not None,
         ),
         (
             "MoneyLine",
             "Draw",
-            None,
+            "0",
             game_data["DrawLine"]["MoneyLine"]["Line"],
             game_data.get("DrawRotation", game_data.get("DrawRotaion", -1)),
+            game_data.get("DrawRotation", game_data.get("DrawRotaion")) is not None,
         ),
         (
             "Point Spread",
@@ -430,6 +459,7 @@ def _parse_market_line_odds(game_data: dict) -> List[tuple]:
             game_data["AwayLine"]["SpreadLine"]["Point"],
             game_data["AwayLine"]["SpreadLine"]["Line"],
             game_data["AwayRotation"],
+            False,
         ),
         (
             "Point Spread",
@@ -437,6 +467,7 @@ def _parse_market_line_odds(game_data: dict) -> List[tuple]:
             game_data["HomeLine"]["SpreadLine"]["Point"],
             game_data["HomeLine"]["SpreadLine"]["Line"],
             game_data["HomeRotation"],
+            False,
         ),
         (
             "Total",
@@ -444,6 +475,7 @@ def _parse_market_line_odds(game_data: dict) -> List[tuple]:
             game_data["TotalLine"]["TotalLine"]["Point"],
             game_data["TotalLine"]["TotalLine"]["Over"]["Line"],
             game_data["AwayRotation"],
+            False,
         ),
         (
             "Total",
@@ -451,6 +483,7 @@ def _parse_market_line_odds(game_data: dict) -> List[tuple]:
             game_data["TotalLine"]["TotalLine"]["Point"],
             game_data["TotalLine"]["TotalLine"]["Under"]["Line"],
             game_data["HomeRotation"],
+            False,
         ),
     ]
     return output

@@ -48,11 +48,12 @@ def _parse_soup(soup: bs4.BeautifulSoup) -> Dict[str, dict]:
 def _update_bets_from_txns(txns: dict, page_num: Optional[int] = None):
     update_count = 0
     with get_session() as session:
+        book_id = Book.get_id_by_name(session, eg.SITE_NAME)
         bets_to_update = session.query(Bet).filter(
             and_(
                 Bet.is_winner.is_(None),
                 Bet.status.in_(["PENDING", "SUCCESS"]),
-                Bet.book_id == Book.get_id_by_name(session, eg.SITE_NAME),
+                Bet.book_id == book_id,
             )
         ).all()
         for bet in bets_to_update:

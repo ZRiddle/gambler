@@ -2,6 +2,7 @@
 import logging
 
 from sqlalchemy.ext.declarative import declarative_base
+from sqlalchemy import inspect
 from sqlalchemy import create_engine
 from sqlalchemy.orm import scoped_session, sessionmaker, Session
 
@@ -49,6 +50,14 @@ class BaseMixin:
                 session.commit()
             return instance
 
+    def get(self, name, default=Ellipsis):
+        for attr, column in inspect(self.__class__).c.items():
+            if column.name == name:
+                return getattr(self, attr)
+        if default is Ellipsis:
+            raise KeyError
+        else:
+            return default
 
 def get_engine():
     """Returns a SQLAlchemy engine."""

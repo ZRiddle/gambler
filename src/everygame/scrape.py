@@ -21,14 +21,14 @@ _USE_PROXY = True
 
 _SPORTS_TO_SCRAPE = [
     # POD sports
-    leagues.Sport.SOCCER,
-    leagues.Sport.TENNIS,
     leagues.Sport.BASKETBALL,
     leagues.Sport.HOCKEY,
+    leagues.Sport.MMA,
+    leagues.Sport.TENNIS,
     leagues.Sport.VOLLEYBALL,
     leagues.Sport.HANDBALL,
-    leagues.Sport.FOOTBALL,
-    leagues.Sport.MMA,
+    leagues.Sport.SOCCER,
+    # leagues.Sport.FOOTBALL,
 ]
 
 
@@ -91,9 +91,12 @@ def _async_fetch_urls(url_list: List[str]) -> List[requests.Response]:
     return results
 
 
-def scrape_lines(commit: bool = True):
+def scrape_lines(commit: bool = True, all_sports: bool = False):
     """Scrape lines from EveryGames's website."""
-    for sport in _SPORTS_TO_SCRAPE:
+    sports_to_scrape = _SPORTS_TO_SCRAPE
+    if all_sports:
+        sports_to_scrape += leagues.ADDITIONAL_SPORTS
+    for sport in sports_to_scrape:
         scrape_sport(sport)
     return
 
@@ -154,7 +157,7 @@ def _parse_data(
         for section, section_name in zip(sections, section_names):
             for game in section.find_all(class_="onemarket"):
                 start_time_str = section.find(class_="eventdatetime")["title"].replace("<br/>", " ")
-                game_datetime = dt.datetime.strptime(start_time_str, '%m/%d/%Y %I:%M %p') - dt.timedelta(hours=6)
+                game_datetime = dt.datetime.strptime(start_time_str, '%m/%d/%Y %I:%M %p') - dt.timedelta(hours=7)
                 if dt.datetime.now() + dt.timedelta(hours=conf.MAX_EVENT_START_OFFSET_HOURS) < game_datetime:
                     continue
 
@@ -192,15 +195,26 @@ def find_event_lines(
     only_return_profitable: bool = False,
     commit: bool = True,
 ) -> List[Line]:
+    lines = get_event_lines(session, event, commit=commit)
+    return get_matching_lines(lines, alert, logger, only_return_profitable)
+
+
+def get_event_lines(
+    session: Session,
+    event: Event,
+    commit: bool = True,
+    ignore_time_filter: bool = False,
+) -> List[Line]:
+    """Get lines for an event."""
     if event.everygame_link is None:
         return []
-    book_id = Book.get_id_by_name(session, eg.SITE_NAME)
+    book = Book.get_by_name(session, eg.SITE_NAME)
     event_soup = get_event_data(event.everygame_link)
     if event_soup is None:
         return []
-    lines = parse_lines(session, event_soup, event, book_id, commit=commit, verbose=False)
-    session.commit()
-    return get_matching_lines(lines, alert, logger, only_return_profitable)
+    return parse_lines(
+        session, event_soup, event, book, commit=commit, verbose=False, ignore_time_filter=ignore_time_filter
+    )
 
 
 def get_event_data(web_url: str) -> Optional[bs4.BeautifulSoup]:
@@ -238,6 +252,7 @@ def _get_period_and_market(market_name: str) -> tuple[str, str]:
 
 
 def _get_line_name(name: str, market_name: str, sport: leagues.Sport) -> str:
+    name = name.replace("1st Half", "").strip()
     if market_name == "Total":
         return "Over" if "over" in name.lower() else "Under"
     elif market_name == "Spread":
@@ -251,16 +266,17 @@ def parse_lines(
     session: Session,
     soup: bs4.BeautifulSoup,
     match_event: Event,
-    book_id: int,
+    book: Book,
     commit: bool = True,
-    verbose: bool = True,
+    verbose: bool = False,
+    ignore_time_filter: bool = False,
 ) -> List[Line]:
     output = []
     # First make sure the game is within the next few hours
     try:
         event_datetime_txt = soup.find(class_='eventdatetime')["title"].strip().replace("<br/>", "T")
         event_datetime = dt.datetime.strptime(event_datetime_txt, "%m/%d/%YT%I:%M %p")
-        if event_datetime > dt.datetime.now() + dt.timedelta(hours=16):
+        if not ignore_time_filter and event_datetime > dt.datetime.now() + dt.timedelta(hours=16):
             logger.warning(f"Event {match_event.name} is too far in the future {event_datetime}. Skipping.")
             return output
     except:
@@ -275,7 +291,7 @@ def parse_lines(
         has_draw = "X" in colnames
         if "Money Line" in colnames:
             # This needs a different parser...
-            return _parse_special_lines(session, section, match_event, book_id, verbose)
+            return _parse_special_lines(session, section, match_event, book, commit=commit, verbose=verbose)
         rows = section.find_all(class_="onemarket")
         for row in rows:
             row_market = row.get("data-mt-nm")
@@ -288,23 +304,37 @@ def parse_lines(
                 last_odds = int(col.find(class_="odds")["data-o-cnt"])
                 dec_odds = col.find(class_="odds")["data-o-dec"]
 
-                new_line = Line.get_or_create(
-                    session,
-                    verbose=verbose,
-                    book_id=book_id,
-                    event_id=match_event.id,
-                    period=period,
-                    market=market_name,
-                    name=line_name,
-                    has_draw_line=has_draw,
-                    outcome_id=line_id,
-                    commit=commit,
-                )
+                if commit:
+                    new_line = Line.get_or_create(
+                        session,
+                        verbose=verbose,
+                        book_id=book.id,
+                        event_id=match_event.id,
+                        period=period,
+                        market=market_name,
+                        name=line_name,
+                        has_draw_line=has_draw,
+                        outcome_id=line_id,
+                        commit=commit,
+                    )
+                else:
+                    new_line = Line(
+                        book_id=book.id,
+                        event_id=match_event.id,
+                        period=period,
+                        market=market_name,
+                        name=line_name,
+                        has_draw_line=has_draw,
+                        outcome_id=line_id,
+                    )
                 new_line.last_odds = last_odds
                 new_line.price_id = dec_odds
                 new_line.value = value
                 if commit:
                     session.commit()
+                else:
+                    new_line.book = book
+                    new_line.event = match_event
                 output.append(new_line)
     return output
 
@@ -313,8 +343,9 @@ def _parse_special_lines(
     session: Session,
     section: bs4.Tag,
     match_event: Event,
-    book_id: int,
-    verbose: bool = True,
+    book: Book,
+    commit: bool = True,
+    verbose: bool = False,
 ) -> List[Line]:
     output = []
     sport = leagues.Sport(match_event.sport.name.upper())
@@ -330,22 +361,27 @@ def _parse_special_lines(
         ):
             line_name = _get_line_name(button["title"], market_name, sport)
             line_id = button.find(class_="bs")["data-o-id"]
-            value = button.find(class_="bs").get("data-o-pts")
+            value = button.find(class_="bs").get("data-o-pts", "0")
             last_odds = int(button.find(class_="odds")["data-o-cnt"])
             new_line = Line.get_or_create(
                 session,
                 verbose=verbose,
-                book_id=book_id,
+                book_id=book.id,
                 event_id=match_event.id,
                 period=period,
                 market=market_name,
                 name=line_name,
                 has_draw_line=False,
                 outcome_id=line_id,
+                commit=commit,
             )
             new_line.last_odds = last_odds
-            if value:
-                new_line.value = value
+            new_line.value = value
+            if commit:
+                session.commit()
+            else:
+                new_line.book = book
+                new_line.event = match_event
             output.append(new_line)
 
     return output

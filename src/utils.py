@@ -139,7 +139,10 @@ def clean_name(name: str, sport: leagues.Sport) -> str:
         name = name[:-4]
     name = (
         unidecode(name.lower())
+        .replace("(women)", "")
+        .replace("(wom)", "")
         .replace(".", "")
+        .replace("lfc ", "")
         .replace("fc ", "")
         .replace("sc ", "")
         .replace("bc ", "")
@@ -162,7 +165,7 @@ def clean_name(name: str, sport: leagues.Sport) -> str:
         .replace("homenetmen", "homentmen")
         .replace("val dor", "valdor")
         .replace("-", " ")
-    )
+    ).strip()
 
     if sport in _SPORTS_WITHOUT_TEAM_NAMES:
         return _clean_doubles_name(name)
@@ -229,7 +232,11 @@ def clean_market(market: str) -> str:
 
 
 def clean_league_name(league: str) -> str:
-    return league.replace(" - ", " ")
+    return (
+        league
+        .replace("- Women", "")
+        .replace(" - ", " ")
+    ).strip()
 
 
 def build_js_request(url, headers: dict, payload: dict) -> str:

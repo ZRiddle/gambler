@@ -1,7 +1,10 @@
+import dataclasses as dc
 import logging
-from sqlalchemy import and_
+from typing import Optional, List
 
-from src.db import get_session, Event, Line
+from src import odds
+from src.bet.utils import green, yellow
+from src.db import Line
 
 # Setup Logging
 logger = logging.getLogger(__name__)
@@ -19,15 +22,112 @@ stream_handler.setFormatter(formatter)
 logger.addHandler(stream_handler)
 
 
-session = get_session()
-last_lines = (
-    session.query(Line)
-    .join(Event)
-    .filter(and_(
-        Event.bovada_link.isnot(None),
-        Event.everygame_link.isnot(None),
-    ))
-    .order_by(Event.id.desc())
-    .limit(10).all()
-)
-events = [ll.event for ll in last_lines]
+@dc.dataclass
+class MatchPair:
+    line1: Line
+    line2: Line
+    profit: Optional[float] = None
+    perc1: float = None
+    perc2: float = None
+
+    def __post_init__(self):
+        self.profit = odds.compute_match_bet(self.line1.last_odds, self.line2.last_odds)
+        p1 = odds.american_to_perc(self.line1.last_odds)
+        p2 = odds.american_to_perc(self.line2.last_odds)
+        self.perc1 = p1 / (p1 + p2)
+        self.perc2 = p2 / (p1 + p2)
+
+    def log(self):
+        lines = self.__repr__().split("\n")
+        for line in lines[1:]:
+            logger.info(f"\t{line}")
+
+    def get_bet_amounts(self):
+        mult = 100
+        if self.profit < 0.01:
+            mult = 50
+        if self.perc2 > self.perc1:
+            perc_row1 = self.perc1/self.perc2
+            perc_row2 = 1
+        else:
+            perc_row1 = 1
+            perc_row2 = self.perc2/self.perc1
+        return round(perc_row1*mult, 2), round(perc_row2*mult, 2)
+
+    def __repr__(self):
+        value_str1 = value_str2 = ""
+        if self.line1.value_float:
+            value_str1 = f"{self.line1.value_float:4.2f}\t"
+        if self.line2.value_float:
+            value_str2 = f"{self.line2.value_float:4.2f}\t"
+        # Always bet $100 on the larger line
+        if self.perc2 > self.perc1:
+            perc_row1 = self.perc1/self.perc2
+            perc_row2 = 1
+        else:
+            perc_row1 = 1
+            perc_row2 = self.perc2/self.perc1
+        if self.profit > 0:
+            profit_str = green(f"+{self.profit * 100:.1f}% (+{self.profit * 100:.1f}%)")
+        else:
+            profit_str = yellow(f"{self.profit * 100:.1f}% ({self.profit * 100:.1f}%)")
+        return (
+            f"{self.line1.event.sport.name} - {self.line1.event.league}\n"
+            f"{self.line1.event.start_date} | {self.line1.event.name} | {self.line1.market} - {self.line1.period}  | "
+            f"{profit_str}\n"
+            f"{self.line1.book.name}   \t{value_str1}{self.line1.last_odds:4.0f}\t"
+            f"{self.line1.name:>20}\t${perc_row1*100.00:.2f}\t{self.line1.get_event_link()}\n"
+            f"{self.line2.book.name}   \t{value_str2}{self.line2.last_odds:4.0f}\t"
+            f"{self.line2.name:>20}\t${perc_row2*100:.2f}\t{self.line2.get_event_link()}"
+        )
+
+
+def get_matches(line_list1: List[Line], line_list2: List[Line]) -> (List[MatchPair], List[Line]):
+    """Get matches between two lists of lines."""
+    if not line_list1 or not line_list2:
+        return [], line_list1 + line_list2
+    # Make a copy of the lines, so we can pop them out
+    lines1 = [x for x in line_list1]
+    lines2 = [x for x in line_list2]
+    matches = []
+    no_matches = []
+    while len(lines1) > 0:
+        line1 = lines1.pop(0)
+        match_found = False
+        for i in range(len(lines2)):
+            line2 = lines2[i]
+            if is_match_pair(line1, line2):
+                # If match then pop it out
+                line2 = lines2.pop(i)
+                new_match = MatchPair(line1, line2)
+                match_found = True
+                matches.append(new_match)
+                break
+        if not match_found:
+            no_matches.append(line1)
+    no_matches.extend(lines2)  # Add remaining unmatched lines from lines2
+    return matches, no_matches
+
+
+def is_match_pair(line1: Line, line2: Line) -> bool:
+    """Check if two lines are a match pair."""
+    if line1.market != "Total" and (line1.has_draw_line or line2.has_draw_line):
+        # TODO - figure out how to handle 3-way draw lines??
+        return False
+    if (
+        line1.market == line2.market
+        and line1.period == line2.period
+        and line1.name != line2.name
+        and (
+            (line1.market == "MoneyLine") or
+            (line1.market == "Total" and line2.value_float == line1.value_float) or
+            (
+                # If Spread
+                line1.market == "Spread"
+                and line2.value_float != line1.value_float
+                and abs(line2.value_float) == abs(line1.value_float)
+            )
+        )
+    ):
+        return True
+    return False

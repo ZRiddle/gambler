@@ -154,7 +154,7 @@ def _parse_bet_id_from_response(response: requests.Response) -> str:
         return ""
 
 
-def get_bet_status_update(bet_id: str, n_tries: int = 1) -> (str, str, str, str):
+def get_bet_status_update(bet_id: str, n_tries: int = 3) -> (str, str, str, str):
     """Get bet status update."""
     status, ref_id, new_odds, fail_reason = _get_bet_status_update(bet_id)
     for _ in range(n_tries):

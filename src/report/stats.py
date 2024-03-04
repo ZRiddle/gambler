@@ -29,6 +29,12 @@ order by 1
 
 def dollar_str(value: float, n: int = 4) -> str:
     """Format a number as a dollar amount."""
+    if value > 10000:
+        if value > 100000:
+            base = '${:' + str(n-1) + '.0f}'
+            return " " + base.format(value/1000) + "k"
+        base = '${:' + str(n-1) + '.1f}'
+        return " " + base.format(value/1000) + "k"
     base = '${:' + str(n) + '.0f}'
     if value >= 0:
         return " " + base.format(value)

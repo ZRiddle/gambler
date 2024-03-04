@@ -1,4 +1,5 @@
 import datetime as dt
+import functools
 from sqlalchemy import Column, Integer, String, DateTime
 
 from src.db import Base, BaseMixin
@@ -13,15 +14,17 @@ class Book(Base, BaseMixin):
     created_at = Column(DateTime, default=dt.datetime.now)
 
     @classmethod
-    def get(cls, session, name: str):
+    # @functools.lru_cache(maxsize=None)
+    def get_by_name(cls, session, name: str):
         book = session.query(cls).filter_by(name=name).first()
         if not book:
             raise ValueError(f"Book {name} does not exist")
         return book
 
     @classmethod
+    # @functools.lru_cache(maxsize=None)
     def get_id_by_name(cls, session, name: str):
-        book = cls.get(session, name)
+        book = cls.get_by_name(session, name)
         return book.id
 
     def __repr__(self):

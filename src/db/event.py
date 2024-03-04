@@ -59,4 +59,7 @@ class Event(Base, BaseMixin):
             return instance
 
     def __repr__(self):
-        return f"<Event({self.league}|{self.name})>"
+        sport = self.sport_id
+        if self.sport:
+            sport = self.sport.name
+        return f"<Event({sport}|{self.name}|{self.start_date})>"

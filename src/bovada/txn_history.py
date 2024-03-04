@@ -65,7 +65,7 @@ def update_bets_from_txns(n_pages: int = 3, update_all: bool = False):
     """Validate lines."""
     date_filter = (dt.datetime.now() - dt.timedelta(days=30)).strftime("%Y-%m-%dT%H:%M:%S.000Z")
     with get_session() as session:
-        book = Book.get(session, name=bv.SITE_NAME)
+        book = Book.get_by_name(session, name=bv.SITE_NAME)
         bets = session.query(Bet).filter(
             Bet.book_id == book.id,
         ).all()
@@ -147,17 +147,17 @@ def _parse_txn_response(json_data: dict) -> Dict[str, dict]:
     return output
 
 
-def validate():
+def validate(n_pages: int = 50):
     date_filter = (dt.datetime.now() - dt.timedelta(days=16)).strftime("%Y-%m-%dT%H:%M:%S.000Z")
     with get_session() as session:
-        book = Book.get(session, name=bv.SITE_NAME)
+        book = Book.get_by_name(session, name=bv.SITE_NAME)
         bets = session.query(Bet).filter(
             Bet.book_id == book.id,
         ).all()
         all_bet_ids = [str(bet.ref_id) for bet in bets]
         txns = {}
         scroll_next = ""
-        for i in range(100):
+        for i in range(n_pages):
             txns = {}
             time.sleep(0.3)
             resp = requests.get(
@@ -182,6 +182,6 @@ def validate():
                 return
 
 if __name__ == "__main__":
-    # validate()
-    update_bets_from_txns(15)
+    validate(20)
+    # update_bets_from_txns(15)
     logger.info("Done!")

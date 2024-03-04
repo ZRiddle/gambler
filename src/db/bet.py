@@ -63,7 +63,7 @@ class Bet(Base, BaseMixin):
     @classmethod
     def get_open_bets(cls, session):
         return session.query(cls).filter(and_(
-            cls.status.in_(["PENDING", "SUCCESS"]),
+            cls.status.in_(["SUCCESS"]),
             cls.bet_id.is_not(None),
             cls.is_winner.is_(None),
         )).all()

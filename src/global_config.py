@@ -3,17 +3,20 @@
 RE_SCRAPE_MINUTES = 20  # Re-scrape lines every X minutes
 RE_AUTH_MINUTES = 10  # Re-check authentications every X minutes
 CLI_PRINT_MINUTES = 2  # Print CLI every X minutes if no new alerts
-CHECK_ALERT_SECONDS = 4  # Check for new alerts every X seconds
+CHECK_ALERT_SECONDS = 3.3  # Check for new alerts every X seconds
 MIN_EVENT_MATCH_SCORE = 3.0  # Min score for an alert to be considered a match
-MIN_PROFIT_PERCENT = 0.007  # Min profit percent to place a bet
+MIN_PROFIT_PERCENT = 0.01  # Min profit percent to place a bet
 
 # Scraping
-MAX_EVENT_START_OFFSET_HOURS = 24  # Max hours in the future to scrape events
+MAX_EVENT_START_OFFSET_HOURS = 70  # Max hours in the future to scrape events
 
 
+
+
+# Newest first
 BOOK_DEPOSITS = {
     "betonline": [200.04, 252.22, 499, 1001.80],
-    "bovada": [236.06, 145.05, 310.03, 50.81, 1543.59],
+    "bovada": [411.87, 236.06, 145.05, 310.03, 50.81, 1543.59],
     "everygame": [1805.39, 614.73, 597.52, 1239.03, 148.01],
     "betus": [],
 }

@@ -6,6 +6,7 @@ from typing import List
 from sqlalchemy import or_, and_
 from sqlalchemy.orm import Session
 
+from src.bet.utils import red
 from src.db import Event, PodAlert, get_session, Team
 from src import pod, bet_amount, async_fcns
 from src.pod import maps
@@ -56,6 +57,9 @@ def _parse_alerts(new_alerts: List[dict], session: Session, place_bets: bool = F
                         for line in lines:
                             bet_fcn = maps.BET_FCN_BY_BOOK.get(line.book.name.lower())
                             amount = bet_amount.get_bet_amount(line, new_alert)
+                            if amount <= 0:
+                                pod.logger.info(f"  - $0 bet amount for {line.book.name}. Skipping.")
+                                continue
                             if bet_fcn:
                                 bet_fcn(
                                     session,
@@ -169,7 +173,7 @@ def run(place_bets: bool = False, sleep_time: int = conf.CHECK_ALERT_SECONDS):
             if get_alerts(place_bets):
                 time_since_log = time.time()
         except Exception as e:
-            pod.logger.error(f"Failed to get alerts: {e}")
+            pod.logger.error(red(f"Failed to get alerts: {e}"))
         if time.time() - time_since_log >= conf.CLI_PRINT_MINUTES*60:
             pod.logger.info("Still running...")
             time_since_log = time.time()

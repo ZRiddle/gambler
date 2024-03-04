@@ -3,6 +3,7 @@ import caffeine
 import click
 
 from src import db
+from src.match_bet import arb
 from src.report import stats
 from src.pod import fetch as pod
 from src.pod import maps
@@ -63,14 +64,32 @@ def balance():
 
 @main.command("scrape")
 @click.option("-s", "--site", default=None, help="The site to scrape.")
-def scrape(site: str):
+@click.option("-a", "--all-sports", default=False, is_flag=True, help="Scrape all sports?.")
+def scrape(site: str, all_sports: bool = False):
     """Scrape the site."""
     if site:
         scrape_fcn = maps.SITE_SCRAPE_FCN[site.strip().lower()]
-        scrape_fcn()
+        scrape_fcn(all_sports=all_sports)
         return
     for site, fcn in maps.SITE_SCRAPE_FCN.items():
-        fcn()
+        fcn(all_sports=all_sports)
+
+
+@main.command("arb")
+@click.option(
+    "--forever",
+    "-f",
+    default=False,
+    is_flag=True,
+    help="Whether to run forever."
+)
+def run_arb(forever: bool = False):
+    """Search events for arb opportunities."""
+    if forever:
+        while True:
+            arb.run_once()
+    else:
+        arb.run_once()
 
 
 @main.command("stats")

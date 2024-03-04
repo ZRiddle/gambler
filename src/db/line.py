@@ -33,5 +33,21 @@ class Line(Base, BaseMixin):
     price_id = Column(String, nullable=True)
     created_at = Column(DateTime, default=dt.datetime.now)
 
+    @property
+    def value_float(self) -> float:
+        """Get value as float."""
+        try:
+            return float(self.value)
+        except ValueError:
+            return 0.0
+
+    def get_event_link(self):
+        """Get event link."""
+        book_name = self.book.name.lower()
+        return self.event.get(f'{book_name}_link')
+
     def __repr__(self):
-        return f"<Line({self.event_id}|{self.market}|{self.name})>"
+        event_name = self.event_id
+        if self.event:
+            event_name = self.event.name
+        return f"<Line({event_name}|{self.market}|{self.value}|{self.name})>"

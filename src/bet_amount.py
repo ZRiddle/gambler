@@ -3,18 +3,18 @@ from src import odds
 from src.db import Line, PodAlert
 
 DEFAULT_BET_AMOUNT = 50
-PROFITABLE_BET_MULTIPLIER = 2.0
-BET_AMOUNT_BY_SPORT_ID = {
-    1: 50,  # Soccer
-    2: 40,  # Tennis
-    3: 70,  # Basketball
-    4: 40,  # Hockey
-    5: 60,  # Volleyball
+PROFITABLE_BET_MULTIPLIER = 1.5
+BET_MULT_BY_SPORT_ID = {
+    1: 1.1,  # Soccer
+    2: 1.0,  # Tennis
+    3: 1.3,  # Basketball
+    4: 0.9,  # Hockey
+    5: 1.1,  # Volleyball
 }
 BOOK_MULTIPLIER = {
-    1: 2.0,  # Bovada
+    1: 1.6,  # Bovada
     3: 2.0,  # BetOnline
-    4: 1.0,  # Everygame
+    4: 0.8,  # Everygame
 }
 
 def is_exact_value_match(line: Line, alert: PodAlert) -> bool:
@@ -34,11 +34,15 @@ def get_bet_amount(line: Line, alert: PodAlert) -> float:
         # Assume this is bad scraping
         return 1.0
     ev = odds.compute_ev_profit(int(line.last_odds), int(alert.no_vig_price))
-    amount = BET_AMOUNT_BY_SPORT_ID.get(alert.sport_id, DEFAULT_BET_AMOUNT)
+    amount = BET_MULT_BY_SPORT_ID.get(alert.sport_id, 1.0) * DEFAULT_BET_AMOUNT
+
+    # Betonline Soccer spreads have a draw line...
+    if line.book_id == 4 and line.event.sport_id == 1 and line.market == "Spread":
+        return 0
 
     if line.market == "MoneyLine" and line.event.sport_id in (1, 4):
         # Hockey and Soccer moneylines is risky because it might include draw or not.
-        amount = amount * 0.2
+        amount = amount * 0.1
     elif line.event.sport_id == 3 and line.market == "Total":
         # Basketball Total has been unprofitable
         # need to check if statistically significant
@@ -68,19 +72,19 @@ def get_bet_amount(line: Line, alert: PodAlert) -> float:
     # Add multiplier based on EV
     if ev > 0.35:
         # Probably too good to be true
-        amount *= 0.4
+        amount *= 0.3
     elif ev > 0.20:
         amount *= 2.2
     elif ev > 0.16:
         amount *= 1.9
     elif ev > 0.12:
         amount *= 1.7
-    elif ev > 0.75:
+    elif ev > 0.08:
         amount *= 1.5
-    elif ev > 0.04:
+    elif ev > 0.06:
         amount *= 1.3
-    elif ev < 0.02:
-        amount *= 0.80
+    elif ev < 0.025:
+        amount *= 0.70
 
     book_mult = BOOK_MULTIPLIER.get(line.book_id, 1.0)
     amount *= book_mult
