@@ -1,5 +1,15 @@
 from src.db import Line
 
+"""
+eventId: 6457
+marketId: 661294195
+marketType: 2
+overUnder: 0
+periodId: 0
+selectionId:661294197
+source: 3
+wagerType: 2
+"""
 
 def build_payload(line: Line, amount: float, use_free_play: bool = False) -> dict:
     """Build payload to place a bet."""
@@ -9,12 +19,18 @@ def build_payload(line: Line, amount: float, use_free_play: bool = False) -> dic
     over_under = 0
     if line.market == "Total":
         over_under = 1 if line.name == "Over" else 2
+
+    if "-" in str(line.outcome_id):
+        market_id, outcome_id = line.outcome_id.split("-")
+    else:
+        market_id = 1
+        outcome_id = line.outcome_id
     return {
         "state": {
             "lines": [{
                 "eventId": line.game_id,
-                "marketId": 1,  # Always 1?
-                "selectionId": line.outcome_id,
+                "marketId": market_id,  # Always 1?
+                "selectionId": outcome_id,
                 "periodId": _get_period_id(line.period),
                 "wagerType": _get_market_id(line.market),
                 "overUnder": over_under,

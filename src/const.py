@@ -1,3 +1,37 @@
+
+
+class Market:
+    SPREAD = "Spread"
+    MONEYLINE = "MoneyLine"
+    TOTAL = "Total"
+
+    BOTH_TEAMS_TO_SCORE = "Both Teams to Score"
+    TEAM_TO_SCORE_FIRST = "Team to Score First"
+    TEAM_TO_SCORE_LAST = "Team to Score Last"
+    TO_WIN_BOTH_HALVES = "To Win Both Halves"
+    TO_SCORE_BOTH_HALVES = "To Score Both Halves"
+    DOUBLE_CHANCE = "Double Chance"
+    DRAW_NO_BET = "Draw No Bet"
+    EVEN_ODD_TOTAL = "Even/Odd Total"
+
+    CORNERS_TOTAL = "Corners Total"
+    MOST_CORNERS = "Most Corners"
+    FIRST_CORNER = "First Corner"
+    CORNERS_SPREAD = "Corners Spread"
+    CLEAN_SHEET = "Clean Sheet"
+
+    PENALTY_IN_MATCH = "Penalty in Match"
+    HATTRICK = "HatTrick"
+    RED_CARD = "Red Card"
+
+    TOTAL_BOOKINGS = "Total Bookings"
+    TOTAL_ATTEMPTS = "Total Attempts"
+    TOTAL_ATTEMPTS_ON_TARGET = "Total Attempts on Target"
+    TOTAL_TACKLES = "Total Tackles"
+    TOTAL_OFFSIDES = "Total Offsides"
+    TOTAL_PASSES = "Total Passes"
+
+
 CSV_FILENAME = "data.csv"
 HISTORY_FILENAME = "history.json"
 BASE_URL = "https://www.bovada.lv/services/sports/event/coupon/events/A/description/basketball/college-basketball?marketFilterId=def&preMatchOnly=true&eventsLimit=5000&lang=en"

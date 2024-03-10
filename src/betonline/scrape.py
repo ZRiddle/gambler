@@ -2,13 +2,12 @@
 import dataclasses as dc
 import datetime as dt
 import functools
+import cachetools.func
 import json
 import os
 import time
 from typing import List, Optional, Dict
 
-import grequests
-import requests
 from sqlalchemy.orm import Session
 
 from src import leagues, utils
@@ -29,10 +28,11 @@ _SPORTS_TO_SCRAPE = [
     leagues.Sport.MMA,
     leagues.Sport.VOLLEYBALL,
     leagues.Sport.HOCKEY,
+    leagues.Sport.BASEBALL,
     leagues.Sport.BASKETBALL,
     leagues.Sport.SOCCER,
     leagues.Sport.HANDBALL,
-    # leagues.Sport.FOOTBALL,
+    leagues.Sport.FOOTBALL,
 ]
 
 
@@ -85,16 +85,16 @@ class _MenuLeague:
 
 def _fetch_league_api(league: _MenuLeague):
     time.sleep(0.1)
+    scraper = bo.get_scraper(add_time=True)
     try:
-        return requests.post(
+        return scraper.post(
             league.post_url,
             json=league.payload,
-            headers=bo.HEADERS,
-            proxies=get_smart_proxy_dict(),
+            # proxies=get_smart_proxy_dict(),
             timeout=2,
         )
-    except:
-        logger.error(f"Failed to fetch league data for {league.league}")
+    except Exception as e:
+        logger.error(f"Failed to fetch league data for {league.league}: {e}")
         return None
 
 def scrape_lines(commit: bool = True, all_sports: bool = False):
@@ -131,7 +131,7 @@ def scrape_sport(
 
 
 def fetch_league_data(driver, league: _MenuLeague):
-    if not league.schedule_text:
+    try:
         resp = _fetch_league_api(league)
         if resp is not None and resp.ok:
             parsed_data = _parse_json_data(league, resp.json())
@@ -139,7 +139,7 @@ def fetch_league_data(driver, league: _MenuLeague):
             logger.error(f"Broke on {league.league}")
             data_dict = _fetch_league_data(driver, league)
             parsed_data = _parse_json_data(league, data_dict)
-    else:
+    except:
         try:
             data_dict = _fetch_league_data(driver, league)
             parsed_data = _parse_json_data(league, data_dict)
@@ -166,7 +166,7 @@ def _parse_json_data(
         sport_id = Sport.get_or_create(session, name=league.sport.capitalize(), commit=True, verbose=True).id
         for game in json_data["GameOffering"]["GamesDescription"]:
             start_time = dt.datetime.strptime(game["Game"]["WagerCutOff"], "%Y-%m-%dT%H:%M:%S")
-            if dt.datetime.now() + dt.timedelta(hours=conf.MAX_EVENT_START_OFFSET_HOURS) < start_time:
+            if dt.datetime.utcnow() + dt.timedelta(hours=conf.MAX_EVENT_START_OFFSET_HOURS) < start_time:
                 continue
             link = _get_link(
                 json_data["GameOffering"]["Sport"], json_data["GameOffering"]["League"], game["Game"]["GameId"],
@@ -221,16 +221,15 @@ def get_leagues_from_menu(sport: leagues.Sport) -> List[_MenuLeague]:
 
 @functools.lru_cache
 def get_menu() -> List[dict]:
+    scraper = bo.get_scraper()
     if _USE_PROXY:
-        resp = requests.post(
+        resp = scraper.post(
             bo.MENU_URL,
             json=0,
-            headers=bo.HEADERS,
             proxies=get_smart_proxy_dict(),
-            verify=False,
         )
     else:
-        resp = requests.post(bo.MENU_URL, json=0, headers=bo.HEADERS, verify=False)
+        resp = scraper.post(bo.MENU_URL, json=0)
 
     if not resp.ok:
         logger.error(f"get_menu() - Response Not okay: {resp.reason} - {resp.text} - {resp.headers}")
@@ -292,8 +291,10 @@ def _parse_menu_leagues(data: dict, sport: leagues.Sport) -> List[_MenuLeague]:
     return output
 
 
+
 def _fetch_league_data(driver, league: _MenuLeague) -> dict:
-    jsrequest = bo.build_js_request(league.post_url, bo.HEADERS, league.payload)
+    scraper = bo.get_scraper()
+    jsrequest = bo.build_js_request(league.post_url, scraper.headers, league.payload)
     result = driver.execute_script(jsrequest)
     if result == "":
         logger.error(f"Empty response for league {league.league}")
@@ -316,19 +317,32 @@ def get_event_lines(
     session: Session,
     event: Event,
     commit: bool = True,
+    all_lines: bool = True,
     **kwargs,
 ) -> List[Line]:
     """Get lines for an event."""
     if event.betonline_link is None:
         return []
     book = Book.get_by_name(session, bo.SITE_NAME)
-    json_data = get_event_data(event.betonline_link)
+    json_data = None
     try:
+        json_data = get_event_data(event.betonline_link)
         event_data = json_data["EventOffering"]["PeriodEvents"]
     except:
         logger.error(f"Bad data for event: {event}, data={json_data}")
         return []
-    return parse_event_lines(session, event_data, event, book, commit=commit, verbose=False)
+    lines = parse_event_lines(
+        session, event_data, event, book, commit=commit, verbose=False,
+    )
+    if all_lines:
+        contests = json_data["EventOffering"].get("ContestTypes")
+        if contests:
+            prop_data = contests[-1].get("DescriptionGroup", [])
+            game_id = json_data["EventOffering"].get("Event", {}).get("GameId")
+            lines.extend(parse_prop_lines(
+                session, prop_data, event, book, game_id, commit=commit, verbose=False,
+            ))
+    return lines
 
 
 def _get_event_payload_from_url(link: str) -> dict:
@@ -351,25 +365,25 @@ def _get_event_payload_from_url(link: str) -> dict:
     }
 
 
+@cachetools.func.ttl_cache(maxsize=conf.CACHE_MAX_SIZE, ttl=conf.CACHE_TTL)
 def get_event_data(link: str) -> dict:
     """Build payload from url."""
     payload = _get_event_payload_from_url(link)
-    resp = requests.post(
+    scraper = bo.get_scraper(add_time=True)
+    resp = scraper.post(
         bo.EVENT_URL,
         json=payload,
-        headers=bo.HEADERS,
-        # proxies=get_smart_proxy_dict(),
-        verify=False,
     )
     if resp.status_code != 200:
-        logger.error(f"Failed - {resp.status_code} - ({resp.reason}) to get event lines for {link}, payload={payload}")
-        return {}
+        raise ValueError(
+            f"Failed - {resp.status_code} - ({resp.reason}) to get event lines for {link}, payload={payload}"
+        )
     return resp.json()
 
 
 def parse_event_lines(
     session: Session,
-    event_data: dict,
+    event_data: list,
     match_event: Event,
     book: Book,
     commit: bool = True,
@@ -382,13 +396,14 @@ def parse_event_lines(
         period = utils.clean_period_name(period_data["Name"])
         period_data = period_data["Event"]
         game_id = period_data["GameId"]
+
         # output is market, line_name, points, odds, line_id
         line_data = _parse_market_line_odds(period_data)
         for row in line_data:
             if row[3] in ["0", 0, None]:
                 # This means it isn't a valid bet
                 continue
-            market_name = utils.clean_market(row[0])
+            market_name = utils.clean_market(row[0], sport)
             line_name = utils.clean_name(row[1], sport)
             if commit:
                 new_line = Line.get_or_create(
@@ -422,7 +437,84 @@ def parse_event_lines(
             else:
                 new_line.book = book
                 new_line.event = match_event
+                if conf.PRINT_ALL_LINES:
+                    logger.debug(f"  - {new_line}")
             output.append(new_line)
+
+    return output
+
+
+def parse_prop_lines(
+    session: Session,
+    prop_data: list,
+    match_event: Event,
+    book: Book,
+    game_id: int,
+    commit: bool = True,
+    verbose: bool = False,
+) -> List[Line]:
+    """Parse Prop Lines."""
+    output = []
+    sport = leagues.Sport(match_event.sport.name.upper())
+    for period_data in prop_data:
+        # Assume all props only have 1 contest??
+        period = utils.clean_period_name(period_data["Description"], verbose=False)
+        market_name = utils.clean_market(period_data["Description"], sport, verbose=False)
+        if not market_name:
+            # logger.info(f"Skipping market: {period_data['Description']}")
+            continue
+        period_data = period_data.get("Contests", [{}])[0]
+        if len(period_data.get("Contestants", [])) != 2:
+            continue
+
+        market_id = period_data["ID"]
+        for row in period_data.get("Contestants"):
+            line_odds = row.get("Line", {}).get("MoneyLine", {}).get("Line")
+            if line_odds in ["0", 0, None]:
+                continue
+            line_name = utils.clean_name(row["Name"], sport)
+            # TODO - Big assumption???
+            has_draw_line = len(period_data.get("Contestants", [])) > 2
+            outcome_id = f"{market_id}-{row['ID']}"
+            if commit:
+                new_line = Line.get_or_create(
+                    session,
+                    verbose=verbose,
+                    book_id=book.id,
+                    event_id=match_event.id,
+                    period=period,
+                    market=market_name,
+                    name=line_name,
+                    has_draw_line=has_draw_line,
+                    outcome_id=outcome_id,
+                    game_id=game_id,
+                    commit=commit,
+                )
+            else:
+                new_line = Line(
+                    book_id=book.id,
+                    event_id=match_event.id,
+                    period=period,
+                    market=market_name,
+                    name=line_name,
+                    has_draw_line=has_draw_line,
+                    outcome_id=outcome_id,
+                    game_id=game_id,
+                )
+            new_line.last_odds = line_odds
+            if "Over/Under" in period_data["Description"] and "Goals" in period_data["Description"]:
+                # Parse out line - "Over/Under 1.5 Goals"
+                new_line.value = period_data["Description"].split(" ")[1]
+            else:
+                new_line.value = row.get("ThresholdLine", "0")
+            if commit:
+                session.commit()
+            else:
+                new_line.book = book
+                new_line.event = match_event
+            output.append(new_line)
+            if conf.PRINT_ALL_LINES:
+                logger.debug(f"  - {new_line}")
 
     return output
 
@@ -435,7 +527,7 @@ def _parse_market_line_odds(game_data: dict) -> List[tuple]:
             "0",
             game_data["AwayLine"]["MoneyLine"]["Line"],
             game_data["AwayRotation"],
-            game_data.get("DrawRotation", game_data.get("DrawRotaion")) is not None,
+            game_data.get("DrawRotation", game_data.get("DrawRotaion")) not in [None, 0],
         ),
         (
             "MoneyLine",
@@ -443,7 +535,7 @@ def _parse_market_line_odds(game_data: dict) -> List[tuple]:
             "0",
             game_data["HomeLine"]["MoneyLine"]["Line"],
             game_data["HomeRotation"],
-            game_data.get("DrawRotation", game_data.get("DrawRotaion")) is not None,
+            game_data.get("DrawRotation", game_data.get("DrawRotaion")) not in [None, 0],
         ),
         (
             "MoneyLine",
@@ -451,7 +543,7 @@ def _parse_market_line_odds(game_data: dict) -> List[tuple]:
             "0",
             game_data["DrawLine"]["MoneyLine"]["Line"],
             game_data.get("DrawRotation", game_data.get("DrawRotaion", -1)),
-            game_data.get("DrawRotation", game_data.get("DrawRotaion")) is not None,
+            game_data.get("DrawRotation", game_data.get("DrawRotaion")) not in [None, 0],
         ),
         (
             "Point Spread",

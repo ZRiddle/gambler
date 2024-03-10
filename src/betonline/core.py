@@ -1,9 +1,23 @@
+from collections import OrderedDict
 import datetime as dt
 import json
 import logging
 import os
+
+import cloudscraper
 import requests
 import time
+
+# from http.client import HTTPConnection
+# HTTPConnection.debuglevel = 1
+# logging.basicConfig()
+# logging.getLogger().setLevel(logging.DEBUG)
+# requests_log = logging.getLogger("requests.packages.urllib3")
+# requests_log.setLevel(logging.DEBUG)
+# requests_log.propagate = True
+
+
+GMT_OFFSET = 0
 
 LOGIN_URL = ""
 HEADERS = {
@@ -11,24 +25,31 @@ HEADERS = {
     "Accept-Language": "en-US,en;q=0.9",
     "Content-Type": "application/json",
     "Dnt": "1",
+    "Connection": "keep-alive",
+    # "Cache-Control": "max-age=0",
+    "contests": "na",
     "Gsetting": "bolnasite",
     "Origin": "https://sports.betonline.eu",
-    "sec-ch-ua": "\"Not A(Brand\";v=\"99\", \"Google Chrome\";v=\"121\", \"Chromium\";v=\"121\"",
-    "sec-ch-ua-Mobile": "?0",
-    "contests": "na",
-    "sec-ch-ua-Platform": "\"macOS\"",
+    "Host": "api.betonline.ag",
+    "sec-ch-ua": '"Chromium";v="122", "Not(A:Brand";v="24", "Google Chrome";v="122"',
+    "sec-ch-ua-mobile": "?0",
+    "sec-ch-ua-platform": "\"macOS\"",
     "Sec-Fetch-Dest": "empty",
     "Sec-Fetch-Mode": "cors",
+    "Referer": "https://www.betonline.ag/",
+    "Sec-Fetch-User": "?1",
     "Sec-Fetch-Site": "same-site",
-    "User-Agent": "Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/121.0.0.0 Safari/537.36",
-    "Utc-Offset": "420",
-    "gmt-offset": "-7",
+    # "Upgrade-Insecure-Requests": "1",
+    "User-Agent": "Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/122.0.0.0 Safari/537.36",
+    "Utc-Offset": f"{int(abs(GMT_OFFSET*60))}",
+    "Gmt-Offset": f"{GMT_OFFSET}",
 }
 
 _BASE_SPORT_URL = "https://api-offering.betonline.ag/api/offering/Sports/"
 
-BASE_URL = "https://sports.betonline.eu/"
-WEBSITE_URL = "https://sports.betonline.eu/sportsbook/{sport}/{league}/game/{game_id}"
+BASE_ADDRESS_RAW = "sports.betonline.ag"
+BASE_URL = "https://sports.betonline.ag/"
+WEBSITE_URL = "https://sports.betonline.ag/sportsbook/{sport}/{league}/game/{game_id}"
 CONTEST_URL = _BASE_SPORT_URL + "get-contests-by-contest-type2"
 LEAGUE_URL = _BASE_SPORT_URL + "offering-by-league"
 SCHEDULE_TEXT_URL = _BASE_SPORT_URL + "offering-by-scheduletext"
@@ -36,8 +57,9 @@ MENU_URL = _BASE_SPORT_URL + "get-menu"
 EVENT_URL = _BASE_SPORT_URL + "get-event"
 ACCESS_TOKEN_URL = "https://api.betonline.ag/api/auth/realms/betonline/protocol/openid-connect/token"
 BETSLIP_URL = "https://api-betslip.betonline.ag/betslip/place-bets"
+BETSLIP_MAX_URL = "https://api-betslip.betonline.ag/betslip/risk-max-limit"
 TRANSACTION_HISTORY_URL = "https://api.betonline.ag/report/api/report/get-bet-history"
-BALANCE_URL = "https://api.betonline.ag/customer/api/customer/update-balance"
+BALANCE_URL = "https://api.betonline.ag/customer/api/customer/get-my-balance"
 
 # For esports
 TOURNAMENT_URL = "https://ultraplay.betonline.eu/api/bettingfeed/preview/markets/bytournament?LangCode=en-US&TournamentId={}"
@@ -78,11 +100,11 @@ def is_bad_league(league_name: str) -> bool:
 
 
 def build_txn_payload(n_days: int = 1) -> dict:
-    now = dt.datetime.now()
+    now = dt.datetime.utcnow()
     date_filter = (now - dt.timedelta(days=n_days)).strftime("%Y-%m-%dT00:00:00.000Z")
     return {
         'Id': None,
-        'EndDate': (dt.datetime.now() + dt.timedelta(hours=7)).strftime("%Y-%m-%dT%H:%M:%S.000Z"),
+        'EndDate': (dt.datetime.utcnow()).strftime("%Y-%m-%dT%H:%M:%S.000Z"),
         'StartDate': date_filter,
         'Status': None,
         'Product': None,
@@ -98,16 +120,21 @@ def refresh_auth_if_bad():
     """Refresh BetOnline auth token if bad."""
     logger.info("Checking BetOnline auth token")
     # First check auth token with a txn query
-
-    resp = requests.post(TRANSACTION_HISTORY_URL, json=build_txn_payload(1), headers=get_headers_with_auth(True))
+    scraper = get_scraper(auth=True)
+    resp = scraper.post(BALANCE_URL)
+    # logger.debug(f"User-Agent: {scraper.headers['User-Agent']}")
     if resp.status_code == 401:
         logger.info(f"Auth token expired. Refreshing and retrying")
         refresh_auth_token()
-        time.sleep(1)
-        resp = requests.post(TRANSACTION_HISTORY_URL, json=build_txn_payload(1), headers=get_headers_with_auth(True))
+        time.sleep(1.1)
+        scraper = get_scraper(auth=True, add_time=True)
+        resp = scraper.post(
+            TRANSACTION_HISTORY_URL,
+            json=build_txn_payload(1),
+        )
 
     if resp.status_code != 200:
-        logger.error(f"❌ Failed to refresh Auth Token: {resp.status_code} - {resp.text}")
+        logger.error(f"❌ Failed to refresh Auth Token: {resp.status_code} - {resp.text[:300]}")
         return
     logger.info("✅ Auth token is good")
     return
@@ -123,15 +150,17 @@ def refresh_auth_token():
     with open(_AUTH_TOKEN_FILEPATH, "r") as f:
         data = json.load(f)
     body = f"grant_type=refresh_token&refresh_token={data['refresh_token']}&client_id=betonline-web"
-    headers = {k: v for k, v in HEADERS.items()}
-    headers["Content-Type"] = "application/x-www-form-urlencoded"
-    resp = requests.post(
-        "https://api.betonline.ag/api/auth/realms/betonline/protocol/openid-connect/token",
+    scraper = get_scraper()
+    scraper.headers["Content-type"] = "application/x-www-form-urlencoded"
+    scraper.headers["Origin"] = "https://www.betonline.ag"
+    scraper.headers["Accept"] = "*/*"
+    scraper.headers["Accept-Encoding"] = "gzip, deflate, br"
+    resp = scraper.post(
+        ACCESS_TOKEN_URL,
         data=body,
-        headers=headers,
     )
     if resp.status_code != 200:
-        logger.error(f"Failed to refresh auth token: {resp.status_code} - {resp.text} - {resp.reason}")
+        logger.error(f"❌ Failed to refresh auth token: {resp.status_code} - {resp.text} - {resp.reason}")
         raise ValueError("Failed to refresh auth token")
     # Save data
     with open(_AUTH_TOKEN_FILEPATH, "w") as f:
@@ -146,23 +175,29 @@ def get_auth_data() -> str:
     global _AUTH_DATA
     if _AUTH_DATA is None:
         if not os.path.exists(_AUTH_TOKEN_FILEPATH):
-            raise ValueError("Auth token file does not exist")
+            raise ValueError(f"Auth token file does not exist: {_AUTH_TOKEN_FILEPATH}")
         with open(_AUTH_TOKEN_FILEPATH, "r") as f:
             _AUTH_DATA = json.load(f)
     return _AUTH_DATA
 
 
-def get_headers_with_auth(add_current_time: bool = False) -> dict:
-    """Get headers for BetOnline API."""
-    headers = {k: v for k, v in HEADERS.items()}
-    auth_data = get_auth_data()
-    headers["Authorization"] = f"Bearer {auth_data['access_token']}"
-    headers["X-Channel"] = "desktop"
-    headers["X-Version"] = "2.0"
-    if add_current_time:
-        headers["actual-time"] = str(int(dt.datetime.now().timestamp()*1000))
-        headers["iso-time"] = dt.datetime.now().isoformat()
-    return headers
+# def get_headers_with_auth(add_current_time: bool = False, headers: dict = None) -> dict:
+#     """Get headers for BetOnline API."""
+#     if not headers:
+#         headers = {k: v for k, v in HEADERS.items()}
+#
+#     auth_data = get_auth_data()
+#     headers["Authorization"] = f"Bearer {auth_data['access_token']}"
+#     headers["X-Channel"] = "desktop"
+#     headers["X-Version"] = "2.0"
+#     for k, v in HEADERS.items():
+#         if k not in headers:
+#             headers[k] = v
+#     if add_current_time:
+#         headers["Actual-time"] = str(int(dt.datetime.now().timestamp()*1000))
+#         headers["iso-time"] = dt.datetime.now().isoformat()
+#         headers["Utc-time"] = f"{dt.datetime.now().strftime('%a, %d %b %Y %H:%M:%S GMT')}"
+#     return headers
 
 
 def build_js_request(url, headers: dict, payload: dict) -> str:
@@ -178,15 +213,45 @@ def build_js_request(url, headers: dict, payload: dict) -> str:
 
 def get_balance(log: bool = False) -> float:
     """Get the balance."""
-    resp = requests.post(BALANCE_URL, headers=get_headers_with_auth())
+    scraper = get_scraper(auth=True)
+    resp = scraper.post(BALANCE_URL)
     if resp.status_code != 200:
         logger.error(f"Bad Request: {resp.status_code} - {resp.text} - {resp.reason}")
         return 0
     try:
-        balance = float(resp.json()["Profile"]["TotalBalance"])
+        balance = float(resp.json()["CashBalance"])
     except Exception as e:
         logger.error(f"Failed to parse balance: {resp.text} - {e}")
         balance = 0
     if log:
         logger.info(f"Balance: ${balance}")
     return balance
+
+
+def get_scraper(
+    auth: bool = False,
+    add_time: bool = True,
+    **kwargs
+):
+    """Get a cloudscraper."""
+    scraper = cloudscraper.create_scraper(
+        browser={
+            'browser': 'chrome',
+            'platform': 'ios',
+            'mobile': True
+        },
+        **kwargs
+    )
+    scraper.headers["Contests"] = "na"
+    scraper.headers["gsetting"] = "bolnasite"
+    scraper.headers["Dnt"] = "1"
+    if auth:
+        auth_data = get_auth_data()
+        scraper.headers["Authorization"] = f"Bearer {auth_data['access_token']}"
+    if add_time:
+        scraper.headers["Actual-time"] = str(int(dt.datetime.utcnow().replace(tzinfo=dt.timezone.utc).timestamp()*1000))
+        scraper.headers["iso-time"] = dt.datetime.utcnow().isoformat()
+        scraper.headers["Utc-time"] = f"{dt.datetime.utcnow().strftime('%a, %d %b %Y %H:%M:%S GMT')}"
+        scraper.headers["Utc-Offset"] = f"{int(abs(GMT_OFFSET * 60))}"
+        scraper.headers["Gmt-Offset"] = f"{GMT_OFFSET}"
+    return scraper

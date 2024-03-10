@@ -97,7 +97,7 @@ class MatchSet:
         limit_odds: int = 150,
     ):
         """Print top n matches within x days."""
-        date_filter = (dt.datetime.now() + dt.timedelta(days=filter_days)).strftime("%Y-%m-%dT%H:%M:%S")
+        date_filter = (dt.datetime.utcnow() + dt.timedelta(days=filter_days)).strftime("%Y-%m-%dT%H:%M:%S")
         print(f"{date_filter=}")
         print_count = 0
         for m in self.matches:
@@ -205,5 +205,5 @@ if __name__ == "__main__":
         limit_odds=10000,
     )
     print(f"\nRuntime = {(time.time()-start)/60:.2f}m")
-    print(dt.datetime.now().strftime("%Y-%m-%d %H:%M:%S"))
+    print(dt.datetime.utcnow().strftime("%Y-%m-%d %H:%M:%S"))
     browsers.shutdown()

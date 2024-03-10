@@ -86,7 +86,7 @@ def refresh_auth_if_bad():
     """Refresh Bovada auth token if bad."""
     logger.info("Checking Bovada auth token")
     # First check auth token with a txn query
-    date_filter = (dt.datetime.now() - dt.timedelta(days=1)).strftime("%Y-%m-%dT%H:%M:%S.000Z")
+    date_filter = (dt.datetime.utcnow() - dt.timedelta(days=1)).strftime("%Y-%m-%dT%H:%M:%S.000Z")
     url = TRANSACTION_HISTORY_URL.format(token=get_auth_token(), date_filter=date_filter, scroll="")
     resp = requests.get(url, headers=get_headers_with_auth(), cookies=get_cookies_with_auth())
     if resp.status_code == 401:

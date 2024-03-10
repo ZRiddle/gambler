@@ -85,8 +85,8 @@ def _parse_json_data(json_data: dict, league: Union[str, leagues.Sport]) -> List
                         "line": line_name,
                         "value": handicap,
                         "odds": line["price"]["american"],
-                        "last_modified": datetime.fromtimestamp(event["lastModified"] / 1000).strftime(DATE_FMT),
-                        "start_time": datetime.fromtimestamp(event["startTime"] / 1000).strftime(DATE_FMT),
+                        "last_modified": datetime.utcfromtimestamp(event["lastModified"] / 1000).strftime(DATE_FMT),
+                        "start_time": datetime.utcfromtimestamp(event["startTime"] / 1000).strftime(DATE_FMT),
 
                         "group_id": group["path"][0]["id"],
                         "event_id": event["id"],

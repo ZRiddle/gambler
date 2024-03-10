@@ -28,7 +28,7 @@ class BettingData:
     payload: Optional[dict] = None
 
     def __post_init__(self):
-        self.date = datetime.now().strftime("%Y-%m-%d")
+        self.date = datetime.utcnow().strftime("%Y-%m-%d")
         self.line = self._clean_line()
         self.market = self._clean_market()
         self.event = self._clean_event()

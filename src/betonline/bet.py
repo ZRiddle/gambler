@@ -1,5 +1,4 @@
 import time
-from typing import Optional
 
 import requests
 
@@ -17,6 +16,7 @@ def place_bet(
     line: Line,
     alert: PodAlert = None,
     amount: float = 1.0,
+    force: bool = False,
     **kwargs,
 ) -> Bet:
     """Place a bet.
@@ -26,9 +26,10 @@ def place_bet(
         line: Line to bet on.
         amount: Bet amount.
         alert: Alert associated with bet.
+        force: Force bet placement and ignore existing bets.
     """
     # First check if bet exists
-    if Bet.get_by_line_id(session, line, include_outcome_id=True):
+    if not force and Bet.get_by_line_id(session, line, include_outcome_id=True):
         logger.info(f"Bet already exists for line {line.id}")
         return
     # If positive odds, reduce bet amount so that the to_win amount = amount
@@ -37,7 +38,6 @@ def place_bet(
         logger.info(f"Bet amount too low: {amount} - {amount_win}")
         amount = max(1.0, odds.compute_bet_amount(1.0, line.last_odds))
     payload = build_payload(line, amount)
-    headers = bo.get_headers_with_auth()
     book_id = Book.get_id_by_name(session, bo.SITE_NAME)
 
     new_bet = Bet(
@@ -52,15 +52,19 @@ def place_bet(
     session.add(new_bet)
     session.commit()
     logger.info(f"Placing bet {new_bet} with amount {amount}")
-    resp = requests.post(bo.BETSLIP_URL, json=payload, headers=headers)
+
+    scraper = bo.get_scraper(auth=True)
+    max_amount = get_max_bet_amount(line)
+    logger.info(f"Max bet amount: {max_amount}")
+    resp = scraper.post(bo.BETSLIP_URL, json=payload)
     session.commit()
 
     if resp.status_code == 401:
         logger.info(f"Auth token expired. Refreshing and retrying")
         bo.refresh_auth_token()
         time.sleep(1)
-        headers = bo.get_headers_with_auth()
-        resp = requests.post(bo.BETSLIP_URL, json=payload, headers=headers)
+        scraper = bo.get_scraper(auth=True)
+        resp = scraper.post(bo.BETSLIP_URL, json=payload)
 
     if resp.status_code != 200:
         logger.error(f"Failed to place bet: {resp.status_code} - {resp.text}")
@@ -74,7 +78,7 @@ def place_bet(
         new_bet.status = "FAIL"
         new_bet.fail_reason = resp_json.get("errors", [{}])[0].get("description")
         session.commit()
-        logger.error(f"Possible failure to place bet: {resp_json.get('errors')[0]['description']}")
+        logger.error(f"Likely failure to place bet: {resp_json.get('errors')[0]['description']}")
         return new_bet
 
     new_bet.bet_id = _parse_bet_id_from_response(resp)
@@ -88,6 +92,41 @@ def place_bet(
     session.commit()
 
     return new_bet
+
+
+def get_max_bet_amount(line: Line) -> float:
+    """Get max bet amount.
+
+    Response looks like this:
+    {
+        "straightRiskMax": [
+            {
+                "riskMax": 500,
+                "errorCode": 0,
+                "errorDescription": null
+            }
+        ],
+        "parlayRiskMax": null,
+        "robinRiskMax": [],
+        "teaserRiskMax": null,
+        "ifBetRiskMax": [],
+        "reverseRiskMax": null
+    }
+    """
+    default_max_bet = 100.0
+    current_balance = bo.get_balance()
+    payload = build_payload(line, 0)
+    scraper = bo.get_scraper(auth=True)
+    resp = scraper.post(bo.BETSLIP_MAX_URL, json=payload)
+    if resp.status_code != 200:
+        logger.error(f"Failed to get max bet amount: {resp.status_code} - {resp.text}")
+        return min(default_max_bet, current_balance)
+    try:
+        max_bet = resp.json().get("straightRiskMax")[0].get("riskMax")
+        return min(max_bet, current_balance)
+    except Exception as e:
+        logger.error(f"Failed to parse max bet amount: {e}. Response: {resp.json()}")
+        return min(default_max_bet, current_balance)
 
 
 def _parse_bet_id_from_response(response: requests.Response) -> str:

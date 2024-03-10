@@ -30,7 +30,7 @@ class Bet(Base, BaseMixin):
     is_winner = Column(Boolean, nullable=True, default=None)
     fail_reason = Column(String, nullable=True)
 
-    created_at = Column(DateTime, default=dt.datetime.now)
+    created_at = Column(DateTime, default=dt.datetime.utcnow)
 
     @classmethod
     def get_by_line_id(cls, session, line: Line, include_outcome_id: bool = False):

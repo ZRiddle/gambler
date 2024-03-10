@@ -10,7 +10,7 @@ class Sport(Base, BaseMixin):
 
     id = Column(Integer, primary_key=True)
     name = Column(String)
-    created_at = Column(DateTime, default=dt.datetime.now)
+    created_at = Column(DateTime, default=dt.datetime.utcnow)
 
     def __repr__(self):
         return f"<Sport({self.name})>"

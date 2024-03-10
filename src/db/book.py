@@ -11,7 +11,7 @@ class Book(Base, BaseMixin):
 
     id = Column(Integer, primary_key=True)
     name = Column(String)
-    created_at = Column(DateTime, default=dt.datetime.now)
+    created_at = Column(DateTime, default=dt.datetime.utcnow)
 
     @classmethod
     # @functools.lru_cache(maxsize=None)

@@ -31,7 +31,7 @@ class Line(Base, BaseMixin):
     game_id = Column(String, nullable=True)
     outcome_id = Column(String, nullable=True)
     price_id = Column(String, nullable=True)
-    created_at = Column(DateTime, default=dt.datetime.now)
+    created_at = Column(DateTime, default=dt.datetime.utcnow)
 
     @property
     def value_float(self) -> float:
@@ -50,4 +50,7 @@ class Line(Base, BaseMixin):
         event_name = self.event_id
         if self.event:
             event_name = self.event.name
-        return f"<Line({event_name}|{self.market}|{self.value}|{self.name})>"
+        return (
+            f"<Line({event_name}|{self.period}|{self.market}|"
+            f"{self.name}|{self.value}|{self.last_odds}|{self.has_draw_line})>"
+        )

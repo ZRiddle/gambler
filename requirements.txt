@@ -5,7 +5,7 @@ grequests~=0.7.0
 pandas~=2.1.4
 pytest~=8.0.0
 pytz~=2023.3.post1
-requests~=2.31.0
+requests~=2.28.2
 selenium~=4.17.2
 selenium-driverless
 selenium-profiles
@@ -17,8 +17,10 @@ undetected-chromedriver
 webdriver_manager
 
 SQLAlchemy~=2.0.25
-urllib3~=2.2.0
+urllib3~=1.26.18
 selenium_profiles~=2.2.10
 numpy~=1.26.3
 scikit-learn~=1.4.1.post1
 Unidecode~=1.3.8
+cachetools~=5.3.3
+cloudscraper~=1.2.71

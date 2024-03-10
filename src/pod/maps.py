@@ -41,6 +41,12 @@ FIND_LINES_FCN_BY_BOOK = {
     # betus.SITE_NAME.lower(): betus.scrape.find_event_lines,
 }
 
+MAX_BET_AMOUNT_FCN_BY_BOOK = {
+    bovada.SITE_NAME.lower(): bovada_bet.get_max_bet_amount,
+    betonline.SITE_NAME.lower(): betonline_bet.get_max_bet_amount,
+    everygame.SITE_NAME.lower(): everygame_bet.get_max_bet_amount,
+}
+
 SITE_AUTH_FCN = {
     bovada.SITE_NAME.lower(): bovada.refresh_auth_if_bad,
     betonline.SITE_NAME.lower(): betonline.refresh_auth_if_bad,

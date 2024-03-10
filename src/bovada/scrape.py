@@ -1,6 +1,8 @@
 """Scrape data from Bovada's website."""
 import dataclasses as dc
 import datetime as dt
+import cachetools.func
+
 import time
 from typing import List
 
@@ -28,9 +30,9 @@ _SPORTS_TO_SCRAPE = [
     leagues.Sport.BASKETBALL,
     leagues.Sport.VOLLEYBALL,
     leagues.Sport.HANDBALL,
-    # leagues.Sport.FOOTBALL,
+    leagues.Sport.FOOTBALL,
     leagues.Sport.MMA,
-    # leagues.Sport.BASEBALL,
+    leagues.Sport.BASEBALL,
 
 
 ]
@@ -41,9 +43,6 @@ _GOOD_API_MARKETS = [
     "Alternate Lines",
 ]
 
-_BAD_MARKETS = [
-    "Draw No Bet",
-]
 
 _GOOD_MARKETS = [
     "Total Points  - First Half",
@@ -219,8 +218,8 @@ def _parse_json_data(
     for group in json_data:
         league = _parse_league_name(group, sport)
         for event_data in group["events"]:
-            game_datetime = dt.datetime.fromtimestamp(event_data["startTime"] / 1000)
-            if dt.datetime.now() + dt.timedelta(hours=conf.MAX_EVENT_START_OFFSET_HOURS) < game_datetime:
+            game_datetime = dt.datetime.utcfromtimestamp(event_data["startTime"] / 1000)
+            if dt.datetime.utcnow() + dt.timedelta(hours=conf.MAX_EVENT_START_OFFSET_HOURS) < game_datetime:
                 continue
             num_events += 1
             event_name = utils.clean_event_name(event_data["description"].strip(), sport)
@@ -252,22 +251,33 @@ def parse_lines(
     book: Book,
     commit: bool = True,
     verbose: bool = True,
+    all_lines: bool = True,
 ) -> List[Line]:
     output = []
     sport = leagues.Sport(match_event.sport.name.upper())
     markets_data = []
-    [markets_data.extend(m["markets"]) for m in event_data["displayGroups"] if m["description"] in _GOOD_API_MARKETS]
+    [
+        markets_data.extend(m["markets"]) for m in event_data["displayGroups"]
+        if all_lines or m["description"] in _GOOD_API_MARKETS
+    ]
     for market_data in markets_data:
-        if market_data["description"] not in _GOOD_MARKETS and (
-            market_data["description"] in _BAD_MARKETS
-            or "Total Goals O/U -" in market_data["description"]
-        ):
-            continue
+        # if (
+        #     market_data["description"] not in _GOOD_MARKETS and
+        #     market_data["description"] in _BAD_MARKETS
+        # ):
+        #     continue
         has_draw_line = market_data["description"] == "3-Way Moneyline"
-        market_name = utils.clean_market(market_data["description"])
+        market_name = utils.clean_market(market_data["description"], sport, verbose=True)
+        if not market_name:
+            # logger.info(f"Skipping market: {market_data['description']}")
+            continue
         period = utils.clean_period_name(market_data.get("period", {}).get("description"))
         for line in market_data["outcomes"]:
-            line_name = utils.clean_name(line["description"].strip(), sport)
+            try:
+                line_name = utils.clean_name(line["description"].strip(), sport)
+            except Exception as e:
+                logger.error(f"Bad line data: {line} - {e}")
+                continue
             handicap2 = line["price"].get("handicap2", "")
             if handicap2:
                 handicap = str((float(line["price"].get("handicap", "")) + float(handicap2)) / 2)
@@ -306,9 +316,12 @@ def parse_lines(
                 new_line.book = book
                 new_line.event = match_event
             output.append(new_line)
+            if conf.PRINT_ALL_LINES:
+                logger.debug(f"  - {new_line}")
     return output
 
 
+@cachetools.func.ttl_cache(maxsize=conf.CACHE_MAX_SIZE, ttl=conf.CACHE_TTL)
 def get_event_data(web_url: str) -> list:
     """Get lines for a specific event."""
     url = bv.EVENT_URL.format(web_url.split("sports/")[-1])
@@ -318,8 +331,7 @@ def get_event_data(web_url: str) -> list:
         cookies=bv.get_cookies_with_auth(),
     )
     if resp.status_code != 200:
-        logger.error(f"Failed ({resp.reason}) to get event lines for {url}")
-        return []
+        raise ValueError(f"({resp.reason}) Failed to get event lines for {url}")
     return resp.json()
 
 
@@ -352,16 +364,27 @@ def get_event_lines(
     session: Session,
     event: Event,
     commit: bool = True,
+    all_lines: bool = True,
     **kwargs,
 ) -> List[Line]:
-    """Get lines for an event."""
+    """Get lines for an event.
+
+    Args:
+        session: DB session.
+        event: Event to get lines for.
+        commit: Commit to DB.
+        all_lines: Get all lines - used for arbing.
+    """
     if event.bovada_link is None:
         return []
     book = Book.get_by_name(session, bv.SITE_NAME)
-    json_data = get_event_data(event.bovada_link)
+    json_data = None
     try:
+        json_data = get_event_data(event.bovada_link)
         event_data = json_data[0]["events"][0]
-    except:
-        logger.error(f"Bad data for event: {event}, data={json_data}")
+    except Exception as e:
+        logger.error(f"Bad data for event: {event}, data={json_data} - {e}")
         return []
-    return parse_lines(session, event_data, event, book, commit=commit, verbose=False)
+    return parse_lines(
+        session, event_data, event, book, commit=commit, verbose=False, all_lines=all_lines,
+    )

@@ -1,4 +1,5 @@
 import time
+from typing import Optional
 
 import requests
 
@@ -18,6 +19,7 @@ def place_bet(
     line: Line,
     alert: PodAlert = None,
     amount: float = 1.0,
+    force: bool = False,
     **kwargs,
 ) -> Bet:
     """Place a bet.
@@ -27,14 +29,20 @@ def place_bet(
         line: Line to bet on.
         amount: Bet amount.
         alert: Alert associated with bet.
+        force: Force bet placement and ignore existing bets.
     """
     # First check if bet exists
-    if Bet.get_by_line_id(session, line, include_outcome_id=True):
+    if not force and Bet.get_by_line_id(session, line, include_outcome_id=True):
         logger.info(f"Bet already exists for line {line.id}")
         return
+    max_bet_amount = get_max_bet_amount(line)
+    logger.info(f"Max bet amount: ${max_bet_amount}")
     if amount < 1:
-        logger.info(f"Bet amount too low: {amount}")
+        logger.info(f"Bet amount too low: ${amount} - setting to min: $1.00")
         amount = 1.0
+    if amount > max_bet_amount:
+        logger.info(f"Bet amount too high: ${amount} - setting to max: ${max_bet_amount}")
+        amount = max_bet_amount
 
     s = requests.session()
     if not clear_bet_slip(s):
@@ -88,6 +96,42 @@ def place_bet(
     return new_bet
 
 
+def get_max_bet_amount(line: Line) -> float:
+    """Get max bet amount.
+
+    Response looks like:
+    {
+        "OptionID": 67988172,
+        ...
+        "MaxStakeConsumed": false,
+        "MaxWinExceeded": false,
+        "Stake": 1250.00,
+    }
+    """
+    current_balance = eg.get_balance()
+    req_session = requests.session()
+    req_session.cookies.set_cookie(requests.cookies.create_cookie(
+        name=".ASPXFORMSAUTH",
+        value=eg.get_cookies_with_auth()[".ASPXFORMSAUTH"]
+    ))
+    add_to_betslip(req_session, line, 0)
+    payload = "stake=&max=true&exceeded="
+    resp = req_session.post(
+        eg.BETSLIP_SET_STAKE_URL,
+        data=payload,
+        headers=_HEADERS,
+    )
+    if resp.status_code != 200:
+        logger.error(f"Failed to get max bet amount: {resp.status_code} - {resp.text}")
+        return min(current_balance, 100.0)
+    try:
+        max_bet = float(resp.json()["Stake"])
+        return min(current_balance, max_bet)
+    except Exception as e:
+        logger.error(f"Failed to parse max bet amount: {resp.text} - {e}")
+    return min(current_balance, 100.0)
+
+
 def clear_bet_slip(s: requests.Session) -> bool:
     """Clear bet slip."""
     time.sleep(0.3)
@@ -121,7 +165,8 @@ def add_to_betslip(s: requests.Session, line: Line, amount: float) -> bool:
 def _parse_bet_id_from_response(response: requests.Response) -> str:
     """Parse bet id from response."""
     # TODO - catch errors
-    """ {"SingleBets":[{"OptionID":67606908,"Event":"Duke @ Miami-Florida",
+    """
+    {"SingleBets":[{"OptionID":67606908,"Event":"Duke @ Miami-Florida",
     "Market":"1st Half Total","Type":"1st Half Total","Points":"70","Related":false,"NonParlayable":false,
     "ToteBet":false,"OddsChanged":false,"PointsChanged":false,"Parlayed":null,
     "TeaseredPoints":null,"BetID":3,"Name":"1st Half Total OVER","Odds":1.9091,"OddsText":"-110","MinStake":1.00,

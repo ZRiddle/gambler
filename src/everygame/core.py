@@ -2,6 +2,7 @@ import os
 import logging
 import requests
 from src import leagues
+from src.bet.utils import red
 
 # Setup Logging
 logger = logging.getLogger(__name__)
@@ -26,6 +27,7 @@ BETSLIP_CLEAR_URL = "https://sports.everygame.eu/en/BetSlip/Clear"
 BETSLIP_ADD_URL = "https://sports.everygame.eu/en/BetSlip/Add/{}"
 BETSLIP_ACCEPT_URL = "https://sports.everygame.eu/en/BetSlip/AcceptAll"
 BETSLIP_URL = "https://sports.everygame.eu/en/BetSlip/PlaceBets"
+BETSLIP_SET_STAKE_URL = "https://sports.everygame.eu/en/BetSlip/SetStake/2"
 TXN_HISTORY_URL = "https://sports.everygame.eu/en/History?_=1708124757087"
 PARTIAL_TXN_HISTORY_URL = "https://sports.everygame.eu/en/History/SportsBets?_=1708124757087"
 
@@ -102,5 +104,9 @@ def get_balance(log: bool = False) -> float:
         return 0
     if log:
         logger.info(f"Balance: ${float(resp.json())}")
-    return float(resp.json())
+    try:
+        return float(resp.json())
+    except:
+        logger.error(red(f"Failed to parse balance: {resp.text}"))
+        return 0
 

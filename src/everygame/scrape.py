@@ -2,6 +2,7 @@
 import dataclasses as dc
 import datetime as dt
 import functools
+import cachetools.func
 import re
 import time
 from typing import List, Optional
@@ -17,18 +18,19 @@ from src.everygame import core as eg
 from src.db import get_session, Book, Sport, Event, Line, Team, PodAlert, get_matching_lines
 from src.proxy import get_smart_proxy_dict
 
-_USE_PROXY = True
+_USE_PROXY = conf.EveryGame.USE_PROXY
 
 _SPORTS_TO_SCRAPE = [
     # POD sports
     leagues.Sport.BASKETBALL,
+    leagues.Sport.BASEBALL,
     leagues.Sport.HOCKEY,
     leagues.Sport.MMA,
     leagues.Sport.TENNIS,
     leagues.Sport.VOLLEYBALL,
     leagues.Sport.HANDBALL,
     leagues.Sport.SOCCER,
-    # leagues.Sport.FOOTBALL,
+    leagues.Sport.FOOTBALL,
 ]
 
 
@@ -52,7 +54,11 @@ class _League:
 def _fetch_leagues_from_menu() -> List[_League]:
     """Cached league list from menu."""
     proxies = get_smart_proxy_dict() if _USE_PROXY else {}
-    resp = requests.get(eg.BASE_URL, headers=eg.HEADERS, proxies=proxies)
+    resp = requests.get(
+        eg.BASE_URL,
+        headers=eg.HEADERS,
+        proxies=proxies,
+    )
     soup = bs4.BeautifulSoup(resp.text, "html.parser")
     league_list = soup.find_all(class_="cl-c")
     all_leagues = [_League.from_tag(lg) for lg in league_list]
@@ -157,8 +163,8 @@ def _parse_data(
         for section, section_name in zip(sections, section_names):
             for game in section.find_all(class_="onemarket"):
                 start_time_str = section.find(class_="eventdatetime")["title"].replace("<br/>", " ")
-                game_datetime = dt.datetime.strptime(start_time_str, '%m/%d/%Y %I:%M %p') - dt.timedelta(hours=7)
-                if dt.datetime.now() + dt.timedelta(hours=conf.MAX_EVENT_START_OFFSET_HOURS) < game_datetime:
+                game_datetime = dt.datetime.strptime(start_time_str, '%m/%d/%Y %I:%M %p')
+                if dt.datetime.utcnow() + dt.timedelta(hours=conf.MAX_EVENT_START_OFFSET_HOURS) < game_datetime:
                     continue
 
                 num_events += 1
@@ -204,30 +210,36 @@ def get_event_lines(
     event: Event,
     commit: bool = True,
     ignore_time_filter: bool = False,
+    all_lines: bool = False,
 ) -> List[Line]:
     """Get lines for an event."""
     if event.everygame_link is None:
         return []
     book = Book.get_by_name(session, eg.SITE_NAME)
-    event_soup = get_event_data(event.everygame_link)
+    try:
+        event_soup = get_event_data(event.everygame_link)
+    except Exception as e:
+        logger.error(f"Failed to get event data for {event.everygame_link}: {e}")
+        return []
     if event_soup is None:
         return []
     return parse_lines(
-        session, event_soup, event, book, commit=commit, verbose=False, ignore_time_filter=ignore_time_filter
+        session, event_soup, event, book, all_lines=all_lines,
+        commit=commit, verbose=False, ignore_time_filter=ignore_time_filter
     )
 
 
+@cachetools.func.ttl_cache(maxsize=conf.CACHE_MAX_SIZE, ttl=conf.CACHE_TTL)
 def get_event_data(web_url: str) -> Optional[bs4.BeautifulSoup]:
     """Get lines for a specific event."""
     resp = requests.get(web_url, headers=eg.HEADERS)
     if resp.status_code != 200:
-        logger.error(f"Failed ({resp.reason}) to get event lines for {web_url}")
-        return None
+        raise ValueError(f"Failed ({resp.reason}) to get event lines for {web_url}")
     return bs4.BeautifulSoup(resp.text, "html.parser")
 
 
-def _get_period_and_market(market_name: str) -> tuple[str, str]:
-    market = market_name
+def _get_period_and_market(market_name: str, sport: leagues.Sport) -> tuple[str, str]:
+    # market = market_name
     period = "Game"
     if "1st Half" in market_name:
         period = "1H"
@@ -241,14 +253,14 @@ def _get_period_and_market(market_name: str) -> tuple[str, str]:
         period = "Q3"
     elif "4th" in market_name:
         period = "Q4"
-    # Market
-    if "Win" in market_name and "Both" not in market_name:
-        market = "MoneyLine"
-    elif "Total" in market_name or "Goal" in market_name:
-        market = "Total"
-    elif "Spread" in market_name or "Handicap" in market_name:
-        market = "Spread"
-    return period, market
+    # # Market
+    # if "Win" in market_name and "Both" not in market_name:
+    #     market = "MoneyLine"
+    # elif "Total" in market_name or "Goal" in market_name:
+    #     market = "Total"
+    # elif "Spread" in market_name or "Handicap" in market_name:
+    #     market = "Spread"
+    return period, utils.clean_market(market_name, sport, verbose=True)
 
 
 def _get_line_name(name: str, market_name: str, sport: leagues.Sport) -> str:
@@ -270,13 +282,14 @@ def parse_lines(
     commit: bool = True,
     verbose: bool = False,
     ignore_time_filter: bool = False,
+    all_lines: bool = False,
 ) -> List[Line]:
     output = []
     # First make sure the game is within the next few hours
     try:
         event_datetime_txt = soup.find(class_='eventdatetime')["title"].strip().replace("<br/>", "T")
         event_datetime = dt.datetime.strptime(event_datetime_txt, "%m/%d/%YT%I:%M %p")
-        if not ignore_time_filter and event_datetime > dt.datetime.now() + dt.timedelta(hours=16):
+        if not ignore_time_filter and event_datetime > dt.datetime.utcnow() + dt.timedelta(hours=16):
             logger.warning(f"Event {match_event.name} is too far in the future {event_datetime}. Skipping.")
             return output
     except:
@@ -284,18 +297,29 @@ def parse_lines(
         return output
     sport = leagues.Sport(match_event.sport.name.upper())
     sections = soup.find_all(class_="markettable")
-    for section in sections[:5]:  # Only parse first 5 sections to ignore props
-        colnames = [x.text.strip() for x in section.find(class_="thead").find_all(class_="res2")]
+    for section in sections:
+        colnames = [
+            x.text.strip() for x in section.find(class_="thead").find_all(class_="res2")
+            if 'hidden' not in x.get("class")
+        ]
         if not colnames:
-            colnames = [x.text.strip() for x in section.find(class_="thead").find_all(class_="res3")]
-        has_draw = "X" in colnames
+            colnames = [
+                x.text.strip() for x in section.find(class_="thead").find_all(class_="res3")
+                if 'hidden' not in x.get("class")
+            ]
+        if not colnames:
+            colnames = [
+                x.text.strip() for x in section.find(class_="thead").find_all(class_="res5")
+                if 'hidden' not in x.get("class")
+            ]
+        has_draw = "X" in colnames or "12" in colnames
         if "Money Line" in colnames:
             # This needs a different parser...
             return _parse_special_lines(session, section, match_event, book, commit=commit, verbose=verbose)
         rows = section.find_all(class_="onemarket")
         for row in rows:
             row_market = row.get("data-mt-nm")
-            period, market_name = _get_period_and_market(row_market)
+            period, market_name = _get_period_and_market(row_market, sport)
             columns = row.find_all(class_="res2") or row.find_all(class_="res3")
             for col in columns:
                 line_name = _get_line_name(col.find(class_="tablebutton").get("title"), market_name, sport)
@@ -336,6 +360,8 @@ def parse_lines(
                     new_line.book = book
                     new_line.event = match_event
                 output.append(new_line)
+                if conf.PRINT_ALL_LINES:
+                    logger.debug(f"  - {new_line}")
     return output
 
 
@@ -349,8 +375,16 @@ def _parse_special_lines(
 ) -> List[Line]:
     output = []
     sport = leagues.Sport(match_event.sport.name.upper())
-    colnames = [x.text.strip() for x in section.find(class_="thead").find_all(class_="res2")]
-    colnames = [utils.clean_market(c) for c in colnames]
+    colnames = [
+        x.text.strip() for x in section.find(class_="thead").find_all(class_="res2")
+        if 'hidden' not in x.get("class")
+    ]
+    if not colnames:
+        colnames = [
+            x.text.strip() for x in section.find(class_="thead").find_all(class_="res5")
+            if 'hidden' not in x.get("class")
+        ]
+    colnames = [utils.clean_market(c, sport) for c in colnames]
     colnames_double = []
     _ = [colnames_double.extend([x ,x]) for x in colnames]
     for period_section in section.find_all(class_="onemarket"):
@@ -363,18 +397,30 @@ def _parse_special_lines(
             line_id = button.find(class_="bs")["data-o-id"]
             value = button.find(class_="bs").get("data-o-pts", "0")
             last_odds = int(button.find(class_="odds")["data-o-cnt"])
-            new_line = Line.get_or_create(
-                session,
-                verbose=verbose,
-                book_id=book.id,
-                event_id=match_event.id,
-                period=period,
-                market=market_name,
-                name=line_name,
-                has_draw_line=False,
-                outcome_id=line_id,
-                commit=commit,
-            )
+            if commit:
+                new_line = Line.get_or_create(
+                    session,
+                    verbose=verbose,
+                    book_id=book.id,
+                    event_id=match_event.id,
+                    period=period,
+                    market=market_name,
+                    name=line_name,
+                    has_draw_line=False,
+                    outcome_id=line_id,
+                    commit=commit,
+                )
+            else:
+                new_line = Line(
+                    book_id=book.id,
+                    event_id=match_event.id,
+                    period=period,
+                    market=market_name,
+                    name=line_name,
+                    has_draw_line=False,
+                    outcome_id=line_id,
+                )
+
             new_line.last_odds = last_odds
             new_line.value = value
             if commit:
@@ -383,6 +429,8 @@ def _parse_special_lines(
                 new_line.book = book
                 new_line.event = match_event
             output.append(new_line)
+            if conf.PRINT_ALL_LINES:
+                logger.debug(f"  - {new_line}")
 
     return output
 

@@ -2,19 +2,19 @@
 from src import odds
 from src.db import Line, PodAlert
 
-DEFAULT_BET_AMOUNT = 50
+DEFAULT_BET_AMOUNT = 60
 PROFITABLE_BET_MULTIPLIER = 1.5
 BET_MULT_BY_SPORT_ID = {
-    1: 1.1,  # Soccer
+    1: 1.0,  # Soccer
     2: 1.0,  # Tennis
     3: 1.3,  # Basketball
     4: 0.9,  # Hockey
     5: 1.1,  # Volleyball
 }
 BOOK_MULTIPLIER = {
-    1: 1.6,  # Bovada
+    1: 1.4,  # Bovada
     3: 2.0,  # BetOnline
-    4: 0.8,  # Everygame
+    4: 1.0,  # Everygame
 }
 
 def is_exact_value_match(line: Line, alert: PodAlert) -> bool:
@@ -29,7 +29,10 @@ def is_exact_value_match(line: Line, alert: PodAlert) -> bool:
 
 def get_bet_amount(line: Line, alert: PodAlert) -> float:
     """Get bet amount."""
-    # TODO - pull out constants to config.
+    # Add multiplier based on difference from value
+    if not is_exact_value_match(line, alert):
+        return 0
+
     if line.last_odds > 500:
         # Assume this is bad scraping
         return 1.0
@@ -51,10 +54,6 @@ def get_bet_amount(line: Line, alert: PodAlert) -> float:
     if is_profitable_bet(line):
         amount *= PROFITABLE_BET_MULTIPLIER
 
-    # Add multiplier based on difference from value
-    if not is_exact_value_match(line, alert):
-        amount *= 0.10
-
     # Add multiplier based on odds
     if line.last_odds >= 400:
         amount *= 0.2
@@ -70,19 +69,19 @@ def get_bet_amount(line: Line, alert: PodAlert) -> float:
         amount *= 1.3
 
     # Add multiplier based on EV
-    if ev > 0.35:
+    if ev > 0.4:
         # Probably too good to be true
         amount *= 0.3
     elif ev > 0.20:
-        amount *= 2.2
+        amount *= 1.6
     elif ev > 0.16:
-        amount *= 1.9
-    elif ev > 0.12:
-        amount *= 1.7
-    elif ev > 0.08:
         amount *= 1.5
-    elif ev > 0.06:
+    elif ev > 0.12:
+        amount *= 1.4
+    elif ev > 0.08:
         amount *= 1.3
+    elif ev > 0.06:
+        amount *= 1.2
     elif ev < 0.025:
         amount *= 0.70
 

@@ -14,7 +14,7 @@ from src.db import get_session, Book, Bet
 def __update_bets_from_txns(date_filter: Optional[str] = None):
     """Get bet status update."""
     if not date_filter:
-        date_filter = (dt.datetime.now() - dt.timedelta(days=7)).strftime("%Y-%m-%dT%H:%M:%S.000Z")
+        date_filter = (dt.datetime.utcnow() - dt.timedelta(days=7)).strftime("%Y-%m-%dT%H:%M:%S.000Z")
     url = bv.TRANSACTION_HISTORY_URL.format(token=bv.get_auth_token(), date_filter=date_filter, scroll="")
     resp = requests.get(url, headers=bv.get_headers_with_auth(), cookies=bv.get_cookies_with_auth())
 
@@ -63,7 +63,7 @@ def __update_bets_from_txns(date_filter: Optional[str] = None):
 
 def update_bets_from_txns(n_pages: int = 3, update_all: bool = False):
     """Validate lines."""
-    date_filter = (dt.datetime.now() - dt.timedelta(days=30)).strftime("%Y-%m-%dT%H:%M:%S.000Z")
+    date_filter = (dt.datetime.utcnow() - dt.timedelta(days=30)).strftime("%Y-%m-%dT%H:%M:%S.000Z")
     with get_session() as session:
         book = Book.get_by_name(session, name=bv.SITE_NAME)
         bets = session.query(Bet).filter(
@@ -148,7 +148,7 @@ def _parse_txn_response(json_data: dict) -> Dict[str, dict]:
 
 
 def validate(n_pages: int = 50):
-    date_filter = (dt.datetime.now() - dt.timedelta(days=16)).strftime("%Y-%m-%dT%H:%M:%S.000Z")
+    date_filter = (dt.datetime.utcnow() - dt.timedelta(days=16)).strftime("%Y-%m-%dT%H:%M:%S.000Z")
     with get_session() as session:
         book = Book.get_by_name(session, name=bv.SITE_NAME)
         bets = session.query(Bet).filter(
@@ -182,6 +182,6 @@ def validate(n_pages: int = 50):
                 return
 
 if __name__ == "__main__":
-    validate(20)
+    validate(40)
     # update_bets_from_txns(15)
     logger.info("Done!")

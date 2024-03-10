@@ -77,19 +77,55 @@ def scrape(site: str, all_sports: bool = False):
 
 @main.command("arb")
 @click.option(
+    "--all-events",
+    "-a",
+    default=False,
+    is_flag=True,
+    help="Run on all events."
+)
+@click.option(
     "--forever",
     "-f",
     default=False,
     is_flag=True,
-    help="Whether to run forever."
+    help="Run forever."
 )
-def run_arb(forever: bool = False):
+@click.option(
+    "--limit-alerts",
+    "-l",
+    default=1000,
+    type=int,
+    help="# of previous alerts to search events for."
+)
+@click.option(
+    "--match-string",
+    "-m",
+    default=None,
+    type=str,
+    help="Run forever."
+)
+@click.option(
+    "--max-bet",
+    "-b",
+    default=False,
+    is_flag=True,
+    help="Bet the max amount possible."
+)
+def run_arb(
+    all_events: bool = False,
+    forever: bool = False,
+    limit_alerts: int = 1000,
+    match_string: str = None,
+    max_bet: bool = False,
+):
     """Search events for arb opportunities."""
-    if forever:
-        while True:
-            arb.run_once()
-    else:
-        arb.run_once()
+    while True:
+        if all_events:
+            arb.run_once(match_string=match_string, max_bet=max_bet)
+        else:
+            arb.monitor_alerts(limit_alerts=limit_alerts)
+        if not forever:
+            break
 
 
 @main.command("stats")

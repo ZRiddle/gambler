@@ -21,6 +21,7 @@ def place_bet(
     amount: float = 1.0,
     wait_for_status_update: bool = True,
     min_odds: Optional[int] = None,
+    force: bool = False,
     **kwargs,
 ) -> Bet:
     """Place a bet.
@@ -32,9 +33,10 @@ def place_bet(
         alert: Alert associated with bet.
         wait_for_status_update: Wait for status update.
         min_odds: min odds change to still bet.
+        force: Force bet placement and ignore existing bets.
     """
     # First check if bet exists
-    if Bet.get_by_line_id(session, line, include_outcome_id=True):
+    if not force and Bet.get_by_line_id(session, line, include_outcome_id=True):
         logger.info(f"Bet already exists for line {line.id}")
         return
     if amount < 1.0:
@@ -70,7 +72,7 @@ def place_bet(
     if response.status_code == 401:
         logger.info(f"Auth token expired. Refreshing and retrying")
         bv.refresh_auth_token()
-        time.sleep(1)
+        time.sleep(0.2)
         response = requests.post(
             bv.BETSLIP_URL,
             json=build_payload(line, amount),
@@ -116,6 +118,7 @@ def place_bet(
 
 def get_max_bet_amount(line: Line) -> float:
     """Get max bet amount."""
+    current_balance = bv.get_balance()
     resp = requests.post(
         bv.MAX_BET_URL,
         json=build_payload(line, 1.0),
@@ -124,12 +127,13 @@ def get_max_bet_amount(line: Line) -> float:
     )
     if resp.status_code != 200:
         logger.error(f"Failed to get max bet amount: {resp.status_code} - {resp.text}")
-        return 250.0
+        return min(current_balance, 250.0)
     try:
-        return float(resp.json().get("maxStake"))
+        max_bet = float(resp.json().get("maxStake"))
+        return min(max_bet, current_balance)
     except Exception as e:
         logger.error(f"Failed to parse max bet amount: {e}. Response: {resp.json()}")
-        return 250.0
+        return min(current_balance, 250.0)
 
 
 def get_new_price_id(outcome_id: str) -> Optional[str]:

@@ -1,7 +1,7 @@
 import datetime as dt
 from typing import List
 
-from src import odds
+from src import odds, global_config as conf
 from src import global_config as conf
 from src.bet.utils import green, yellow, magenta
 from src.db.core import *
@@ -51,13 +51,15 @@ def is_value_match(line: Line, alert: PodAlert) -> bool:
     # Make sure the sign is the same
     if float(line.value) * float(alert.points) < 0:
         return False
-    if abs(float(alert.points)) <= 5:
-        # Tighter diff for lower totals and spreads (like soccer)
-        return abs(abs(float(line.value)) - abs(float(alert.points))) < 0.5
-    if abs(float(alert.points)) <= 10:
-        # Tighter diff for lower totals and spreads (like soccer)
-        return abs(abs(float(line.value)) - abs(float(alert.points))) <= 0.5
-    return abs(abs(float(line.value)) - abs(float(alert.points))) < 1
+    if conf.ALLOW_PARTIAL_VALUE_MATCH:
+        if abs(float(alert.points)) <= 5:
+            # Tighter diff for lower totals and spreads (like soccer)
+            return abs(abs(float(line.value)) - abs(float(alert.points))) < 0.5
+        if abs(float(alert.points)) <= 10:
+            # Tighter diff for lower totals and spreads (like soccer)
+            return abs(abs(float(line.value)) - abs(float(alert.points))) <= 0.5
+        return abs(abs(float(line.value)) - abs(float(alert.points))) < 1
+    return abs(abs(float(line.value)) - abs(float(alert.points))) == 0
 
 
 def is_name_match(name1: str, name2: str) -> bool:
@@ -79,7 +81,11 @@ def get_matching_lines(
     only_return_profitable: bool = False,
     only_show_good_matches: bool = True,
 ) -> List[Line]:
-    mins_until_game = (alert.game_start_timestamp/1000 - dt.datetime.now().timestamp()) / 60
+    if not lines:
+        return []
+    mins_until_game = (
+        (alert.game_start_timestamp/1000 - dt.datetime.utcnow().replace(tzinfo=dt.timezone.utc).timestamp()) / 60
+    )
     price = alert.no_vig_price
     value_txt = "   0"
     if alert.points:

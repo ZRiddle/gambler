@@ -108,8 +108,8 @@ def print_bet_stats():
             f" {(won - risked)/risked:6.1%}\t‖ "
             f"{n_open_bets:4,.0f}\t"
             f"{dollar_str(open_risked)}\t‖"
-            f"{dollar_str(net_deposit)}\t"
-            f"{dollar_str(total_balance, 5)}\t"
+            f"{dollar_str(net_deposit)}"
+            f"{dollar_str(total_balance, 5)} "
             f"{dollar_str(total_balance - net_deposit, 4)}\t"
             f"{(total_balance / net_deposit) - 1:6.1%}"
         )))

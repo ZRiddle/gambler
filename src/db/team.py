@@ -17,7 +17,7 @@ class Team(Base, BaseMixin):
         backref=backref("teams", uselist=True),
         lazy=True,
     )
-    created_at = Column(DateTime, default=dt.datetime.now)
+    created_at = Column(DateTime, default=dt.datetime.utcnow)
 
     def __repr__(self):
         return f"<Team({self.name})>"

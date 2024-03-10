@@ -183,8 +183,8 @@ def _parse_data(
                 dt.datetime.strptime(game_date, '%a, %b %d, %Y').strftime("%Y-%m-%d")
                 + dt.datetime.strptime(game_time, "%I:%M%p").strftime("T%H:%M:%S"),
                 "%Y-%m-%dT%H:%M:%S",
-            ) - dt.timedelta(hours=2)  # Convert from EST
-            if dt.datetime.now() + dt.timedelta(hours=conf.MAX_EVENT_START_OFFSET_HOURS) < game_datetime:
+            ) + dt.timedelta(hours=5)  # Convert from EST to UTC
+            if dt.datetime.utcnow() + dt.timedelta(hours=conf.MAX_EVENT_START_OFFSET_HOURS) < game_datetime:
                 continue
             num_events += 1
             game_link = game.find(class_="link-markets")["href"]
@@ -268,7 +268,7 @@ def parse_event_lines(
             continue
         has_draw = "Draw" in [x.text.strip() for x in section.find_all(class_="team-name")]
         period = "Game"  # Only game right now. Need to click to get other periods...
-        market_name = utils.clean_market(title)
+        market_name = utils.clean_market(title, sport)
         items = section.find_all(class_="main-markets-component")
         for idx, item in enumerate(items):
             line_id = item["id"]

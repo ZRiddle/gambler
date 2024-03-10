@@ -1,10 +1,6 @@
-import dataclasses as dc
-import datetime as dt
 import time
 from typing import Dict
 
-import grequests
-import requests
 from sqlalchemy import and_
 from src.betonline import logger
 from src.betonline import core as bo
@@ -39,20 +35,21 @@ def _parse_txn_response(json_data: dict) -> Dict[str, dict]:
 def update_bets_from_txns(n_pages=1, date_filter: int = 7):
     """Get bet status update."""
     payload = bo.build_txn_payload(date_filter)
-    resp = requests.post(
+    scraper = bo.get_scraper(auth=True, add_time=True)
+    resp = scraper.post(
         bo.TRANSACTION_HISTORY_URL,
         json=payload,
-        headers=bo.get_headers_with_auth(True),
     )
 
     if resp.status_code == 401:
         logger.info(f"Auth token expired. Refreshing and retrying")
         bo.refresh_auth_token()
         time.sleep(1)
-        resp = requests.post(
+        # Get new scraper with updated auth token
+        scraper = bo.get_scraper(auth=True, add_time=True)
+        resp = scraper.post(
             bo.TRANSACTION_HISTORY_URL,
             json=payload,
-            headers=bo.get_headers_with_auth(add_current_time=True),
         )
 
     if not resp.ok:

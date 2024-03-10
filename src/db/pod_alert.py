@@ -29,11 +29,16 @@ Response looks like this:
 },
 """
 import datetime as dt
+from typing import List
+
 from sqlalchemy import Column, DateTime, Integer, String, Float, ForeignKey
 from sqlalchemy.orm import relationship, backref
 
 from src.db import Base, BaseMixin, Sport
-from src import leagues, utils, odds
+from src import leagues, utils, odds, const
+
+# TODO - Figure this out
+HOUR_OFFSET = 4
 
 
 class PodAlert(Base, BaseMixin):
@@ -61,7 +66,18 @@ class PodAlert(Base, BaseMixin):
     points = Column(String)
     outcome = Column(String)
     no_vig_price = Column(Integer)
-    created_at = Column(DateTime, default=dt.datetime.now)
+    created_at = Column(DateTime, default=dt.datetime.utcnow)
+
+    @classmethod
+    def get_recent_alerts(cls, session, limit: int = 100) -> List["PodAlert"]:
+        """Get recent alerts."""
+        return (
+            session.query(cls).filter(
+                cls.game_start_timestamp > int(dt.datetime.utcnow().replace(tzinfo=dt.timezone.utc).timestamp() * 1000)
+            ).order_by(cls.id.desc())
+            .limit(limit)
+            .all()
+        )
 
     @classmethod
     def get_last_id(cls, session):
@@ -75,12 +91,20 @@ class PodAlert(Base, BaseMixin):
         return session.query(cls).filter(cls.pod_id == pod_id).first()
 
     @classmethod
-    def create_from_dict(cls, session, alert):
+    def create_from_dict(cls, session, alert: dict):
         """Create a pod alert from a dict."""
         sport_name = alert["nickname"]
         sport_id = session.query(Sport).filter(Sport.name == sport_name).first().id
         sport = leagues.Sport(sport_name.upper())
         outcome = alert["outcome"].capitalize()
+        market_name = alert["lineType"].title().replace("Money_Line", "MoneyLine")
+        if "(Corners)" in alert['home']:
+            if alert["lineType"] == "total":
+                market_name = const.Market.CORNERS_TOTAL
+            elif alert["lineType"] == "spread":
+                market_name = const.Market.CORNERS_SPREAD
+            else:
+                print(f"Unknown market type: {alert['lineType']}")
         no_vig = odds.guess_odds_type_to_american(alert['noVigPrice'])
         if outcome.lower() == "away":
             outcome = utils.clean_name(alert['away'], sport)
@@ -91,8 +115,8 @@ class PodAlert(Base, BaseMixin):
         pod_alert = cls(
             pod_id=alert["id"],
             sport_id=sport_id,
-            timestamp=int(alert["timestamp"]),
-            game_start_timestamp=alert["starts"],
+            timestamp=int(alert["timestamp"]), # + HOUR_OFFSET * 60 * 60 * 1000,
+            game_start_timestamp=int(alert["starts"]), #  + HOUR_OFFSET * 60 * 60 * 1000,
             time_to_game_seconds=int(int(alert["starts"])/1000 - int(alert["timestamp"])/1000),
             league=utils.clean_league_name(alert["leagueName"]),
             event_name=utils.clean_event_name(f"{alert['home']} vs {alert['away']}", sport),
@@ -100,7 +124,7 @@ class PodAlert(Base, BaseMixin):
             change_from=odds.guess_odds_type_to_american(alert["changeFrom"]),
             change_to=odds.guess_odds_type_to_american(alert["changeTo"]),
             period=_get_period(alert["periodNumber"]),
-            market=alert["lineType"].title().replace("Money_Line", "MoneyLine"),
+            market=market_name,
             points=alert["points"] or "0",
             outcome=outcome,
             no_vig_price=no_vig,

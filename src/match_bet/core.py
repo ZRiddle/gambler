@@ -2,7 +2,7 @@ import dataclasses as dc
 import logging
 from typing import Optional, List
 
-from src import odds
+from src import odds, const
 from src.bet.utils import green, yellow
 from src.db import Line
 
@@ -42,8 +42,7 @@ class MatchPair:
         for line in lines[1:]:
             logger.info(f"\t{line}")
 
-    def get_bet_amounts(self):
-        mult = 100
+    def get_bet_amounts(self, mult: float = 100.0):
         if self.profit < 0.01:
             mult = 50
         if self.perc2 > self.perc1:
@@ -111,7 +110,7 @@ def get_matches(line_list1: List[Line], line_list2: List[Line]) -> (List[MatchPa
 
 def is_match_pair(line1: Line, line2: Line) -> bool:
     """Check if two lines are a match pair."""
-    if line1.market != "Total" and (line1.has_draw_line or line2.has_draw_line):
+    if line1.market != const.Market.TOTAL and (line1.has_draw_line or line2.has_draw_line):
         # TODO - figure out how to handle 3-way draw lines??
         return False
     if (
@@ -119,11 +118,11 @@ def is_match_pair(line1: Line, line2: Line) -> bool:
         and line1.period == line2.period
         and line1.name != line2.name
         and (
-            (line1.market == "MoneyLine") or
-            (line1.market == "Total" and line2.value_float == line1.value_float) or
+            (line1.market == const.Market.MONEYLINE) or
+            (line1.market == const.Market.TOTAL and line2.value_float == line1.value_float) or
             (
                 # If Spread
-                line1.market == "Spread"
+                line1.market == const.Market.SPREAD
                 and line2.value_float != line1.value_float
                 and abs(line2.value_float) == abs(line1.value_float)
             )

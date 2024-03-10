@@ -87,7 +87,7 @@ def update_bets_from_txns(n_pages: int = 3, **kwargs):
         )
         resp = requests.get(url, headers=eg.HEADERS, cookies=eg.get_cookies_with_auth())
         if not resp.ok:
-            logger.error(f"Failed to get transaction history: {resp.status_code} - {resp.text} - {resp.reason}")
+            logger.error(f"Failed to get transaction history: {resp.status_code} - {resp.reason} - {resp.text[:200]}")
             continue
         _update_bets_from_txns(_parse_soup(bs4.BeautifulSoup(resp.text, "html.parser")), page_num=i)
 

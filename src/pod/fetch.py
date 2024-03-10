@@ -37,8 +37,8 @@ def _parse_alerts(new_alerts: List[dict], session: Session, place_bets: bool = F
         new_alert = PodAlert.create_from_dict(session, alert)
         pod.logger.info(f"Saving new alert {new_alert}")
         if (
-            dt.datetime.fromtimestamp(new_alert.game_start_timestamp / 1000)
-            < (dt.datetime.now() - dt.timedelta(minutes=5))
+            dt.datetime.utcfromtimestamp(new_alert.game_start_timestamp / 1000)
+            < (dt.datetime.utcnow() - dt.timedelta(minutes=5))
         ):
             pod.logger.info(f"Game is already over. Skipping match finding.")
             continue
@@ -99,7 +99,8 @@ def find_matching_events(session: Session, alert: PodAlert) -> List[tuple[Event,
                     Event.team2_id == team2_id,
                     Event.team1_id == team2_id,
                     Event.team2_id == team1_id,
-                )
+                ),
+                Event.start_date > dt.datetime.utcnow(),
             )
         ).all()
     )
@@ -117,7 +118,7 @@ def score_match(match: Event, alert: PodAlert, team1_name: str, team2_name: str)
     score = 0
     # If it starts at the same time then +2
     # within 2h
-    if abs(match.start_date.timestamp() - alert.game_start_timestamp/1000) <= 180*60:
+    if abs(match.start_date.replace(tzinfo=dt.timezone.utc).timestamp() - alert.game_start_timestamp/1000) <= 180*60:
         score += 2.1
     # Score based on home team
     if home.lower() == team1_name.lower() or home.lower() == team2_name.lower():
