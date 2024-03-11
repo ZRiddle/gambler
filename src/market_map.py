@@ -17,7 +17,7 @@ MARKET_MAP: Dict[str, str] = {
     "puck line": Market.SPREAD,
     "puck line game": Market.SPREAD,
     "runline": Market.SPREAD,
-    "Alternate Handicap": Market.SPREAD,
+    "alternate handicap": Market.SPREAD,
 
     # Bovada Totals
     "total": Market.TOTAL,
@@ -47,7 +47,7 @@ MARKET_MAP: Dict[str, str] = {
 
     "both teams to score": Market.BOTH_TEAMS_TO_SCORE,
     "both teams to score  - first half": Market.BOTH_TEAMS_TO_SCORE,
-    "both teams to score  - Regulation Time": Market.BOTH_TEAMS_TO_SCORE,
+    "both teams to score  - regulation time": Market.BOTH_TEAMS_TO_SCORE,
     "both teams to score  - 1st period": Market.BOTH_TEAMS_TO_SCORE,
     "both teams to score  - 2nd period": Market.BOTH_TEAMS_TO_SCORE,
     "both teams to score  - 3rd period": Market.BOTH_TEAMS_TO_SCORE,
@@ -142,6 +142,7 @@ MARKET_MAP: Dict[str, str] = {
 
     # Possible Arb markets
     "will there be a tie break in the 1st set?": "",  # TODO
+    "will there be a tie break in the match?": "",  # TODO
     "to lose 1st set & win the match": "",  # TODO
     "to win 1st set & win the match": "",  # TODO
     "will there be a tie-break tn the match?": "",  # TODO
@@ -202,6 +203,10 @@ MARKET_MAP: Dict[str, str] = {
     "set betting": "",
     "round betting": "",
     "to assist a goal": "",
+    "both players to score": "",
+    "combined player fouls": "",
+    "to assist 2+ goals": "",
+    "combined player shots": "",
     "to score or assist a goal": "",
     "to score 2 or more goals": "",
     "half with most goals": "",

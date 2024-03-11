@@ -74,9 +74,9 @@ class MatchPair:
             f"{self.line1.event.sport.name} - {self.line1.event.league}\n"
             f"{self.line1.event.start_date} | {self.line1.event.name} | {self.line1.market} - {self.line1.period}  | "
             f"{profit_str}\n"
-            f"{self.line1.book.name:>10}{value_str1}{self.line1.last_odds:4.0f}\t"
+            f"{self.line1.book.name:<10}{value_str1}{self.line1.last_odds:4.0f}\t"
             f"{self.line1.name:>10}\t${perc_row1*100.00:.2f}\t{self.line1.get_event_link()}\n"
-            f"{self.line2.book.name:>10}{value_str2}{self.line2.last_odds:4.0f}\t"
+            f"{self.line2.book.name:<10}{value_str2}{self.line2.last_odds:4.0f}\t"
             f"{self.line2.name:>10}\t${perc_row2*100:.2f}\t{self.line2.get_event_link()}"
         )
 
