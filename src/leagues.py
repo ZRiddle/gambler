@@ -35,6 +35,7 @@ class Sport(Enum):
 ADDITIONAL_SPORTS = [
     Sport.BOXING,
     Sport.CRICKET,
+    Sport.DARTS,
     Sport.RUGBY_UNION,
     Sport.TABLE_TENNIS,
     Sport.SNOOKER,

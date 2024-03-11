@@ -47,6 +47,8 @@ def place_bet(
     if amount > max_amount:
         logger.info(f"Bet amount (${amount}) too high. Betting max: ${max_amount}")
         amount = max_amount
+    if amount < 1:
+        return
     response = requests.post(
         bv.BETSLIP_URL,
         json=build_payload(line, amount),
@@ -59,7 +61,7 @@ def place_bet(
         book_id=book_id,
         event_id=line.event_id,
         line_id=line.id,
-        alert_id=alert.id if alert else None,
+        alert_id=alert.id if alert else 0,
         bet_amount=amount,
         to_win=odds.compute_win_amount(amount, line.last_odds),
         odds=line.last_odds,

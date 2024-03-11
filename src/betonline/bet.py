@@ -35,8 +35,14 @@ def place_bet(
     # If positive odds, reduce bet amount so that the to_win amount = amount
     amount_win = odds.compute_bet_amount(amount, line.last_odds)
     if amount < 1 or amount_win < 1:
-        logger.info(f"Bet amount too low: {amount} - {amount_win}")
+        logger.info(f"Bet amount too low: ${amount} - ${amount_win}")
         amount = max(1.0, odds.compute_bet_amount(1.0, line.last_odds))
+    max_amount = get_max_bet_amount(line)
+    if amount > max_amount:
+        logger.info(f"Bet amount too high. Reducing to max amount: ${amount} -> ${max_amount}")
+        amount = max_amount
+    if amount < 1:
+        return
     payload = build_payload(line, amount)
     book_id = Book.get_id_by_name(session, bo.SITE_NAME)
 
@@ -44,7 +50,7 @@ def place_bet(
         book_id=book_id,
         event_id=line.event_id,
         line_id=line.id,
-        alert_id=alert.id if alert else None,
+        alert_id=alert.id if alert else 0,
         bet_amount=amount,
         to_win=odds.compute_win_amount(amount, line.last_odds),
         odds=line.last_odds,
@@ -54,8 +60,7 @@ def place_bet(
     logger.info(f"Placing bet {new_bet} with amount {amount}")
 
     scraper = bo.get_scraper(auth=True)
-    max_amount = get_max_bet_amount(line)
-    logger.info(f"Max bet amount: {max_amount}")
+    # logger.info(f"Max bet amount: {max_amount}")
     resp = scraper.post(bo.BETSLIP_URL, json=payload)
     session.commit()
 
@@ -118,6 +123,12 @@ def get_max_bet_amount(line: Line) -> float:
     payload = build_payload(line, 0)
     scraper = bo.get_scraper(auth=True)
     resp = scraper.post(bo.BETSLIP_MAX_URL, json=payload)
+    if resp.status_code == 401:
+        logger.info(f"Auth token expired. Refreshing and retrying")
+        bo.refresh_auth_token()
+        time.sleep(0.4)
+        scraper = bo.get_scraper(auth=True)
+        resp = scraper.post(bo.BETSLIP_MAX_URL, json=payload)
     if resp.status_code != 200:
         logger.error(f"Failed to get max bet amount: {resp.status_code} - {resp.text}")
         return min(default_max_bet, current_balance)

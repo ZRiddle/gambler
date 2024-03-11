@@ -126,7 +126,7 @@ def refresh_auth_if_bad():
     if resp.status_code == 401:
         logger.info(f"Auth token expired. Refreshing and retrying")
         refresh_auth_token()
-        time.sleep(1.1)
+        time.sleep(0.4)
         scraper = get_scraper(auth=True, add_time=True)
         resp = scraper.post(
             TRANSACTION_HISTORY_URL,
@@ -215,6 +215,12 @@ def get_balance(log: bool = False) -> float:
     """Get the balance."""
     scraper = get_scraper(auth=True)
     resp = scraper.post(BALANCE_URL)
+    if resp.status_code == 401:
+        logger.info(f"Auth token expired. Refreshing and retrying")
+        refresh_auth_token()
+        time.sleep(0.4)
+        scraper = get_scraper(auth=True)
+        resp = scraper.post(BALANCE_URL)
     if resp.status_code != 200:
         logger.error(f"Bad Request: {resp.status_code} - {resp.text} - {resp.reason}")
         return 0

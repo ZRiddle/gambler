@@ -162,4 +162,5 @@ cython_debug/
 img/
 
 bet.db
+*.db_backup
 .*_auth_token

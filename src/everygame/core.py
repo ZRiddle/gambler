@@ -35,6 +35,8 @@ PARTIAL_TXN_HISTORY_URL = "https://sports.everygame.eu/en/History/SportsBets?_=1
 HEADERS = {
     "User-Agent": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/75.0.3770.142 Safari/537.36",
     "Dnt": "1",
+    "Utc-Offset": "0",
+    "Gmt-Offset": "0",
 }
 
 SPORT_LOOKUP = {

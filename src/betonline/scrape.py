@@ -10,7 +10,7 @@ from typing import List, Optional, Dict
 
 from sqlalchemy.orm import Session
 
-from src import leagues, utils
+from src import leagues, utils, const
 from src import global_config as conf
 from src.betonline import logger
 from src.betonline import core as bo
@@ -172,6 +172,8 @@ def _parse_json_data(
                 json_data["GameOffering"]["Sport"], json_data["GameOffering"]["League"], game["Game"]["GameId"],
             )
             event_name = _get_event(game["Game"], league.sport)
+            if league.league == "Challenger Santa Cruz":
+                print(game["Game"], event_name, league.sport)
             team1_name, team2_name = event_name.split(" vs ")
             team1 = Team.get_or_create(session, commit=True, verbose=True, name=team1_name, sport_id=sport_id)
             team2 = Team.get_or_create(session, commit=True, verbose=True, name=team2_name, sport_id=sport_id)
@@ -404,7 +406,14 @@ def parse_event_lines(
                 # This means it isn't a valid bet
                 continue
             market_name = utils.clean_market(row[0], sport)
-            line_name = utils.clean_name(row[1], sport)
+            if market_name == const.Market.DOUBLE_CHANCE:
+                # DoubleChance has 2 moneyline outcomes split by "or"
+                names = row[1].strip().split(" or ")
+                line_name = (
+                    f"{utils.clean_name(names[0].strip(), sport)} or {utils.clean_name(names[1].strip(), sport)}"
+                )
+            else:
+                line_name = utils.clean_name(row[1], sport)
             if commit:
                 new_line = Line.get_or_create(
                     session,

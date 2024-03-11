@@ -16,6 +16,8 @@ MARKET_MAP: Dict[str, str] = {
     "point spread game": Market.SPREAD,
     "puck line": Market.SPREAD,
     "puck line game": Market.SPREAD,
+    "runline": Market.SPREAD,
+    "Alternate Handicap": Market.SPREAD,
 
     # Bovada Totals
     "total": Market.TOTAL,
@@ -72,8 +74,7 @@ MARKET_MAP: Dict[str, str] = {
     "total corners handicap": Market.CORNERS_SPREAD,
     "total bookings under/over": Market.TOTAL_BOOKINGS,
     "total bookings under/over  - first half": Market.TOTAL_BOOKINGS,
-
-    "runline": Market.SPREAD,
+    "to be shown a card": Market.RED_CARD,
     # BetOnline MoneyLines
 
     # BetOnline Spreads
@@ -89,6 +90,9 @@ MARKET_MAP: Dict[str, str] = {
     "time of first score": "Time of First Score",
     "game to go to overtime": "OverTime",
     "double chance": Market.DOUBLE_CHANCE,
+    "double chance - regulation time": Market.DOUBLE_CHANCE,
+    "double chance  - regulation time": Market.DOUBLE_CHANCE,
+    "double chance  - first half": Market.DOUBLE_CHANCE,
     "corners result": Market.CORNERS_TOTAL,
     "3way handicap": Market.SPREAD,
     # Hockey
@@ -136,7 +140,21 @@ MARKET_MAP: Dict[str, str] = {
     "will the game go to shootout?": "ShootOut",
 
 
+    # Possible Arb markets
+    "will there be a tie break in the 1st set?": "",  # TODO
+    "to lose 1st set & win the match": "",  # TODO
+    "to win 1st set & win the match": "",  # TODO
+    "will there be a tie-break tn the match?": "",  # TODO
+    "to go to extra points": "",  # TODO
+    "will there be a penalty": "",  # TODO
+    "will an own goal be scored?": "",  # TODO
+    "result at the 15 minute mark": "",  # TODO
+    "will a goal be scored in both halves?": "",  # TODO
+
     # Bad markets to ignore
+    "goal in the first 4m 59s of the period": "",
+    "goal in the first 9m 59s of the period": "",
+    "team to win most periods": "",
     "correct score": "",
     "half-time / full-time": "",
     "match result / both teams to score": "",
@@ -162,6 +180,13 @@ MARKET_MAP: Dict[str, str] = {
     "double chance and o/u 3.5 goals": "",
     "double chance and o/u 4.5 goals": "",
 
+    "first service break ": "",
+    "lead after 4 games": "",
+    "lead after 6 games": "",
+    "correct score after 2 games": "",
+    "correct score after 4 games": "",
+    "correct score after 6 games": "",
+    "set exacta": "",
     "game specials": "",
     "both teams to score and o/u 2.5 goals": "",
     "anytime goal scorer": "",
@@ -185,9 +210,12 @@ MARKET_MAP: Dict[str, str] = {
     "player stat specials": "",
     "first basket / exact method": "",
     "match correct score': "","
-    "Correct Score After 2 Sets": "",
-    "Correct Score After 3 Sets": "",
-    "To Go To Extra Points": "",  # TODO
+    "correct score after 2 sets": "",
+    "correct score after 3 sets": "",
+    "goalscorer & assist parlay": "",
+    "both players to score a goal": "",
+    "penalty specials": "",
+    "squares game (throw-ins)": "",
 
     "first basket / game winner parlay": "",
     "largest lead": "",
@@ -199,12 +227,14 @@ MARKET_MAP: Dict[str, str] = {
     "to score 20+ points": "",
     "to score 25+ points": "",
     "to score 30+ points": "",
+    "to score 40+ points": "",
     "to record 4+ rebounds": "",
     "to record 6+ rebounds": "",
     "to record 8+ rebounds": "",
     "to record 10+ rebounds": "",
     "to record 12+ rebounds": "",
     "to record 14+ rebounds": "",
+    "to record 16+ rebounds": "",
     "to make 2+ three pointers": "",
     "to make 3+ three pointers": "",
     "to make 4+ three pointers": "",
@@ -214,8 +244,6 @@ MARKET_MAP: Dict[str, str] = {
     "to record 8+ assists": "",
     "to record 10+ assists": "",
     "squares game (fixed odds)": "",
-    "scorecast (anytime gs) - barcelona": "",
-    "scorecast (first gs) - barcelona": "",
     "to score a header": "",
     "to score from outside the penalty area": "",
     "race to 20": "",
@@ -237,100 +265,28 @@ MARKET_MAP: Dict[str, str] = {
     "when will the fight end - (10 rounds)": "",
     "when will the fight end - group betting - (10 rounds)": "",
     "requested specials": "",
+
+    "first ball outcome": "",
+    "first ball outcome (2 way)": "",
+    "first scoring shot of the match": "",
+    "method of 1st wicket": "",
+    "method of 1st wicket ": "",
+    "method of 1st wicket (2 way)": "",
+    "team to hit the most sixes": "",
+    "team to hit the most sixes & win the match": "",
+    "team to hit the most fours": "",
+    "highest opening partnership 2-way": "",
+    "will a fifty be scored in the match?": "",
+    "will a century be scored in the match?": "",
+    "team of top batsman": "",
+    "most run outs (batting)": "",
+    "to go to a super over?": "",
+    "most runs in a single over": "",
+    "highest individual score": "",
+    "batsman milestones": "",
+    "player to score the first point in the game": "",
+    "top points scorer (inc ties)": "",
+    "to score 35+ points": "",
+    "to record 12+ assists": "",
+    "1st set correct score - any player" :"",
 }
-
-# TODO
-"""
- 'To Assist 2 or more Goals'
-
-
-[09:13:12] Warning: Couldn't match market: 'Runs At Fall of 1st Wicket - Delhi Capitals'
-[09:13:12] Warning: Couldn't match market: 'Runs At Fall of 1st Wicket - UP Warriorz'
-
-# Bovada Cricket
-
-[09:13:12] Warning: Couldn't match market: 'Wicket in Over 1? - Delhi Capitals'
-[09:13:12] Warning: Couldn't match market: 'Wicket in Over 1? - UP Warriorz'
-[09:13:12] Warning: Couldn't match market: 'Wicket in Over 2? - Delhi Capitals'
-[09:13:12] Warning: Couldn't match market: 'Wicket in Over 2? - UP Warriorz'
-[09:13:12] Warning: Couldn't match market: 'Wicket in Over 3? - Delhi Capitals'
-[09:13:12] Warning: Couldn't match market: 'Wicket in Over 3? - UP Warriorz'
-[09:13:12] Warning: Couldn't match market: 'Wicket in Over 4? - Delhi Capitals'
-[09:13:12] Warning: Couldn't match market: 'Wicket in Over 4? - UP Warriorz'
-[09:13:12] Warning: Couldn't match market: 'Wicket in Over 5? - Delhi Capitals'
-[09:13:12] Warning: Couldn't match market: 'Wicket in Over 5? - UP Warriorz'
-[09:13:12] Warning: Couldn't match market: 'Wicket in Over 6? - Delhi Capitals'
-[09:13:12] Warning: Couldn't match market: 'Wicket in Over 6? - UP Warriorz'
-[09:13:06] Warning: Couldn't match market: 'Highest Individual Score'
-[09:13:06] Warning: Couldn't match market: 'Highest Individual Score - Peshawar Zalmi'
-[09:13:06] Warning: Couldn't match market: 'Highest Individual Score - Quetta Gladiators'
-[09:13:06] Warning: Couldn't match market: 'Batsman Milestones'
-[09:13:06] Warning: Couldn't match market: 'Boundary in Over 1? - Peshawar Zalmi'
-[09:13:06] Warning: Couldn't match market: '4 Scored in Over 1? - Peshawar Zalmi'
-[09:13:06] Warning: Couldn't match market: '6 Scored in Over 1? - Peshawar Zalmi'
-[09:13:06] Warning: Couldn't match market: 'Boundary in Over 1? - Quetta Gladiators'
-[09:13:06] Warning: Couldn't match market: '4 Scored in Over 1? - Quetta Gladiators'
-[09:13:06] Warning: Couldn't match market: '6 Scored in Over 1? - Quetta Gladiators'
-[09:13:06] Warning: Couldn't match market: 'Wicket in Over 1? - Peshawar Zalmi'
-[09:13:06] Warning: Couldn't match market: 'Wicket in Over 1? - Quetta Gladiators'
-[09:13:06] Warning: Couldn't match market: 'Wicket in Over 2? - Peshawar Zalmi'
-[09:13:06] Warning: Couldn't match market: 'Wicket in Over 2? - Quetta Gladiators'
-[09:13:06] Warning: Couldn't match market: 'Wicket in Over 3? - Peshawar Zalmi'
-[09:13:06] Warning: Couldn't match market: 'Wicket in Over 3? - Quetta Gladiators'
-[09:13:06] Warning: Couldn't match market: 'Wicket in Over 4? - Peshawar Zalmi'
-[09:13:06] Warning: Couldn't match market: 'Wicket in Over 4? - Quetta Gladiators'
-[09:13:06] Warning: Couldn't match market: 'Wicket in Over 5? - Peshawar Zalmi'
-[09:13:06] Warning: Couldn't match market: 'Wicket in Over 5? - Quetta Gladiators'
-[09:13:06] Warning: Couldn't match market: 'Wicket in Over 6? - Peshawar Zalmi'
-[09:13:06] Warning: Couldn't match market: 'Wicket in Over 6? - Quetta Gladiators'
-[09:13:06] Warning: Couldn't match market: 'First Ball Outcome'
-[09:13:06] Warning: Couldn't match market: 'First Ball Outcome (2 Way)'
-[09:13:06] Warning: Couldn't match market: 'First Scoring Shot Of The Match'
-[09:13:06] Warning: Couldn't match market: 'Method of 1st Wicket '
-[09:13:06] Warning: Couldn't match market: 'Method of 1st Wicket (2 Way)'
-[09:13:06] Warning: Couldn't match market: 'Team To Hit The Most Sixes'
-[09:13:06] Warning: Couldn't match market: 'Team To Hit The Most Sixes & Win The Match'
-[09:13:06] Warning: Couldn't match market: 'Team To Hit The Most Fours'
-[09:13:06] Warning: Couldn't match market: 'Highest Opening Partnership 2-way'
-[09:13:06] Warning: Couldn't match market: 'Will A Fifty be Scored In The Match?'
-[09:13:06] Warning: Couldn't match market: 'Will A Century Be Scored In The Match?'
-[09:13:06] Warning: Couldn't match market: 'Peshawar Zalmi - Any batsman to score 100 or more?'
-[09:13:06] Warning: Couldn't match market: 'Quetta Gladiators - Any batsman to score 100 or more?'
-[09:13:06] Warning: Couldn't match market: 'Peshawar Zalmi - Any batsman to score 50 or more?'
-[09:13:06] Warning: Couldn't match market: 'Quetta Gladiators - Any batsman to score 50 or more?'
-[09:13:06] Warning: Couldn't match market: 'Team of Top Batsman'
-[09:13:06] Warning: Couldn't match market: 'Most Run Outs (Batting)'
-[09:13:06] Warning: Couldn't match market: 'To Go To a Super Over?'
-[09:13:06] Warning: Couldn't match market: 'Runs At Fall of 1st Wicket - Peshawar Zalmi'
-[09:13:06] Warning: Couldn't match market: 'Runs At Fall of 1st Wicket - Quetta Gladiators'
-[09:13:06] Warning: Couldn't match market: 'Most Runs In A Single Over'
-[09:13:06] Warning: Couldn't match market: 'Most Runs In A Single Over - Peshawar Zalmi'
-[09:13:06] Warning: Couldn't match market: 'Most Runs In A Single Over - Quetta Gladiators'
-
-
-
-# Hockey - Bovada? or Everygame?
-[16:29:57] Warning: Couldn't match market: 'Who Will Score 2 Or More Goals'
-[16:29:57] Warning: Couldn't match market: 'Who Will Score 3 Or More Goals'
-[16:29:57] Warning: Couldn't match market: 'Goal In The First 4m 59s of The Period'
-[16:29:57] Warning: Couldn't match market: 'Goal In The First 4m 59s of The Period'
-[16:29:57] Warning: Couldn't match market: 'Goal In The First 4m 59s of The Period'
-[16:29:57] Warning: Couldn't match market: 'Goal In The First 9m 59s of The Period'
-[16:29:57] Warning: Couldn't match market: 'Goal In The First 9m 59s of The Period'
-[16:29:57] Warning: Couldn't match market: 'Goal In The First 9m 59s of The Period'
-[16:29:57] Warning: Couldn't match market: 'Team To Win Most Periods'
-[16:29:57] Warning: Couldn't match market: 'Washington Capitals To Score A Goal In Each Period'
-[16:29:57] Warning: Couldn't match market: 'Chicago Blackhawks To Score A Goal In Each Period'
-[16:29:57] Warning: Couldn't match market: 'Washington Capitals To Win All Periods'
-[16:29:57] Warning: Couldn't match market: 'Chicago Blackhawks To Win All Periods'
-[16:29:57] Warning: Couldn't match market: 'Player To Record 1 Or More Points'
-[16:29:57] Warning: Couldn't match market: 'Player To Record 2 Or More Points'
-[16:29:57] Warning: Couldn't match market: 'Player To Record 3 Or More Points'
-[16:29:57] Warning: Couldn't match market: 'Player To Record 1 Or More Assists'
-[16:29:57] Warning: Couldn't match market: 'Player To Record 1 Or More Powerplay Points'
-[16:29:57] Warning: Couldn't match market: 'Will Charlie Lindgren (WSH) Record A Shutout?'
-[16:29:57] Warning: Couldn't match market: 'Will Petr Mrazek (CHI) Record A Shutout?'
-
-
-
-"""

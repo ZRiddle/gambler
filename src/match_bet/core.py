@@ -55,10 +55,10 @@ class MatchPair:
 
     def __repr__(self):
         value_str1 = value_str2 = ""
-        if self.line1.value_float:
-            value_str1 = f"{self.line1.value_float:4.2f}\t"
-        if self.line2.value_float:
-            value_str2 = f"{self.line2.value_float:4.2f}\t"
+        # if self.line1.value_float:
+        value_str1 = f"{self.line1.value_float:5.2f}\t"
+        # if self.line2.value_float:
+        value_str2 = f"{self.line2.value_float:5.2f}\t"
         # Always bet $100 on the larger line
         if self.perc2 > self.perc1:
             perc_row1 = self.perc1/self.perc2
@@ -74,10 +74,10 @@ class MatchPair:
             f"{self.line1.event.sport.name} - {self.line1.event.league}\n"
             f"{self.line1.event.start_date} | {self.line1.event.name} | {self.line1.market} - {self.line1.period}  | "
             f"{profit_str}\n"
-            f"{self.line1.book.name}   \t{value_str1}{self.line1.last_odds:4.0f}\t"
-            f"{self.line1.name:>20}\t${perc_row1*100.00:.2f}\t{self.line1.get_event_link()}\n"
-            f"{self.line2.book.name}   \t{value_str2}{self.line2.last_odds:4.0f}\t"
-            f"{self.line2.name:>20}\t${perc_row2*100:.2f}\t{self.line2.get_event_link()}"
+            f"{self.line1.book.name:>10}{value_str1}{self.line1.last_odds:4.0f}\t"
+            f"{self.line1.name:>10}\t${perc_row1*100.00:.2f}\t{self.line1.get_event_link()}\n"
+            f"{self.line2.book.name:>10}{value_str2}{self.line2.last_odds:4.0f}\t"
+            f"{self.line2.name:>10}\t${perc_row2*100:.2f}\t{self.line2.get_event_link()}"
         )
 
 
@@ -110,6 +110,13 @@ def get_matches(line_list1: List[Line], line_list2: List[Line]) -> (List[MatchPa
 
 def is_match_pair(line1: Line, line2: Line) -> bool:
     """Check if two lines are a match pair."""
+    # Handle Double Chance + MoneyLines
+    if (
+        line1.market == const.Market.DOUBLE_CHANCE and line2.market == const.Market.MONEYLINE
+        or line2.market == const.Market.DOUBLE_CHANCE and line1.market == const.Market.MONEYLINE
+    ):
+        return _handle_double_chance(line1, line2)
+
     if line1.market != const.Market.TOTAL and (line1.has_draw_line or line2.has_draw_line):
         # TODO - figure out how to handle 3-way draw lines??
         return False
@@ -130,3 +137,18 @@ def is_match_pair(line1: Line, line2: Line) -> bool:
     ):
         return True
     return False
+
+
+def _handle_double_chance(line1: Line, line2: Line) -> bool:
+    """Handle Double Chance + MoneyLines."""
+    if line1.market == const.Market.DOUBLE_CHANCE:
+        dc_line = line1
+        ml_line = line2
+    else:
+        dc_line = line2
+        ml_line = line1
+    if not ml_line.has_draw_line:
+        logger.info(f"ML line doesn't have draw?? Skipping Double Chance + MoneyLine: {dc_line} | {ml_line}")
+        return False
+    dc_names = dc_line.name.split(" or ")
+    return ml_line.name not in dc_names

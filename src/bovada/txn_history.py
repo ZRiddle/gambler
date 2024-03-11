@@ -182,6 +182,6 @@ def validate(n_pages: int = 50):
                 return
 
 if __name__ == "__main__":
-    validate(40)
+    validate(80)
     # update_bets_from_txns(15)
     logger.info("Done!")

@@ -12,7 +12,7 @@ import grequests
 import requests
 from sqlalchemy.orm import Session
 
-from src import leagues, utils, global_config as conf
+from src import leagues, utils, global_config as conf, const
 from src.everygame import logger
 from src.everygame import core as eg
 from src.db import get_session, Book, Sport, Event, Line, Team, PodAlert, get_matching_lines
@@ -22,11 +22,11 @@ _USE_PROXY = conf.EveryGame.USE_PROXY
 
 _SPORTS_TO_SCRAPE = [
     # POD sports
+    leagues.Sport.TENNIS,
     leagues.Sport.BASKETBALL,
     leagues.Sport.BASEBALL,
     leagues.Sport.HOCKEY,
     leagues.Sport.MMA,
-    leagues.Sport.TENNIS,
     leagues.Sport.VOLLEYBALL,
     leagues.Sport.HANDBALL,
     leagues.Sport.SOCCER,
@@ -162,7 +162,7 @@ def _parse_data(
         sections = soup.find_all(class_="markettable")
         for section, section_name in zip(sections, section_names):
             for game in section.find_all(class_="onemarket"):
-                start_time_str = section.find(class_="eventdatetime")["title"].replace("<br/>", " ")
+                start_time_str = game.find(class_="eventdatetime")["title"].replace("<br/>", " ")
                 game_datetime = dt.datetime.strptime(start_time_str, '%m/%d/%Y %I:%M %p')
                 if dt.datetime.utcnow() + dt.timedelta(hours=conf.MAX_EVENT_START_OFFSET_HOURS) < game_datetime:
                     continue
@@ -265,9 +265,9 @@ def _get_period_and_market(market_name: str, sport: leagues.Sport) -> tuple[str,
 
 def _get_line_name(name: str, market_name: str, sport: leagues.Sport) -> str:
     name = name.replace("1st Half", "").strip()
-    if market_name == "Total":
+    if market_name == const.Market.TOTAL:
         return "Over" if "over" in name.lower() else "Under"
-    elif market_name == "Spread":
+    elif market_name == const.Market.SPREAD:
         # Remove the trailing spread from name.
         # Example: "New Mexico State +9.5" -> "New Mexico State"
         name = name.rsplit(" ", 1)[0]
@@ -285,6 +285,11 @@ def parse_lines(
     all_lines: bool = False,
 ) -> List[Line]:
     output = []
+    if soup.find(class_="generic-error-container"):
+        err_msg = soup.find(class_="generic-error-container").find("h1").text.strip()
+        logger.info(f"Error message on page: '{err_msg}'")
+        if err_msg == "This bet offer is closed.":
+            return output
     # First make sure the game is within the next few hours
     try:
         event_datetime_txt = soup.find(class_='eventdatetime')["title"].strip().replace("<br/>", "T")
@@ -300,17 +305,17 @@ def parse_lines(
     for section in sections:
         colnames = [
             x.text.strip() for x in section.find(class_="thead").find_all(class_="res2")
-            if 'hidden' not in x.get("class")
+            #if 'hidden' not in x.get("class")
         ]
         if not colnames:
             colnames = [
                 x.text.strip() for x in section.find(class_="thead").find_all(class_="res3")
-                if 'hidden' not in x.get("class")
+                #if 'hidden' not in x.get("class")
             ]
         if not colnames:
             colnames = [
                 x.text.strip() for x in section.find(class_="thead").find_all(class_="res5")
-                if 'hidden' not in x.get("class")
+                #if 'hidden' not in x.get("class")
             ]
         has_draw = "X" in colnames or "12" in colnames
         if "Money Line" in colnames:
@@ -323,6 +328,13 @@ def parse_lines(
             columns = row.find_all(class_="res2") or row.find_all(class_="res3")
             for col in columns:
                 line_name = _get_line_name(col.find(class_="tablebutton").get("title"), market_name, sport)
+                if market_name == const.Market.DOUBLE_CHANCE:
+                    # DoubleChance has 2 moneyline outcomes split by "or"
+                    names = line_name.strip().split(" Or ")
+                    # print(f"{line_name} - {names}")
+                    line_name = (
+                        f"{utils.clean_name(names[0].strip(), sport)} or {utils.clean_name(names[1].strip(), sport)}"
+                    )
                 line_id = col.find(class_="bs")["data-o-id"]
                 value = col.find(class_="bs").get("data-o-pts", "0")
                 last_odds = int(col.find(class_="odds")["data-o-cnt"])

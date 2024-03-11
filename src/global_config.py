@@ -17,9 +17,13 @@ ALLOW_PARTIAL_VALUE_MATCH = False
 PRINT_ALL_LINES = False
 
 
-class EveryGame:
+class Bovada:
+    USE_PROXY = False
+class BetOnline:
     USE_PROXY = False
 
+class EveryGame:
+    USE_PROXY = False
 
 # Newest first
 BOOK_DEPOSITS = {

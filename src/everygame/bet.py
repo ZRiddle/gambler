@@ -36,13 +36,15 @@ def place_bet(
         logger.info(f"Bet already exists for line {line.id}")
         return
     max_bet_amount = get_max_bet_amount(line)
-    logger.info(f"Max bet amount: ${max_bet_amount}")
+    # logger.info(f"Max bet amount: ${max_bet_amount}")
     if amount < 1:
         logger.info(f"Bet amount too low: ${amount} - setting to min: $1.00")
         amount = 1.0
     if amount > max_bet_amount:
         logger.info(f"Bet amount too high: ${amount} - setting to max: ${max_bet_amount}")
         amount = max_bet_amount
+    if amount < 1:
+        return
 
     s = requests.session()
     if not clear_bet_slip(s):
@@ -54,7 +56,7 @@ def place_bet(
         book_id=book_id,
         event_id=line.event_id,
         line_id=line.id,
-        alert_id=alert.id if alert else None,
+        alert_id=alert.id if alert else 0,
         bet_amount=amount,
         to_win=odds.compute_win_amount(amount, line.last_odds),
         odds=line.last_odds,

@@ -10,7 +10,7 @@ import grequests
 import requests
 from sqlalchemy.orm import Session
 
-from src import leagues, utils, odds
+from src import leagues, utils, odds, const
 from src import global_config as conf
 from src.bovada import logger
 from src.bovada import core as bv
@@ -19,7 +19,7 @@ from src.proxy import get_smart_proxy_dict
 
 _USE_PROXY = False
 _SCRAPE_LINES = False
-_BATCH_SIZE = 1000
+_BATCH_SIZE = 100
 _FETCH_BY_LEAGUE = False
 
 _SPORTS_TO_SCRAPE = [
@@ -261,11 +261,6 @@ def parse_lines(
         if all_lines or m["description"] in _GOOD_API_MARKETS
     ]
     for market_data in markets_data:
-        # if (
-        #     market_data["description"] not in _GOOD_MARKETS and
-        #     market_data["description"] in _BAD_MARKETS
-        # ):
-        #     continue
         has_draw_line = market_data["description"] == "3-Way Moneyline"
         market_name = utils.clean_market(market_data["description"], sport, verbose=True)
         if not market_name:
@@ -274,7 +269,21 @@ def parse_lines(
         period = utils.clean_period_name(market_data.get("period", {}).get("description"))
         for line in market_data["outcomes"]:
             try:
-                line_name = utils.clean_name(line["description"].strip(), sport)
+                if market_name == const.Market.DOUBLE_CHANCE:
+                    # DoubleChance has 2 moneyline outcomes split by "/"
+                    names = (
+                        line["description"]
+                        .replace("- REG", "")
+                        .replace("/ Tie", "/ Draw")
+                        .replace("- 1H", "")
+                        .strip()
+                        .split(" / ")
+                    )
+                    line_name = (
+                        f"{utils.clean_name(names[0].strip(), sport)} or {utils.clean_name(names[1].strip(), sport)}"
+                    )
+                else:
+                    line_name = utils.clean_name(line["description"].strip(), sport)
             except Exception as e:
                 logger.error(f"Bad line data: {line} - {e}")
                 continue

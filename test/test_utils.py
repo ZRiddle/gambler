@@ -17,8 +17,9 @@ from src import leagues, utils
         # Singles
         ("Oleksii Krutykh", leagues.Sport.MMA, "Krutykh"),  # Bovada
         ("Martin Biolek", leagues.Sport.TABLE_TENNIS, "Biolek"),  # BetUS
-        ("Auger-Aliassime, Felix", leagues.Sport.BOXING, "Auger-Aliassime"),  # BetOnline
+        ("Auger-Aliassime, Felix", leagues.Sport.BOXING, "Aliassime"),  # BetOnline
         ("Xinyu Wang", leagues.Sport.TENNIS, "Wang"),  # EveryGame
+        ("Ugo Carabelli, Camilo", leagues.Sport.TENNIS, "Carabelli"),  # Betonline - 2 names
 
         # Doubles
         ("Guo H / Jiang X", leagues.Sport.TENNIS, "Guo & Jiang"),  # Bovada
