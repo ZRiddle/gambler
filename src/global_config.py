@@ -29,12 +29,12 @@ class EveryGame:
 BOOK_DEPOSITS = {
     "betonline": [200.04, 252.22, 499, 1001.80],
     "bovada": [508.67, 501.95, 411.87, 236.06, 145.05, 310.03, 50.81, 1543.59],
-    "everygame": [1805.39, 614.73, 597.52, 1239.03, 148.01],
+    "everygame": [2000.63, 1805.39, 614.73, 597.52, 1239.03, 148.01],
     "betus": [],
 }
 
 BOOK_WITHDRAWS = {
-    "betonline": [],
+    "betonline": [2000.0],
     "bovada": [],
     "everygame": [],
     "betus": [],

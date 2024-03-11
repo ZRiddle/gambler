@@ -54,7 +54,8 @@ def handle_arb_pair(session: Session, match_pair: MatchPair, max_bet: bool = Fal
         if not bet1 or bet1.status in ["FAIL", "REQUEST_FAILED"]:
             logger.info(f"Bet1 failed: {bet1}. Not placing bet2")
             return False
-        bet2 = bet_fcn2(session, match_pair.line2, amount=amount2, force=max_bet)
+        # Always force bet2 because bet1 already succeeded
+        bet2 = bet_fcn2(session, match_pair.line2, amount=amount2, force=True)
         if not bet2 or bet2.status in ["FAIL", "REQUEST_FAILED"]:
             logger.info(f"Bet2 failed: {bet2}")
             return False

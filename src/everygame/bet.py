@@ -116,7 +116,7 @@ def get_max_bet_amount(line: Line) -> float:
         name=".ASPXFORMSAUTH",
         value=eg.get_cookies_with_auth()[".ASPXFORMSAUTH"]
     ))
-    add_to_betslip(req_session, line, 0)
+    add_to_betslip(req_session, line, 0, verbose=False)
     payload = "stake=&max=true&exceeded="
     resp = req_session.post(
         eg.BETSLIP_SET_STAKE_URL,
@@ -125,14 +125,14 @@ def get_max_bet_amount(line: Line) -> float:
     )
     if resp.status_code != 200:
         logger.error(f"Failed to get max bet amount: {resp.status_code} - {resp.text}")
-        return min(current_balance, 100.0)
+        return 0.0
     try:
         data = resp.json()
         max_bet = float(data.get("Stake", data["MaxStake"]))
         return min(current_balance, max_bet)
     except Exception as e:
         logger.error(f"Failed to parse max bet amount: {resp.text} - {e}")
-    return min(current_balance, 100.0)
+    return 0.0
 
 
 def clear_bet_slip(s: requests.Session) -> bool:
@@ -145,7 +145,12 @@ def clear_bet_slip(s: requests.Session) -> bool:
     return True
 
 
-def add_to_betslip(s: requests.Session, line: Line, amount: float) -> bool:
+def add_to_betslip(
+    s: requests.Session,
+    line: Line,
+    amount: float,
+    verbose: bool = True,
+) -> bool:
     time.sleep(0.3)
     points = line.value
     if not points:
@@ -161,7 +166,8 @@ def add_to_betslip(s: requests.Session, line: Line, amount: float) -> bool:
     if resp.status_code != 200:
         logger.error(f"Failed to add to bet slip: {resp.status_code} - {resp.text}")
         return False
-    logger.info(f"Added to bet slip: {line} - ${amount:.2f}")
+    if verbose:
+        logger.info(f"Added to bet slip: {line} - ${amount:.2f}")
     return True
 
 

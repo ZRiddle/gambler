@@ -294,4 +294,13 @@ MARKET_MAP: Dict[str, str] = {
     "to score 35+ points": "",
     "to record 12+ assists": "",
     "1st set correct score - any player" :"",
+    "tiebreak in set": "",
+    "sill there be a tie-break in the match?" : "",
+    "game 1 winner" : "",
+    "set 1 - game 1 - point 1 - winner" : "",
+    "set 1 - game 1 - point 2 - winner" : "",
+    "set 1 - game 1 - point 3 - winner" : "",
+    "set 1 - game 1 - point 4 - winner" : "",
+    "set 1 - game 1 - correct score" : "",
+
 }

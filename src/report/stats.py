@@ -59,7 +59,9 @@ def print_bet_stats():
         #  and add on withdraws for profit calc
         net_deposit = (
             sum([sum(x) for x in conf.BOOK_DEPOSITS.values()])
-            - sum([sum(x) for x in conf.BOOK_WITHDRAWS.values()])
+        )
+        net_withdraw = (
+            sum([sum(x) for x in conf.BOOK_WITHDRAWS.values()])
         )
         total_balance = 0
 
@@ -78,8 +80,10 @@ def print_bet_stats():
             open_risked = sum(b.bet_amount for b in book_open_bets)
 
             deposits = sum(conf.BOOK_DEPOSITS.get(book_bets[0].book.name.lower(), [0]))
+            withdraws = sum(conf.BOOK_WITHDRAWS.get(book_bets[0].book.name.lower(), [0]))
             free_balance = get_book_balance(book_bets[0].book.name)
-            total_balance += free_balance + open_risked
+            profit = free_balance + open_risked
+            total_balance += profit
 
             logger.info(
                 f"{book_bets[0].book.name}   \t‖ "
@@ -91,8 +95,8 @@ def print_bet_stats():
                 f"{dollar_str(open_risked)}\t‖"
                 f"{dollar_str(deposits)}\t"
                 f"{dollar_str(free_balance, 5)}\t"
-                f"{dollar_str(free_balance + open_risked - deposits, 4)}\t"
-                f"{((free_balance + open_risked) / deposits) - 1:6.1%}"
+                f"{dollar_str(profit - deposits + withdraws, 4)}\t"
+                f"{((profit + withdraws) / deposits) - 1:6.1%}"
             )
         n_bets = len(bets)
         risked = sum(b.bet_amount for b in bets)
@@ -110,8 +114,8 @@ def print_bet_stats():
             f"{dollar_str(open_risked)}\t‖"
             f"{dollar_str(net_deposit)}"
             f"{dollar_str(total_balance, 5)} "
-            f"{dollar_str(total_balance - net_deposit, 4)}\t"
-            f"{(total_balance / net_deposit) - 1:6.1%}"
+            f"{dollar_str(total_balance - net_deposit + net_withdraw, 4)}\t"
+            f"{((total_balance + net_withdraw) / net_deposit) - 1:6.1%}"
         )))
         logger.info(sep)
 
