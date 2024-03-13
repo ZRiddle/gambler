@@ -41,8 +41,8 @@ OUTCOME_UPDATE_URL = "https://services.bovada.lv/services/sports/bet/betslip?out
 
 
 URL_PARAMS = {
-    leagues.POLITICS: ["politics", "us-politics"],
-    # Sports
+    leagues.Sport.AUSSIE_RULES: ["aussie-rules"],
+    leagues.Sport.BADMINTON: ["badminton"],
     leagues.Sport.BASEBALL: ["baseball"],
     leagues.Sport.BASKETBALL: ["basketball"],
     leagues.Sport.BOXING: ["boxing"],
@@ -59,6 +59,7 @@ URL_PARAMS = {
     leagues.Sport.TENNIS: ["tennis"],
     leagues.Sport.TABLE_TENNIS: ["table-tennis"],
     leagues.Sport.VOLLEYBALL: ["volleyball"],
+    leagues.POLITICS: ["politics", "us-politics"],
 }
 
 

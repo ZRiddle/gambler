@@ -21,7 +21,7 @@ _ALL_BOOKS = [
     "EveryGame",
 ]
 
-_ALL_SPORTS = [
+ALL_SPORTS = [
     "Soccer",
     "Tennis",
     "Basketball",
@@ -41,6 +41,8 @@ _ALL_SPORTS = [
     "Golf",
     "Snooker",
     "Politics",
+    "Aussie Rules",
+    "Badminton",
 ]
 
 
@@ -141,7 +143,7 @@ def init_db():
     with get_session() as session:
         all_sports = [s.name for s in session.query(Sport).all()]
         all_books = [s.name for s in session.query(Book).all()]
-        for sp in _ALL_SPORTS:
+        for sp in ALL_SPORTS:
             if sport not in all_sports:
                 session.add(Sport(name=sp))
         for bk in _ALL_BOOKS:

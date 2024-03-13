@@ -8,11 +8,13 @@ from src import leagues
 from src import const
 from src.bet import logger
 from src.market_map import MARKET_MAP
+from src.special_team_map import SPECIAL_TEAM_MAP
 
 _HOME = os.path.expanduser("~")
 _DOWNLOADS = os.path.join(_HOME, "Downloads/")
 _ALL_COOKIES_FILEPATH = os.path.join(_DOWNLOADS, "all_cookies.txt")
-_SPORTS_WITHOUT_TEAM_NAMES = [
+SPORTS_WITHOUT_TEAM_NAMES = [
+    leagues.Sport.BADMINTON,
     leagues.Sport.BOXING,
     leagues.Sport.BOWLING,
     leagues.Sport.DARTS,
@@ -21,198 +23,6 @@ _SPORTS_WITHOUT_TEAM_NAMES = [
     leagues.Sport.TABLE_TENNIS,
     leagues.Sport.TENNIS,
 ]
-
-# Map weird team names
-_SPECIAL_TEAM_MAP = {
-    "AEZ Zakakiou": "",
-    "AFS Vila das Aves": "Avs",
-    "Al Arabi Doha": "Arabi",
-    "Arabi Doha": "Arabi",
-    "Ascoli Picchio": "Ascoli",
-    "ASM Clermont Auvergne": "Clermont",
-    "Atalanta Bergamasca Calcio": "Atalanta",
-    "Atletico Tucuman": "Tucuman",
-    "Atlantique Stade Rochelais": "Rochelle",
-    "AVS Futebol SAD": "Avs",
-    "AZS PWSZ Nysa": "Stal Nysa",
-    "Basket Brescia": "Brescia",
-    "Basket Torino": "Torino",
-    "Belgrano Cordoba": "Belgrano",
-    "Bemer Pioneers Vorarlberg": "Pioneers Vorarlberg",
-    "Birmingham City": "Birmingham",
-    "Black Rams Tokyo": "Black Rams",
-    "Blackburn Rovers": "Blackburn",
-    "BLU Volley Verona": "Verona",
-    "Bofors IK Karlskoga": "Bik Karlskoga",
-    "Bolton Wanderers": "Bolton",
-    "Boyaca Patriotas": "Patriotas",
-    "BRB/Brasilia": "Brasilia",
-    "Bridgeport Sound Tigers": "Bridgeport Islanders",
-    "Bradford City": "Bradford",
-    "Forest Green Rovers": "Forest Green",
-    "Brantford Bulldogs": "Hamilton Brantford",
-    "Brescia Leonessa": "Brescia",
-    "Cal Riverside": "UC Riverside",
-    "Cal Santa Barbara": "UC Santa Barbara",
-    "Cal State Fullerton": "CSU Fullerton",
-    "Cal State Northridge": "CSU Northridge",
-    "Cal State Sacramento": "CSU Sacramento",
-    "Cal State Bakersfield": "CSU Bakersfield",
-    "Cal State Long Beach": "CSU Long Beach",
-    "Cal State Los Angeles": "CSU Los Angeles",
-    "Cal State Northridge Matadors": "Northridge",
-    "Cal State San Bernardino": "CSU San Bernardino",
-    "Cal State San Marcos": "CSU San Marcos",
-    "Cal State Stanislaus": "CSU Stanislaus",
-    "Cambridge United": "Cambridge",
-    "Canterbury Wizards": "Canterbury Kings",
-    "Carlisle United": "Carlisle",
-    "Castres Olympique": "Castres",
-    "Celta de Vigo": "Celta Vigo",
-    "Central Cordoba Santiago": "Central Cordoba",
-    "Charente": "Angouleme",
-    "Club Atletico Temperley": "Temperley",
-    "Club Aurora Cochabamba": "Aurora",
-    "Club Atletico Atlanta": "Atlanta",
-    "Club Gimnasia Y Tiro Salta": "Gimnasia",
-    "Club Libertad": "Libertad",
-    "Club Nacional": "Nacional Asuncion",
-    "Club Olimpia": "Olimpia Asuncion",
-    "Club Tijuana": "Tijuana",
-    "Cobreloa Calama": "Cobreloa",
-    "Colon de Santa": "Colon Santa",
-    "Colchester United": "Colchester",
-    "Connecticut Huskies": "Connecticut",
-    "Crewe Alexandra": "Crewe",
-    "CS U Craiova": "Universitatea Craiova",
-    "CSM Politehnica Iasi": "Politehnica Iasi",
-    "Derby County": "Derby",
-    "Desportivo Chaves": "Chaves",
-    "Deportes Copiapo": "Copiapo",
-    "Doncaster Rovers": "Doncaster",
-    "Dziki Warszawa": "Dziki Warshawa",
-    "Dijon Fco": "Dijon",
-    "East Tenn State": "East Tennessee State",
-    "EC Red Bull Salzburg": "Salzburg",
-    "EC Vsv": "Villacher",
-    "EHC Black Wings Linz": "Black Wings Linz",
-    "Everton De Vina Del Mar": "Everton De Vina",
-    "Everton Vina del Mar": "Everton Vina",
-    "Exeter City": "Exeter",
-    "FC U Craiova 1948": "FC U Craiova",
-    "FC U Craiova": "FC U Craiova",
-    "Feyenoord Rotterdam": "Feyenoord",
-    "Ferro Carril Oeste de General Pico": "Ferro Carril Oeste",
-    "FK DAC Dunajska Streda": "Dunajska Streda",
-    "Florida Intl": "Florida International",
-    "Gardner-Webb": "Gardner Webb",
-    "Genaro Alberto Olivieri": "GA Olivieri",
-    "Grenoble Foot": "Grenoble",
-    "Grimsby Town": "Grimsbys",
-    "Guarani Asuncion": "Club Guarani",
-    "Gimnasia Tiro De Salta": "Gimnasia",
-    "Gimnasia Y Esgrima Jujuy": "Gimnasia Jujuy",
-    "Gimnasia Y Tiro": "Gimnasia",
-    "Givova Scafati": "Scafati",
-    "Glasgow Rangers": "Rangers",
-    "HC Val Pusteria Wolves": "Pustertal",
-    "HCB Sudtirol": "Bolzano Bozen Foxes",
-    "Heart of Midlothian": "Hearts",
-    "Hebar Pazardzhik": "Hebar",
-    "Heracles Almelo": "Heracles",
-    "Hibernian Edinburgh": "Hibernian",
-    "Highveld Lions": "Lions",
-    "HV 71": "HV71",
-    "Illinois Fighting Illini": "Illinois",
-    "Ittihad Alexandria": "Ittihad",
-    "Itagui Leones": "Leones",
-    "Jong Ajax": "Ajax",
-    "Jong Ajax Amsterdam": "Ajax",
-    "Jong PSV Eindhoven": "Eindhoven",
-    "Kansas Jayhawks": "Kansas",
-    "Kubota Spears": "Spears Kubota",
-    "Ladislav Havel 1956": "Havel",
-    "Lazio Rome": "Lazio",
-    "Lincoln City": "Lincoln",
-    "Los Angeles Clippers": "Clippers",
-    "Maccabi Bnei Raina": "Maccabi Bney Reine",
-    "Maccabi Kabilio Jaffa": "Maccabi Jaffa",
-    "Manisa BBS": "Manisa",
-    "Mansfield Town": "Mansfield",
-    "Miami Hurricanes": "Miami",
-    "Michigan Wolverines": "Michigan",
-    "Michigan State Spartans": "Michigan State",
-    "Mie Honda Heat": "Honda Heat",
-    "Milton Keynes Dons": "Dons",
-    "Minnesota Golden Gophers": "Minnesota",
-    "Mississippi Rebels": "Mississippi",
-    "Mitre de Santiago Del Ester": "Mitre",
-    "Mt. St. Mary's": "Mount St Marys",
-    "Murkel Alejandro Dellien Velasco": "Dellien",
-    "Nashua Dolphins": "Dolphins",
-    "Nashua Titans": "Titans",
-    "Nea Salamis Famagusta": "Nea Salamina Famagusta",
-    "NC Asheville": "Asheville",
-    "Newcastle United": "Newcastle",
-    "Newcastle United Jets": "Newcastle Jets",
-    "New Orleans Gold": "Nola Gold",
-    "Northern Colorado": "Colorado",
-    "Northern Districts": "North Knights",
-    "Northampton Town": "Northampton",
-    "Olympiakos Piraeus": "Olympiakos",
-    "Pittsburgh Panthers": "Pittsburgh",
-    "Portuguesa de Desportos": "Portuguesa",
-    "Queensland Bulls": "Queensland",
-    "Rice Owls": "Rice",
-    "RFC Los Angeles": "Los Angeles",
-    "Rouen Normandie": "Rouen",
-    "Sagamihara Dynaboars": "Mitsubishi Dynaboars",
-    "San Diego State Aztecs": "San Diego State",
-    "San Diego Toreros": "San Diego",
-    "San Francisco Dons": "San Francisco",
-    "San Jose State Spartans": "San Jose State",
-    "San Martin de Tucuman": "Tucuman",
-    "Saitama Wild Knights": "Wild Knights",
-    "Sapa Fehervar AV19": "Fehervar Av",
-    "Section Paloise": "Pau",
-    "Shrewsbury Town": "Shrewsbury",
-    "SIG Strasbourg": "Strasbourg",
-    "SIR Safety Perugia": "Perugia",
-    "Slask Wroclav": "Slask Wroclaw",
-    "SLUC Nancy": "Nancy",
-    "South Australia Redbacks": "South Australia",
-    "South Carolina Gamecocks": "South Carolina",
-    "South Florida Bulls": "South Florida",
-    "Southern California Trojans": "Southern California",
-    "Stade Lavallois Mfc": "Stade Lavallois",
-    "Stade Montois": "Mont De Marsan",
-    "Talleres de Remedios": "Talleres",
-    "Talleres Remedios": "Talleres",
-    "Tasmania Tigers": "Tasmania",
-    "Tennessee Volunteers": "Tennessee",
-    "The Rocks": "Boland",
-    "Toshiba Brave Lupus": "Brave Lupus",
-    "TOP Oss": "Oss",
-    "Toulonnais": "Toulon",
-    "Tranmere Rovers": "Tranmere",
-    "U Craiova 1948": "FC U Craiova",
-    "UANL Tigres": "Tigres Uanl",
-    "Udinese Calcio": "Udinese",
-    "UNAM Pumas": "Pumas Unam",
-    "UNC Greensboro": "Greensboro",
-    "Universidad Catolica Quito": "Universidad Catolica",
-    "Unieuro Forli": "Forli",
-    "Union Bordeaux Begles": "Bordeaux Begles",
-    "Union de Santa Fe": "Union Santa",
-    "United Arab Emirates": "Uae",
-    "UTSA": "Texas San Antonio",
-    "Vanoli Cremona": "Cremona",
-    "Victoria Bushrangers": "Victoria",
-    "Western Australia Warriors": "Western Australia",
-    "Wycombe Wanderers": "Wycombe",
-    "Wigan Athletic": "Wigan",
-    "Zalgiris Vilnius": "Zalgiris",
-}
 
 _MONEYLINE_MATCHES = [
     "fight winner",
@@ -323,19 +133,24 @@ def _clean_doubles_name(name: str) -> str:
         p2 = _get_last_name_only(p2).strip()
         return f"{p1} & {p2}"
     if "&" in name:
-        return name.title()
+        p1, p2 = name.strip().split("&")
+        p1 = _get_last_name_only(p1).strip()
+        p2 = _get_last_name_only(p2).strip()
+        return f"{p1} & {p2}"
     return _get_last_name_only(name)
 
 
 def clean_name(name: str, sport: leagues.Sport) -> str:
     """Clean name for DB and for comparisons across books."""
     name = unidecode(name)
-    special_name = _SPECIAL_TEAM_MAP.get(name)
+    special_name = SPECIAL_TEAM_MAP.get(name)
     if special_name:
         # Special cases where we need to map the name
         return special_name
     if name[-4:] == " Alt":
         name = name[:-4]
+    if name[-5:] == " Sets":
+        name = name[:-5]
     name = (
         name.lower()
         .replace("(ca)", "")
@@ -363,6 +178,7 @@ def clean_name(name: str, sport: leagues.Sport) -> str:
         .replace(" - 2s", "")
         .replace(" - 3s", "")
         .replace(" - 1inn", "")  # Innings
+        .replace(" - reg", "")
         .replace("farjestads", "farjestad")
         .replace("homenetmen", "homentmen")
         .replace("val dor", "valdor")
@@ -370,7 +186,7 @@ def clean_name(name: str, sport: leagues.Sport) -> str:
         .replace("-", " ")
     ).strip()
 
-    if sport in _SPORTS_WITHOUT_TEAM_NAMES:
+    if sport in SPORTS_WITHOUT_TEAM_NAMES:
         return _clean_doubles_name(name)
 
     for i in range(2):
@@ -393,6 +209,8 @@ def clean_name(name: str, sport: leagues.Sport) -> str:
         ]:
             name = name[:-3].strip()
     name = re.sub(r"[^A-Za-z ]+", "", name).title().strip()
+    if name == "Tie":
+        return "Draw"
     return name.replace("  ", " ")
 
 
@@ -409,9 +227,12 @@ def clean_period_name(period: str, verbose: bool = True) -> str:
     """Clean period name for DB."""
     period = period.replace("Live", "").replace("live", "").strip()
     if (
+        "regulation" in period.lower() or period.lower() in ["80 mins"]
+    ):
+        return "Reg"
+    if (
         not period
-        or period.lower() in ["game", "match", "regulation time", "bout", "game lines"]
-        or "regulation" in period
+        or period.lower() in ["game", "match", "bout", "game lines"]
     ):
         return "Game"
     if (

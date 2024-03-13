@@ -19,6 +19,7 @@ PRINT_ALL_LINES = False
 
 class Bovada:
     USE_PROXY = False
+
 class BetOnline:
     USE_PROXY = False
 

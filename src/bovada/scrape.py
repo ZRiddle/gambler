@@ -19,7 +19,7 @@ from src.proxy import get_smart_proxy_dict
 
 _USE_PROXY = False
 _SCRAPE_LINES = False
-_BATCH_SIZE = 100
+_BATCH_SIZE = 500
 _FETCH_BY_LEAGUE = False
 
 _SPORTS_TO_SCRAPE = [
@@ -33,8 +33,6 @@ _SPORTS_TO_SCRAPE = [
     leagues.Sport.FOOTBALL,
     leagues.Sport.MMA,
     leagues.Sport.BASEBALL,
-
-
 ]
 
 _GOOD_API_MARKETS = [
@@ -238,6 +236,7 @@ def _parse_json_data(
             new_event.name = event_name
             new_event.league = league
             new_event.bovada_link = bv.WEBSITE_URL.format(event_data.get("link"))
+            session.commit()
             if _SCRAPE_LINES:
                 output.extend(parse_lines(session, event_data, new_event, book))
     logger.debug(f"{sport.capitalize()}: Parsed {num_events} events")
@@ -393,6 +392,8 @@ def get_event_lines(
         event_data = json_data[0]["events"][0]
     except Exception as e:
         logger.error(f"Bad data for event: {event}, data={json_data} - {e}")
+        # event.bovada_link = None
+        # session.commit()
         return []
     return parse_lines(
         session, event_data, event, book, commit=commit, verbose=False, all_lines=all_lines,

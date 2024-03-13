@@ -3,6 +3,8 @@ from enum import Enum
 
 
 class Sport(Enum):
+    AUSSIE_RULES = "AUSSIE RULES"
+    BADMINTON = "BADMINTON"
     BASEBALL = "BASEBALL"
     BASKETBALL = "BASKETBALL"
     BOXING = "BOXING"
@@ -33,6 +35,8 @@ class Sport(Enum):
 
 # Sports not being monitored by POD alerts
 ADDITIONAL_SPORTS = [
+    Sport.AUSSIE_RULES,
+    Sport.BADMINTON,
     Sport.BOXING,
     Sport.CRICKET,
     Sport.DARTS,

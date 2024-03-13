@@ -26,6 +26,7 @@ from src import leagues, utils
         ("Kyoka Okamura / Ayano Shimizu", leagues.Sport.TENNIS, "Okamura & Shimizu"),  # BetUS
         ("J. Fourlis/K. Swan", leagues.Sport.TENNIS, "Fourlis & Swan"),  # BetUS
         ("Guo & Jiang", leagues.Sport.TENNIS, "Guo & Jiang"),  # BetOnline
+        ("Melichar-Martinez & Perez", leagues.Sport.TENNIS, "Martinez & Perez"),  # BetOnline
         ("Kichenok L/Ostapenko J", leagues.Sport.TENNIS, "Kichenok & Ostapenko"),  # EveryGame
         ("Hsieh/Mertens", leagues.Sport.TENNIS, "Hsieh & Mertens"),  # EveryGame
 

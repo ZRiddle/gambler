@@ -172,8 +172,6 @@ def _parse_json_data(
                 json_data["GameOffering"]["Sport"], json_data["GameOffering"]["League"], game["Game"]["GameId"],
             )
             event_name = _get_event(game["Game"], league.sport)
-            if league.league == "Challenger Santa Cruz":
-                print(game["Game"], event_name, league.sport)
             team1_name, team2_name = event_name.split(" vs ")
             team1 = Team.get_or_create(session, commit=True, verbose=True, name=team1_name, sport_id=sport_id)
             team2 = Team.get_or_create(session, commit=True, verbose=True, name=team2_name, sport_id=sport_id)

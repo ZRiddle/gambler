@@ -8,6 +8,7 @@ MARKET_MAP: Dict[str, str] = {
     "3-way moneyline": Market.MONEYLINE,
     "fight winner": Market.MONEYLINE,
     "match winner": Market.MONEYLINE,
+    "head To head": Market.MONEYLINE,
 
     # Bovada Spreads
     "goal spread": Market.SPREAD,
@@ -18,6 +19,11 @@ MARKET_MAP: Dict[str, str] = {
     "puck line game": Market.SPREAD,
     "runline": Market.SPREAD,
     "alternate handicap": Market.SPREAD,
+    "handicap - points": Market.SPREAD,
+
+    "set spread": Market.SET_SPREAD,
+    "alternate set spread": Market.SET_SPREAD,
+    # "spread - games"
 
     # Bovada Totals
     "total": Market.TOTAL,
@@ -145,7 +151,7 @@ MARKET_MAP: Dict[str, str] = {
     "will there be a tie break in the match?": "",  # TODO
     "to lose 1st set & win the match": "",  # TODO
     "to win 1st set & win the match": "",  # TODO
-    "will there be a tie-break tn the match?": "",  # TODO
+    "will there be a tie-break in the match?": "",  # TODO
     "to go to extra points": "",  # TODO
     "will there be a penalty": "",  # TODO
     "will an own goal be scored?": "",  # TODO
@@ -221,6 +227,9 @@ MARKET_MAP: Dict[str, str] = {
     "both players to score a goal": "",
     "penalty specials": "",
     "squares game (throw-ins)": "",
+    "game correct score": "",
+    "match correct score": "",
+    "correct score after 2 sets": "",
 
     "first basket / game winner parlay": "",
     "largest lead": "",
@@ -302,5 +311,12 @@ MARKET_MAP: Dict[str, str] = {
     "set 1 - game 1 - point 3 - winner" : "",
     "set 1 - game 1 - point 4 - winner" : "",
     "set 1 - game 1 - correct score" : "",
+    "combined player fouls committed": "",
+    "combined player shots on target": "",
 
+    "most 180s": "",
+    "highest checkout o/u": "",
+    "highest checkout": "",
+    "9 dart finish in match": "",
+    "80 mins": "",
 }

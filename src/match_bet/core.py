@@ -110,15 +110,28 @@ def get_matches(line_list1: List[Line], line_list2: List[Line]) -> (List[MatchPa
 
 def is_match_pair(line1: Line, line2: Line) -> bool:
     """Check if two lines are a match pair."""
+    # Ignore Bovada-Hockey-Total-Under
+    # They always allow +1 from the shootout (even in euro games), which is not standard
+    if line1.event.sport_id == 4 and line1.market == const.Market.TOTAL and line1.event.league != "NHL":
+        if line1.book_id == 1 and line1.name == "Under":
+            return False
+
+    if line2.event.sport_id == 4 and line2.market == const.Market.TOTAL and line1.event.league != "NHL":
+        if line2.book_id == 1 and line2.name == "Under":
+            return False
+
     # Handle Double Chance + MoneyLines
     if (
-        line1.market == const.Market.DOUBLE_CHANCE and line2.market == const.Market.MONEYLINE
-        or line2.market == const.Market.DOUBLE_CHANCE and line1.market == const.Market.MONEYLINE
+        line1.period == line2.period and
+        (
+            line1.market == const.Market.DOUBLE_CHANCE and line2.market == const.Market.MONEYLINE
+            or line2.market == const.Market.DOUBLE_CHANCE and line1.market == const.Market.MONEYLINE
+        )
     ):
         return _handle_double_chance(line1, line2)
 
     if line1.market != const.Market.TOTAL and (line1.has_draw_line or line2.has_draw_line):
-        # TODO - figure out how to handle 3-way draw lines??
+        # Ignore Draw lines for non-TOTAL markets
         return False
     if (
         line1.market == line2.market

@@ -2,7 +2,7 @@
 import caffeine
 import click
 
-from src import db
+from src import db, async_fcns
 from src.match_bet import arb
 from src.report import stats
 from src.pod import fetch as pod
@@ -65,14 +65,18 @@ def balance():
 @main.command("scrape")
 @click.option("-s", "--site", default=None, help="The site to scrape.")
 @click.option("-a", "--all-sports", default=False, is_flag=True, help="Scrape all sports?.")
-def scrape(site: str, all_sports: bool = False):
+@click.option("--async", "async_", default=False, is_flag=True, help="Run async.")
+def scrape(site: str, all_sports: bool = False, async_: bool = False):
     """Scrape the site."""
     if site:
         scrape_fcn = maps.SITE_SCRAPE_FCN[site.strip().lower()]
         scrape_fcn(all_sports=all_sports)
         return
     for site, fcn in maps.SITE_SCRAPE_FCN.items():
-        fcn(all_sports=all_sports)
+        if async_:
+            async_fcns.scrape(site, all_sports)
+        else:
+            fcn(all_sports=all_sports)
 
 
 @main.command("arb")
