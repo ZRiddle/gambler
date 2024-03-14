@@ -327,14 +327,15 @@ def parse_lines(
             period, market_name = _get_period_and_market(row_market, sport)
             columns = row.find_all(class_="res2") or row.find_all(class_="res3")
             for col in columns:
-                line_name = _get_line_name(col.find(class_="tablebutton").get("title"), market_name, sport)
+                line_name_raw = col.find(class_="tablebutton").get("title")
                 if market_name == const.Market.DOUBLE_CHANCE:
-                    # DoubleChance has 2 moneyline outcomes split by "or"
-                    names = line_name.strip().split(" Or ")
-                    # print(f"{line_name} - {names}")
+                    # DoubleChance has 2 moneyline outcomes split by "or"/"Or"
+                    names = line_name_raw.strip().replace(" or ", " Or ").split(" Or ")
                     line_name = (
                         f"{utils.clean_name(names[0].strip(), sport)} or {utils.clean_name(names[1].strip(), sport)}"
                     )
+                else:
+                    line_name = _get_line_name(line_name_raw, market_name, sport)
                 line_id = col.find(class_="bs")["data-o-id"]
                 value = col.find(class_="bs").get("data-o-pts", "0")
                 last_odds = int(col.find(class_="odds")["data-o-cnt"])

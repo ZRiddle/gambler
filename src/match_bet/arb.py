@@ -21,7 +21,7 @@ from src.match_bet.core import *
 warnings.simplefilter("ignore", category=sa_exc.SAWarning)
 
 _BATCH_SIZE = 1000
-_SLEEP_TIME = 0.1
+_SLEEP_TIME = 0.01
 _PLACE_BETS = True
 MIN_PROFIT = 0
 
@@ -35,7 +35,7 @@ def handle_arb_pair(session: Session, match_pair: MatchPair, max_bet: bool = Fal
 
         bet_fcn1 = maps.BET_FCN_BY_BOOK[match_pair.line1.book.name.lower()]
         bet_fcn2 = maps.BET_FCN_BY_BOOK[match_pair.line2.book.name.lower()]
-        amount1, amount2 = match_pair.get_bet_amounts(mult=100*match_pair.profit)
+        amount1 = amount2 = 1 # = match_pair.get_bet_amounts(mult=100*match_pair.profit)
 
         if max_bet:
             amount1 = max_bet1
@@ -103,7 +103,7 @@ def search_event(session: Session, event: Event, max_bet: bool = False) -> List[
     matches, no_matches = get_matches(bv_lines, eg_lines)
     # logger.debug(f"    - Bovada<>EveryGame   : {len(matches)}")
     for match_pair in matches:
-        if match_pair.profit > MIN_PROFIT:
+        if match_pair.profit >= MIN_PROFIT:
             success = handle_arb_pair(session, match_pair, max_bet=max_bet)
             if success:
                 pos_ev_pairs.append(match_pair)
@@ -111,7 +111,7 @@ def search_event(session: Session, event: Event, max_bet: bool = False) -> List[
     matches, no_matches = get_matches(bv_lines, bo_lines)
     # logger.debug(f"    - Bovada<>BetOnline   : {len(matches)}")
     for match_pair in matches:
-        if match_pair.profit > MIN_PROFIT:
+        if match_pair.profit >= MIN_PROFIT:
             success = handle_arb_pair(session, match_pair, max_bet=max_bet)
             if success:
                 pos_ev_pairs.append(match_pair)
@@ -119,7 +119,7 @@ def search_event(session: Session, event: Event, max_bet: bool = False) -> List[
     matches, no_matches = get_matches(eg_lines, bo_lines)
     # logger.debug(f"    - BetOnline<>EveryGame: {len(matches)}")
     for match_pair in matches:
-        if match_pair.profit > MIN_PROFIT:
+        if match_pair.profit >= MIN_PROFIT:
             success = handle_arb_pair(session, match_pair, max_bet=max_bet)
             if success:
                 pos_ev_pairs.append(match_pair)
@@ -130,10 +130,10 @@ def run_once(
     n_hour_offset: int = 0,
     match_string: Optional[str] = None,
     max_bet: bool = False,
+    print_matches: bool = True,
 ):
     offset = 0
     with get_session() as session:
-
         qry = (
             session.query(Event)
             .filter(
@@ -168,10 +168,11 @@ def run_once(
             time.sleep(_SLEEP_TIME)
             pos_ev_matches.extend(search_event(session, event, max_bet=max_bet))
 
-        print("")
-        print("="*80)
-        for match_pair in pos_ev_matches:
-            match_pair.log()
+        if print_matches:
+            print("")
+            print("="*80)
+            for match_pair in pos_ev_matches:
+                match_pair.log()
 
 def monitor_alerts(limit_alerts: int = 100):
     """Get recent alerts, find matching events, and monitor for arb opportunities."""

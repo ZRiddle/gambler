@@ -20,7 +20,6 @@ from src.proxy import get_smart_proxy_dict
 _USE_PROXY = False
 _SCRAPE_LINES = False
 _BATCH_SIZE = 500
-_FETCH_BY_LEAGUE = False
 
 _SPORTS_TO_SCRAPE = [
     # POD sports
@@ -139,13 +138,17 @@ def scrape_sport(
         book = Book.get_by_name(session, name=bv.SITE_NAME)
         num_events = _fetch_num_events(sport)
         logger.debug(f"{sport.capitalize()}: {num_events} events")
-        if _FETCH_BY_LEAGUE:
+        if conf.Bovada.FETCH_BY_LEAGUE:
             return _scrape_by_league(session, book, sport)
         offset = 0
         while offset < num_events + _BATCH_SIZE/2:
             time.sleep(0.2)
             all_events.extend(_scrape_sport(session, book, sport, offset))
             offset += _BATCH_SIZE
+        # If soccer, also scrape leagues because it'll miss things
+        if sport == leagues.Sport.SOCCER:
+            time.sleep(0.2)
+            all_events.extend(_scrape_by_league(session, book, sport))
     return all_events
 
 
@@ -164,7 +167,7 @@ def _scrape_league(
     sport: leagues.Sport,
     league: League,
 ) -> List[Line]:
-    logger.debug(f"{sport.capitalize()}:\t[{league.name}] Parsing {league.num_events} events")
+    logger.debug(f"{sport.capitalize()}: [{league.name}] Parsing {league.num_events} events")
     resp = _fetch_data(bv.BASE_URL.format(league.link))
     if resp is None or not resp.ok:
         logger.error(f"{sport.capitalize()}:\t[{league.name}] Failed to get data")
@@ -329,7 +332,7 @@ def parse_lines(
     return output
 
 
-@cachetools.func.ttl_cache(maxsize=conf.CACHE_MAX_SIZE, ttl=conf.CACHE_TTL)
+#@cachetools.func.ttl_cache(maxsize=conf.CACHE_MAX_SIZE, ttl=conf.CACHE_TTL)
 def get_event_data(web_url: str) -> list:
     """Get lines for a specific event."""
     url = bv.EVENT_URL.format(web_url.split("sports/")[-1])

@@ -4,12 +4,14 @@ from src.special_team_map import SPECIAL_TEAM_MAP
 from src.utils import SPORTS_WITHOUT_TEAM_NAMES
 
 
+
 # Words that are ignored when comparing team names
 _DUMB_MATCHES = [
     "&",
     "Am",
     "Athletic",
     "Basket",
+    "Bay",
     "Cal",
     "Central",
     "City",
@@ -17,6 +19,7 @@ _DUMB_MATCHES = [
     "College",
     "County",
     "De",
+    "Den",
     "Eastern",
     "En",
     "Futbol",
@@ -36,6 +39,7 @@ _DUMB_MATCHES = [
     "Southern",
     "Tech",
     "Town",
+    "Tre",
     "Western",
     "United",
     "Virtus",
@@ -95,7 +99,7 @@ def find_similar_teams(sport_id: int):
                             word in event_team.split() for word in ev_team.split() if word not in _DUMB_MATCHES
                         )
                         doubles_match = (
-                            ("&" in event_team) == ("&" in ev_team) if sport in _sports_without_team_names else True
+                            ("&" in event_team) == ("&" in ev_team) if sport_name in _sports_without_team_names else True
                         )
                         if doubles_match and word_match > 0 and event_team != ev_team:
                             if event_team.lower() in special_team_keys_lower:
@@ -108,19 +112,19 @@ def find_similar_teams(sport_id: int):
                             # Log event names and links
                             events_links = ev_links = ""
                             if event.bovada_link:
-                                events_links += f" | {event.bovada_link}"
+                                events_links += f" {event.bovada_link}"
                             if event.betonline_link:
                                 events_links += f" | {event.betonline_link}"
                             if event.everygame_link:
                                 events_links += f" | {event.everygame_link}"
                             if ev.bovada_link:
-                                ev_links += f" | {ev.bovada_link}"
+                                ev_links += f" {ev.bovada_link}"
                             if ev.betonline_link:
                                 ev_links += f" | {ev.betonline_link}"
                             if ev.everygame_link:
                                 ev_links += f" | {ev.everygame_link}"
-                            logger.info(f"  - {event.name}\t{events_links}")
-                            logger.info(f"  - {ev.name}\t{ev_links}")
+                            logger.info(f" - {event.name}  {events_links}")
+                            logger.info(f" - {ev.name}  {ev_links}")
                             if ev not in events_matched:
                                 events_matched.append(ev)
                             if event not in events_matched:

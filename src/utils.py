@@ -156,9 +156,10 @@ def clean_name(name: str, sport: leagues.Sport) -> str:
         .replace("(ca)", "")
         .replace("(women)", "")
         .replace("(corners)", "")
+        .replace("(bookings)", "")
         .replace("(wom)", "")
         .replace(".", "")
-        .replace("to advance - ", "")
+        # .replace("to advance - ", "")
         .replace("lfc ", "")
         .replace("fc ", "")
         .replace("sc ", "")
@@ -183,6 +184,9 @@ def clean_name(name: str, sport: leagues.Sport) -> str:
         .replace("homenetmen", "homentmen")
         .replace("val dor", "valdor")
         .replace(" basket", "")
+        .replace(" volley", "")
+        .replace("volley ", "")
+        .replace(" utd", " united")
         .replace("-", " ")
     ).strip()
 
@@ -196,15 +200,17 @@ def clean_name(name: str, sport: leagues.Sport) -> str:
             name = name[3:].strip()
         # Remove common prefixes
         if len(name) > 3 and name[:3].lower() in [
-            "ifk", "kks", "rsb", "ssv", "tsg", "uts",
-            "vfb", "utd", "zkk", "bbk", "kaa",
+            "bbk", "csd", "ehc", "ifk", "ihk", "kaa", "kks",
+            "lsb", "mfk", "mks",
+            "rsw", "rsb", "sku", "ssv", "tsg",
+            "uts", "utd", "vfb", "vfl", "zkk",
         ]:
             name = name[3:].strip()
         if len(name) > 3 and name[-3] == " ":
             name = name[:-3].strip()
         # Remove common suffixes
         if len(name) > 3 and name[-3:].lower() in [
-            "afc", "iii", "(r)", "u19", "u20", "u21", "u22", "u23",
+            "afc", "cyc", "iii", "(r)", "u19", "u20", "u21", "u22", "u23",
             "ulf", "l1h", "l1q", "l2q", "l3q", "(w)", "bbk",
         ]:
             name = name[:-3].strip()
@@ -302,6 +308,7 @@ def clean_market(market: str, sport: leagues.Sport, verbose: bool = True) -> str
         or "1st Service Game" in market
         or "Highest Individual Score" in market
         or " in Over 1?" in market
+        or "Odd/Even Runs in Over" in market
         or "Most Runs In A Single Over" in market
         or "Race To " in market  # TODO - can be arbed
         or "Record A Shutout?" in market  # TODO - can be arbed

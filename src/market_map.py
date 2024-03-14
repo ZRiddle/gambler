@@ -78,8 +78,8 @@ MARKET_MAP: Dict[str, str] = {
     "total corners": Market.CORNERS_TOTAL,
     "total corners  - first half": Market.CORNERS_TOTAL,
     "total corners handicap": Market.CORNERS_SPREAD,
-    "total bookings under/over": Market.TOTAL_BOOKINGS,
-    "total bookings under/over  - first half": Market.TOTAL_BOOKINGS,
+    "total bookings under/over": Market.BOOKINGS_TOTAL,
+    "total bookings under/over  - first half": Market.BOOKINGS_TOTAL,
     "to be shown a card": Market.RED_CARD,
     # BetOnline MoneyLines
 
@@ -104,7 +104,7 @@ MARKET_MAP: Dict[str, str] = {
     # Hockey
     "both teams to score in the 1st period": Market.BOTH_TEAMS_TO_SCORE,
     "final game total (ot/so included) - odd/even": Market.EVEN_ODD_TOTAL,
-    "total cards": Market.TOTAL_BOOKINGS,
+    "total cards": Market.BOOKINGS_TOTAL,
     # MMA
     "goes the distance": "Goes the Distance",
     "will the fight go the distance": "Goes the Distance",

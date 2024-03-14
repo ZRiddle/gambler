@@ -12,6 +12,7 @@ from sqlalchemy.orm import Session
 
 from src import leagues, utils, const
 from src import global_config as conf
+from src.bet.utils import red
 from src.betonline import logger
 from src.betonline import core as bo
 from src.db import get_session, Book, Sport, Event, Line, Team, PodAlert, Bet, get_matching_lines
@@ -404,6 +405,15 @@ def parse_event_lines(
                 # This means it isn't a valid bet
                 continue
             market_name = utils.clean_market(row[0], sport)
+            # Check if this is a "Sets" market
+            if period_data["AwayTeam"][-5:] == " Sets" and period_data["HomeTeam"][-5:] == " Sets":
+                # This is a "Sets" market
+                if market_name == const.Market.TOTAL:
+                    market_name = const.Market.SET_TOTAL
+                elif market_name == const.Market.SPREAD:
+                    market_name = const.Market.SET_SPREAD
+                else:
+                    logger.error(red(f"Unknown market for Sets: {market_name}"))
             if market_name == const.Market.DOUBLE_CHANCE:
                 # DoubleChance has 2 moneyline outcomes split by "or"
                 names = row[1].strip().split(" or ")
@@ -529,7 +539,7 @@ def parse_prop_lines(
 def _parse_market_line_odds(game_data: dict) -> List[tuple]:
     output = [
         (
-            "MoneyLine",
+            const.Market.MONEYLINE,
             game_data["AwayTeam"],
             "0",
             game_data["AwayLine"]["MoneyLine"]["Line"],
@@ -537,7 +547,7 @@ def _parse_market_line_odds(game_data: dict) -> List[tuple]:
             game_data.get("DrawRotation", game_data.get("DrawRotaion")) not in [None, 0],
         ),
         (
-            "MoneyLine",
+            const.Market.MONEYLINE,
             game_data["HomeTeam"],
             "0",
             game_data["HomeLine"]["MoneyLine"]["Line"],
@@ -545,7 +555,7 @@ def _parse_market_line_odds(game_data: dict) -> List[tuple]:
             game_data.get("DrawRotation", game_data.get("DrawRotaion")) not in [None, 0],
         ),
         (
-            "MoneyLine",
+            const.Market.MONEYLINE,
             "Draw",
             "0",
             game_data["DrawLine"]["MoneyLine"]["Line"],
@@ -553,7 +563,7 @@ def _parse_market_line_odds(game_data: dict) -> List[tuple]:
             game_data.get("DrawRotation", game_data.get("DrawRotaion")) not in [None, 0],
         ),
         (
-            "Point Spread",
+            const.Market.SPREAD,
             game_data["AwayTeam"],
             game_data["AwayLine"]["SpreadLine"]["Point"],
             game_data["AwayLine"]["SpreadLine"]["Line"],
@@ -561,7 +571,7 @@ def _parse_market_line_odds(game_data: dict) -> List[tuple]:
             False,
         ),
         (
-            "Point Spread",
+            const.Market.SPREAD,
             game_data["HomeTeam"],
             game_data["HomeLine"]["SpreadLine"]["Point"],
             game_data["HomeLine"]["SpreadLine"]["Line"],
@@ -569,7 +579,7 @@ def _parse_market_line_odds(game_data: dict) -> List[tuple]:
             False,
         ),
         (
-            "Total",
+            const.Market.TOTAL,
             "Over",
             game_data["TotalLine"]["TotalLine"]["Point"],
             game_data["TotalLine"]["TotalLine"]["Over"]["Line"],
@@ -577,7 +587,7 @@ def _parse_market_line_odds(game_data: dict) -> List[tuple]:
             False,
         ),
         (
-            "Total",
+            const.Market.TOTAL,
             "Under",
             game_data["TotalLine"]["TotalLine"]["Point"],
             game_data["TotalLine"]["TotalLine"]["Under"]["Line"],

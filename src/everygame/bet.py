@@ -5,6 +5,7 @@ import requests
 
 from sqlalchemy.orm import Session
 
+from src import global_config as conf
 from src import odds
 from src.db import Line, Bet, PodAlert, Book
 from src.everygame import logger
@@ -31,6 +32,9 @@ def place_bet(
         alert: Alert associated with bet.
         force: Force bet placement and ignore existing bets.
     """
+    if not conf.EveryGame.IS_BETTING_ACTIVE:
+        logger.info("EveryGame bet is not active. Skipping.")
+        return
     # First check if bet exists
     if not force and Bet.get_by_line_id(session, line, include_outcome_id=True):
         logger.info(f"Bet already exists for line {line.id}")

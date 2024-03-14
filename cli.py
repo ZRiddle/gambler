@@ -3,6 +3,7 @@ import caffeine
 import click
 
 from src import db, async_fcns
+from src.bovada import txn_history
 from src.match_bet import arb
 from src.report import stats
 from src.pod import fetch as pod
@@ -44,15 +45,10 @@ def run(no_bet: bool = False):
 
 
 @main.command("sync")
-@click.option("-s", "--site", default=None, help="The site to sync.")
-def sync(site: str):
-    """Sync the site."""
-    if site:
-        sync_fcn = maps.SITE_SYNC_FCN[site.lower().strip()]
-        sync_fcn()
-        return
-    for site, sync_fcn in maps.SITE_SYNC_FCN.items():
-        sync_fcn()
+@click.option("-n", "--number", default=10, help="Number of pages to search through.")
+def sync(number: int):
+    """Refactored to sync bovada txns."""
+    txn_history.validate(n_pages=number)
 
 
 @main.command("bal")
@@ -159,6 +155,7 @@ def bet_stats(
 ):
     """Get stats on bets."""
     if not no_sync and not daily:
+        txn_history.validate(n_pages=1, verbose=False)
         for site, sync_fcn in maps.SITE_SYNC_FCN.items():
             sync_fcn(n_pages=n_pages)
     if daily:

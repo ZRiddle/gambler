@@ -105,6 +105,13 @@ class PodAlert(Base, BaseMixin):
                 market_name = const.Market.CORNERS_SPREAD
             else:
                 print(f"Unknown market type: {alert['lineType']}")
+        if "(Bookings)" in alert['home']:
+            if alert["lineType"] == "total":
+                market_name = const.Market.BOOKINGS_TOTAL
+            elif alert["lineType"] == "spread":
+                market_name = const.Market.BOOKINGS_SPREAD
+            else:
+                print(f"Unknown market type: {alert['lineType']}")
         no_vig = odds.guess_odds_type_to_american(alert['noVigPrice'])
         if outcome.lower() == "away":
             outcome = utils.clean_name(alert['away'], sport)

@@ -4,6 +4,7 @@ import requests
 
 from sqlalchemy.orm import Session
 
+from src import global_config as conf
 from src import odds
 from src.db import Line, Bet, PodAlert, Book
 from src.betonline import logger
@@ -28,15 +29,18 @@ def place_bet(
         alert: Alert associated with bet.
         force: Force bet placement and ignore existing bets.
     """
+    if not conf.BetOnline.IS_BETTING_ACTIVE:
+        logger.info("BetOnline bet is not active. Skipping.")
+        return
     # First check if bet exists
     if not force and Bet.get_by_line_id(session, line, include_outcome_id=True):
         logger.info(f"Bet already exists for line {line.id}")
         return
     # If positive odds, reduce bet amount so that the to_win amount = amount
-    amount_win = odds.compute_bet_amount(amount, line.last_odds)
+    amount_win = odds.compute_win_amount(amount, line.last_odds)
     if amount < 1 or amount_win < 1:
         logger.info(f"Bet amount too low: ${amount} - ${amount_win}")
-        amount = max(1.0, odds.compute_bet_amount(1.0, line.last_odds))
+        amount = max(1.0, odds.compute_win_amount(1.0, line.last_odds))
     max_amount = get_max_bet_amount(line)
     if amount > max_amount:
         logger.info(f"Bet amount too high. Reducing to max amount: ${amount} -> ${max_amount}")
@@ -84,6 +88,7 @@ def place_bet(
         new_bet.fail_reason = resp_json.get("errors", [{}])[0].get("description")
         session.commit()
         logger.error(f"Likely failure to place bet: {resp_json.get('errors')[0]['description']}")
+        logger.error(f"Bet failed: {new_bet}")
         return new_bet
 
     new_bet.bet_id = _parse_bet_id_from_response(resp)

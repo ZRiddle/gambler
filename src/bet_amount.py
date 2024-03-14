@@ -3,18 +3,18 @@ from src import odds
 from src.const import Market
 from src.db import Line, PodAlert
 
-DEFAULT_BET_AMOUNT = 60
-PROFITABLE_BET_MULTIPLIER = 1.5
+DEFAULT_BET_AMOUNT = 75
+PROFITABLE_BET_MULTIPLIER = 2.5
 BET_MULT_BY_SPORT_ID = {
     1: 1.0,  # Soccer
     2: 0.4,  # Tennis
-    3: 1.4,  # Basketball
+    3: 1.0,  # Basketball
     4: 0.9,  # Hockey
     5: 1.1,  # Volleyball
 }
 BOOK_MULTIPLIER = {
-    1: 1.8,  # Bovada
-    3: 2.0,  # BetOnline
+    1: 1.9,  # Bovada
+    3: 1.8,  # BetOnline
     4: 1.2,  # Everygame
 }
 
@@ -40,13 +40,13 @@ def get_bet_amount(line: Line, alert: PodAlert) -> float:
     ev = odds.compute_ev_profit(int(line.last_odds), int(alert.no_vig_price))
     amount = BET_MULT_BY_SPORT_ID.get(alert.sport_id, 1.0) * DEFAULT_BET_AMOUNT
 
-    # Betonline Soccer spreads have a draw line...
+    # EveryGame Soccer spreads have a draw line...
     if line.book_id == 4 and line.event.sport_id == 1 and line.market == Market.SPREAD:
         return 0
 
     if line.market == Market.MONEYLINE and line.event.sport_id == 1:
-        # Hockey and Soccer moneylines is risky because it might include draw or not.
-        amount = amount * 0.1
+        # Hockey and Soccer moneylines is risky right now because it might include draw or not.
+        amount = amount * 0.5
 
     if is_profitable_bet(line):
         amount *= PROFITABLE_BET_MULTIPLIER
@@ -90,7 +90,7 @@ def get_bet_amount(line: Line, alert: PodAlert) -> float:
 
 def is_profitable_bet(line: Line) -> bool:
     """Check if the line is profitable."""
-    # Basketball MoneyLines and Soccer Totals have been VERY good
+    # Basketball MoneyLines and Soccer Spreads+Totals have been VERY good
     if line.event.sport_id == 3 and line.market == Market.MONEYLINE:
         return True
     if line.event.sport_id == 1 and line.market in [Market.TOTAL, Market.SPREAD]:

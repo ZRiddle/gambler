@@ -6,6 +6,7 @@ class Market:
     TOTAL = "Total"
 
     SET_SPREAD = "Set Spread"
+    SET_TOTAL = "Set Total"
     BOTH_TEAMS_TO_SCORE = "Both Teams to Score"
     TEAM_TO_SCORE_FIRST = "Team to Score First"
     TEAM_TO_SCORE_LAST = "Team to Score Last"
@@ -25,7 +26,8 @@ class Market:
     HATTRICK = "HatTrick"
     RED_CARD = "Red Card"
 
-    TOTAL_BOOKINGS = "Total Bookings"
+    BOOKINGS_TOTAL = "Total Bookings"
+    BOOKINGS_SPREAD = "Bookings Spread"
     TOTAL_ATTEMPTS = "Total Attempts"
     TOTAL_ATTEMPTS_ON_TARGET = "Total Attempts on Target"
     TOTAL_TACKLES = "Total Tackles"
