@@ -38,9 +38,9 @@ class Event(Base, BaseMixin):
             **kwargs: Model attributes
         """
         start_date = kwargs.get("start_date")
+        start_date = start_date.replace(second=0, microsecond=0)
         # Round to nearest 15 minute
         if start_date.minute % 15:
-            start_date = start_date.replace(second=0, microsecond=0)
             # > 45m, round up
             if start_date.minute > 45:
                 start_date = start_date + dt.timedelta(minutes=60 - start_date.minute)
@@ -50,7 +50,7 @@ class Event(Base, BaseMixin):
                 start_date = start_date.replace(minute=30)
             elif start_date.minute > 0:
                 start_date = start_date.replace(minute=15)
-            kwargs["start_date"] = start_date
+        kwargs["start_date"] = start_date
         instance = session.query(cls).filter_by(**kwargs).first()
         if instance:
             return instance

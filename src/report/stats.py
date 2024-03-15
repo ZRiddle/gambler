@@ -52,7 +52,7 @@ def print_bet_stats():
     with get_session() as session:
         sep = "≡"*95
         header = (
-            "Book\t\t‖ Bets\t Risked\t  Profit    EV\t"
+            "Book        ‖ Bets\t Risked\t  Profit    EV\t"
             "‖ Open\t Risked\t‖ Deps\t   Bal\t Profit\t  ROI"
         )
         # TODO - change back to total_deposits
@@ -86,14 +86,14 @@ def print_bet_stats():
             total_balance += profit
 
             logger.info(
-                f"{book_bets[0].book.name}   \t‖ "
+                f"{book_bets[0].book.name:<12}‖ "
                 f"{n_bets:5,.0f}\t"
                 f"{dollar_str(risked, 5)}\t"
                 f" {dollar_str(won - risked)}\t"
                 f" {(won - risked) / risked:6.1%}\t‖ "
                 f"{n_open_bets:4,.0f}\t"
                 f"{dollar_str(open_risked)}\t‖"
-                f"{dollar_str(deposits)}\t"
+                f"{dollar_str(deposits - withdraws)}\t"
                 f"{dollar_str(free_balance, 5)}\t"
                 f"{dollar_str(profit - deposits + withdraws, 4)}\t"
                 f"{((profit + withdraws) / deposits) - 1:6.1%}"
@@ -105,11 +105,11 @@ def print_bet_stats():
         open_risked = sum(b.bet_amount for b in open_bets)
         logger.info(sep)
         logger.info(bold(green(
-            f"Overall  \t‖ "
+            f"{'Overall':<12}‖ "
             f"{n_bets:4,.0f}\t"
             f"{dollar_str(risked, 5)}\t"
-            f" {dollar_str(won - risked)} "
-            f" {(won - risked)/risked:6.1%}\t‖ "
+            f" {dollar_str(won - risked)}"
+            f" {(won - risked)/risked:6.1%} ‖ "
             f"{n_open_bets:4,.0f}\t"
             f"{dollar_str(open_risked)}\t‖"
             f"{dollar_str(net_deposit - net_withdraw)}"

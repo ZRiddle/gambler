@@ -7,8 +7,7 @@ from unidecode import unidecode
 from src import leagues
 from src import const
 from src.bet import logger
-from src.market_map import MARKET_MAP
-from src.special_team_map import SPECIAL_TEAM_MAP
+from src.utils import MARKET_MAP, MATCHES_TO_REMOVE, NAME_MAP, SPECIAL_TEAM_MAP
 
 _HOME = os.path.expanduser("~")
 _DOWNLOADS = os.path.join(_HOME, "Downloads/")
@@ -66,33 +65,12 @@ _TOTAL_MATCHES = [
     "total alternate line 4",
 ]
 
-def read_site_cookies(site: str) -> dict:
-    """Read cookies from Downloads are return dict."""
-    with open(f"{_DOWNLOADS}{site}.cookies.txt") as f:
-        rows = f.readlines()
-    output = {}
-    for row in rows:
-        if row.startswith("#") or row == "\n":
-            continue
-        vals = row.strip().split("\t")
-        output[vals[-2]] = vals[-1]
 
-    return output
-
-
-def read_all_cookies(site: str) -> dict:
-    """Read all cookies from a domain are return dict."""
-    with open(_ALL_COOKIES_FILEPATH) as f:
-        rows = f.readlines()
-    output = {}
-    for row in rows:
-        if row.startswith("#") or row == "\n":
-            continue
-        vals = row.strip().split("\t")
-        if site.lower() in vals[0].lower():
-            output[vals[-2]] = vals[-1]
-
-    return output
+def replace_word(phrase: str, old: str, new: str = "", flags=re.IGNORECASE) -> str:
+    """Remove word from phrase."""
+    pattern = r'(^|\s){}($|\s)'.format(re.escape(old))
+    replacement = r'\1{}\2'.format(new)
+    return re.sub(pattern, replacement, phrase, flags=flags).strip()
 
 
 def clean_esports_name(name: str) -> str:
@@ -147,60 +125,12 @@ def clean_name(name: str, sport: leagues.Sport) -> str:
     if special_name:
         # Special cases where we need to map the name
         return special_name
-    if name[-4:] == " Alt":
-        name = name[:-4]
-    if name[-5:] == " Sets":
-        name = name[:-5]
-    name = (
-        name.lower()
-        .replace("(ca)", "")
-        .replace("(women)", "")
-        .replace("(corners)", "")
-        .replace("(bookings)", "")
-        .replace("(wom)", "")
-        # .replace("to advance - ", "")
-        .replace("lfc ", "")
-        .replace("fc ", "")
-        # .replace("sc ", "")
-        .replace("bc ", "")
-        .replace(" iii", "")
-        .replace("(games)", "")
-        .replace("(points)", "")
-        .replace(" - 1h", "")  # Half
-        .replace(" - 1q", "")  # Quarters
-        .replace(" - 2q", "")
-        .replace(" - 3q", "")
-        .replace(" - 4q", "")
-        .replace(" - 1p", "")  # Periods
-        .replace(" - 2p", "")
-        .replace(" - 3p", "")
-        .replace(" - 1s", "")  # Sets
-        .replace(" - 2s", "")
-        .replace(" - 3s", "")
-        .replace(" - 1inn", "")  # Innings
-        .replace(" - reg", "")
-        .replace("farjestads", "farjestad")
-        .replace("homenetmen", "homentmen")
-        .replace("val dor", "valdor")
-        # Places
-        .replace("munchen", "munich")
-        .replace("warszawa", "warsaw")
-        # Location in name
-        .replace(" town", "")
-        .replace(" city", "")
-        .replace(" county", "")
-        # Sport in name
-        .replace("basketball", "")
-        .replace(" basket", "")
-        .replace(" volley", "")
-        .replace("volley ", "")
-        # common middle things that don't matter
-        .replace(" de ", "")
-        .replace(" pfk ", "")
-
-        .replace(" utd", " united")
-        .replace("-", " ")
-    ).strip()
+    # Map special names
+    for old, new in NAME_MAP.items():
+        name = replace_word(name, old, new)
+    for match in MATCHES_TO_REMOVE:
+        name = replace_word(name, match, "")
+    name = name.lower().replace("-", " ").strip()
 
     if sport in SPORTS_WITHOUT_TEAM_NAMES:
         return _clean_doubles_name(name)
@@ -210,28 +140,12 @@ def clean_name(name: str, sport: leagues.Sport) -> str:
             name = name[:-2]
         if len(name) > 3 and name[2] == " ":
             name = name[3:].strip()
-        # Remove common prefixes
-        if len(name) > 3 and name[:3].lower() in [
-            "adt", "bbk", "csd", "csm", "ehc", "fsv",
-            "hnk", "ifk", "ihk", "kaa", "kks", "ksp", "ktp",
-            "lsb", "mfk", "mke", "mks", "msk", "msv",
-            "pfk", "rsw", "rsb", "sbv", "sku", "ssv", "tsg",
-            "umf", "uts", "utd", "vfb", "vfl", "zkk",
-        ]:
-            name = name[3:].strip()
         if len(name) > 3 and name[-3] == " ":
-            name = name[:-3].strip()
-        # Remove common suffixes
-        if len(name) > 3 and name[-3:].lower() in [
-            "afc", "asv", "bsg", "cyc", "iii",
-            "(r)", "u19", "u20", "u21", "u22", "u23",
-            "ulf", "l1h", "l1q", "l2q", "l3q", "(w)", "bbk",
-        ]:
             name = name[:-3].strip()
     name = re.sub(r"[^A-Za-z ]+", "", name).title().strip()
     if name == "Tie":
         return "Draw"
-    return name.replace("  ", " ")
+    return re.sub(r"\s+", " ", name)
 
 
 def clean_event_name(event: str, sport: leagues.Sport) -> str:
@@ -449,4 +363,3 @@ def build_js_request(url, headers: dict, payload: dict) -> str:
     jsrequest += f"xhr.send('{param_str}');\n"
     jsrequest += "return xhr.response;"
     return jsrequest
-

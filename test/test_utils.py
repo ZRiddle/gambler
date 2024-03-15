@@ -30,8 +30,21 @@ from src import leagues, utils
         ("Kichenok L/Ostapenko J", leagues.Sport.TENNIS, "Kichenok & Ostapenko"),  # EveryGame
         ("Hsieh/Mertens", leagues.Sport.TENNIS, "Hsieh & Mertens"),  # EveryGame
 
+        ("Under", leagues.Sport.TENNIS, "Under"),
+        ("Over", leagues.Sport.TENNIS, "Over"),
     ]
 )
 def test_clean_name(name: str, sport: leagues.Sport, result: str):
     assert utils.clean_name(name, sport) == result
 
+
+@pytest.mark.parametrize(
+    "phrase,word,replacement,result",
+    [
+        ("The Rockets", "The", "", "Rockets"),
+        ("Basketball Jones", "Basketball", "", "Jones"),
+        ("Warszawa Slayers", "warszawa", "Warsaw", "Warsaw Slayers"),
+    ]
+)
+def test_remove_word(phrase: str, word: str, replacement: str, result: str):
+    assert utils.replace_word(phrase, word, replacement) == result

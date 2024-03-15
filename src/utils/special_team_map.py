@@ -15,6 +15,7 @@ SPECIAL_TEAM_MAP = {
     "Agropecuario Argentino": "Agropecuario",
     "AL Ahli Jeddah": "Ahli",
     "Al Ahly Cairo": "Ahly",
+    "Al Ain Abu Dhabi": "Ain",
     "Al Arabi Doha": "Arabi",
     "Al Hilal Riyadh": "Hilal",
     "Al Ittihad Alexandria": "Ittihad",
@@ -58,6 +59,7 @@ SPECIAL_TEAM_MAP = {
     "Atlantique Stade Rochelais": "Rochelle",
     "Atromitos Athens FC": "Atromitos",
     "AVS Futebol SAD": "Avs",
+    "Ayr United": "Ayr",
     "AZS PWSZ Nysa": "Stal Nysa",
 
     "Baie-Corneau Drakkar": "Baie Comeau Drakkar",
@@ -70,6 +72,8 @@ SPECIAL_TEAM_MAP = {
     "Barcelona Guayaquil": "Barcelona",
     "Basquet Coruna": "Coruna",
     "Basquet Menorca": "Menorca",
+    "BCM Gravelines Dunkerque": "Gravelines",
+    "BCM Gravelines-Dunkerque": "Gravelines",
     "Beijing Great Wall": "Beijing Jinyu",
     "Belgrano Cordoba": "Belgrano",
     "Bemer Pioneers Vorarlberg": "Pioneers Vorarlberg",
@@ -154,6 +158,7 @@ SPECIAL_TEAM_MAP = {
     "Club Libertad": "Libertad",
     "Club Melilla": "Melilla",
     "Club Nacional": "Nacional Asuncion",
+    "Club Necaxa": "Necaxa",
     "Club Nacional Football Montevi": "Nacional",
     "Club Olimpia": "Olimpia Asuncion",
     "Club Ourense": "Ourense",
@@ -191,12 +196,14 @@ SPECIAL_TEAM_MAP = {
     "Derby County": "Derby",
     "Desportivo Chaves": "Chaves",
     "Deportes Copiapo": "Copiapo",
+    "Deportes Tolima": "Tolima",
     "Diables Rouges de Briancon": "Briancon",
     "Diatec Trentino": "Trentino",
     "Dijon Fco": "Dijon",
     "Doncaster Rovers": "Doncaster",
     "Ducs d'Angers": "Angers",
     "Dukla Trencin": "Dukla",
+    "Dunfermline Athletic": "Dunfermline",
     "Dziki Warszawa": "Dziki Warshawa",
     "Dziugas Telsiai": "Dziugas",
 
@@ -212,6 +219,7 @@ SPECIAL_TEAM_MAP = {
     "Estudiantes de La Plata": "Estudiantes La Plata",
     "Estoril Praia": "Estoril",
     "Estrela Amadora": "Estrela",
+    "Estudiantes Rio Cuarto": "Estudiantes",
     # "Everton De Vina": "Everton Vina",
     "Everton De Vina Del Mar": "Everton Vina",
     "Everton Vina Del Mar": "Everton Vina",
@@ -262,6 +270,7 @@ SPECIAL_TEAM_MAP = {
     "Grasshoppers Zurich": "Grasshoppers",
     "Green Gully Cavaliers": "Green Gully",
     "Grenoble Bruleurs de Loups": "Grenoble",
+    "GS Caltex Seoul W": "Caltex",
     "Guangdong Southern Tigers": "Guangdong",
     "Gumi KB Stars": "Stars",
     "Gumi KB Insurance Stars": "Stars",
@@ -323,6 +332,7 @@ SPECIAL_TEAM_MAP = {
     "Kryvbas Kryvyi Rih": "Kryvbas",
     "Kubota Spears": "Spears Kubota",
 
+    "La Equidad Seguros": "Equidad",
     "Ladislav Havel 1956": "Havel",
     "Lazio Rome": "Lazio",
     "Les Aigles de Nice": "Nice",
@@ -385,6 +395,7 @@ SPECIAL_TEAM_MAP = {
     "North Dakota State": "North Dakota",
     "Northern Colorado": "Colorado",
     "Northern Districts": "North Knights",
+    "Northern Knights": "North Knights",
     "Northampton Town": "Northampton",
     "Nurnberg Ice Tigers": "Nuremberg Ice Tigers",
 
@@ -544,6 +555,7 @@ SPECIAL_TEAM_MAP = {
     "United Arab Emirates": "Uae",
     "Universidad Cesar Vallejo": "Cesar Vallejo",
     "US Quevilly Rouen": "Quevilly",
+    "USL Dunkerque": "Dunkerque",
     "UTSA": "Texas San Antonio",
 
     "Vanoli Cremona": "Cremona",
@@ -552,6 +564,8 @@ SPECIAL_TEAM_MAP = {
     "VfR Wormatia 08 Worms": "Wormatia Worms",
     "Victoria Bushrangers": "Victoria",
     "Virginia Commonwealth": "Commonwealth",
+    "Vitesse Arnheim": "Vitesse",
+    "Vitesse Arnhem": "Vitesse",
 
     "Waasland-Beveren": "Beveren",
     "West Ham United": "West Ham",
@@ -565,6 +579,9 @@ SPECIAL_TEAM_MAP = {
     "Wydad Athletic Club Casablanca": "Wydad Casablanca",
 
     "Xinjiang Magic Deer": "Xinjiang",
+
+    "Yokohama DeNa BayStars": "Yokohama Bay Stars",
+    "Yverdon-Sport": "Yverdon",
 
     "Zalgiris Vilnius": "Zalgiris",
     "Zeleziarne Podbrezova": "Sport Podbrezova",

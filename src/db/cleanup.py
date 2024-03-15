@@ -1,6 +1,6 @@
 import dataclasses as dc
 from src.db import *
-from src.special_team_map import SPECIAL_TEAM_MAP
+from src.utils.special_team_map import SPECIAL_TEAM_MAP
 from src.utils import SPORTS_WITHOUT_TEAM_NAMES
 
 
@@ -9,6 +9,7 @@ from src.utils import SPORTS_WITHOUT_TEAM_NAMES
 _DUMB_MATCHES = [
     "&",
     "Am",
+    "Asv",
     "Athletic",
     "Atletico",
     "Basket",
@@ -22,6 +23,7 @@ _DUMB_MATCHES = [
     "De",
     "Deportivo",
     "Den",
+    "East",
     "Eastern",
     "En",
     "Futbol",
@@ -43,11 +45,17 @@ _DUMB_MATCHES = [
     "South",
     "Southern",
     "Sport",
+    "Sporting",
     "Tech",
     "Town",
     "Tre",
+    "West",
     "Western",
+    "Wsg",
     "United",
+    "Uniao",
+    "Union",
+    "Unirea",
     "Virtus",
     "Volley",
 ]
