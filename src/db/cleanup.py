@@ -1,4 +1,4 @@
-
+import dataclasses as dc
 from src.db import *
 from src.special_team_map import SPECIAL_TEAM_MAP
 from src.utils import SPORTS_WITHOUT_TEAM_NAMES
@@ -10,6 +10,7 @@ _DUMB_MATCHES = [
     "&",
     "Am",
     "Athletic",
+    "Atletico",
     "Basket",
     "Bay",
     "Cal",
@@ -19,14 +20,18 @@ _DUMB_MATCHES = [
     "College",
     "County",
     "De",
+    "Deportivo",
     "Den",
     "Eastern",
     "En",
     "Futbol",
     "George",
+    "Hapoel",
     "Independiente",
+    "Jong",
     "Le",
     "Los",
+    "Maccabi",
     "North",
     "Northern",
     "Of",
@@ -37,6 +42,7 @@ _DUMB_MATCHES = [
     "Sao",
     "South",
     "Southern",
+    "Sport",
     "Tech",
     "Town",
     "Tre",
@@ -48,6 +54,24 @@ _DUMB_MATCHES = [
 
 _sports_without_team_names = [sport.capitalize() for sport in SPORTS_WITHOUT_TEAM_NAMES]
 
+
+@dc.dataclass
+class PossibleMatch:
+    """Possible match between two teams."""
+    match_str: str
+    event_str: str
+    ev_str: str
+
+    def log(self):
+        """Log the match."""
+        logger.info(green(self.match_str))
+        logger.info(self.event_str)
+        logger.info(self.ev_str)
+
+
+
+
+
 # Clean up similar team names in the database
 # Example: "Linkopings" vs "Linkoping"
 # Use event name and game time to match similar teams
@@ -55,6 +79,7 @@ def find_similar_teams(sport_id: int):
     special_team_keys_lower = {k.lower(): True for k in SPECIAL_TEAM_MAP.keys()}
     with get_session() as session:
         events_matched = []
+        matches = []
         # Get by sport
         events = (
             session.query(Event)
@@ -108,7 +133,7 @@ def find_similar_teams(sport_id: int):
                                 continue
                             longer_name = event_team if len(event_team) >= len(ev_team) else ev_team
                             shorter_name = event_team if len(event_team) < len(ev_team) else ev_team
-                            logger.info(f'Similar team names found:    "{longer_name}": "{shorter_name}",')
+                            # logger.info(f'Similar team names found:    "{longer_name}": "{shorter_name}",')
                             # Log event names and links
                             events_links = ev_links = ""
                             if event.bovada_link:
@@ -123,13 +148,24 @@ def find_similar_teams(sport_id: int):
                                 ev_links += f" | {ev.betonline_link}"
                             if ev.everygame_link:
                                 ev_links += f" | {ev.everygame_link}"
-                            logger.info(f" - {event.name}  {events_links}")
-                            logger.info(f" - {ev.name}  {ev_links}")
+                            # logger.info(f" - {event.name}  {events_links}")
+                            # logger.info(f" - {ev.name}  {ev_links}")
+                            matches.append(PossibleMatch(
+                                f'    "{longer_name}": "{shorter_name}",',
+                                f" - {event.name}  {events_links}",
+                                f" - {ev.name}  {ev_links}",
+                            ))
                             if ev not in events_matched:
                                 events_matched.append(ev)
                             if event not in events_matched:
                                 events_matched.append(event)
-
+        # Sort matches by match_str
+        matches.sort(key=lambda x: x.match_str)
+        for match in matches:
+            match.log()
+        with open("similar_teams.txt", "w") as f:
+            for match in matches:
+                f.write(f"{match.match_str}\n")
 
 if __name__ == "__main__":
     import sys
