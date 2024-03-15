@@ -169,7 +169,7 @@ def run(place_bets: bool = False, sleep_time: int = conf.CHECK_ALERT_SECONDS):
             time_since_scrape = time.time()
             async_fcns.scrape(src.bovada.SITE_NAME.lower(), all_sports=True)
             async_fcns.scrape(src.everygame.SITE_NAME.lower(), all_sports=True)
-            async_fcns.scrape(src.betonline.SITE_NAME.lower(), all_sports=True)
+            async_fcns.scrape(src.betonline.SITE_NAME.lower())
         try:
             if get_alerts(place_bets):
                 time_since_log = time.time()

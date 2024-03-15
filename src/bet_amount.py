@@ -3,7 +3,7 @@ from src import odds
 from src.const import Market
 from src.db import Line, PodAlert
 
-DEFAULT_BET_AMOUNT = 75
+DEFAULT_BET_AMOUNT = 100
 PROFITABLE_BET_MULTIPLIER = 2.5
 BET_MULT_BY_SPORT_ID = {
     1: 1.0,  # Soccer
@@ -13,8 +13,8 @@ BET_MULT_BY_SPORT_ID = {
     5: 1.1,  # Volleyball
 }
 BOOK_MULTIPLIER = {
-    1: 1.9,  # Bovada
-    3: 1.8,  # BetOnline
+    1: 1.8,  # Bovada
+    3: 1.4,  # BetOnline
     4: 1.2,  # Everygame
 }
 

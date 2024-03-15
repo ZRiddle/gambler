@@ -142,7 +142,7 @@ def _clean_doubles_name(name: str) -> str:
 
 def clean_name(name: str, sport: leagues.Sport) -> str:
     """Clean name for DB and for comparisons across books."""
-    name = unidecode(name)
+    name = unidecode(name.replace(".", ""))
     special_name = SPECIAL_TEAM_MAP.get(name)
     if special_name:
         # Special cases where we need to map the name
@@ -158,11 +158,10 @@ def clean_name(name: str, sport: leagues.Sport) -> str:
         .replace("(corners)", "")
         .replace("(bookings)", "")
         .replace("(wom)", "")
-        .replace(".", "")
         # .replace("to advance - ", "")
         .replace("lfc ", "")
         .replace("fc ", "")
-        .replace("sc ", "")
+        # .replace("sc ", "")
         .replace("bc ", "")
         .replace(" iii", "")
         .replace("(games)", "")
@@ -183,9 +182,22 @@ def clean_name(name: str, sport: leagues.Sport) -> str:
         .replace("farjestads", "farjestad")
         .replace("homenetmen", "homentmen")
         .replace("val dor", "valdor")
+        # Places
+        .replace("munchen", "munich")
+        .replace("warszawa", "warsaw")
+        # Location in name
+        .replace(" town", "")
+        .replace(" city", "")
+        .replace(" county", "")
+        # Sport in name
+        .replace("basketball", "")
         .replace(" basket", "")
         .replace(" volley", "")
         .replace("volley ", "")
+        # common middle things that don't matter
+        .replace(" de ", "")
+        .replace(" pfk ", "")
+
         .replace(" utd", " united")
         .replace("-", " ")
     ).strip()
@@ -200,17 +212,19 @@ def clean_name(name: str, sport: leagues.Sport) -> str:
             name = name[3:].strip()
         # Remove common prefixes
         if len(name) > 3 and name[:3].lower() in [
-            "bbk", "csd", "ehc", "ifk", "ihk", "kaa", "kks",
-            "lsb", "mfk", "mks",
-            "rsw", "rsb", "sku", "ssv", "tsg",
-            "uts", "utd", "vfb", "vfl", "zkk",
+            "adt", "bbk", "csd", "csm", "ehc", "fsv",
+            "hnk", "ifk", "ihk", "kaa", "kks", "ksp", "ktp",
+            "lsb", "mfk", "mke", "mks", "msk", "msv",
+            "pfk", "rsw", "rsb", "sbv", "sku", "ssv", "tsg",
+            "umf", "uts", "utd", "vfb", "vfl", "zkk",
         ]:
             name = name[3:].strip()
         if len(name) > 3 and name[-3] == " ":
             name = name[:-3].strip()
         # Remove common suffixes
         if len(name) > 3 and name[-3:].lower() in [
-            "afc", "cyc", "iii", "(r)", "u19", "u20", "u21", "u22", "u23",
+            "afc", "asv", "bsg", "cyc", "iii",
+            "(r)", "u19", "u20", "u21", "u22", "u23",
             "ulf", "l1h", "l1q", "l2q", "l3q", "(w)", "bbk",
         ]:
             name = name[:-3].strip()

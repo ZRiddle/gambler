@@ -330,7 +330,7 @@ def get_event_lines(
         json_data = get_event_data(event.betonline_link)
         event_data = json_data["EventOffering"]["PeriodEvents"]
     except:
-        logger.error(f"Bad data for event: {event}, data={json_data}")
+        logger.error(f"Bad data for event: {event}, EventOffering={json_data.get('EventOffering')}")
         return []
     lines = parse_event_lines(
         session, event_data, event, book, commit=commit, verbose=False,

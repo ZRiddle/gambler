@@ -10,9 +10,11 @@ from src import utils, leagues, const
 from src.bet.utils import yellow, green
 from src.bovada import logger
 from src.bovada import core as bv
-from src.bovada.bet import get_bet_status_update
 from src.db import get_session, Book, Bet
 
+_ADD_MISSING_BETS = False  # Add missing bets to db
+_DATE_FMT = "%Y-%m-%dT%H:%M:%S.%fZ"
+_DATE_FMT2 = "%Y-%m-%dT%H:%M:%SZ"
 
 _PERIOD_MAP = {
     "First": "1H",
@@ -34,7 +36,7 @@ _MARKET_MAP = {
 }
 
 
-def _update_bet_from_txn(bet: Bet, txn: dict):
+def _update_bet_from_txn(bet: Bet, txn: dict) -> Bet:
     """Update bet from txn."""
     if txn["outcome"] in ["No Action", "Push"]:
         outcome = txn["outcome"]
@@ -49,6 +51,7 @@ def _update_bet_from_txn(bet: Bet, txn: dict):
         bet.status = "SUCCESS"
         bet.graded_status = txn["outcome"].upper()
         bet.win_amount = txn["win_amount"]
+    return bet
 
 
 def update_bets_from_txns(n_pages: int = 3, update_all: bool = False):
@@ -105,6 +108,10 @@ def _parse_txn_response(json_data: dict) -> Dict[str, dict]:
             continue
         ref_id = refs[0]
         outcome = row["aggregate"].get("sports")
+        try:
+            created_at = dt.datetime.strptime(row.get("productGroupTimestamp"), _DATE_FMT)
+        except:
+            created_at = dt.datetime.strptime(row.get("productGroupTimestamp"), _DATE_FMT2)
         if not outcome:
             # Usually a deposit or withdrawal
             continue
@@ -158,6 +165,7 @@ def _parse_txn_response(json_data: dict) -> Dict[str, dict]:
         else:
             period = utils.clean_period_name(selection.get("period"))
         output[str(ref_id)] = {
+            "created_at": created_at,
             "is_settled": outcome["txType"] == "Settled",
             "line_name": line_name,
             "market": market,
@@ -212,6 +220,22 @@ def validate(n_pages: int = 50, verbose: bool = True):
                         match.ref_id = idx
                         _update_bet_from_txn(match, txn)
                         session.commit()
+                    elif _ADD_MISSING_BETS:
+                        logger.info(f"Adding missing bet to db: {idx}")
+                        new_bet = Bet(
+                            book_id=book.id,
+                            created_at=txn["created_at"],
+                            event_id=0,
+                            line_id=0,
+                            alert_id=-1,  # 0 is for arb
+                            bet_amount=txn["risk"],
+                            to_win=txn["win"],
+                            odds=txn["price"],
+                            ref_id=idx,
+                        )
+                        new_bet = _update_bet_from_txn(new_bet, txn)
+                        session.add(new_bet)
+                        session.commit()
 
             try:
                 scroll_next = resp.json().get("scroll").get("next").replace("#", "%23")
@@ -232,7 +256,7 @@ def search_for_failed_bet_match(txn: dict, failed_bets: List[Bet]) -> Optional[B
             if bet.line.name == txn["line_name"] and float(bet.line.value or 0) == txn["value"]:
                 logger.info(green(f"Match found: {bet}"))
                 return bet
-            logger.info(yellow(f"Possible Match found: {bet} - some mismatch??"))
+            logger.info(yellow(f"Possible Match found: {bet} - some mismatch?? {bet.line.value} = {txn['value']}?"))
     return None
 
 

@@ -21,7 +21,7 @@ from src.match_bet.core import *
 warnings.simplefilter("ignore", category=sa_exc.SAWarning)
 
 _BATCH_SIZE = 1000
-_SLEEP_TIME = 0.01
+_SLEEP_TIME = 0.1
 _PLACE_BETS = True
 MIN_PROFIT = 0
 

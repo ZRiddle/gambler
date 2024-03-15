@@ -108,14 +108,14 @@ def print_bet_stats():
             f"Overall  \t‖ "
             f"{n_bets:4,.0f}\t"
             f"{dollar_str(risked, 5)}\t"
-            f" {dollar_str(won - risked)}\t"
+            f" {dollar_str(won - risked)} "
             f" {(won - risked)/risked:6.1%}\t‖ "
             f"{n_open_bets:4,.0f}\t"
             f"{dollar_str(open_risked)}\t‖"
-            f"{dollar_str(net_deposit)}"
+            f"{dollar_str(net_deposit - net_withdraw)}"
             f"{dollar_str(total_balance, 5)} "
             f"{dollar_str(total_balance - net_deposit + net_withdraw, 4)}\t"
-            f"{((total_balance + net_withdraw) / net_deposit) - 1:6.1%}"
+            f"{((total_balance + net_withdraw) / (net_deposit - net_withdraw)) - 1:6.1%}"
         )))
         logger.info(sep)
 

@@ -4,6 +4,7 @@ import click
 
 from src import db, async_fcns
 from src.bovada import txn_history
+from src.db.cleanup import find_similar_teams
 from src.match_bet import arb
 from src.report import stats
 from src.pod import fetch as pod
@@ -161,6 +162,18 @@ def bet_stats(
     if daily:
         return stats.print_daily_bet_stats()
     return stats.print_bet_stats()
+
+
+@main.command("clean")
+@click.option(
+    "--sport-id",
+    "-s",
+    default=1,
+    help="Sport ID to look for similar names."
+)
+def clean(sport_id: int):
+    find_similar_teams(sport_id=sport_id)
+
 
 
 @main.group("db")
