@@ -1,13 +1,14 @@
 from typing import Dict
 
-from src import betonline, betus, bovada, everygame
+from src import betonline, betus, bovada, everygame, nitro
 import src.betonline.txn_history
 import src.bovada.txn_history
 import src.everygame.txn_history
 import src.betonline.scrape
-import src.betus.scrape
+# import src.betus.scrape
 import src.bovada.scrape
 import src.everygame.scrape
+# import src.nitro.scrape
 from src.bovada import bet as bovada_bet
 from src.betonline import bet as betonline_bet
 from src.everygame import bet as everygame_bet
@@ -25,6 +26,7 @@ SITE_SCRAPE_FCN: Dict[str, callable] = {
     bovada.SITE_NAME.lower(): bovada.scrape.scrape_lines,
     everygame.SITE_NAME.lower(): everygame.scrape.scrape_lines,
     # betus.SITE_NAME.lower(): betus.scrape.scrape_lines,
+    # nitro.SITE_NAME.lower(): nitro.scrape.scrape_games,
 }
 
 BET_FCN_BY_BOOK = {

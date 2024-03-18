@@ -3,7 +3,7 @@
 RE_SCRAPE_MINUTES = 30  # Re-scrape lines every X minutes
 RE_AUTH_MINUTES = 10  # Re-check authentications every X minutes
 CLI_PRINT_MINUTES = 2  # Print CLI every X minutes if no new alerts
-CHECK_ALERT_SECONDS = 3.3  # Check for new alerts every X seconds
+CHECK_ALERT_SECONDS = 3  # Check for new alerts every X seconds
 MIN_EVENT_MATCH_SCORE = 3.0  # Min score for an alert to be considered a match
 MIN_PROFIT_PERCENT = 0.0099  # Min profit percent to place a bet
 
@@ -15,6 +15,7 @@ CACHE_MAX_SIZE = 1024  # Max size of the cache
 ALLOW_PARTIAL_VALUE_MATCH = False
 
 PRINT_ALL_LINES = False
+PRINT_ALL_EVENTS = False
 
 
 class Bovada:
@@ -26,8 +27,16 @@ class BetOnline:
     IS_BETTING_ACTIVE = True
     USE_PROXY = False
 
+class BetWhale:
+    IS_BETTING_ACTIVE = False
+    USE_PROXY = False
+
 class EveryGame:
     IS_BETTING_ACTIVE = True
+    USE_PROXY = False
+
+class Nitro:
+    IS_BETTING_ACTIVE = False
     USE_PROXY = False
 
 # Newest first

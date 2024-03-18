@@ -3,8 +3,30 @@ from src import odds
 from src.const import Market
 from src.db import Line, PodAlert
 
-DEFAULT_BET_AMOUNT = 85
-PROFITABLE_BET_MULTIPLIER = 2.5
+DEFAULT_BET_AMOUNT = 40
+PROFITABLE_BET_MULTIPLIER = 1.1
+GOOD_LEAGUE_MULTIPLIER = 3.5
+GOOD_LEAGUES = [
+    "NBA",
+    "NCAA",
+    "UEFA Europa League",
+    "Copa Argentina",
+    "Club Friendlies",
+    "Copa do Brasil",
+    "Premier League 2 U21",
+    "LOI Premier Division",
+    "PBA Cup",
+    "CFL",
+    "FNL",
+    "CONCACAF Champions Cup",
+    "Tercera Division RFEF",
+    "Superliga",
+    "NBL",
+    "League One",
+    "Eredivisie",
+    "Stars League",
+    "Segunda Division",
+]
 BET_MULT_BY_SPORT_ID = {
     1: 1.0,  # Soccer
     2: 0.4,  # Tennis
@@ -13,9 +35,10 @@ BET_MULT_BY_SPORT_ID = {
     5: 1.1,  # Volleyball
 }
 BOOK_MULTIPLIER = {
-    1: 1.8,  # Bovada
-    3: 1.4,  # BetOnline
+    1: 1.5,  # Bovada
+    3: 1.5,  # BetOnline
     4: 1.2,  # Everygame
+    5: 0.2,  # Nitro
 }
 
 def is_exact_value_match(line: Line, alert: PodAlert) -> bool:
@@ -37,6 +60,7 @@ def get_bet_amount(line: Line, alert: PodAlert) -> float:
     if line.last_odds > 450:
         # Assume this is bad scraping
         return 1.0
+
     ev = odds.compute_ev_profit(int(line.last_odds), int(alert.no_vig_price))
     amount = BET_MULT_BY_SPORT_ID.get(alert.sport_id, 1.0) * DEFAULT_BET_AMOUNT
 
@@ -50,6 +74,9 @@ def get_bet_amount(line: Line, alert: PodAlert) -> float:
 
     if is_profitable_bet(line):
         amount *= PROFITABLE_BET_MULTIPLIER
+
+    if line.event.league not in GOOD_LEAGUES:
+        amount *= GOOD_LEAGUE_MULTIPLIER
 
     # Add multiplier based on odds
     if line.last_odds >= 400:

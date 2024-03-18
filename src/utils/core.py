@@ -68,6 +68,10 @@ _TOTAL_MATCHES = [
 
 def replace_word(phrase: str, old: str, new: str = "", flags=re.IGNORECASE) -> str:
     """Remove word from phrase."""
+    # Don't apply if it will make the phrase the empty string
+    if new == "" and len(phrase) == len(old):
+        return phrase
+
     pattern = r'(^|\s){}($|\s)'.format(re.escape(old))
     replacement = r'\1{}\2'.format(new)
     return re.sub(pattern, replacement, phrase, flags=flags).strip()
@@ -145,7 +149,13 @@ def clean_name(name: str, sport: leagues.Sport) -> str:
     name = re.sub(r"[^A-Za-z ]+", "", name).title().strip()
     if name == "Tie":
         return "Draw"
-    return re.sub(r"\s+", " ", name)
+    name = re.sub(r"\s+", " ", name)
+    # Check name map again
+    special_name = SPECIAL_TEAM_MAP.get(name)
+    if special_name:
+        # Special cases where we need to map the name
+        return special_name
+    return name
 
 
 def clean_event_name(event: str, sport: leagues.Sport) -> str:
@@ -162,11 +172,13 @@ def clean_period_name(period: str, verbose: bool = True) -> str:
     period = period.replace("Live", "").replace("live", "").strip()
     if (
         "regulation" in period.lower() or period.lower() in ["80 mins"]
+        or "(Regular Time)" in period
     ):
         return "Reg"
     if (
         not period
-        or period.lower() in ["game", "match", "bout", "game lines"]
+        or period.lower() in ["game", "match", "bout", "game lines", "match winner"]
+        or "(Inc. OT & Pen)" in period
     ):
         return "Game"
     if (
@@ -176,7 +188,7 @@ def clean_period_name(period: str, verbose: bool = True) -> str:
     ):
         return "1H"
     if (
-        period.lower() in ["2nd half", "2nd period", "2nd set", "second half"]
+        period.lower() in ["2nd half", "second half"]
         or "2nd half" in period.lower() or "second half" in period.lower()
     ):
         return "2H"
@@ -197,12 +209,17 @@ def clean_period_name(period: str, verbose: bool = True) -> str:
         period.lower() in [
             "q2", "2nd quarter", "second quarter", "second set", "s2", "second period", "p2", "2nd period", "2nd inning",
         ]
-        or "2nd quarter" in period.lower() or "second quarter" in period.lower()
+        or "2nd quarter" in period.lower()
+        or "2nd period" in period.lower()
+        or "second quarter" in period.lower()
+        or "2nd set" in period.lower()
     ):
         return "Q2"
     if (
         period.lower() in ["q3", "3rd quarter", "third quarter", "third set", "s3", "third period", "p3", "3rd period"]
-        or "3rd quarter" in period.lower() or "third quarter" in period.lower()
+        or "3rd quarter" in period.lower()
+        or "3rd period" in period.lower()
+        or "third quarter" in period.lower()
     ):
         return "Q3"
     if (

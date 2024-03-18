@@ -25,6 +25,9 @@ class Event(Base, BaseMixin):
     betonline_link = Column(String)
     betus_link = Column(String)
     everygame_link = Column(String)
+    nitro_link = Column(String)
+    betwhale_link = Column(String)
+    global_id = Column(Integer, nullable=True)
     created_at = Column(DateTime, default=dt.datetime.utcnow)
 
     @classmethod
@@ -51,8 +54,24 @@ class Event(Base, BaseMixin):
             elif start_date.minute > 0:
                 start_date = start_date.replace(minute=15)
         kwargs["start_date"] = start_date
-        instance = session.query(cls).filter_by(**kwargs).first()
+        # First try to get by global id if it exists
+        if kwargs.get("global_id"):
+            instance = session.query(cls).filter_by(global_id=kwargs["global_id"]).first()
+            if instance:
+                # Update the start date in case it changed and commit if needed
+                instance.start_date = kwargs["start_date"]
+                if commit:
+                    session.commit()
+                return instance
+        instance = session.query(cls).filter_by(
+            start_date=kwargs.get("start_date"),
+            sport_id=kwargs.get("sport_id"),
+            team1_id=kwargs["team1_id"],
+            team2_id=kwargs["team2_id"],
+        ).first()
         if instance:
+            if kwargs.get("global_id"):
+                instance.global_id = kwargs["global_id"]
             return instance
         # Also try switching team1 and team2
         instance = session.query(cls).filter_by(
@@ -62,6 +81,8 @@ class Event(Base, BaseMixin):
             team2_id=kwargs["team1_id"],
         ).first()
         if instance:
+            if kwargs.get("global_id"):
+                instance.global_id = kwargs["global_id"]
             return instance
 
         if verbose:

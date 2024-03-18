@@ -134,9 +134,9 @@ def refresh_auth_if_bad():
         )
 
     if resp.status_code != 200:
-        logger.error(f"❌ Failed to refresh Auth Token: {resp.status_code} - {resp.text[:300]}")
+        logger.error(f"❌  Failed to refresh Auth Token: {resp.status_code} - {resp.text[:300]}")
         return
-    logger.info("✅ Auth token is good")
+    logger.info("✅  Auth token is good")
     return
 
 
@@ -160,7 +160,7 @@ def refresh_auth_token():
         data=body,
     )
     if resp.status_code != 200:
-        logger.error(f"❌ Failed to refresh auth token: {resp.status_code} - {resp.text} - {resp.reason}")
+        logger.error(f"❌  Failed to refresh auth token: {resp.status_code} - {resp.text} - {resp.reason}")
         raise ValueError("Failed to refresh auth token")
     # Save data
     with open(_AUTH_TOKEN_FILEPATH, "w") as f:

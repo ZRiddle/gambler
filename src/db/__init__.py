@@ -19,6 +19,8 @@ _ALL_BOOKS = [
     "BetUS",
     "BetOnline",
     "EveryGame",
+    "Nitro",
+    "BetWhale",
 ]
 
 ALL_SPORTS = [
@@ -151,4 +153,4 @@ def init_db():
                 session.add(Book(name=bk))
 
         session.commit()
-    print("Initialized db")
+    logger.info("Initialized db")

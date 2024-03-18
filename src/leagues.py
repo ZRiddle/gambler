@@ -12,7 +12,9 @@ class Sport(Enum):
     CRICKET = "CRICKET"
     DARTS = "DARTS"
     ESPORTS = "ESPORTS"
+    FLOORBALL = "FLOORBALL"
     FOOTBALL = "FOOTBALL"
+    FUTSAL = "FUTSAL"
     HANDBALL = "HANDBALL"
     HOCKEY = "HOCKEY"
     MMA = "MMA"
@@ -20,6 +22,7 @@ class Sport(Enum):
     RUGBY_UNION = "RUGBY UNION"
     SOCCER = "SOCCER"
     SNOOKER = "SNOOKER"
+    SUMO = "SUMO"
     TENNIS = "TENNIS"
     TABLE_TENNIS = "TABLE TENNIS"
     VOLLEYBALL = "VOLLEYBALL"
@@ -32,6 +35,16 @@ class Sport(Enum):
         if self.value == self.MMA.value:
             return self.value
         return self.value.title()
+
+    @classmethod
+    def get_sport(cls, sport: str) -> "Sport":
+        if sport.upper() == "ICE HOCKEY":
+            return cls.HOCKEY
+        for s in cls:
+            if s.value == sport.upper():
+                return s
+        return cls.OTHER
+
 
 # Sports not being monitored by POD alerts
 ADDITIONAL_SPORTS = [

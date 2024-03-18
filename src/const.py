@@ -7,6 +7,8 @@ class Market:
 
     SET_SPREAD = "Set Spread"
     SET_TOTAL = "Set Total"
+    ROUND_SPREAD = "Round Spread"
+    ROUND_TOTAL = "Round Total"
     BOTH_TEAMS_TO_SCORE = "Both Teams to Score"
     TEAM_TO_SCORE_FIRST = "Team to Score First"
     TEAM_TO_SCORE_LAST = "Team to Score Last"

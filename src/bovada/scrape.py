@@ -332,9 +332,10 @@ def parse_lines(
     return output
 
 
-#@cachetools.func.ttl_cache(maxsize=conf.CACHE_MAX_SIZE, ttl=conf.CACHE_TTL)
+@cachetools.func.ttl_cache(maxsize=conf.CACHE_MAX_SIZE, ttl=conf.CACHE_TTL)
 def get_event_data(web_url: str) -> list:
     """Get lines for a specific event."""
+    # logger.debug(f"url not cached: {web_url}")
     url = bv.EVENT_URL.format(web_url.split("sports/")[-1])
     resp = requests.get(
         url,
@@ -344,20 +345,6 @@ def get_event_data(web_url: str) -> list:
     if resp.status_code != 200:
         raise ValueError(f"({resp.reason}) Failed to get event lines for {url}")
     return resp.json()
-
-
-def refresh_league_data(session: Session, sport: leagues.Sport, event_url: str):
-    """Refresh league data."""
-    book = Book.get_by_name(session, name=bv.SITE_NAME)
-    url_args = event_url.split("sports/")[-1]
-    url_args = url_args[:url_args.rfind("/")]
-    resp = _fetch_data(bv.BASE_URL.format(url_args))
-    if resp is None or not resp.ok:
-        logger.error(f"Failed to get league data for {bv.BASE_URL.format(url_args)}")
-        return
-
-    _parse_json_data(session, book, sport, resp.json())
-    session.commit()
 
 
 def find_event_lines(

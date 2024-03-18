@@ -12,6 +12,7 @@ from src.bovada import logger
 from src.bovada import core as bv
 from src.db import get_session, Book, Bet
 
+_ALLOW_PARTIAL_MATCH = False
 _ADD_MISSING_BETS = False  # Add missing bets to db
 _DATE_FMT = "%Y-%m-%dT%H:%M:%S.%fZ"
 _DATE_FMT2 = "%Y-%m-%dT%H:%M:%SZ"
@@ -29,6 +30,7 @@ _MARKET_MAP = {
     'Main Dynamic Asian Handicap': const.Market.SPREAD,
     'Main Dynamic Asian Goal Handicap': const.Market.SPREAD,
     'Handicap - Asian - Sets': const.Market.SET_SPREAD,
+    "Main Dynamic Asian Runline": const.Market.SPREAD,
 
     'Main Dynamic Over/Under': const.Market.TOTAL,
 
@@ -121,6 +123,8 @@ def _parse_txn_response(json_data: dict) -> Dict[str, dict]:
             continue
         selection = outcome.get("selections", [{}])[0]
         sport_name = selection.get("event", {}).get("path", "").split(" - ")[0]
+        if sport_name == "UFC/MMA":
+            sport_name = "MMA"
         sport = leagues.Sport(sport_name.upper())
         # print(outcome)
         market_raw = selection.get("market", {}).get("description")
@@ -156,9 +160,13 @@ def _parse_txn_response(json_data: dict) -> Dict[str, dict]:
             line_name = utils.clean_name(selection.get("description").replace("- 1H ", "").replace("- L1H ", "").split("/*")[0], sport)
         else:
             if "/*" in selection.get("description"):
-                line_name = selection.get("description").replace("- 1H ", "").replace("- L1H ", "").split("/*")[0]
+                line_name = utils.clean_name(
+                    selection.get("description").replace("- 1H ", "").replace("- L1H ", "").split("/*")[0], sport
+                )
             else:
-                line_name = utils.clean_name(selection.get("description").replace("- 1H ", "").replace("- L1H ", ""), sport)
+                line_name = utils.clean_name(
+                    selection.get("description").replace("- 1H ", "").replace("- L1H ", ""), sport
+                )
 
         if selection.get("period") in _PERIOD_MAP:
             period = _PERIOD_MAP[selection.get("period")]
@@ -256,11 +264,18 @@ def search_for_failed_bet_match(txn: dict, failed_bets: List[Bet]) -> Optional[B
             if bet.line.name == txn["line_name"] and float(bet.line.value or 0) == txn["value"]:
                 logger.info(green(f"Match found: {bet}"))
                 return bet
-            logger.info(yellow(f"Possible Match found: {bet} - some mismatch?? {bet.line.value} = {txn['value']}?"))
+
+            if txn["line_name"] in bet.line.name:
+                logger.info(yellow(f"Possible Match found: {bet} - some mismatch?? {bet.line.value} = {txn['value']}?"))
+                if _ALLOW_PARTIAL_MATCH:
+                    logger.info(
+                        green(f"Allowing partial match: {bet}")
+                    )
+                    return bet
     return None
 
 
 if __name__ == "__main__":
-    validate(80)
+    validate(20)
     # update_bets_from_txns(15)
     logger.info("Done!")

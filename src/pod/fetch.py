@@ -14,6 +14,8 @@ from src import global_config as conf
 import src.betonline.scrape
 import src.bovada.scrape
 import src.everygame.scrape
+# import src.nitro
+# import src.nitro.scrape
 
 
 def get_alerts(place_bets: bool = False) -> bool:
@@ -167,6 +169,7 @@ def run(place_bets: bool = False, sleep_time: int = conf.CHECK_ALERT_SECONDS):
                     pass
         if time.time() - time_since_scrape >= conf.RE_SCRAPE_MINUTES*60:
             time_since_scrape = time.time()
+            # async_fcns.scrape(src.nitro.SITE_NAME.lower(), all_sports=True)
             async_fcns.scrape(src.bovada.SITE_NAME.lower(), all_sports=True)
             async_fcns.scrape(src.everygame.SITE_NAME.lower(), all_sports=True)
             async_fcns.scrape(src.betonline.SITE_NAME.lower(), all_sports=True)
