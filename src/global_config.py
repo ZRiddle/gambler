@@ -28,7 +28,7 @@ class BetOnline:
     USE_PROXY = False
 
 class BetWhale:
-    IS_BETTING_ACTIVE = False
+    IS_BETTING_ACTIVE = True
     USE_PROXY = False
 
 class EveryGame:
@@ -41,16 +41,20 @@ class Nitro:
 
 # Newest first
 BOOK_DEPOSITS = {
+"bovada": [508.67, 501.95, 411.87, 236.06, 145.05, 310.03, 50.81, 1543.59],
     "betonline": [200.04, 252.22, 499, 1001.80],
-    "bovada": [508.67, 501.95, 411.87, 236.06, 145.05, 310.03, 50.81, 1543.59],
-    "everygame": [1001.38, 2000.63, 1805.39, 614.73, 597.52, 1239.03, 148.01],
     "betus": [],
+    "everygame": [1001.38, 2000.63, 1805.39, 614.73, 597.52, 1239.03, 148.01],
+    "nitro": [],
+    "betwhale": [1000.53],
 }
 
 # Newest first
 BOOK_WITHDRAWS = {
-    "betonline": [1500.0, 2000.0],
-    "bovada": [],
-    "everygame": [],
+    "bovada": [1000.0],
     "betus": [],
+    "betonline": [1500.0, 2000.0],
+    "everygame": [],
+    "nitro": [],
+    "betwhale": [],
 }

@@ -1,4 +1,4 @@
-"""Scrape data from Bovada's website."""
+"""Scrape data from BetWhale's website."""
 import datetime as dt
 import cachetools.func
 import re
@@ -12,8 +12,8 @@ from sqlalchemy.orm import Session
 from src import leagues, utils, odds, const
 from src import global_config as conf
 from src.bet.utils import red
-from src.nitro import logger
-from src.nitro import core as nb
+from src.betwhale import logger
+from src.betwhale import core as bw
 from src.db import get_session, Book, Sport, Event, Line, Team, PodAlert, get_matching_lines
 from src.proxy import get_smart_proxy_dict
 
@@ -23,22 +23,20 @@ _BATCH_SIZE = 500
 
 def _create_url(
     sport: leagues.Sport,
+    category: str,
     tournament_name: str,
     tournament_id: int,
     home_team: str,
     away_team: str,
     event_id: int,
 ) -> str:
-    """Create the URL to get events.
-
-    Format is:
-    https://ultraplay.nitrobetting.eu/sport/ice-hockey/usa/ahl-71736/match/charlotte-checkers-springfield-thunderbirds-3349507
-    """
+    """Create the URL to get events."""
     sport_name = sport.name.lower().replace(" ", "-")
     if sport_name == "hockey":
         sport_name = "ice-hockey"
-    return nb.EVENTS_URL.format(
+    return bw.EVENTS_URL.format(
         sport_name=sport_name,
+        category=re.sub(r'\W+', '-', category.lower().replace(" ", "-")),
         tournament_name=re.sub(r'\W+', '-', tournament_name.lower().replace(" ", "-")),
         tournament_id=tournament_id,
         home_team=re.sub(r'\W+', '-', home_team.lower().replace(" ", "-")),
@@ -50,9 +48,9 @@ def _create_url(
 def _fetch_events() -> List[dict]:
     """Fetch all events."""
     if _USE_PROXY:
-        resp = requests.get(nb.EVENTS_URL, headers=nb.HEADERS, proxies=get_smart_proxy_dict(), verify=False)
+        resp = requests.get(bw.EVENTS_URL, headers=bw.HEADERS, proxies=get_smart_proxy_dict(), verify=False)
     else:
-        resp = requests.get(nb.EVENTS_URL, headers=nb.HEADERS, verify=False)
+        resp = requests.get(bw.EVENTS_URL, headers=bw.HEADERS, verify=False)
     if resp.status_code != 200:
         logger.error(f"Failed to get events: {resp.status_code} - {resp.text}")
         # raise error to avoid caching bad data
@@ -106,6 +104,7 @@ def parse_events() -> tuple[Dict[int, dict], Dict[int, int]]:
         sport = leagues.Sport.get_sport(event["SportType"]["Name"])
         url = _create_url(
             sport=sport,
+            category=event["Category"]["Name"],
             tournament_name=event["Tournament"]["Name"],
             tournament_id=tournament_id,
             home_team=event["HomeTeamName"],
@@ -131,7 +130,7 @@ def parse_events() -> tuple[Dict[int, dict], Dict[int, int]]:
 
 
 def scrape_games(**kwargs) -> List[Event]:
-    """Scrape games from NitroBetting's website."""
+    """Scrape games from BetWhale's website."""
     with get_session() as session:
         try:
             events, _ = parse_events()
@@ -162,7 +161,7 @@ def _parse_events(
         sport_id = Sport.get_or_create(session, name=sport.capitalize(), commit=True, verbose=True).id
         for row in event_list:
             game_datetime = row["date"]
-            if dt.datetime.utcnow() + dt.timedelta(hours=conf.MAX_EVENT_START_OFFSET_HOURS) < game_datetime:
+            if dt.datetime.utcnow() + dt.timedelta(days=10) < game_datetime:
                 continue
             num_events += 1
             team1 = Team.get_or_create(session, commit=True, verbose=True, name=row["home_team"], sport_id=sport_id)
@@ -181,7 +180,7 @@ def _parse_events(
                 new_event.name = f"{team1.name} vs {team2.name}"
             if not new_event.league:
                 new_event.league = row["league"]
-            new_event.nitro_link = row["url"]
+            new_event.betwhale_link = row["url"]
             session.commit()
             output.append(new_event)
             if conf.PRINT_ALL_EVENTS:
@@ -207,7 +206,6 @@ def get_event_lines(
     session: Session,
     event: Event,
     commit: bool = True,
-    all_lines: bool = True,
     **kwargs,
 ) -> List[Line]:
     """Get lines for an event.
@@ -221,7 +219,7 @@ def get_event_lines(
         commit: Commit to DB.
         all_lines: Get all lines - used for arbing.
     """
-    if event.nitro_link is None:
+    if event.betwhale_link is None:
         return []
     try:
         # This will be cached, so fine to call a bunch
@@ -244,16 +242,16 @@ def get_event_lines(
         logger.error(red(f"Failed to find event in tournament data: {event.global_id}, {tournament_data.keys()}"))
         return []
 
-    book = Book.get_by_name(session, nb.SITE_NAME)
+    book = Book.get_by_name(session, bw.SITE_NAME)
     event_data = tournament_data[event.global_id]
     basic_lines = parse_lines(
-        session, event_metadata, event_data, event, book, commit=commit, verbose=False, all_lines=all_lines,
+        session, event_metadata, event_data, event, book, commit=commit, verbose=False,
     )
     # Try to get additional game lines
     try:
         game_data = get_data_by_game(event.global_id)
         return basic_lines + parse_lines(
-            session, event_metadata, game_data, event, book, commit=commit, verbose=False, all_lines=all_lines,
+            session, event_metadata, game_data, event, book, commit=commit, verbose=False,
         )
     except Exception as e:
         logger.error(red(f"Failed to get game data: {event.global_id} - {e}"))
@@ -269,8 +267,8 @@ def get_data_by_tournament_id(tournament_id: int) -> Dict[int, dict]:
     else:
         proxies = None
     resp = requests.get(
-        nb.TOURNAMENT_URL.format(tournament_id),
-        headers = nb.HEADERS,
+        bw.TOURNAMENT_URL.format(tournament_id),
+        headers = bw.HEADERS,
         proxies = proxies,
         verify = False,
     )
@@ -291,8 +289,8 @@ def get_data_by_game(game_id: int) -> dict:
     else:
         proxies = None
     resp = requests.get(
-        nb.GAME_URL.format(game_id),
-        headers = nb.HEADERS,
+        bw.GAME_URL.format(game_id),
+        headers = bw.HEADERS,
         proxies = proxies,
         verify = False,
     )
@@ -374,17 +372,16 @@ def parse_lines(
         try:
             if market_name == const.Market.DOUBLE_CHANCE:
                 # DoubleChance has 2 moneyline outcomes split by "/"
-                names = (
-                    line["Title"]
-                    .replace("- REG", "")
-                    .replace("/ Tie", "/ Draw")
-                    .replace("- 1H", "")
-                    .strip()
-                    .split(" or ")
-                )
-                line_name = (
-                    f"{utils.clean_name(names[0].strip(), sport)} or {utils.clean_name(names[1].strip(), sport)}"
-                )
+                # Eiether 1X or 12 or X2
+                if line["Title"] == "1X":
+                    line_name = f"{event_metadata['home_team']} or Draw"
+                elif line["Title"] == "12":
+                    line_name = f"{event_metadata['home_team']} or {event_metadata['away_team']}"
+                elif line["Title"] == "X2":
+                    line_name = f"Draw or {event_metadata['away_team']}"
+                else:
+                    logger.error(red(f"Bad double chance line: {line}"))
+                    line_name = "Unknown"
             else:
                 line_name = utils.clean_name(line["Title"].strip(), sport)
         except Exception as e:
@@ -444,6 +441,7 @@ def _get_market(market_name: str, event_metadata: dict, sport: leagues.Sport) ->
             f"{team_name} Totals" in market_name or
             f"{team_name} Total Goals" in market_name or
             f"{team_name} Total Points" in market_name or
+            f"{team_name} Total Runs" in market_name or
             f"{team_name} Points" in market_name
         ):
             return f"Total - {utils.clean_name(team_name, sport)}"
@@ -453,13 +451,18 @@ def _get_market(market_name: str, event_metadata: dict, sport: leagues.Sport) ->
 if __name__ == "__main__":
     import sys
     match_name = sys.argv[1]
+    try:
+        commit = sys.argv[2] == "commit"
+    except IndexError:
+        commit = False
     # find events matching name and get lines
     conf.PRINT_ALL_LINES = True
     with get_session() as session:
         events = session.query(Event).filter(
             Event.name.ilike(f"%{match_name}%"),
-            Event.nitro_link.isnot(None),
+            Event.betwhale_link.isnot(None),
+            Event.start_date > dt.datetime.utcnow(),
         ).all()
         for event in events:
             print(event)
-            lines = get_event_lines(session, event, commit=False)
+            lines = get_event_lines(session, event, commit=commit)

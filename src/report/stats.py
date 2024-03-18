@@ -26,6 +26,15 @@ order by 1
 
 """
 
+_BOOK_NAME_LOOKUP = {
+    1: "Bovada",
+    2: "BetUS",
+    3: "BetOnline",
+    4: "EveryGame",
+    5: "Nitro",
+    6: "BetWhale",
+}
+
 
 def dollar_str(value: float, n: int = 4) -> str:
     """Format a number as a dollar amount."""
@@ -70,23 +79,26 @@ def print_bet_stats():
         logger.info(sep)
         logger.info(header)
         logger.info(sep)
-        for book_id in set(b.book_id for b in bets):
+        all_books = set(b.book_id for b in bets)
+        all_books.add(6)
+        for book_id in all_books:
+            book_name = _BOOK_NAME_LOOKUP[book_id]
             book_bets = [b for b in bets if b.book_id == book_id]
             book_open_bets = [b for b in open_bets if b.book_id == book_id]
             n_bets = len(book_bets)
-            risked = sum(b.bet_amount for b in book_bets)
-            won = sum(b.win_amount for b in book_bets)
+            risked = sum(b.bet_amount for b in book_bets) + 0.001
+            won = sum(b.win_amount for b in book_bets) + 0.001
             n_open_bets = len(book_open_bets)
             open_risked = sum(b.bet_amount for b in book_open_bets)
 
-            deposits = sum(conf.BOOK_DEPOSITS.get(book_bets[0].book.name.lower(), [0]))
-            withdraws = sum(conf.BOOK_WITHDRAWS.get(book_bets[0].book.name.lower(), [0]))
-            free_balance = get_book_balance(book_bets[0].book.name)
+            deposits = sum(conf.BOOK_DEPOSITS.get(book_name.lower(), [0]))
+            withdraws = sum(conf.BOOK_WITHDRAWS.get(book_name.lower(), [0]))
+            free_balance = get_book_balance(book_name.lower())
             profit = free_balance + open_risked
             total_balance += profit
 
             logger.info(
-                f"{book_bets[0].book.name:<12}‖ "
+                f"{book_name:<12}‖ "
                 f"{n_bets:5,.0f}\t"
                 f"{dollar_str(risked, 5)}\t"
                 f" {dollar_str(won - risked)}\t"
@@ -109,7 +121,7 @@ def print_bet_stats():
             f"{n_bets:4,.0f}\t"
             f"{dollar_str(risked, 5)}\t"
             f" {dollar_str(won - risked)}"
-            f" {(won - risked)/risked:6.1%} ‖ "
+            f" {(won - risked)/risked:6.1%}  ‖ "
             f"{n_open_bets:4,.0f}\t"
             f"{dollar_str(open_risked)}\t‖"
             f"{dollar_str(net_deposit - net_withdraw)}"

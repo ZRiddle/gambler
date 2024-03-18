@@ -145,8 +145,9 @@ MARKET_MAP: Dict[str, str] = {
     "will there be a sending off (red card)?": Market.RED_CARD,
     "will the game go to shootout?": "ShootOut",
 
-    # Nitro MoneyLines
+    # Nitro/BetWhale MoneyLines
     "1st half - winner": Market.MONEYLINE,
+    "2nd half - winner": Market.MONEYLINE,
     "1st set - winner": Market.MONEYLINE,
     "2nd set - winner": Market.MONEYLINE,
     "3rd set - winner": Market.MONEYLINE,
@@ -166,8 +167,12 @@ MARKET_MAP: Dict[str, str] = {
     "1st period - 1x2": Market.MONEYLINE,  # 3-way hockey moneyline
     "2nd period - 1x2": Market.MONEYLINE,  # 3-way hockey moneyline
     "3rd period - 1x2": Market.MONEYLINE,  # 3-way hockey moneyline
+    "1st inning - winner": Market.MONEYLINE,
+    "first 5 innings - winner": Market.MONEYLINE,
+    "fight odds": Market.MONEYLINE,
+    "match result (3 way)": Market.MONEYLINE,
 
-    # Nitro Spreads
+    # Nitro/BetWhale Spreads
     "1st half spread": Market.SPREAD,
     "2nd half spread": Market.SPREAD,
     "goal handicap (regular time)": Market.SPREAD,
@@ -183,8 +188,10 @@ MARKET_MAP: Dict[str, str] = {
     "points spread": Market.SPREAD,
     "alternative game spread": Market.SPREAD,
     "1st set - game spread": Market.SPREAD,
+    "first 5 innings - run line": Market.SPREAD,
+    "frame handicap": Market.SPREAD,  # Snooker
 
-    # Nitro Totals
+    # Nitro/BetWhale Totals
     "1st period - total spread": Market.TOTAL,
     "2nd period - total spread": Market.TOTAL,
     "3rd period - total spread": Market.TOTAL,
@@ -202,12 +209,9 @@ MARKET_MAP: Dict[str, str] = {
     "1st set - total games": Market.TOTAL,
     "2nd set - total games": Market.TOTAL,
     "total runs": Market.TOTAL,
+    "total frames": Market.TOTAL,  # Snooker
 
-    # Nitro Other
-    "1st half - total corners": Market.CORNERS_TOTAL,
-    "odd/even goals": Market.EVEN_ODD_TOTAL,
-    "odd/even goals (inc. ot & pen)": Market.EVEN_ODD_TOTAL,
-    "odd/even goals (regular time)": Market.EVEN_ODD_TOTAL,
+    # Nitro/BetWhale Other
     "1st half - both teams to score": Market.BOTH_TEAMS_TO_SCORE,
     "2nd half - both teams to score": Market.BOTH_TEAMS_TO_SCORE,
     "1st period - both teams to score": Market.BOTH_TEAMS_TO_SCORE,
@@ -225,10 +229,40 @@ MARKET_MAP: Dict[str, str] = {
     "last goal (regular time)": Market.TEAM_TO_SCORE_LAST,
     "both teams to score (regular time)": Market.BOTH_TEAMS_TO_SCORE,
     "will there be overtime?": "OverTime",
+    "will the game go to ot?": "OverTime",
+    "will the game go to overtime": "OverTime",
     "draw no bet (regular time)": Market.DRAW_NO_BET,
+    "1st half - total corners": Market.CORNERS_TOTAL,
+    "1st half - double chance": Market.DOUBLE_CHANCE,
+    "2nd half - double chance": Market.DOUBLE_CHANCE,
+    # Odd/Even
+    "odd/even goals": Market.EVEN_ODD_TOTAL,
+    "odd/even goals (inc. ot & pen)": Market.EVEN_ODD_TOTAL,
+    "odd/even goals (regular time)": Market.EVEN_ODD_TOTAL,
+    "odd/even total runs": Market.EVEN_ODD_TOTAL,
+    "1st half - odd/even": Market.EVEN_ODD_TOTAL,
+    "2nd half - odd/even": Market.EVEN_ODD_TOTAL,
+    "1st half - odd/even points": Market.EVEN_ODD_TOTAL,
+    "2nd half - odd/even points": Market.EVEN_ODD_TOTAL,
+    "1st half - odd/even goals": Market.EVEN_ODD_TOTAL,
+    "2nd half - odd/even goals": Market.EVEN_ODD_TOTAL,
+    "1st set - odd/even points": Market.EVEN_ODD_TOTAL,
     "1st period - odd/even goals": Market.EVEN_ODD_TOTAL,
     "2nd period - odd/even goals": Market.EVEN_ODD_TOTAL,
     "3rd period - odd/even goals": Market.EVEN_ODD_TOTAL,
+    "1st quarter - odd/even points": Market.EVEN_ODD_TOTAL,
+    "2nd quarter - odd/even points": Market.EVEN_ODD_TOTAL,
+    "3rd quarter - odd/even points": Market.EVEN_ODD_TOTAL,
+    "4th quarter - odd/even points": Market.EVEN_ODD_TOTAL,
+    "1st quarter - odd even points": Market.EVEN_ODD_TOTAL,
+    "2nd quarter - odd even points": Market.EVEN_ODD_TOTAL,
+    "3rd quarter - odd even points": Market.EVEN_ODD_TOTAL,
+    "4th quarter - odd even points": Market.EVEN_ODD_TOTAL,
+    "1st quarter odd even points": Market.EVEN_ODD_TOTAL,
+    "2nd quarter odd even points": Market.EVEN_ODD_TOTAL,
+    "3rd quarter odd even points": Market.EVEN_ODD_TOTAL,
+    "4th quarter odd even points": Market.EVEN_ODD_TOTAL,
+    "odd/even points(inc. ot)": Market.EVEN_ODD_TOTAL,
 
     # Possible Arb markets
     "will there be a tie break in the 1st set?": "",  # TODO
@@ -243,6 +277,24 @@ MARKET_MAP: Dict[str, str] = {
     "will a goal be scored in both halves?": "",  # TODO
 
     # Bad markets to ignore
+    "half time/full time (reg. time only)": "",
+    "correct set score": "",
+    "1st set - correct score": "",
+    "half time/full time": "",
+    "player turnovers": "",
+    "player points": "",
+    "player assists": "",
+    "player steals and blocks": "",
+    "player steals": "",
+    "player blocks": "",
+    "player rebounds": "",
+    "player 3 points made": "",
+    "player points and assists": "",
+    "player assists and rebounds": "",
+    "player points and rebounds": "",
+    "player points, assists and rebounds": "",
+    "first goal interval 10 min": "",
+    "result and total goals": "",
     "1x2 & total goals (regular time)": "",
     "highest scoring period (regular time)": "",
     "goal in the first 4m 59s of the period": "",
@@ -416,6 +468,7 @@ MARKET_MAP: Dict[str, str] = {
     "most significant strikes landed": "",
     "most takedowns landed": "",
     "squares game (ko/tko/submission)": "",
+    "correct score (set)": "",
 
     "first goalscorer": "",
     "anytime goalscorer": "",

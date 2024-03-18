@@ -146,7 +146,7 @@ def init_db():
         all_sports = [s.name for s in session.query(Sport).all()]
         all_books = [s.name for s in session.query(Book).all()]
         for sp in ALL_SPORTS:
-            if sport not in all_sports:
+            if sp not in all_sports:
                 session.add(Sport(name=sp))
         for bk in _ALL_BOOKS:
             if bk not in all_books:

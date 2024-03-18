@@ -353,9 +353,11 @@ SPECIAL_TEAM_MAP = {
     "Jong FC Utrecht": "Utrecht",
     "Jong PSV Eindhoven": "Eindhoven",
     "Joventut Badalona": "Joventut",
+    "Juventus Utena": "Juventus",
     "Jyp Jyvaskyla": "Jyp",
 
     "Kaerpaet Oulun": "Karpat",
+    "Kamaz Naberezhnye Chelny": "Kamaz",
     "Kansas Jayhawks": "Kansas",
     "Kal Jumbos": "Incheon",
     "Kalpa Kuopio": "Kalpa",
@@ -436,6 +438,7 @@ SPECIAL_TEAM_MAP = {
     "Nea Salamis Famagusta": "Nea Salamina Famagusta",
     "Neckar Riesen Ludwigsburg": "Ludwigsburg",
     "Neman Grodno": "Neman",
+    "Nevezis Kedainiai": "Nevezis",
     "New England Revolution": "New England",
     "New Heroes Den Bosch": "Heroes Den Bosch",
     "New Orleans Gold": "Nola Gold",
@@ -495,6 +498,7 @@ SPECIAL_TEAM_MAP = {
     "Puszcza Niepolomnice": "Puszcza Niepolomice",
 
     "Queensland Bulls": "Queensland",
+    "Qingdao Eagles": "Qingdao",
     # "Quilmes Atletico Club": "Quilmes",
 
     "Racing Avellaneda": "Racing",
@@ -589,6 +593,7 @@ SPECIAL_TEAM_MAP = {
     "Suwon KEPCO": "Kepco Vixtorm",
     "Suzano Volei": "Suzano",
     "SV 1919 Mainz-Gonsenheim": "Gonsenheim",
+    "Svendborg Rabbits": "Svendborg",
     "Swindon Town": "Swindon",
 
     "Talleres de Cordoba": "Talleres",

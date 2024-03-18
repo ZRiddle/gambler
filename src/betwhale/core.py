@@ -2,9 +2,10 @@ import datetime as dt
 import json
 import logging
 import os
+
+import cloudscraper
 import grequests
 import requests
-import cachetools.func
 
 from src import global_config as conf
 from src.bet.utils import red
@@ -14,7 +15,7 @@ logger = logging.getLogger(__name__)
 logger.setLevel(logging.DEBUG)
 
 formatter = logging.Formatter(
-    '%(asctime)s \x1b[34m[Nitro]\x1b[0m     %(message)s',
+    '%(asctime)s \x1b[34m[BetWhale]\x1b[0m  %(message)s',
     datefmt='[%H:%M:%S]'
 )
 
@@ -23,20 +24,19 @@ stream_handler.setLevel(logging.DEBUG)
 stream_handler.setFormatter(formatter)
 logger.addHandler(stream_handler)
 
-SITE_NAME = "Nitro"
-DATE_FMT = "%Y-%m-%dT%H:%M:%S"  # TODO - move to const
-
-# EVENTS_URL = https://iframe.betwhale.ag/api/bettingfeed/prematch/events?LangCode=en-US
-EVENTS_URL = "https://ultraplay.nitrobetting.eu/api/bettingfeed/prematch/events?LangCode=en-US"
-# TOURNAMENT_URL = "https://iframe.betwhale.ag/api/bettingfeed/preview/markets/bytournament?LangCode=en-US&TournamentId={}"
-TOURNAMENT_URL = "https://ultraplay.nitrobetting.eu/api/bettingfeed/preview/markets/bytournament?LangCode=en-US&TournamentId={}"
-GAME_URL = "https://ultraplay.nitrobetting.eu/api/bettingfeed/alternative/markets?LangCode=en-US&MatchIds={}"
-SINGLE_EVENT_URL = "https://ultraplay.nitrobetting.eu/sport/{sport_name}/{tournament_name}-{tournament_id}/match/{home_team}-{away_team}-{event_id}"
-TRANSACTION_HISTORY_URL = "https://ultraplay.nitrobetting.eu/api/betplacementhistory/settledbets?from={from_date}&to={to_date}&sportId=&%20%20%20%20%20%20%20%20%20%20%20%20languageCode=en-US"
-BALANCE_URL = "https://ultraplay.nitrobetting.eu/api/account/getcurrentbalance"
-BALANCE_AND_BONUS_URL = "https://play.nitrobetting.eu/rest/user/account-balances-and-bonuses"
-REFRESH_AUTH_URL = "https://play.nitrobetting.eu/rest/user/refresh-authentication"
-BETSLIP_URL = "https://ultraplay.nitrobetting.eu/api/betslip/place"
+SITE_NAME = "BetWhale"
+BASE_URL = "https://betwhale.ag/"
+EVENTS_URL = "https://iframe.betwhale.ag/api/bettingfeed/prematch/events?LangCode=en-US"
+TOURNAMENT_URL = "https://iframe.betwhale.ag/api/bettingfeed/preview/markets/bytournament?LangCode=en-US&TournamentId={}"
+BALANCE_URL = "https://wwa.betwhale.ag/7/api/Main/GetClientBalance"
+SINGLE_EVENT_URL = "https://iframe.betwhale.ag/sport/{sport_name}/{category}/{tournament_name}-{tournament_id}/match/{home_team}-{away_team}-{event_id}"
+GAME_URL = "https://iframe.betwhale.ag/api/bettingfeed/alternative/markets?LangCode=en-US&MatchIds={}"
+MAX_BET_URL = "https://iframe.betwhale.ag/api/betslip/maxbet"
+BETSLIP_URL = "https://iframe.betwhale.ag/api/betslip/place"
+TRANSACTION_HISTORY_URL = "https://iframe.betwhale.ag/api/betplacementhistory/settledbets?from={from_date}T06:00:00.000Z&to={to_date}T05:59:59.999Z&sportId=&%20%20%20%20%20%20%20%20%20%20%20%20languageCode=en-US"
+PROLONG_TOKEN_URL = "https://upp.betwhale.ag/ProlongateToken"
+# payload = {"token":"47ce3b49fcc74d9f841242e0af92e37d"}
+# no response
 
 HEADERS = {
     "User-Agent": "Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/122.0.0.0 Safari/537.36",
@@ -45,64 +45,34 @@ HEADERS = {
     "Accept-Language": "en-US,en;q=0.9",
     "Dnt": "1",
     "Gsetting": "bolnasite",
+    "Sec-Fetch-Dest": "empty",
+    "Sec-Fetch-Mode": "cors",
+    "Sec-Fetch-Site": "same-origin",
+    "Sec-Ch-Ua": "\"Chromium\";v=\"122\", \"Not(A:Brand\";v=\"24\", \"Google Chrome\";v=\"122\"",
+    "Sec-Ch-Ua-Mobile": "?0",
+    "Sec-Ch-Ua-Platform": "\"macOS\"",
 }
 
-NITRO_USERNAME = "NITRO_USERNAME"
-NITRO_PASSWORD = "NITRO_PASSWORD"
-_AUTH_TOKEN_FILEPATH = ".nitro_auth_token"
-_AUTH_TIME_FILEPATH = ".nitro_auth_time"
+BETWHALE_USERNAME = "BETWHALE_USERNAME"
+BETWHALE_PASSWORD = "BETWHALE_PASSWORD"
+_AUTH_TOKEN_FILEPATH = ".betwhale_auth_token"
 _AUTH_DATA = None
 
 
-class RequestManager:
-    """Requests manager for Nitro.
-
-    This will handle the requests and auth token.
-    After some requests, we need to check if the auth token has been updated.
-    """
-
-
-def refresh_auth() -> bool:
-    """Keep current auth token alive.
-
-    Usually extends the expiration time by 6h.
-    Actually it seems to
-    """
-    # Only refresh if auth is about to expire (within an hour)
-    if os.path.exists(_AUTH_TIME_FILEPATH):
-        with open(_AUTH_TIME_FILEPATH, "r") as f:
-            auth_good_until = int(f.read())
-        if auth_good_until > dt.datetime.now(dt.timezone.utc).timestamp() * 1000 - 60*60*1000:
-            return True
-
-    resp = requests.post(REFRESH_AUTH_URL, json={}, headers=HEADERS, cookies=get_cookies_with_auth())
-    if resp.status_code != 200:
-        logger.error(f"Failed to refresh auth token: {resp.status_code} - {resp.text}")
-        return False
-    data = resp.json()
-    if data.get("status") != "SUCCESS":
-        logger.error(red(f"Failed to refresh auth token: {data}"))
-        return False
-    auth_good_until = data.get("expiration")  # timestamp like: 1710720523000 and is UTC time
-    with open(_AUTH_TIME_FILEPATH, "w") as f:
-        f.write(str(auth_good_until))
-    logger.info(
-        f"✅  Auth token refreshed - good until {dt.datetime.fromtimestamp(auth_good_until / 1000, dt.timezone.utc)}"
-    )
-    return True
-
-
 def refresh_auth_if_bad():
-    logger.info("Checking Nitro auth token")
-    resp = requests.get(BALANCE_URL, headers=HEADERS, cookies=get_cookies_with_auth())
+    logger.info("Checking BetWhale auth token")
+    scraper = get_scraper()
+    resp1 = scraper.post(PROLONG_TOKEN_URL, json=get_prolong_auth_payload(), headers=HEADERS)
+    resp = scraper.post(BALANCE_URL, json=get_balance_payload(), headers=HEADERS)
     if resp.status_code != 200:
         logger.info(f"❌  Auth token expired! {resp.status_code} - {resp.text} - {resp.reason}")
         return
+
     logger.info("✅  Auth token is good")
 
 
 def get_auth_data() -> dict:
-    """Get Nitro auth token."""
+    """Get auth token."""
     global _AUTH_DATA
     if _AUTH_DATA is None:
         if not os.path.exists(_AUTH_TOKEN_FILEPATH):
@@ -113,57 +83,90 @@ def get_auth_data() -> dict:
 
 
 def get_cookies_with_auth() -> dict:
-    """Get cookies for Nitro API."""
-    return get_auth_data()
+    """Get cookies for API."""
+    data = get_auth_data()
+    return {
+        ".ASPXAUTH": data[".ASPXAUTH"],
+        "ASP.NET_SessionId": data["ASP.NET_SessionId"],
+        "_device_type": "mobile",
+        # "twk_uuid_64df480594cf5d49dc6b2352": data["twk_uuid_64df480594cf5d49dc6b2352"],
+    }
 
 
-def dollar_to_mbtc(amount: float = 1) -> float:
-    """Convert USD to mBTC."""
-    return round(amount / get_mbtc_price(), 5)
-
-
-def mbtc_to_dollar(amount: float = 1) -> float:
-    """Convert mBTC to USD."""
-    return round(amount * get_mbtc_price(), 2)
-
-
-@cachetools.func.ttl_cache(maxsize=conf.CACHE_MAX_SIZE, ttl=60*60)
-def get_mbtc_price() -> float:
-    """Get the current BTC price."""
-    url = "https://api.coindesk.com/v1/bpi/currentprice.json"
-    resp = requests.get(url)
-    if resp.status_code != 200:
-        logger.error(red(f"Failed to get BTC price: {resp.status_code} - {resp.text}"))
-        return 60  # Default BTC price, 60k
-    try:
-        return round(float(resp.json()["bpi"]["USD"]["rate"].replace(",", "")) / 1000, 2)
-    except:
-        logger.error(red(f"Failed to parse BTC price: {resp.text}"))
-        return 60  # Default BTC price, 60k
-
-
-def get_balance(log: bool = False, in_dollars: bool = True) -> float:
+def get_balance(scraper=None, log: bool = False) -> float:
     """Get the balance.
 
     resp: {
-        "RealBalance": 0.432,
-        "SportBonusBalance": 0.0,
-        "CasinoBonusBalance": 0.0,
-        "TotalBalance": 0.432
+        "CurrencyId": "USD",
+        "AvailableBalance": 0.0,
+        "RemainingWagerAmount": 22511.9000,
+        "Balances": [
+            {
+                "TypeId": 1,
+                "Balance": 0.0
+            },
+            {
+                "TypeId": 12,
+                "Balance": 2251.19
+            }
+        ],
+        "ResponseCode": 0,
+        "InterruptionCode": 0,
+        "Description": null,
+        "ResponseObject": null,
+        "TraceId": null
     }
     """
-    resp = requests.get(BALANCE_AND_BONUS_URL, headers=HEADERS, cookies=get_cookies_with_auth())
+    if scraper is None:
+        scraper = get_scraper()
+    resp = scraper.post(BALANCE_URL, json=get_balance_payload(), headers=HEADERS)
     if resp.status_code != 200:
         logger.error(f"Bad Request: {resp.status_code} - {resp.text} - {resp.reason}")
         return 0
     try:
-        mbtc_amount = float(resp.json()["accountBalanceList"][0]["balance"]["amount"])
-        if in_dollars:
-            return mbtc_to_dollar(mbtc_amount)
-        return mbtc_amount
+        amount = sum([x["Balance"] for x in resp.json()["Balances"]])
+        return amount
     except:
         logger.error(red(f"Failed to parse balance: {resp.text}"))
         return 0
+
+
+def get_balance_payload():
+    auth_data = get_auth_data()
+    return {
+        "ClientId": auth_data["ClientId"],
+        "PartnerId": auth_data["PartnerId"],
+        "RequestData": "{\"CurrencyId\":\"USD\"}",
+        "Token": auth_data["Token"],
+    }
+
+
+def get_prolong_auth_payload():
+    auth_data = get_auth_data()
+    return {"token": auth_data["Token"]}
+
+
+def get_scraper(
+    auth: bool = False,
+    **kwargs
+):
+    """Get a cloudscraper."""
+    scraper = cloudscraper.create_scraper(
+        browser={
+            'browser': 'chrome',
+            'platform': 'ios',
+            'mobile': True
+        },
+        **kwargs
+    )
+    scraper.headers["Dnt"] = "1"
+    if auth:
+        auth_data = get_cookies_with_auth()
+        # Add cookies to cloudscraper
+        for name, value in auth_data.items():
+            scraper.cookies.set_cookie(requests.cookies.create_cookie(name=name, value=str(value)))
+
+    return scraper
 
 
 if __name__ == "__main__":

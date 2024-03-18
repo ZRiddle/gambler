@@ -10,30 +10,31 @@ import requests
 from sqlalchemy import and_
 
 from src.bet.utils import red
-from src.nitro import logger
-from src.nitro import core as nb
+from src.betwhale import logger
+from src.betwhale import core as bw
 from src.db import get_session, Book, Bet
 
 
 def update_bets_from_txns(n_pages=1, date_filter: int = 7):
     """Get bet status update."""
-    if not nb.refresh_auth():
-        logger.error(red("Failed to refresh auth"))
-        return
-    from_date = (dt.datetime.utcnow() - dt.timedelta(days=date_filter)).strftime("%Y-%m-%dT%H:%M:%S.000Z")
+    # if not bw.refresh_auth():
+    #     logger.error(red("Failed to refresh auth"))
+    #     return
+    from_date = (dt.datetime.utcnow() - dt.timedelta(days=date_filter)).strftime("%Y-%m-%d")
     # Just add a day to now
-    to_date = (dt.datetime.utcnow() + dt.timedelta(hours=1)).strftime("%Y-%m-%dT%H:%M:%S.000Z")
-    url = nb.TRANSACTION_HISTORY_URL.format(from_date=from_date, to_date=to_date)
+    to_date = (dt.datetime.utcnow() + dt.timedelta(hours=1)).strftime("%Y-%m-%d")
+    url = bw.TRANSACTION_HISTORY_URL.format(from_date=from_date, to_date=to_date)
     # Give a date like: Sun, 17 Mar 2024 20:16:10 GMT, 1 hour ago
-    headers = {k: v for k, v in nb.HEADERS.items()}
-    # TODO - rip this out
+    headers = {k: v for k, v in bw.HEADERS.items()}
+
+    # TODO - pull this out to core
     req_session = requests.Session()
-    for name, value in nb.get_cookies_with_auth().items():
-        req_session.cookies.set_cookie(requests.cookies.create_cookie(name=name, value=value))
+    for name, value in bw.get_cookies_with_auth().items():
+        req_session.cookies.set_cookie(requests.cookies.create_cookie(name=name, value=str(value)))
 
     # I have no idea why but calling this first seems to make the next request work
     # It's probably setting some necessary headers or cookie
-    _ = req_session.get(nb.BALANCE_AND_BONUS_URL, headers=headers)
+    _ = req_session.get(bw.BALANCE_URL, json=bw.get_balance_payload(), headers=bw.HEADERS)
     time.sleep(0.1)
     headers["If-Modified-Since"] = (dt.datetime.utcnow() - dt.timedelta(hours=1)).strftime("%a, %d %b %Y %H:%M:%S GMT")
     resp = req_session.get(url, headers=headers)
@@ -41,8 +42,9 @@ def update_bets_from_txns(n_pages=1, date_filter: int = 7):
         logger.error(red(f"Failed to get transaction history: {resp.status_code} - {resp.reason} - {resp.text[:200]}"))
         return
 
+    # print(resp.json())
     txns = _parse_txns(resp.json())
-    print(txns)
+    # print(txns)
 
     update_count = 0
     with get_session() as session:
@@ -50,7 +52,7 @@ def update_bets_from_txns(n_pages=1, date_filter: int = 7):
             and_(
                 Bet.is_winner.is_(None),
                 # Bet.status.in_(["PENDING", "SUCCESS", "FAIL"]),
-                Bet.book_id == Book.get_id_by_name(session, nb.SITE_NAME),
+                Bet.book_id == Book.get_id_by_name(session, bw.SITE_NAME),
                 Bet.bet_id.is_not(None),
             )
         ).all()

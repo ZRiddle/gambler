@@ -39,6 +39,7 @@ BOOK_MULTIPLIER = {
     3: 1.5,  # BetOnline
     4: 1.2,  # Everygame
     5: 0.2,  # Nitro
+    6: 0.3,  # BetWhale
 }
 
 def is_exact_value_match(line: Line, alert: PodAlert) -> bool:
@@ -120,7 +121,7 @@ def get_bet_amount(line: Line, alert: PodAlert) -> float:
 def is_profitable_bet(line: Line) -> bool:
     """Check if the line is profitable."""
     # Basketball MoneyLines and Soccer Spreads+Totals have been VERY good
-    if line.event.sport_id == 3 and line.market == Market.MONEYLINE:
+    if line.event.sport_id == 3 and line.market == Market.MONEYLINE and not line.has_draw_line:
         return True
     if line.event.sport_id == 1 and line.market in [Market.TOTAL, Market.SPREAD]:
         return True

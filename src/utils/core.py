@@ -173,12 +173,14 @@ def clean_period_name(period: str, verbose: bool = True) -> str:
     if (
         "regulation" in period.lower() or period.lower() in ["80 mins"]
         or "(Regular Time)" in period
+        or "(Reg. Time Only)" in period
     ):
         return "Reg"
     if (
         not period
         or period.lower() in ["game", "match", "bout", "game lines", "match winner"]
         or "(Inc. OT & Pen)" in period
+        or "(Inc. OT)" in period
     ):
         return "Game"
     if (
@@ -220,13 +222,18 @@ def clean_period_name(period: str, verbose: bool = True) -> str:
         or "3rd quarter" in period.lower()
         or "3rd period" in period.lower()
         or "third quarter" in period.lower()
+        or "3rd set" in period.lower()
     ):
         return "Q3"
     if (
         period.lower() in ["q4", "4th quarter", "fourth quarter"]
-        or "4th quarter" in period.lower() or "fourth quarter" in period.lower()
+        or "4th quarter" in period.lower()
+        or "fourth quarter" in period.lower()
+        or "4th set" in period.lower()
     ):
         return "Q4"
+    if "5th set" in period.lower() or "5th period" in period.lower():
+        return "Q5"
     if verbose:
         logger.info(f"Warning: Couldn't match period: '{period}'")
     return "Game"
