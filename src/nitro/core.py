@@ -114,7 +114,11 @@ def get_auth_data() -> dict:
 
 def get_cookies_with_auth() -> dict:
     """Get cookies for Nitro API."""
-    return get_auth_data()
+    data = {k: v for k, v in get_auth_data().items()}
+    data["activeLocale"] = "en"
+    data["activeAccountRole"] = "MAIN"
+    data["SERVERID"] = "N1"
+    return data
 
 
 def dollar_to_mbtc(amount: float = 1) -> float:
@@ -154,7 +158,7 @@ def get_balance(log: bool = False, in_dollars: bool = True) -> float:
     """
     resp = requests.get(BALANCE_AND_BONUS_URL, headers=HEADERS, cookies=get_cookies_with_auth())
     if resp.status_code != 200:
-        logger.error(f"Bad Request: {resp.status_code} - {resp.text} - {resp.reason}")
+        logger.error(f"Bad Request: {resp.status_code} - {resp.text[:1000]} - {resp.reason}")
         return 0
     try:
         mbtc_amount = float(resp.json()["accountBalanceList"][0]["balance"]["amount"])

@@ -395,6 +395,10 @@ def parse_event_lines(
     sport = leagues.Sport(match_event.sport.name.upper())
     for period_data in event_data:
         period = utils.clean_period_name(period_data["Name"])
+        # For non-NHL hockey, all "Game" periods are actually "Reg"
+        # https://help.betonline.ag/articles/hockey-rules/
+        if sport == leagues.Sport.HOCKEY and period == "Game" and match_event.league != "NHL":
+            period = "Reg"
         period_data = period_data["Event"]
         game_id = period_data["GameId"]
 

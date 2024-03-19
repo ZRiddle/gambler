@@ -174,6 +174,7 @@ def clean_period_name(period: str, verbose: bool = True) -> str:
         "regulation" in period.lower() or period.lower() in ["80 mins"]
         or "(Regular Time)" in period
         or "(Reg. Time Only)" in period
+        or "(OT not Inc)" in period
     ):
         return "Reg"
     if (
@@ -209,7 +210,7 @@ def clean_period_name(period: str, verbose: bool = True) -> str:
         return "Q1"
     if (
         period.lower() in [
-            "q2", "2nd quarter", "second quarter", "second set", "s2", "second period", "p2", "2nd period", "2nd inning",
+            "q2", "2nd quarter", "second quarter", "second set", "s2", "second period", "p2", "2nd period", "2nd inning", "2nd",
         ]
         or "2nd quarter" in period.lower()
         or "2nd period" in period.lower()
@@ -218,7 +219,7 @@ def clean_period_name(period: str, verbose: bool = True) -> str:
     ):
         return "Q2"
     if (
-        period.lower() in ["q3", "3rd quarter", "third quarter", "third set", "s3", "third period", "p3", "3rd period"]
+        period.lower() in ["q3", "3rd quarter", "third quarter", "third set", "s3", "third period", "p3", "3rd period", "3rd"]
         or "3rd quarter" in period.lower()
         or "3rd period" in period.lower()
         or "third quarter" in period.lower()

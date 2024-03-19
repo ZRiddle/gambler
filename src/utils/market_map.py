@@ -73,6 +73,7 @@ MARKET_MAP: Dict[str, str] = {
     "will the game go to shootout?  - regulation time": "ShootOut",
     "team to score 1st goal": Market.TEAM_TO_SCORE_FIRST,
     "first team to score": Market.TEAM_TO_SCORE_FIRST,
+    "1st half - first team to score": Market.TEAM_TO_SCORE_FIRST,
     "last team to score": Market.TEAM_TO_SCORE_LAST,
     "to win both halves": Market.TO_WIN_BOTH_HALVES,
     "total corners": Market.CORNERS_TOTAL,
@@ -146,6 +147,7 @@ MARKET_MAP: Dict[str, str] = {
     "will the game go to shootout?": "ShootOut",
 
     # Nitro/BetWhale MoneyLines
+    "regular time result (ot not inc)": Market.MONEYLINE,
     "1st half - winner": Market.MONEYLINE,
     "2nd half - winner": Market.MONEYLINE,
     "1st set - winner": Market.MONEYLINE,
@@ -212,6 +214,7 @@ MARKET_MAP: Dict[str, str] = {
     "total frames": Market.TOTAL,  # Snooker
 
     # Nitro/BetWhale Other
+    "corner handicap": Market.CORNERS_SPREAD,
     "1st half - both teams to score": Market.BOTH_TEAMS_TO_SCORE,
     "2nd half - both teams to score": Market.BOTH_TEAMS_TO_SCORE,
     "1st period - both teams to score": Market.BOTH_TEAMS_TO_SCORE,
@@ -265,6 +268,7 @@ MARKET_MAP: Dict[str, str] = {
     "odd/even points(inc. ot)": Market.EVEN_ODD_TOTAL,
 
     # Possible Arb markets
+    "corners matchbet": "",  # TODO
     "will there be a tie break in the 1st set?": "",  # TODO
     "will there be a tie break in the match?": "",  # TODO
     "to lose 1st set & win the match": "",  # TODO
@@ -277,7 +281,12 @@ MARKET_MAP: Dict[str, str] = {
     "will a goal be scored in both halves?": "",  # TODO
 
     # Bad markets to ignore
+    "180s - winner": "",  # 3-way darts
     "half time/full time (reg. time only)": "",
+    "result and both teams to score": "",
+    "last corner": "",
+    "correct score (inc. ot & pen)": "",
+    "first goal": "",
     "correct set score": "",
     "1st set - correct score": "",
     "half time/full time": "",

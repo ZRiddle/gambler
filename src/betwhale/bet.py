@@ -43,7 +43,7 @@ def place_bet(
         amount = MIN_BET_AMOUNT
 
     scraper = bw.get_scraper(auth=True)
-    max_amount = get_max_bet_amount(scraper, line)
+    max_amount = get_max_bet_amount(line, scraper)
     # logger.info(f"Max bet amount: ${max_amount}")
     if amount > max_amount:
         logger.info(f"Bet amount (${amount}) too high. Betting max: ${max_amount}")
@@ -114,8 +114,10 @@ def build_bet_payload(line: Line, amount: float) -> dict:
     }
 
 
-def get_max_bet_amount(scraper, line: Line) -> float:
+def get_max_bet_amount(line: Line, scraper=None) -> float:
     """Get max bet amount."""
+    if scraper is None:
+        scraper = bw.get_scraper()
     current_balance = bw.get_balance(scraper=scraper)
     resp = scraper.post(
         bw.MAX_BET_URL,

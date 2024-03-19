@@ -22,7 +22,7 @@ def update_bets_from_txns(n_pages=1, date_filter: int = 7):
     #     return
     from_date = (dt.datetime.utcnow() - dt.timedelta(days=date_filter)).strftime("%Y-%m-%d")
     # Just add a day to now
-    to_date = (dt.datetime.utcnow() + dt.timedelta(hours=1)).strftime("%Y-%m-%d")
+    to_date = (dt.datetime.utcnow() + dt.timedelta(hours=24)).strftime("%Y-%m-%d")
     url = bw.TRANSACTION_HISTORY_URL.format(from_date=from_date, to_date=to_date)
     # Give a date like: Sun, 17 Mar 2024 20:16:10 GMT, 1 hour ago
     headers = {k: v for k, v in bw.HEADERS.items()}
@@ -44,7 +44,6 @@ def update_bets_from_txns(n_pages=1, date_filter: int = 7):
 
     # print(resp.json())
     txns = _parse_txns(resp.json())
-    # print(txns)
 
     update_count = 0
     with get_session() as session:
@@ -59,14 +58,13 @@ def update_bets_from_txns(n_pages=1, date_filter: int = 7):
         for bet in bets_to_update:
             txn = txns.get(bet.bet_id)
             if not txn:
-                logger.info(f"Bet {bet.bet_id} not found in txns")
-                # bet.status = "MISSING"
+                # logger.info(f"Bet {bet.bet_id} not found in txns")
                 continue
 
             bet.status = "SUCCESS"
-            if txn["outcome"] in ["Won", "Lost"]:
+            if txn["outcome"] in ["Win", "Lost"]:
                 # logger.info(f"Updating bet {bet} with outcome {txn['outcome']}")
-                bet.is_winner = txn["outcome"] == "Won"
+                bet.is_winner = txn["outcome"] == "Win"
                 bet.graded_status = txn["outcome"].upper()
                 bet.win_amount = txn["win_amount"]
                 update_count += 1

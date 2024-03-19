@@ -154,12 +154,16 @@ def find_similar_teams(sport_id: int):
                                 events_links += f" | {event.betonline_link}"
                             if event.everygame_link:
                                 events_links += f" | {event.everygame_link}"
+                            if event.betwhale_link:
+                                events_links += f" | {event.betwhale_link}"
                             if ev.bovada_link:
                                 ev_links += f" {ev.bovada_link}"
                             if ev.betonline_link:
                                 ev_links += f" | {ev.betonline_link}"
                             if ev.everygame_link:
                                 ev_links += f" | {ev.everygame_link}"
+                            if ev.betwhale_link:
+                                ev_links += f" | {ev.betwhale_link}"
                             # logger.info(f" - {event.name}  {events_links}")
                             # logger.info(f" - {ev.name}  {ev_links}")
                             matches.append(PossibleMatch(

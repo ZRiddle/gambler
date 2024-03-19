@@ -253,13 +253,6 @@ def _get_period_and_market(market_name: str, sport: leagues.Sport) -> tuple[str,
         period = "Q3"
     elif "4th" in market_name:
         period = "Q4"
-    # # Market
-    # if "Win" in market_name and "Both" not in market_name:
-    #     market = "MoneyLine"
-    # elif "Total" in market_name or "Goal" in market_name:
-    #     market = "Total"
-    # elif "Spread" in market_name or "Handicap" in market_name:
-    #     market = "Spread"
     return period, utils.clean_market(market_name, sport, verbose=True)
 
 
@@ -325,6 +318,11 @@ def parse_lines(
         for row in rows:
             row_market = row.get("data-mt-nm")
             period, market_name = _get_period_and_market(row_market, sport)
+
+            # For non-NHL hockey, all "Game" periods are actually "Reg"
+            # https://sports.everygame.eu/en/content/rules
+            if sport == leagues.Sport.HOCKEY and period == "Game" and match_event.league != "NHL":
+                period = "Reg"
             columns = row.find_all(class_="res2") or row.find_all(class_="res3")
             for col in columns:
                 line_name_raw = col.find(class_="tablebutton").get("title")

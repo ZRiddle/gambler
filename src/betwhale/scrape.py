@@ -34,7 +34,7 @@ def _create_url(
     sport_name = sport.name.lower().replace(" ", "-")
     if sport_name == "hockey":
         sport_name = "ice-hockey"
-    return bw.EVENTS_URL.format(
+    return bw.SINGLE_EVENT_URL.format(
         sport_name=sport_name,
         category=re.sub(r'\W+', '-', category.lower().replace(" ", "-")),
         tournament_name=re.sub(r'\W+', '-', tournament_name.lower().replace(" ", "-")),
@@ -255,6 +255,7 @@ def get_event_lines(
         )
     except Exception as e:
         logger.error(red(f"Failed to get game data: {event.global_id} - {e}"))
+        time.sleep(0.5)
     return basic_lines
 
 
@@ -283,11 +284,10 @@ def get_data_by_tournament_id(tournament_id: int) -> Dict[int, dict]:
 @cachetools.func.ttl_cache(maxsize=conf.CACHE_MAX_SIZE, ttl=conf.CACHE_TTL)
 def get_data_by_game(game_id: int) -> dict:
     """Get data by global id."""
-    # Need to get
-    if _USE_PROXY:
-        proxies = get_smart_proxy_dict()
-    else:
-        proxies = None
+    proxies = None
+    # if _USE_PROXY:
+    #     proxies = get_smart_proxy_dict()
+
     resp = requests.get(
         bw.GAME_URL.format(game_id),
         headers = bw.HEADERS,
@@ -296,8 +296,8 @@ def get_data_by_game(game_id: int) -> dict:
     )
 
     if resp.status_code != 200:
-        logger.error(f"Failed to get event: {game_id} - {resp.status_code} - {resp.text}")
-        raise ValueError(f"Failed to get event: {game_id} - {resp.status_code} - {resp.text}")
+        # logger.error(f"Failed to get game data: {game_id} - {resp.status_code} - {resp.text}")
+        raise ValueError(f"Failed to get game data: {game_id} - {resp.status_code} - {resp.text}")
     return resp.json()[0]
 
 
@@ -354,7 +354,7 @@ def parse_lines(
     market_line_names: Dict[int, Set[str]] = {x["ID"]: set() for x in event_data["ActiveMarkets"]}
     for line in event_data["ActiveOdds"]:
         market = markets_map[line["MarketID"]]
-        market_line_names[line["MarketID"]].add(_get_market(market["Name"], event_metadata, sport))
+        market_line_names[line["MarketID"]].add(line["Title"].strip())
 
     for line in event_data["ActiveOdds"]:
         if line.get("Value", 0) <= 1.01:
@@ -445,6 +445,21 @@ def _get_market(market_name: str, event_metadata: dict, sport: leagues.Sport) ->
             f"{team_name} Points" in market_name
         ):
             return f"Total - {utils.clean_name(team_name, sport)}"
+        if f"{team_name} Win To Nil" in market_name:
+            return f"{utils.clean_name(team_name, sport)} Win To Nil"
+        if (
+            f"{team_name} Number Of Goals" in market_name or
+            f"{team_name} Highest Scoring Half" in market_name or
+            "[Away Team]" in market_name or
+            "[Home Team]" in market_name
+        ):
+            return ""
+        if f"{team_name} No Bet" in market_name:
+            return f"{utils.clean_name(team_name, sport)} No Bet"
+        if f"{team_name} To Win Either Half" in market_name:
+            return f"{utils.clean_name(team_name, sport)} To Win Either Half"
+        if f"{team_name} To Score In Both Halves" in market_name:
+            return f"{utils.clean_name(team_name, sport)} To Score In Both Halves"
     return utils.clean_market(market_name, sport)
 
 

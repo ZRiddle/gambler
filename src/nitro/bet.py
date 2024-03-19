@@ -78,12 +78,13 @@ def place_bet(
         session.commit()
         return new_bet
 
-    new_bet.bet_id = _parse_bet_id_from_response(response)
+    new_bet.bet_id, error_message = _parse_bet_id_from_response(response)
     if not new_bet.bet_id:
         new_bet.status = "FAIL"
-        new_bet.fail_reason = "Failed to parse bet id"
+        new_bet.fail_reason = error_message
         session.commit()
         return new_bet
+    new_bet.status = "SUCCESS"
     logger.info(f"Bet placed: {new_bet.bet_id}")
     session.commit()
 

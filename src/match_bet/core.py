@@ -160,8 +160,8 @@ def _handle_double_chance(line1: Line, line2: Line) -> bool:
     else:
         dc_line = line2
         ml_line = line1
-    if not ml_line.has_draw_line:
-        logger.info(f"ML line doesn't have draw?? Skipping Double Chance + MoneyLine: {dc_line} | {ml_line}")
-        return False
+    # if not ml_line.has_draw_line:
+    #     logger.info(f"ML line doesn't have draw?? Skipping Double Chance + MoneyLine: {dc_line} | {ml_line}")
+    #     return False
     dc_names = dc_line.name.split(" or ")
     return ml_line.name not in dc_names

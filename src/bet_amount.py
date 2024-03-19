@@ -39,7 +39,7 @@ BOOK_MULTIPLIER = {
     3: 1.5,  # BetOnline
     4: 1.2,  # Everygame
     5: 0.2,  # Nitro
-    6: 0.3,  # BetWhale
+    6: 1.0,  # BetWhale
 }
 
 def is_exact_value_match(line: Line, alert: PodAlert) -> bool:
@@ -82,7 +82,9 @@ def get_bet_amount(line: Line, alert: PodAlert) -> float:
     # Add multiplier based on odds
     if line.last_odds >= 400:
         amount *= 0.2
-    if line.last_odds >= 300:
+    elif line.last_odds >= 350:
+        amount *= 0.3
+    elif line.last_odds >= 300:
         amount *= 0.4
     elif line.last_odds >= 250:
         amount *= 0.7
@@ -94,7 +96,7 @@ def get_bet_amount(line: Line, alert: PodAlert) -> float:
         amount *= 1.3
 
     # Add multiplier based on EV
-    if ev > 0.4:
+    if ev > 0.35:
         # Probably too good to be true
         amount *= 0.3
     elif ev > 0.20:
