@@ -283,6 +283,9 @@ MARKET_MAP: Dict[str, str] = {
     # Bad markets to ignore
     "180s - winner": "",  # 3-way darts
     "half time/full time (reg. time only)": "",
+    "half time/full time (inc. ot)": "",
+    "to make 1+ three pointers": "",
+    "to record 2+ assists": "",
     "result and both teams to score": "",
     "last corner": "",
     "correct score (inc. ot & pen)": "",

@@ -36,6 +36,7 @@ _DUMB_MATCHES = [
     "Le",
     "Los",
     "Maccabi",
+    "New",
     "North",
     "Northern",
     "Of",

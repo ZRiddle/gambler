@@ -48,6 +48,7 @@ def get_browser(headless: bool = True, proxy: bool = False, *args, **kwargs) -> 
 def shutdown():
     global _DRIVER
     if _DRIVER is not None:
+        print("Shutting down browser")
         try:
             windows = _DRIVER.window_handles
             for w in windows:
@@ -55,5 +56,7 @@ def shutdown():
                 _DRIVER.close()
 
             _DRIVER.quit()
-        except:
+            print("Successfully shut down browser")
+        except Exception as e:
+            print(f"Error shutting down browser: {e}")
             pass

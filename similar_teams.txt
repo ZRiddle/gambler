@@ -1,14 +1,13 @@
     "Adelaide Comets": "Adelaide",
     "Argentinos Juniors": "Argentinos Jrs",
+    "Buri Cultural": "Tadamun Buri",
+    "Defensores Belgrano": "Belgrano",
+
+    "Etehad Al Reef": "Umm Al Hassam",
     "Galatasaray Istanbul": "Istanbul Basaksehir",
-    "Gimnasia Esgrima Mendoza": "Gimnasia Mendoza",
-    "Gimnasia Tiro": "Gimnasia",
+
+
     "Jef Ichihara Chiba": "Jef",
-    "Magallanes Santiago": "Magallanes",
-    "Mineros Zacatecas": "Min Zacatecas",
-    "New England": "New York",
-    "New Mexico": "New York",
-    "Paris Saint Germain": "Paris",
-    "Rangers Talca": "Rangers",
-    "Roasso Kumamoto": "Kumamoto",
-    "Shimizu S Pulse": "Shimizu",
+    "Leones Negros Udeg": "Leones Negros",
+    "Leones Negros Udeg": "Leones Negros",
+    "Mas Maghreb Fes": "Maghreb Fes",

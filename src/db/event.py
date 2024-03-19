@@ -44,8 +44,18 @@ class Event(Base, BaseMixin):
         start_date = start_date.replace(second=0, microsecond=0)
         # Round to nearest 15 minute
         if start_date.minute % 15:
+            # special NBA times for betonline and everygame
+            if kwargs.get("sport_id") == 3 and start_date.minute == 10:
+                start_date = start_date.replace(minute=0)
+            elif kwargs.get("sport_id") == 3 and start_date.minute == 40:
+                start_date = start_date.replace(minute=30)
+            # Special Hockey times for betonline and everygame
+            elif start_date.minute == 7:
+                start_date = start_date.replace(minute=0)
+            elif start_date.minute == 37:
+                start_date = start_date.replace(minute=30)
             # > 45m, round up
-            if start_date.minute > 45:
+            elif start_date.minute > 45:
                 start_date = start_date + dt.timedelta(minutes=60 - start_date.minute)
             elif start_date.minute > 30:
                 start_date = start_date.replace(minute=45)
@@ -68,7 +78,8 @@ class Event(Base, BaseMixin):
             sport_id=kwargs.get("sport_id"),
             team1_id=kwargs["team1_id"],
             team2_id=kwargs["team2_id"],
-        ).first()
+            # If there is one with a global id, use that one
+        ).order_by(cls.global_id.desc()).first()
         if instance:
             if kwargs.get("global_id"):
                 instance.global_id = kwargs["global_id"]
@@ -79,7 +90,8 @@ class Event(Base, BaseMixin):
             sport_id=kwargs.get("sport_id"),
             team1_id=kwargs["team2_id"],
             team2_id=kwargs["team1_id"],
-        ).first()
+            # If there is one with a global id, use that one
+        ).order_by(cls.global_id.desc()).first()
         if instance:
             if kwargs.get("global_id"):
                 instance.global_id = kwargs["global_id"]

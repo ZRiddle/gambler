@@ -23,6 +23,7 @@ from src import leagues, utils
 
         # Doubles
         ("Guo H / Jiang X", leagues.Sport.TENNIS, "Guo & Jiang"),  # Bovada
+        ("Vallejo A D / Jiang X", leagues.Sport.TENNIS, "Jiang & Vallejo"),  # Bovada
         ("Kyoka Okamura / Ayano Shimizu", leagues.Sport.TENNIS, "Okamura & Shimizu"),  # BetUS
         ("J. Fourlis/K. Swan", leagues.Sport.TENNIS, "Fourlis & Swan"),  # BetUS
         ("Guo & Jiang", leagues.Sport.TENNIS, "Guo & Jiang"),  # BetOnline
@@ -32,6 +33,7 @@ from src import leagues, utils
 
         ("Under", leagues.Sport.TENNIS, "Under"),
         ("Over", leagues.Sport.TENNIS, "Over"),
+        ("NC STATE (#13)", leagues.Sport.FOOTBALL, "St"),
     ]
 )
 def test_clean_name(name: str, sport: leagues.Sport, result: str):

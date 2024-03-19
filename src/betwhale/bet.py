@@ -127,8 +127,8 @@ def get_max_bet_amount(line: Line, scraper=None) -> float:
     )
     if resp.status_code != 200:
         logger.error(f"Failed to get max bet amount: {resp.status_code} - {resp.text}")
-        return min(current_balance * 0.1, 250)
-    return float(resp.json())
+        return round(min(current_balance * 0.1, 250), 2)
+    return round(float(resp.json()), 2)
 
 
 def _parse_bet_id_from_response(response: requests.Response) -> tuple[Optional[str], Optional[str]]:

@@ -39,8 +39,8 @@ def place_bet(
     # If positive odds, reduce bet amount so that the to_win amount = amount
     amount_win = odds.compute_win_amount(amount, line.last_odds)
     if amount < 1 or amount_win < 1:
-        logger.info(f"Bet amount too low: ${amount} - ${amount_win}")
-        amount = max(1.0, odds.compute_win_amount(1.0, line.last_odds))
+        amount = max(1.0, odds.compute_bet_amount(1.0, line.last_odds))
+        logger.info(f"Bet amount too low: (${amount}, ${amount_win}) --> {amount}")
     max_amount = get_max_bet_amount(line)
     if amount > max_amount:
         logger.info(f"Bet amount too high. Reducing to max amount: ${amount} -> ${max_amount}")

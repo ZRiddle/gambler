@@ -105,6 +105,7 @@ def scrape_lines(commit: bool = True, all_sports: bool = False):
         sports_to_scrape += leagues.ADDITIONAL_SPORTS
     for sport in sports_to_scrape:
         scrape_sport(sport)
+    shutdown()
     return
 
 
@@ -127,7 +128,6 @@ def scrape_sport(
             fetch_league_data(driver, league)
         except Exception as e:
             logger.error(f"Failed to fetch league data for {league.league}: {e}")
-    shutdown()
     return data
 
 

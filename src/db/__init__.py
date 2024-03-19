@@ -45,6 +45,8 @@ ALL_SPORTS = [
     "Politics",
     "Aussie Rules",
     "Badminton",
+    "Other",
+    "Futsal",
 ]
 
 

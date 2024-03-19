@@ -94,8 +94,8 @@ def _get_last_name_only(name: str) -> str:
         # If there's a middle name, get rid of it
         return names[0].title().split(" ")[-1]
     if " " not in name.strip():
-        return name.title()
-    names = [x.strip() for x in name.strip().split(" ")]
+        return name.strip().title()
+    names = [x.strip() for x in name.strip().split(" ") if x.strip()]
     if len(names[-1]) > 1 and names[-1].lower() not in ["jr", "sr", "ii", "iii", "iv"]:
         return names[-1].title()
     if len(names) > 2 and len(names[-2]) == 1:
@@ -113,12 +113,14 @@ def _clean_doubles_name(name: str) -> str:
         p1, p2 = name.strip().split("/")
         p1 = _get_last_name_only(p1).strip()
         p2 = _get_last_name_only(p2).strip()
-        return f"{p1} & {p2}"
+        # Alphabetize the names, so they're always in the same order
+        return f"{min(p1, p2)} & {max(p1, p2)}"
     if "&" in name:
         p1, p2 = name.strip().split("&")
         p1 = _get_last_name_only(p1).strip()
         p2 = _get_last_name_only(p2).strip()
-        return f"{p1} & {p2}"
+        return f"{min(p1, p2)} & {max(p1, p2)}"
+    # Assume it's just 1 name
     return _get_last_name_only(name)
 
 
@@ -142,9 +144,9 @@ def clean_name(name: str, sport: leagues.Sport) -> str:
     for i in range(2):
         if len(name) > 2 and name[-2] == " ":
             name = name[:-2]
-        if len(name) > 3 and name[2] == " ":
+        if len(name) > 3 and name[2] == " " and name[:2] not in ["st"]:
             name = name[3:].strip()
-        if len(name) > 3 and name[-3] == " ":
+        if len(name) > 3 and name[-3] == " " and name[-2:] not in ["st"]:
             name = name[:-3].strip()
     name = re.sub(r"[^A-Za-z ]+", "", name).title().strip()
     if name == "Tie":
