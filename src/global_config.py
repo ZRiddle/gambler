@@ -1,15 +1,15 @@
 
 # Pod run config
-RE_SCRAPE_MINUTES = 30  # Re-scrape lines every X minutes
-RE_AUTH_MINUTES = 10  # Re-check authentications every X minutes
+RE_SCRAPE_MINUTES = 60  # Re-scrape lines every X minutes
+RE_AUTH_MINUTES = 12  # Re-check authentications every X minutes
 CLI_PRINT_MINUTES = 2  # Print CLI every X minutes if no new alerts
 CHECK_ALERT_SECONDS = 3  # Check for new alerts every X seconds
 MIN_EVENT_MATCH_SCORE = 3.0  # Min score for an alert to be considered a match
-MIN_PROFIT_PERCENT = 0.0099  # Min profit percent to place a bet
+MIN_PROFIT_PERCENT = 0.0094  # Min profit percent to place a bet
 
 # Scraping
 MAX_EVENT_START_OFFSET_HOURS = 48  # Max hours in the future to scrape events
-CACHE_TTL = 60 * 5  # 5 minutes
+CACHE_TTL = 60 * 322  # 5 minutes
 CACHE_MAX_SIZE = 1024  # Max size of the cache
 
 ALLOW_PARTIAL_VALUE_MATCH = False
@@ -36,7 +36,7 @@ class EveryGame:
     USE_PROXY = False
 
 class Nitro:
-    IS_BETTING_ACTIVE = False
+    IS_BETTING_ACTIVE = True
     USE_PROXY = False
 
 # Newest first

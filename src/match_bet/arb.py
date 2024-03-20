@@ -22,7 +22,7 @@ from src.match_bet.core import *
 warnings.simplefilter("ignore", category=sa_exc.SAWarning)
 
 _BATCH_SIZE = 1000
-_SLEEP_TIME = 0.1
+_SLEEP_TIME = 0.5
 _PLACE_BETS = True
 MIN_PROFIT = 0
 
@@ -131,10 +131,10 @@ def run_once(
             .filter(
                 Event.start_date > dt.datetime.utcnow() + dt.timedelta(hours=n_hour_offset),
                 or_(
-                    and_(Event.bovada_link.is_not(None), Event.everygame_link.is_not(None)),
-                    and_(Event.bovada_link.is_not(None), Event.betonline_link.is_not(None)),
+                    # and_(Event.bovada_link.is_not(None), Event.everygame_link.is_not(None)),
+                    # and_(Event.bovada_link.is_not(None), Event.betonline_link.is_not(None)),
                     and_(Event.bovada_link.is_not(None), Event.betwhale_link.is_not(None)),
-                    and_(Event.betonline_link.is_not(None), Event.everygame_link.is_not(None)),
+                    # and_(Event.betonline_link.is_not(None), Event.everygame_link.is_not(None)),
                     and_(Event.betonline_link.is_not(None), Event.betwhale_link.is_not(None)),
                     and_(Event.everygame_link.is_not(None), Event.betwhale_link.is_not(None)),
                 ),

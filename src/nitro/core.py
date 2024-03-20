@@ -2,7 +2,9 @@ import datetime as dt
 import json
 import logging
 import os
+
 import grequests
+import cloudscraper
 import requests
 import cachetools.func
 
@@ -24,11 +26,8 @@ stream_handler.setFormatter(formatter)
 logger.addHandler(stream_handler)
 
 SITE_NAME = "Nitro"
-DATE_FMT = "%Y-%m-%dT%H:%M:%S"  # TODO - move to const
 
-# EVENTS_URL = https://iframe.betwhale.ag/api/bettingfeed/prematch/events?LangCode=en-US
 EVENTS_URL = "https://ultraplay.nitrobetting.eu/api/bettingfeed/prematch/events?LangCode=en-US"
-# TOURNAMENT_URL = "https://iframe.betwhale.ag/api/bettingfeed/preview/markets/bytournament?LangCode=en-US&TournamentId={}"
 TOURNAMENT_URL = "https://ultraplay.nitrobetting.eu/api/bettingfeed/preview/markets/bytournament?LangCode=en-US&TournamentId={}"
 GAME_URL = "https://ultraplay.nitrobetting.eu/api/bettingfeed/alternative/markets?LangCode=en-US&MatchIds={}"
 SINGLE_EVENT_URL = "https://ultraplay.nitrobetting.eu/sport/{sport_name}/{tournament_name}-{tournament_id}/match/{home_team}-{away_team}-{event_id}"
@@ -36,6 +35,7 @@ TRANSACTION_HISTORY_URL = "https://ultraplay.nitrobetting.eu/api/betplacementhis
 BALANCE_URL = "https://ultraplay.nitrobetting.eu/api/account/getcurrentbalance"
 BALANCE_AND_BONUS_URL = "https://play.nitrobetting.eu/rest/user/account-balances-and-bonuses"
 REFRESH_AUTH_URL = "https://play.nitrobetting.eu/rest/user/refresh-authentication"
+MAX_BET_URL = "https://ultraplay.nitrobetting.eu/api/betslip/maxbet"
 BETSLIP_URL = "https://ultraplay.nitrobetting.eu/api/betslip/place"
 
 HEADERS = {
@@ -49,8 +49,11 @@ HEADERS = {
 
 NITRO_USERNAME = "NITRO_USERNAME"
 NITRO_PASSWORD = "NITRO_PASSWORD"
+
+# Need `ASP.NET_SessionId` for everything
+# Need `amplitude_id` for betting
+# Need `nano_player` for balance
 _AUTH_TOKEN_FILEPATH = ".nitro_auth_token"
-_AUTH_TIME_FILEPATH = ".nitro_auth_time"
 _AUTH_DATA = None
 
 
@@ -62,43 +65,27 @@ class RequestManager:
     """
 
 
-def refresh_auth() -> bool:
+def refresh_auth_if_bad() -> bool:
     """Keep current auth token alive.
 
     Usually extends the expiration time by 6h.
     Actually it seems to
     """
-    # Only refresh if auth is about to expire (within an hour)
-    if os.path.exists(_AUTH_TIME_FILEPATH):
-        with open(_AUTH_TIME_FILEPATH, "r") as f:
-            auth_good_until = int(f.read())
-        if auth_good_until > dt.datetime.now(dt.timezone.utc).timestamp() * 1000 - 60*60*1000:
-            return True
-
-    resp = requests.post(REFRESH_AUTH_URL, json={}, headers=HEADERS, cookies=get_cookies_with_auth())
+    logger.info("Checking Nitro auth token")
+    scraper = get_scraper(auth=True)
+    resp = scraper.post(REFRESH_AUTH_URL, json={})
     if resp.status_code != 200:
-        logger.error(f"Failed to refresh auth token: {resp.status_code} - {resp.text}")
+        logger.error(f"❌  Failed to refresh auth token: {resp.status_code} - {resp.text}")
         return False
     data = resp.json()
     if data.get("status") != "SUCCESS":
-        logger.error(red(f"Failed to refresh auth token: {data}"))
+        logger.error(red(f"❌  Failed to refresh auth token: {data}"))
         return False
     auth_good_until = data.get("expiration")  # timestamp like: 1710720523000 and is UTC time
-    with open(_AUTH_TIME_FILEPATH, "w") as f:
-        f.write(str(auth_good_until))
     logger.info(
         f"✅  Auth token refreshed - good until {dt.datetime.fromtimestamp(auth_good_until / 1000, dt.timezone.utc)}"
     )
     return True
-
-
-def refresh_auth_if_bad():
-    logger.info("Checking Nitro auth token")
-    resp = requests.get(BALANCE_URL, headers=HEADERS, cookies=get_cookies_with_auth())
-    if resp.status_code != 200:
-        logger.info(f"❌  Auth token expired! {resp.status_code} - {resp.text} - {resp.reason}")
-        return
-    logger.info("✅  Auth token is good")
 
 
 def get_auth_data() -> dict:
@@ -115,8 +102,8 @@ def get_auth_data() -> dict:
 def get_cookies_with_auth() -> dict:
     """Get cookies for Nitro API."""
     data = {k: v for k, v in get_auth_data().items()}
+    data["_device_type"] = "mobile"
     data["activeLocale"] = "en"
-    data["activeAccountRole"] = "MAIN"
     data["SERVERID"] = "N1"
     return data
 
@@ -146,7 +133,7 @@ def get_mbtc_price() -> float:
         return 60  # Default BTC price, 60k
 
 
-def get_balance(log: bool = False, in_dollars: bool = True) -> float:
+def get_balance(scraper=None, log: bool = False, in_dollars: bool = True) -> float:
     """Get the balance.
 
     resp: {
@@ -156,7 +143,9 @@ def get_balance(log: bool = False, in_dollars: bool = True) -> float:
         "TotalBalance": 0.432
     }
     """
-    resp = requests.get(BALANCE_AND_BONUS_URL, headers=HEADERS, cookies=get_cookies_with_auth())
+    if scraper is None:
+        scraper = get_scraper(auth=True)
+    resp = scraper.get(BALANCE_AND_BONUS_URL)
     if resp.status_code != 200:
         logger.error(f"Bad Request: {resp.status_code} - {resp.text[:1000]} - {resp.reason}")
         return 0
@@ -170,5 +159,28 @@ def get_balance(log: bool = False, in_dollars: bool = True) -> float:
         return 0
 
 
+def get_scraper(
+    auth: bool = False,
+    **kwargs
+):
+    """Get a cloudscraper."""
+    scraper = cloudscraper.create_scraper(
+        browser={
+            'browser': 'chrome',
+            'platform': 'ios',
+            'mobile': True
+        },
+        **kwargs
+    )
+    scraper.headers["Dnt"] = "1"
+    if auth:
+        auth_data = get_cookies_with_auth()
+        # Add cookies to cloudscraper
+        for name, value in auth_data.items():
+            scraper.cookies.set_cookie(requests.cookies.create_cookie(name=name, value=str(value)))
+    return scraper
+
+
 if __name__ == "__main__":
     print(get_balance())
+    print(refresh_auth_if_bad())

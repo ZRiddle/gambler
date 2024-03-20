@@ -147,7 +147,13 @@ def _parse_txn_response(json_data: dict) -> Dict[str, dict]:
                 values = [float(x.strip().replace("{", "").replace("}", "")) for x in value.split(",")]
                 value = sum(values) / len(values)
             else:
-                value = float(value.replace("{", "").replace("}", ""))
+                value = float(
+                    value
+                    .replace("{", "")
+                    .replace("}", "")
+                    .replace("- S1", "")
+                    .strip()
+                )
         elif market == const.Market.SPREAD:
             line_name, value = selection.get("description").replace("- 1H ", "").replace("- L1H ", "").split("*/")
             line_name = utils.clean_name(line_name.split("/*")[0], sport)

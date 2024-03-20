@@ -223,6 +223,7 @@ MARKET_MAP: Dict[str, str] = {
     "1st period 1st goal": Market.TEAM_TO_SCORE_FIRST,
     "2nd period 1st goal": Market.TEAM_TO_SCORE_FIRST,
     "3rd period 1st goal": Market.TEAM_TO_SCORE_FIRST,
+    "2nd half - first team to score": Market.TEAM_TO_SCORE_FIRST,
     "1st period - 1st goal": Market.TEAM_TO_SCORE_FIRST,
     "2nd period - 1st goal": Market.TEAM_TO_SCORE_FIRST,
     "3rd period - 1st goal": Market.TEAM_TO_SCORE_FIRST,
@@ -234,6 +235,7 @@ MARKET_MAP: Dict[str, str] = {
     "will there be overtime?": "OverTime",
     "will the game go to ot?": "OverTime",
     "will the game go to overtime": "OverTime",
+    "extra time - yes/no": "OverTime",
     "draw no bet (regular time)": Market.DRAW_NO_BET,
     "1st half - total corners": Market.CORNERS_TOTAL,
     "1st half - double chance": Market.DOUBLE_CHANCE,
@@ -282,6 +284,7 @@ MARKET_MAP: Dict[str, str] = {
 
     # Bad markets to ignore
     "180s - winner": "",  # 3-way darts
+    "Corner Odd/Even": "",
     "half time/full time (reg. time only)": "",
     "half time/full time (inc. ot)": "",
     "to make 1+ three pointers": "",

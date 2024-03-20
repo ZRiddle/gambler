@@ -217,7 +217,6 @@ def get_event_lines(
         session: DB session.
         event: Event to get lines for.
         commit: Commit to DB.
-        all_lines: Get all lines - used for arbing.
     """
     if event.betwhale_link is None:
         return []

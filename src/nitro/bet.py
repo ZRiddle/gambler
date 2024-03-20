@@ -1,15 +1,18 @@
-import time
 from typing import Optional
 
+import grequests
 import requests
 
 from sqlalchemy.orm import Session
 
 from src import global_config as conf
 from src import odds
+from src.bet.utils import red
 from src.db import Line, Bet, PodAlert, Book
 from src.nitro import core as nb
 from src.nitro.core import logger
+
+MIN_BET_AMOUNT = 2
 
 
 def place_bet(
@@ -36,21 +39,17 @@ def place_bet(
     if not force and Bet.get_by_line_id(session, line, include_outcome_id=True):
         logger.info(f"Bet already exists for line {line.id}")
         return
-    amount_mbtc = nb.dollar_to_mbtc(amount)
-    min_amount = 0.03 * nb.get_mbtc_price()
-    if amount < min_amount:
+    if amount < MIN_BET_AMOUNT:
         logger.info(f"Bet amount too low: {amount}")
-        amount_mbtc = 0.03
-        amount = min_amount
-    max_amount = get_max_bet_amount(line)
-    # logger.info(f"Max bet amount: ${max_amount}")
+        amount = MIN_BET_AMOUNT
+
+    scraper = nb.get_scraper(auth=True)
+    max_amount = get_max_bet_amount(line, scraper)
     if amount > max_amount:
         logger.info(f"Bet amount (${amount}) too high. Betting max: ${max_amount}")
         amount = max_amount
-        amount_mbtc = nb.dollar_to_mbtc(amount)
-    if amount < 1:
-        return
 
+    amount_mbtc = nb.dollar_to_mbtc(amount)
     book_id = Book.get_id_by_name(session, nb.SITE_NAME)
     new_bet = Bet(
         book_id=book_id,
@@ -61,10 +60,10 @@ def place_bet(
         to_win=odds.compute_win_amount(amount_mbtc, line.last_odds),
         odds=line.last_odds,
     )
-    response = requests.post(
+    response = scraper.post(
         nb.BETSLIP_URL,
-        json=build_payload(line, amount_mbtc),
-        cookies=nb.get_cookies_with_auth(),
+        json=build_bet_payload(line, amount_mbtc),
+        headers=nb.HEADERS,
     )
 
     session.add(new_bet)
@@ -85,46 +84,46 @@ def place_bet(
         session.commit()
         return new_bet
     new_bet.status = "SUCCESS"
-    logger.info(f"Bet placed: {new_bet.bet_id}")
     session.commit()
-
 
     logger.info(f"Bet placed: {new_bet}")
     return new_bet
 
 
-def build_payload(line: Line, amount: float) -> dict:
+def build_bet_payload(line: Line, amount: float) -> dict:
     return {
         "BetType": "single",
-        "AcceptBetterOdds": 0,
+        "AcceptBetterOdds": 1,
         "IsInsured": False,
         "Selections": [
             {
                 "Items": [
                     {
-                        "ID": line.outcome_id,
-                        "OddValue": line.price_id,
+                        "ID": int(line.outcome_id),
+                        "OddValue": float(line.price_id),
                         "IsBanker": False,
                         "PitcherOption": 0
                     }
                 ],
-                "Stake": amount
+                "Stake": str(amount)
             }
         ]
     }
 
 
-def get_max_bet_amount(line: Line) -> float:
+def get_max_bet_amount(line: Line, scraper=None) -> float:
     """Get max bet amount.
 
-    TODO - not sure how to get this yet. Will just do something basic.
+    Not clear how to get this.
+    For now, just return 10% of balance.
     """
-    current_balance = nb.get_balance()
-    # Just do 10% of balance or $250 for now
-    return min(current_balance * 0.1, 250)
+    if scraper is None:
+        scraper = nb.get_scraper(auth=True)
+    current_balance = nb.get_balance(scraper=scraper)
+    return round(min(current_balance * 0.2, 250), 2)
 
 
-def _parse_bet_id_from_response(response: requests.Response) -> Optional[str]:
+def _parse_bet_id_from_response(response: requests.Response) -> tuple[Optional[str], Optional[str]]:
     """Parse bet id from response.
 
     {
@@ -139,12 +138,27 @@ def _parse_bet_id_from_response(response: requests.Response) -> Optional[str]:
         if "Message" in resp:
             if "Bet placed successfully" in resp["Message"]:
                 logger.info(f"{resp['Message']}")
-                return resp["Message"].split("#")[-1].strip()
-            logger.info(f"Failed to place bet: {resp['Message']}")
-            return None
+                return resp["Message"].split("#:")[-1].strip(), None
+            logger.info(red(f"Failed to place bet: {resp['Message']}"))
+            return None, resp['Message']
         if "ErrorMessage" in resp:
-            logger.error(f"Failed to place bet: {resp['ErrorMessage']}")
-            return None
+            logger.error(red(f"Failed to place bet: {resp['ErrorMessage']}"))
+            return None, resp['ErrorMessage']
     except Exception as e:
-        logger.error(f"Failed to parse bet id: {e}. Response: {response.json()}")
-        return None
+        logger.error(red(f"Failed to parse bet id: {e}. Response: {response.json()}"))
+        return None, str(e)
+
+
+if __name__ == "__main__":
+    import sys
+    from src.db import get_session
+    # 812633 - odds are -294, so it should fail
+    # 812657 - odds are -196, so it should succeed
+
+    line_id = int(sys.argv[1])
+    # Place a test bet
+    conf.Nitro.IS_BETTING_ACTIVE = True
+    with get_session() as session:
+        line = session.query(Line).filter_by(id=line_id).first()
+        logger.info(f"Placing bet on line {line}")
+        place_bet(session, line, amount=2, force=True)

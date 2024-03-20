@@ -7,6 +7,7 @@ from sqlalchemy.orm import Session
 
 from src import global_config as conf
 from src import odds
+from src.bet.utils import red
 from src.db import Line, Bet, PodAlert, Book
 from src.betwhale import core as bw
 from src.betwhale.core import logger
@@ -147,13 +148,13 @@ def _parse_bet_id_from_response(response: requests.Response) -> tuple[Optional[s
             if "Bet placed successfully" in resp["Message"]:
                 logger.info(f"{resp['Message']}")
                 return resp["Message"].split("#:")[-1].strip(), None
-            logger.info(f"Failed to place bet: {resp['Message']}")
+            logger.info(red(f"Failed to place bet: {resp['Message']}"))
             return None, resp['Message']
         if "ErrorMessage" in resp:
-            logger.error(f"Failed to place bet: {resp['ErrorMessage']}")
+            logger.error(red(f"Failed to place bet: {resp['ErrorMessage']}"))
             return None, resp['ErrorMessage']
     except Exception as e:
-        logger.error(f"Failed to parse bet id: {e}. Response: {response.json()}")
+        logger.error(red(f"Failed to parse bet id: {e}. Response: {response.json()}"))
         return None, str(e)
 
 

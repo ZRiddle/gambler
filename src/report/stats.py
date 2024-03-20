@@ -1,4 +1,6 @@
 import datetime as dt
+import json
+import os
 import sqlalchemy as sqla
 
 from src import global_config as conf
@@ -6,6 +8,9 @@ from src.bet.utils import bold, green, red
 from src.db import get_session, Bet
 from src.pod import maps
 from src.report import logger
+
+
+PROFIT_HISTORY_FILE = "profit_history.json"
 
 
 DAILY_QUERY = """
@@ -36,8 +41,25 @@ _BOOK_NAME_LOOKUP = {
 }
 
 
+def load_profit_history():
+    try:
+        # Load file relative to this file
+        with open(os.path.join(os.path.dirname(__file__), PROFIT_HISTORY_FILE), "r") as f:
+            return json.load(f)
+    except FileNotFoundError:
+        logger.error(f"Profit history file not found: {PROFIT_HISTORY_FILE}")
+        return {}
+
+
+def save_profit_history(data: dict):
+    with open(os.path.join(os.path.dirname(__file__), PROFIT_HISTORY_FILE), "w") as f:
+        json.dump(data, f, indent=2)
+
+
 def dollar_str(value: float, n: int = 4) -> str:
     """Format a number as a dollar amount."""
+    if not isinstance(value, (int, float)):
+        return str(value)
     if value > 10000:
         if value > 100000:
             base = '${:' + str(n-1) + '.0f}'
@@ -58,6 +80,7 @@ def get_book_balance(book_name: str) -> float:
 
 def print_bet_stats():
     """"""
+    profit_history = load_profit_history()
     with get_session() as session:
         sep = "≡"*95
         header = (
@@ -129,14 +152,17 @@ def print_bet_stats():
             f"{dollar_str(total_balance - net_deposit + net_withdraw, 4)}\t"
             f"{((total_balance + net_withdraw) / (net_deposit - net_withdraw)) - 1:6.1%}"
         )))
+        profit_history[dt.datetime.utcnow().isoformat()[:10]] = round(total_balance - net_deposit + net_withdraw, 2)
+        save_profit_history(profit_history)
         logger.info(sep)
 
 
-def print_daily_bet_stats():
-    with get_session() as session:
-        sep = "≡"*69
-        header = "Date\t    ‖  Bets\t Risked\t  Profit    EV\t ‖ Cumulative  ROI"
+def print_daily_bet_stats(last_n_days: int = 10):
+    sep = "≡"*78
+    header = "Date\t    ‖  Bets\t Risked\t  Profit    EV\t ‖ Cumulative  ROI    Profit"
+    profit_history = load_profit_history()
 
+    with get_session() as session:
         data = session.execute(sqla.text(DAILY_QUERY)).all()
         profit_cml = risked_cml = 0
 
@@ -148,16 +174,20 @@ def print_daily_bet_stats():
             risked_cml += row[2]
             color_fn = green if row[4] > 0 else red
             color_fn_cml = green if profit_cml > 0 else red
-            if row[0] > (dt.datetime.utcnow().date() - dt.timedelta(days=10)).strftime("%Y-%m-%d"):
+            if row[0] > (dt.datetime.utcnow().date() - dt.timedelta(days=last_n_days)).strftime("%Y-%m-%d"):
+                profit_hist = profit_history.get(row[0], "")
                 logger.info(
                     f"{row[0]}   ‖ " +
                     color_fn(f"{row[1]:4,.0f}\t"
                     f"{dollar_str(row[2], 5)}\t"
                     f" {dollar_str(row[3])}\t"
                     f" {row[4]:6.1%}\t") +" ‖ " +
-                    color_fn_cml(f" {dollar_str(profit_cml, 5)}"
-                    f"  {profit_cml/risked_cml:6.1%}\t"
-                ))
+                    color_fn_cml(
+                        f" {dollar_str(profit_cml, 5)}"
+                        f"  {profit_cml/risked_cml:6.1%} "
+                        f" {dollar_str(profit_hist, 5)}"
+                    )
+                )
         logger.info(sep)
 
 

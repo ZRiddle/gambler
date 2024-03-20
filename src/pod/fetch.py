@@ -15,8 +15,7 @@ import src.betonline.scrape
 import src.betwhale.scrape
 import src.bovada.scrape
 import src.everygame.scrape
-# import src.nitro
-# import src.nitro.scrape
+import src.nitro.scrape
 
 
 def get_alerts(place_bets: bool = False) -> bool:
@@ -103,7 +102,7 @@ def find_matching_events(session: Session, alert: PodAlert) -> List[tuple[Event,
                     Event.team1_id == team2_id,
                     Event.team2_id == team1_id,
                 ),
-                Event.start_date > dt.datetime.utcnow(),
+                Event.start_date > dt.datetime.utcnow() - dt.timedelta(minutes=30),
             )
         ).all()
     )
@@ -171,9 +170,10 @@ def run(place_bets: bool = False, sleep_time: int = conf.CHECK_ALERT_SECONDS):
         if time.time() - time_since_scrape >= conf.RE_SCRAPE_MINUTES*60:
             time_since_scrape = time.time()
             async_fcns.scrape(src.betwhale.SITE_NAME.lower(), all_sports=True)
-            async_fcns.scrape(src.bovada.SITE_NAME.lower(), all_sports=True)
             async_fcns.scrape(src.everygame.SITE_NAME.lower(), all_sports=True)
             async_fcns.scrape(src.betonline.SITE_NAME.lower(), all_sports=True)
+            # async_fcns.scrape(src.nitro.SITE_NAME.lower(), all_sports=True)
+            async_fcns.scrape(src.bovada.SITE_NAME.lower(), all_sports=True)
         try:
             if get_alerts(place_bets):
                 time_since_log = time.time()

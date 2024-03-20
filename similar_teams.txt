@@ -1,13 +1,9 @@
-    "Adelaide Comets": "Adelaide",
-    "Argentinos Juniors": "Argentinos Jrs",
-    "Buri Cultural": "Tadamun Buri",
-    "Defensores Belgrano": "Belgrano",
-
-    "Etehad Al Reef": "Umm Al Hassam",
-    "Galatasaray Istanbul": "Istanbul Basaksehir",
-
-
-    "Jef Ichihara Chiba": "Jef",
-    "Leones Negros Udeg": "Leones Negros",
-    "Leones Negros Udeg": "Leones Negros",
-    "Mas Maghreb Fes": "Maghreb Fes",
+    "Chandrasekar & Prashanth": "Chandrasekar & N",
+    "Dolehide & Krawczyk": "Ca & Krawczyk",
+    "Gonzalez & Molteni": "Gonzalez & Skupski",
+    "Gonzalez & Molteni": "Gonzalez & Skupski",
+    "Kichenok & Ostapenko": "Kichenok & Wu",
+    "Martinez & Perez": "Melichar & Perez",
+    "Noskova & Wang": "Wang & Zheng",
+    "Sanders & Siniakova": "Hunter & Siniakova",
+    "Silva & Sonobe": "Rivoli & Silva",

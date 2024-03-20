@@ -1,4 +1,4 @@
-"""Scrape data from Bovada's website."""
+"""Scrape data from Nitro's website."""
 import datetime as dt
 import cachetools.func
 import re
@@ -23,22 +23,20 @@ _BATCH_SIZE = 500
 
 def _create_url(
     sport: leagues.Sport,
+    category: str,
     tournament_name: str,
     tournament_id: int,
     home_team: str,
     away_team: str,
     event_id: int,
 ) -> str:
-    """Create the URL to get events.
-
-    Format is:
-    https://ultraplay.nitrobetting.eu/sport/ice-hockey/usa/ahl-71736/match/charlotte-checkers-springfield-thunderbirds-3349507
-    """
+    """Create the URL to get events."""
     sport_name = sport.name.lower().replace(" ", "-")
     if sport_name == "hockey":
         sport_name = "ice-hockey"
-    return nb.EVENTS_URL.format(
+    return nb.SINGLE_EVENT_URL.format(
         sport_name=sport_name,
+        category=re.sub(r'\W+', '-', category.lower().replace(" ", "-")),
         tournament_name=re.sub(r'\W+', '-', tournament_name.lower().replace(" ", "-")),
         tournament_id=tournament_id,
         home_team=re.sub(r'\W+', '-', home_team.lower().replace(" ", "-")),
@@ -106,6 +104,7 @@ def parse_events() -> tuple[Dict[int, dict], Dict[int, int]]:
         sport = leagues.Sport.get_sport(event["SportType"]["Name"])
         url = _create_url(
             sport=sport,
+            category=event["Category"]["Name"],
             tournament_name=event["Tournament"]["Name"],
             tournament_id=tournament_id,
             home_team=event["HomeTeamName"],
@@ -131,7 +130,7 @@ def parse_events() -> tuple[Dict[int, dict], Dict[int, int]]:
 
 
 def scrape_games(**kwargs) -> List[Event]:
-    """Scrape games from NitroBetting's website."""
+    """Scrape games from Nitro's website."""
     with get_session() as session:
         try:
             events, _ = parse_events()
@@ -162,7 +161,7 @@ def _parse_events(
         sport_id = Sport.get_or_create(session, name=sport.capitalize(), commit=True, verbose=True).id
         for row in event_list:
             game_datetime = row["date"]
-            if dt.datetime.utcnow() + dt.timedelta(hours=conf.MAX_EVENT_START_OFFSET_HOURS) < game_datetime:
+            if dt.datetime.utcnow() + dt.timedelta(days=10) < game_datetime:
                 continue
             num_events += 1
             team1 = Team.get_or_create(session, commit=True, verbose=True, name=row["home_team"], sport_id=sport_id)
@@ -207,7 +206,6 @@ def get_event_lines(
     session: Session,
     event: Event,
     commit: bool = True,
-    all_lines: bool = True,
     **kwargs,
 ) -> List[Line]:
     """Get lines for an event.
@@ -219,7 +217,6 @@ def get_event_lines(
         session: DB session.
         event: Event to get lines for.
         commit: Commit to DB.
-        all_lines: Get all lines - used for arbing.
     """
     if event.nitro_link is None:
         return []
@@ -247,20 +244,21 @@ def get_event_lines(
     book = Book.get_by_name(session, nb.SITE_NAME)
     event_data = tournament_data[event.global_id]
     basic_lines = parse_lines(
-        session, event_metadata, event_data, event, book, commit=commit, verbose=False, all_lines=all_lines,
+        session, event_metadata, event_data, event, book, commit=commit, verbose=False,
     )
     # Try to get additional game lines
     try:
         game_data = get_data_by_game(event.global_id)
         return basic_lines + parse_lines(
-            session, event_metadata, game_data, event, book, commit=commit, verbose=False, all_lines=all_lines,
+            session, event_metadata, game_data, event, book, commit=commit, verbose=False,
         )
     except Exception as e:
         logger.error(red(f"Failed to get game data: {event.global_id} - {e}"))
+        time.sleep(0.5)
     return basic_lines
 
 
-@cachetools.func.ttl_cache(maxsize=conf.CACHE_MAX_SIZE, ttl=10*60)
+@cachetools.func.ttl_cache(maxsize=conf.CACHE_MAX_SIZE, ttl=2*60)
 def get_data_by_tournament_id(tournament_id: int) -> Dict[int, dict]:
     """Get data by tournament id."""
     # Need to get
@@ -285,11 +283,10 @@ def get_data_by_tournament_id(tournament_id: int) -> Dict[int, dict]:
 @cachetools.func.ttl_cache(maxsize=conf.CACHE_MAX_SIZE, ttl=conf.CACHE_TTL)
 def get_data_by_game(game_id: int) -> dict:
     """Get data by global id."""
-    # Need to get
-    if _USE_PROXY:
-        proxies = get_smart_proxy_dict()
-    else:
-        proxies = None
+    proxies = None
+    # if _USE_PROXY:
+    #     proxies = get_smart_proxy_dict()
+
     resp = requests.get(
         nb.GAME_URL.format(game_id),
         headers = nb.HEADERS,
@@ -298,8 +295,8 @@ def get_data_by_game(game_id: int) -> dict:
     )
 
     if resp.status_code != 200:
-        logger.error(f"Failed to get event: {game_id} - {resp.status_code} - {resp.text}")
-        raise ValueError(f"Failed to get event: {game_id} - {resp.status_code} - {resp.text}")
+        # logger.error(f"Failed to get game data: {game_id} - {resp.status_code} - {resp.text}")
+        raise ValueError(f"Failed to get game data: {game_id} - {resp.status_code} - {resp.text}")
     return resp.json()[0]
 
 
@@ -356,7 +353,7 @@ def parse_lines(
     market_line_names: Dict[int, Set[str]] = {x["ID"]: set() for x in event_data["ActiveMarkets"]}
     for line in event_data["ActiveOdds"]:
         market = markets_map[line["MarketID"]]
-        market_line_names[line["MarketID"]].add(_get_market(market["Name"], event_metadata, sport))
+        market_line_names[line["MarketID"]].add(line["Title"].strip())
 
     for line in event_data["ActiveOdds"]:
         if line.get("Value", 0) <= 1.01:
@@ -374,17 +371,16 @@ def parse_lines(
         try:
             if market_name == const.Market.DOUBLE_CHANCE:
                 # DoubleChance has 2 moneyline outcomes split by "/"
-                names = (
-                    line["Title"]
-                    .replace("- REG", "")
-                    .replace("/ Tie", "/ Draw")
-                    .replace("- 1H", "")
-                    .strip()
-                    .split(" or ")
-                )
-                line_name = (
-                    f"{utils.clean_name(names[0].strip(), sport)} or {utils.clean_name(names[1].strip(), sport)}"
-                )
+                # Eiether 1X or 12 or X2
+                if line["Title"] == "1X":
+                    line_name = f"{event_metadata['home_team']} or Draw"
+                elif line["Title"] == "12":
+                    line_name = f"{event_metadata['home_team']} or {event_metadata['away_team']}"
+                elif line["Title"] == "X2":
+                    line_name = f"Draw or {event_metadata['away_team']}"
+                else:
+                    logger.error(red(f"Bad double chance line: {line}"))
+                    line_name = "Unknown"
             else:
                 line_name = utils.clean_name(line["Title"].strip(), sport)
         except Exception as e:
@@ -444,22 +440,43 @@ def _get_market(market_name: str, event_metadata: dict, sport: leagues.Sport) ->
             f"{team_name} Totals" in market_name or
             f"{team_name} Total Goals" in market_name or
             f"{team_name} Total Points" in market_name or
+            f"{team_name} Total Runs" in market_name or
             f"{team_name} Points" in market_name
         ):
             return f"Total - {utils.clean_name(team_name, sport)}"
+        if f"{team_name} Win To Nil" in market_name:
+            return f"{utils.clean_name(team_name, sport)} Win To Nil"
+        if (
+            f"{team_name} Number Of Goals" in market_name or
+            f"{team_name} Highest Scoring Half" in market_name or
+            "[Away Team]" in market_name or
+            "[Home Team]" in market_name
+        ):
+            return ""
+        if f"{team_name} No Bet" in market_name:
+            return f"{utils.clean_name(team_name, sport)} No Bet"
+        if f"{team_name} To Win Either Half" in market_name:
+            return f"{utils.clean_name(team_name, sport)} To Win Either Half"
+        if f"{team_name} To Score In Both Halves" in market_name:
+            return f"{utils.clean_name(team_name, sport)} To Score In Both Halves"
     return utils.clean_market(market_name, sport)
 
 
 if __name__ == "__main__":
     import sys
     match_name = sys.argv[1]
+    try:
+        commit = sys.argv[2] == "commit"
+    except IndexError:
+        commit = False
     # find events matching name and get lines
     conf.PRINT_ALL_LINES = True
     with get_session() as session:
         events = session.query(Event).filter(
             Event.name.ilike(f"%{match_name}%"),
             Event.nitro_link.isnot(None),
+            Event.start_date > dt.datetime.utcnow(),
         ).all()
         for event in events:
             print(event)
-            lines = get_event_lines(session, event, commit=False)
+            lines = get_event_lines(session, event, commit=commit)

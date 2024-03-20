@@ -42,7 +42,6 @@ def update_bets_from_txns(n_pages=1, date_filter: int = 7):
         logger.error(red(f"Failed to get transaction history: {resp.status_code} - {resp.reason} - {resp.text[:200]}"))
         return
 
-    # print(resp.json())
     txns = _parse_txns(resp.json())
 
     update_count = 0
@@ -68,7 +67,7 @@ def update_bets_from_txns(n_pages=1, date_filter: int = 7):
                 bet.graded_status = txn["outcome"].upper()
                 bet.win_amount = txn["win_amount"]
                 update_count += 1
-            elif txn["outcome"] in ["Cancelled", "Push"]:
+            elif txn["outcome"] in ["Cancelled", "Push", "Refund"]:
                 logger.info(f"Updating bet {bet} with outcome {txn['outcome']}")
                 bet.is_winner = True
                 bet.graded_status = txn["outcome"].upper()
