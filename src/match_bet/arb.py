@@ -12,10 +12,10 @@ from src import global_config as conf
 from src.bet.utils import red
 from src.db import get_session, Event, PodAlert, Sport
 from src.pod import maps, fetch
-from src.bovada import scrape as bv
-from src.betonline import scrape as bo
-from src.betwhale import scrape as bw
-from src.everygame import scrape as eg
+from src.book.bovada import scrape as bv
+from src.book.betonline import scrape as bo
+from src.book.betwhale import scrape as bw
+from src.book.everygame import scrape as eg
 
 from src.match_bet.core import *
 
@@ -23,13 +23,14 @@ warnings.simplefilter("ignore", category=sa_exc.SAWarning)
 
 _BATCH_SIZE = 1000
 _SLEEP_TIME = 0.5
-_PLACE_BETS = True
-MIN_PROFIT = 0
+_PLACE_BETS = False
+_IGNORE_TEAM_TO_SCORE_ARBS = True
+MIN_PROFIT = -0.01
 
 def handle_arb_pair(session: Session, match_pair: MatchPair, max_bet: bool = False) -> bool:
     match_pair.log()
     max_bet1, max_bet2 = compute_max_bet_amounts(match_pair)
-    if _PLACE_BETS:
+    if _PLACE_BETS or max_bet:
         session.add(match_pair.line1)
         session.add(match_pair.line2)
         session.commit()
@@ -81,7 +82,7 @@ def compute_max_bet_amounts(match_pair: MatchPair) -> (float, float):
 
 
 
-def search_event(session: Session, event: Event, max_bet: bool = False) -> List[MatchPair]:
+def search_event(session: Session, event: Event, max_bet: bool = False, verbose: bool = False) -> List[MatchPair]:
     """Search event for arb opportunities."""
     pos_ev_pairs = []
     bv_color = green if event.bovada_link else red
@@ -107,12 +108,22 @@ def search_event(session: Session, event: Event, max_bet: bool = False) -> List[
     ]
     for i in range(len(line_list)):
         for j in range(i+1, len(line_list)):
+            if i == j:
+                continue
             matches, no_matches = get_matches(line_list[i], line_list[j])
             for match_pair in matches:
+                if (
+                    _IGNORE_TEAM_TO_SCORE_ARBS and
+                    match_pair.profit <= 0.15 and
+                    match_pair.line1.market in [const.Market.TEAM_TO_SCORE_LAST, const.Market.TEAM_TO_SCORE_FIRST]
+                ):
+                    continue
+                if verbose:
+                    print()
+                    match_pair.log()
                 if match_pair.profit >= MIN_PROFIT:
                     success = handle_arb_pair(session, match_pair, max_bet=max_bet)
-                    if success:
-                        pos_ev_pairs.append(match_pair)
+                    pos_ev_pairs.append(match_pair)
 
     return pos_ev_pairs
 
@@ -122,6 +133,7 @@ def run_once(
     match_string: Optional[str] = None,
     max_bet: bool = False,
     print_matches: bool = True,
+    verbose: bool = False,
 ):
     offset = 0
     with get_session() as session:
@@ -131,10 +143,10 @@ def run_once(
             .filter(
                 Event.start_date > dt.datetime.utcnow() + dt.timedelta(hours=n_hour_offset),
                 or_(
-                    # and_(Event.bovada_link.is_not(None), Event.everygame_link.is_not(None)),
-                    # and_(Event.bovada_link.is_not(None), Event.betonline_link.is_not(None)),
+                    and_(Event.bovada_link.is_not(None), Event.everygame_link.is_not(None)),
+                    and_(Event.bovada_link.is_not(None), Event.betonline_link.is_not(None)),
                     and_(Event.bovada_link.is_not(None), Event.betwhale_link.is_not(None)),
-                    # and_(Event.betonline_link.is_not(None), Event.everygame_link.is_not(None)),
+                    and_(Event.betonline_link.is_not(None), Event.everygame_link.is_not(None)),
                     and_(Event.betonline_link.is_not(None), Event.betwhale_link.is_not(None)),
                     and_(Event.everygame_link.is_not(None), Event.betwhale_link.is_not(None)),
                 ),
@@ -146,6 +158,7 @@ def run_once(
                 or_(
                     Event.name.ilike(f"%{match_string}%"),
                     Sport.name.ilike(f"%{match_string}%"),
+                    Sport.id == match_string,
                 )
             )
 
@@ -166,7 +179,7 @@ def run_once(
         pos_ev_matches = []
         for event in events:
             time.sleep(_SLEEP_TIME)
-            pos_ev_matches.extend(search_event(session, event, max_bet=max_bet))
+            pos_ev_matches.extend(search_event(session, event, max_bet=max_bet, verbose=verbose))
 
         if print_matches:
             print("")

@@ -8,6 +8,7 @@ import re
 import time
 from typing import Union
 
+import grequests
 import click
 from selenium.webdriver.remote.webelement import WebElement
 from selenium.webdriver.support.ui import WebDriverWait
@@ -16,6 +17,9 @@ from selenium.webdriver.common.by import By
 
 from src.bet import browsers, auth, logger
 from src.bet.utils import red, green, bold
+
+
+txn_history_url = "https://www.betus.com.pa/myhistory/wager-history.aspx"
 
 
 _MONEYLINE_MATCHES = ["Money Line", "MoneyLine"]
@@ -32,6 +36,39 @@ _MARKET_TITLE_MATCHES = {
 _BETUS_USERNAME = "BETUS_USERNAME"
 _BETUS_PASSWORD = "BETUS_PASSWORD"
 
+
+class BetUsWebPage:
+    """BetUS Web Page."""
+
+    def __init__(self):
+
+        self.driver = self._setup_driver()
+
+    def _setup_driver(self):
+        authb = auth.AuthBackend(
+            site="betus",
+            username=os.environ[_BETUS_USERNAME],
+            password=os.environ[_BETUS_PASSWORD],
+        )
+        logger.debug("Setting up browser...")
+        driver = browsers.get_browser(headless=False, proxy=False)
+        logger.debug("Logging in...")
+        return authb.authenticate_agent(driver)
+
+    def click_myacc(self):
+        self.driver.find_element(By.CLASS_NAME, "btn-myaccount").click()
+
+    def get_balance(self):
+        """Get balance.
+
+        user-balance str = 'Cash: $380.19\nFP: $0.00'
+        """
+        balance_str = self.driver.find_element(By.CLASS_NAME, "user-balance")
+        cash, fp = balance_str.text.split("\n")
+        return {
+            "cash": float(cash.split("$")[1]),
+            "fp": float(fp.split("$")[1]),
+        }
 
 def place_bet(
     game_url: str,

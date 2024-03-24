@@ -3,7 +3,7 @@ import caffeine
 import click
 
 from src import db, async_fcns
-from src.bovada import txn_history
+from src.book.bovada import txn_history
 from src.db.cleanup import find_similar_teams
 from src.match_bet import arb
 from src.report import stats
@@ -80,7 +80,7 @@ def scrape(site: str, all_sports: bool = False, async_: bool = False):
 @click.option(
     "--all-events",
     "-a",
-    default=False,
+    default=True,
     is_flag=True,
     help="Run on all events."
 )
@@ -112,17 +112,25 @@ def scrape(site: str, all_sports: bool = False, async_: bool = False):
     is_flag=True,
     help="Bet the max amount possible."
 )
+@click.option(
+    "--verbose",
+    "-v",
+    default=False,
+    is_flag=True,
+    help="Print everything."
+)
 def run_arb(
-    all_events: bool = False,
+    all_events: bool = True,
     forever: bool = False,
     limit_alerts: int = 1000,
     match_string: str = None,
     max_bet: bool = False,
+    verbose: bool = False,
 ):
     """Search events for arb opportunities."""
     while True:
         if all_events:
-            arb.run_once(match_string=match_string, max_bet=max_bet)
+            arb.run_once(match_string=match_string, max_bet=max_bet, verbose=verbose)
         else:
             arb.monitor_alerts(limit_alerts=limit_alerts)
         if not forever:

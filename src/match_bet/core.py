@@ -2,7 +2,8 @@ import dataclasses as dc
 import logging
 from typing import Optional, List
 
-from src import odds, const
+from src import const
+from src.utils import odds
 from src.bet.utils import green, yellow
 from src.db import Line
 
@@ -110,16 +111,20 @@ def get_matches(line_list1: List[Line], line_list2: List[Line]) -> (List[MatchPa
 
 def is_match_pair(line1: Line, line2: Line) -> bool:
     """Check if two lines are a match pair."""
-    # Ignore Bovada-Hockey-Total-Under
-    # They always allow +1 from the shootout (even in euro games), which is not standard
-    if line1.event.sport_id == 4 and line1.market == const.Market.TOTAL and line1.event.league != "NHL":
-        if line1.book_id == 1 and line1.name == "Under":
-            return False
+    # TODO - I think this is fixed now - verify
+    # # Ignore Bovada-Hockey-Total-Under
+    # # They always allow +1 from the shootout (even in euro games), which is not standard
+    # if line1.event.sport_id == 4 and line1.market == const.Market.TOTAL and line1.event.league != "NHL":
+    #     if line1.book_id == 1 and line1.name == "Under":
+    #         return False
+    #
+    # if line2.event.sport_id == 4 and line2.market == const.Market.TOTAL and line1.event.league != "NHL":
+    #     if line2.book_id == 1 and line2.name == "Under":
+    #         return False
 
-    if line2.event.sport_id == 4 and line2.market == const.Market.TOTAL and line1.event.league != "NHL":
-        if line2.book_id == 1 and line2.name == "Under":
-            return False
-
+    # Non-arb markets
+    if line1.market in [const.Market.TO_WIN_BOTH_HALVES]:
+        return False
     # Handle Double Chance + MoneyLines
     if (
         line1.period == line2.period and
@@ -137,14 +142,20 @@ def is_match_pair(line1: Line, line2: Line) -> bool:
         line1.market == line2.market
         and line1.period == line2.period
         and line1.name != line2.name
+        and line1.name != "No Goal"
+        and line2.name != "No Goal"
         and (
             (line1.market == const.Market.MONEYLINE) or
             (line1.market == const.Market.TOTAL and line2.value_float == line1.value_float) or
             (
                 # If Spread
-                line1.market == const.Market.SPREAD
+                "Spread" in line1.market
                 and line2.value_float != line1.value_float
                 and abs(line2.value_float) == abs(line1.value_float)
+            ) or
+            (
+                "Spread" not in line1.market
+                and line2.value_float == line1.value_float
             )
         )
     ):

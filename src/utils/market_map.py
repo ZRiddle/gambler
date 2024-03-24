@@ -5,6 +5,10 @@ from src.const import Market
 # Capture 2-way arb opportunities
 MARKET_MAP: Dict[str, str] = {
     # Bovada MoneyLines
+    "to win the bout": Market.MONEYLINE,
+    "moneyline": Market.MONEYLINE,
+    "1st half - moneyline": Market.MONEYLINE,
+    "1st half - money line": Market.MONEYLINE,
     "3-way moneyline": Market.MONEYLINE,
     "fight winner": Market.MONEYLINE,
     "match winner": Market.MONEYLINE,
@@ -20,15 +24,28 @@ MARKET_MAP: Dict[str, str] = {
     "runline": Market.SPREAD,
     "alternate handicap": Market.SPREAD,
     "handicap - points": Market.SPREAD,
+    "spread - games": Market.SPREAD,
+    "point spread - points": Market.SPREAD,
+    "alternate game spread": Market.SPREAD,
+    "frame spread": Market.SPREAD,
+    "match handicap": Market.SPREAD,
 
     "set spread": Market.SET_SPREAD,
+    "1st half - point spread": Market.SET_SPREAD,
     "alternate set spread": Market.SET_SPREAD,
-    # "spread - games"
+    "corner spread": Market.CORNERS_SPREAD,
 
     # Bovada Totals
+    "asian total goals": Market.TOTAL,
     "total": Market.TOTAL,
+    "1st half - total goals ": Market.TOTAL,
     "total goals o/u": Market.TOTAL,
     "total rounds over/under": Market.TOTAL,
+    "total - points": Market.TOTAL,
+
+    "total sets": Market.SET_TOTAL,
+    "total sets o/u": Market.SET_TOTAL,
+    "total 180s": Market.TOTAL_180S,
 
     # Bovada Other
     "to qualify": "To Qualify",
@@ -36,20 +53,10 @@ MARKET_MAP: Dict[str, str] = {
     "draw no bet - 1st half": Market.DRAW_NO_BET,
     "draw no bet  - regulation time": Market.DRAW_NO_BET,
     "number of sets played": "Number of Sets Played",
+
     # Hockey
     "team scoring first wins game": "Team Scoring First Wins Game",
     "total shots on goal": "Total Shots On Goal",
-    # "{TEAM_NAME} shots on goal": "Total Shots On Goal",
-    # {TEAM_NAME} to score in both halves
-    # Total Corners O/U - {TEAM NAME}
-    # Total Bookings O/U - {TEAM_NAME}
-    # Total Offsides - {TEAM_NAME}
-    # Total Attempts - {TEAM_NAME/PLAYER_NAME}
-    # Total Attempts On-Target - {TEAM_NAME/PLAYER_NAME}
-    # Total Tackles - {TEAM_NAME/PLAYER_NAME}
-    # Total Passes - {TEAM_NAME/PLAYER_NAME}
-    # {TEAM_NAME} to keep a clean sheet
-    # {TEAM_NAME} to record a shutout win
 
     "both teams to score": Market.BOTH_TEAMS_TO_SCORE,
     "both teams to score  - first half": Market.BOTH_TEAMS_TO_SCORE,
@@ -88,6 +95,7 @@ MARKET_MAP: Dict[str, str] = {
     "alternate round betting": Market.ROUND_SPREAD,
 
     # BetOnline Totals
+    "1st half - asian total": Market.TOTAL,
 
     # BetOnline Other
     "clean sheet": Market.CLEAN_SHEET,
@@ -101,17 +109,18 @@ MARKET_MAP: Dict[str, str] = {
     "double chance - regulation time": Market.DOUBLE_CHANCE,
     "double chance  - regulation time": Market.DOUBLE_CHANCE,
     "double chance  - first half": Market.DOUBLE_CHANCE,
-    "corners result": Market.CORNERS_TOTAL,
+    "corners result": Market.CORNERS_MONEYLINE,
     "3way handicap": Market.SPREAD,
     # Hockey
     "both teams to score in the 1st period": Market.BOTH_TEAMS_TO_SCORE,
     "final game total (ot/so included) - odd/even": Market.EVEN_ODD_TOTAL,
     "total cards": Market.BOOKINGS_TOTAL,
     # MMA
-    "goes the distance": "Goes the Distance",
-    "will the fight go the distance": "Goes the Distance",
+    "goes the distance": Market.GOES_THE_DISTANCE,
+    "will the fight go the distance": Market.GOES_THE_DISTANCE,
 
     # EveryGame MoneyLines
+    "money line": Market.MONEYLINE,
     "game winner": Market.MONEYLINE,
     "to win fight": Market.MONEYLINE,
     "any set to nil": "",
@@ -119,13 +128,28 @@ MARKET_MAP: Dict[str, str] = {
     "2nd half winner": Market.MONEYLINE,
     "1st set winner": Market.MONEYLINE,
     "2nd set winner": Market.MONEYLINE,
-    "1st period winner / end of 60 minutes winner": Market.MONEYLINE,
+    "1st period 3-way": Market.MONEYLINE,
+    "2nd period 3-way": Market.MONEYLINE,
+    "3rd period 3-way": Market.MONEYLINE,
+    "1st frame winner": Market.MONEYLINE,
 
     # EveryGame Spreads
+    "1st half line": Market.SPREAD,
+    "match handicap frames": Market.SPREAD,
     "handicap": Market.SPREAD,
     "match handicap games": Market.SPREAD,
+    "1st period spread": Market.SPREAD,
+    "2nd period spread": Market.SPREAD,
+    "3rd period spread": Market.SPREAD,
 
     # EveryGame Totals
+    "total runs in match": Market.TOTAL,
+    "total runs ": Market.TOTAL,
+    "1st half total": Market.TOTAL,
+    "match total frames": Market.TOTAL,
+    "match total games": Market.TOTAL,
+    "1st set total games": Market.TOTAL,
+    "game total": Market.TOTAL,
     "alternate total games": Market.TOTAL,
     "total rounds": Market.TOTAL,
     "1st half goals 0.5": Market.TOTAL,
@@ -147,6 +171,8 @@ MARKET_MAP: Dict[str, str] = {
     "will the game go to shootout?": "ShootOut",
 
     # Nitro/BetWhale MoneyLines
+    "1st frame - winner": Market.MONEYLINE,
+    "corners matchbet": Market.CORNERS_MONEYLINE,
     "regular time result (ot not inc)": Market.MONEYLINE,
     "1st half - winner": Market.MONEYLINE,
     "2nd half - winner": Market.MONEYLINE,
@@ -173,8 +199,14 @@ MARKET_MAP: Dict[str, str] = {
     "first 5 innings - winner": Market.MONEYLINE,
     "fight odds": Market.MONEYLINE,
     "match result (3 way)": Market.MONEYLINE,
+    "1st half money line": Market.MONEYLINE,
 
     # Nitro/BetWhale Spreads
+    "2nd half  spread": Market.SPREAD,
+    "2nd set - game spread": Market.SPREAD,
+    "runs spread": Market.SPREAD,
+    "1st half - goal spread": Market.SPREAD,
+    "alternative runs spread": Market.SPREAD,
     "1st half spread": Market.SPREAD,
     "2nd half spread": Market.SPREAD,
     "goal handicap (regular time)": Market.SPREAD,
@@ -187,6 +219,8 @@ MARKET_MAP: Dict[str, str] = {
     "3rd quarter - point spread": Market.SPREAD,
     "4th quarter - point spread": Market.SPREAD,
     "game spread": Market.SPREAD,
+    "point spread ": Market.SPREAD,
+    "1st set - point spread": Market.SPREAD,
     "points spread": Market.SPREAD,
     "alternative game spread": Market.SPREAD,
     "1st set - game spread": Market.SPREAD,
@@ -194,6 +228,11 @@ MARKET_MAP: Dict[str, str] = {
     "frame handicap": Market.SPREAD,  # Snooker
 
     # Nitro/BetWhale Totals
+    "1st half total points": Market.TOTAL,
+    "1st set - total points": Market.TOTAL,
+    "alternative total runs": Market.TOTAL,
+    "1st half - total spread": Market.TOTAL,
+    "2nd half - total spread": Market.TOTAL,
     "1st period - total spread": Market.TOTAL,
     "2nd period - total spread": Market.TOTAL,
     "3rd period - total spread": Market.TOTAL,
@@ -207,22 +246,31 @@ MARKET_MAP: Dict[str, str] = {
     "alternative total goals (inc. ot & pen)": Market.TOTAL,
     "total games": Market.TOTAL,
     "total points": Market.TOTAL,
+    "total goals": Market.TOTAL,
     "alternative total games": Market.TOTAL,
     "1st set - total games": Market.TOTAL,
     "2nd set - total games": Market.TOTAL,
     "total runs": Market.TOTAL,
     "total frames": Market.TOTAL,  # Snooker
 
+    "total tie-breaks in match": Market.TOTAL_TIE_BREAKS,
+    "total corners o/u": Market.CORNERS_TOTAL,
+
     # Nitro/BetWhale Other
+    "total hits": Market.TOTAL_HITS,
+    "1st inning - total hits": Market.TOTAL_HITS,
     "corner handicap": Market.CORNERS_SPREAD,
+    # Team to scores both/first/last
     "1st half - both teams to score": Market.BOTH_TEAMS_TO_SCORE,
     "2nd half - both teams to score": Market.BOTH_TEAMS_TO_SCORE,
     "1st period - both teams to score": Market.BOTH_TEAMS_TO_SCORE,
     "2nd period - both teams to score": Market.BOTH_TEAMS_TO_SCORE,
     "3rd period - both teams to score": Market.BOTH_TEAMS_TO_SCORE,
+    "both teams to score (regular time)": Market.BOTH_TEAMS_TO_SCORE,
     "1st period 1st goal": Market.TEAM_TO_SCORE_FIRST,
     "2nd period 1st goal": Market.TEAM_TO_SCORE_FIRST,
     "3rd period 1st goal": Market.TEAM_TO_SCORE_FIRST,
+    "team to score first run": Market.TEAM_TO_SCORE_FIRST,
     "2nd half - first team to score": Market.TEAM_TO_SCORE_FIRST,
     "1st period - 1st goal": Market.TEAM_TO_SCORE_FIRST,
     "2nd period - 1st goal": Market.TEAM_TO_SCORE_FIRST,
@@ -231,15 +279,12 @@ MARKET_MAP: Dict[str, str] = {
     "2nd period - last team to score": Market.TEAM_TO_SCORE_LAST,
     "3rd period - last team to score": Market.TEAM_TO_SCORE_LAST,
     "last goal (regular time)": Market.TEAM_TO_SCORE_LAST,
-    "both teams to score (regular time)": Market.BOTH_TEAMS_TO_SCORE,
+    # OT
     "will there be overtime?": "OverTime",
     "will the game go to ot?": "OverTime",
     "will the game go to overtime": "OverTime",
     "extra time - yes/no": "OverTime",
-    "draw no bet (regular time)": Market.DRAW_NO_BET,
-    "1st half - total corners": Market.CORNERS_TOTAL,
-    "1st half - double chance": Market.DOUBLE_CHANCE,
-    "2nd half - double chance": Market.DOUBLE_CHANCE,
+    "extra innings required?": "OverTime",
     # Odd/Even
     "odd/even goals": Market.EVEN_ODD_TOTAL,
     "odd/even goals (inc. ot & pen)": Market.EVEN_ODD_TOTAL,
@@ -268,9 +313,16 @@ MARKET_MAP: Dict[str, str] = {
     "3rd quarter odd even points": Market.EVEN_ODD_TOTAL,
     "4th quarter odd even points": Market.EVEN_ODD_TOTAL,
     "odd/even points(inc. ot)": Market.EVEN_ODD_TOTAL,
+    # Other
+    "own goal": "own goal",
+    "1st half - total corners": Market.CORNERS_TOTAL,
+    "1st half - double chance": Market.DOUBLE_CHANCE,
+    "2nd half - double chance": Market.DOUBLE_CHANCE,
+    "draw no bet (regular time)": Market.DRAW_NO_BET,
+    "asian total cards": Market.BOOKINGS_TOTAL,
 
     # Possible Arb markets
-    "corners matchbet": "",  # TODO
+    "asian handicap cards": "",  # TODO
     "will there be a tie break in the 1st set?": "",  # TODO
     "will there be a tie break in the match?": "",  # TODO
     "to lose 1st set & win the match": "",  # TODO
@@ -282,9 +334,76 @@ MARKET_MAP: Dict[str, str] = {
     "result at the 15 minute mark": "",  # TODO
     "will a goal be scored in both halves?": "",  # TODO
 
-    # Bad markets to ignore
+    # bad markets to ignore
+    "inning correct score": "",
+    "both teams to score x runs": "",
+    "squares game (starting pitcher strikes)": "",
+    "to record a run": "",
+    "player to hit a home run in the game": "",
+    "player to hit the first home run in the game": "",
+    "both teams to score 2 runs": "",
+    "both teams to score 3 runs": "",
+    "both teams to score 4 runs": "",
+    "both teams to score 5 runs": "",
+    "total fouls committed  27.5 27.5": "",
+    "set 1 - game 2 - correct score": "",
+    "both teams to score 6 runs": "",
+    "game 2 winner": "",
+    "to score or assist": "",
+    "top batsman": "",
+    "lift the trophy": "",
+    "which team will win the final": "",
+    "player specials": "",
+    "bowler match up": "",
+    "first basket method": "",
+    "exact method of victory": "",
+    "batsman match up": "",
+    "top team bowler & team to win match": "",
+    "top team batsman & team to win match": "",
+    "total runs in over 1 (odd/even)": "",
+    "most match sixes": "",
+    "a hundred to be scored?": "",
+    "to score most fours": "",
+    "a fifty to be scored?": "",
+    "game 3 winner": "",
+    "game 4 winner": "",
+    "top bowler": "",
+    "bowler milestones": "",
+    "player of the match": "",
+    "1st wicket - method of dismissal": "",
+    "highest opening partnership": "",
+    "highest 1st over total": "",
+    "to socre or assist a goal": "",
+    "highest 1st 6 over total": "",
+    "both teams to score 7 runs": "",
+    "both teams to score 8 runs": "",
+    "player to score 2 or more goals": "",
+    "player to score 3 or more goals": "",
+    "2nd half - correct score": "",
+    "first goalscorer (regular time)": "",
+    "total fouls committed  29.5 29.5": "",
+    "cards in first 10 minutes (00:00 - 09:59)": "",
+    "total fouls committed  28.5 28.5": "",
+    "to win to nil": "",
+    " odd/even cards": "",
+    "first card": "",
+    "time of first corner": "",
+    "to win from behind": "",
+    "time of first card": "",
+    "player to be booked": "",
+    "to win either half": "",
+    "fight winner & total rounds": "",
+    "goals in first 10 minutes (00:00 - 09:59)": "",
+    "first scoring play": "",
+    "moneyline - 3 inning line": "",
+    "moneyline - 7 inning line": "",
+    "most hits": "",
+    "will there be a run scored in the 1st inning": "",
+    "winning margin range": "",
+    "winning margin 5 inning": "",
+    "highest scoring inning": "",
     "180s - winner": "",  # 3-way darts
-    "Corner Odd/Even": "",
+    "corner odd/even": "",
     "half time/full time (reg. time only)": "",
     "half time/full time (inc. ot)": "",
     "to make 1+ three pointers": "",
@@ -303,12 +422,20 @@ MARKET_MAP: Dict[str, str] = {
     "player steals": "",
     "player blocks": "",
     "player rebounds": "",
+    "to go to a super over": "",
+    "most match fours": "",
+    "kylian mbappe specials": "",
     "player 3 points made": "",
     "player points and assists": "",
     "player assists and rebounds": "",
     "player points and rebounds": "",
     "player points, assists and rebounds": "",
     "first goal interval 10 min": "",
+    "number of goals": "",
+    "corners in first 10 minutes (00:00 - 09:59)": "",
+    "total yellow cards": "",
+    "asian handicap yellow cards": "",
+    "odd/even offsides": "",
     "result and total goals": "",
     "1x2 & total goals (regular time)": "",
     "highest scoring period (regular time)": "",
@@ -339,7 +466,17 @@ MARKET_MAP: Dict[str, str] = {
     "double chance and o/u 2.5 goals": "",
     "double chance and o/u 3.5 goals": "",
     "double chance and o/u 4.5 goals": "",
+    "result in first 10 minutes (00:00 - 09:59) ": "",
+    "total goals and both teams to score": "",
+    "corner range": "",
+    "goal range": "",
+    "1st innings score": "",
 
+    "1st period winner / end of 60 minutes winner": "",
+    "highest scoring half total points o/u": "",
+    "lowest scoring half total points o/u": "",
+    "highest scoring quarter total points o/u": "",
+    "lowest scoring quarter total points o/u": "",
     "first service break ": "",
     "lead after 4 games": "",
     "lead after 6 games": "",
@@ -373,7 +510,7 @@ MARKET_MAP: Dict[str, str] = {
     "highest scoring quarter": "",
     "player stat specials": "",
     "first basket / exact method": "",
-    "match correct score': "","
+    "match correct score: "","
     "correct score after 2 sets": "",
     "correct score after 3 sets": "",
     "goalscorer & assist parlay": "",
@@ -438,6 +575,7 @@ MARKET_MAP: Dict[str, str] = {
     "when will the fight end - (10 rounds)": "",
     "when will the fight end - group betting - (10 rounds)": "",
     "requested specials": "",
+    "winning margin (inc. ot)": "",
     "round and method of victory": "",
     "alternate method of victory": "",
     "alternate method of victory 2": "",

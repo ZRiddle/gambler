@@ -7,8 +7,14 @@ class Market:
 
     SET_SPREAD = "Set Spread"
     SET_TOTAL = "Set Total"
+    TOTAL_HITS = "Total Hits"
+
     ROUND_SPREAD = "Round Spread"
     ROUND_TOTAL = "Round Total"
+
+    TOTAL_180S = "Total 180s"
+    TOTAL_TIE_BREAKS = "Total Tie Breaks"
+
     BOTH_TEAMS_TO_SCORE = "Both Teams to Score"
     TEAM_TO_SCORE_FIRST = "Team to Score First"
     TEAM_TO_SCORE_LAST = "Team to Score Last"
@@ -18,6 +24,7 @@ class Market:
     DRAW_NO_BET = "Draw No Bet"
     EVEN_ODD_TOTAL = "Even/Odd Total"
 
+    CORNERS_MONEYLINE = "Corners MoneyLine"
     CORNERS_TOTAL = "Corners Total"
     MOST_CORNERS = "Most Corners"
     FIRST_CORNER = "First Corner"
@@ -35,6 +42,11 @@ class Market:
     TOTAL_TACKLES = "Total Tackles"
     TOTAL_OFFSIDES = "Total Offsides"
     TOTAL_PASSES = "Total Passes"
+
+    GOES_THE_DISTANCE = "Goes The Distance"
+
+    # Baseball
+    RUN_SCORED_BOOL = "Run Scored Bool"
 
 
 CSV_FILENAME = "data.csv"

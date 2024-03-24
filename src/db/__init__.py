@@ -1,7 +1,7 @@
 import datetime as dt
 from typing import List
 
-from src import odds, global_config as conf
+from src.utils import odds
 from src import global_config as conf
 from src.bet.utils import green, yellow, magenta
 from src.db.core import *
@@ -47,6 +47,7 @@ ALL_SPORTS = [
     "Badminton",
     "Other",
     "Futsal",
+    "Floorball",
 ]
 
 
@@ -96,7 +97,7 @@ def get_matching_lines(
     value_txt = "   0"
     if alert.points:
         value_txt = f"{alert.points}"
-        if float(alert.points) > 0:
+        if float(alert.points) >= 0:
             value_txt = f"+{alert.points}"
     if price > 0:
         price = f"+{price}"

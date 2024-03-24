@@ -8,8 +8,8 @@ MIN_EVENT_MATCH_SCORE = 3.0  # Min score for an alert to be considered a match
 MIN_PROFIT_PERCENT = 0.0094  # Min profit percent to place a bet
 
 # Scraping
-MAX_EVENT_START_OFFSET_HOURS = 48  # Max hours in the future to scrape events
-CACHE_TTL = 60 * 322  # 5 minutes
+MAX_EVENT_START_OFFSET_HOURS = 72  # Max hours in the future to scrape events
+CACHE_TTL = 60 * 3  # 3 minutes
 CACHE_MAX_SIZE = 1024  # Max size of the cache
 
 ALLOW_PARTIAL_VALUE_MATCH = False
@@ -17,6 +17,7 @@ ALLOW_PARTIAL_VALUE_MATCH = False
 PRINT_ALL_LINES = False
 PRINT_ALL_EVENTS = False
 
+GLOBAL_MAX_BET = 1000  # Max bet amount
 
 class Bovada:
     IS_BETTING_ACTIVE = True
@@ -51,7 +52,7 @@ BOOK_DEPOSITS = {
 
 # Newest first
 BOOK_WITHDRAWS = {
-    "bovada": [1000.0],
+    "bovada": [1500, 1000.0],
     "betus": [],
     "betonline": [1500.0, 2000.0],
     "everygame": [],

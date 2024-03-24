@@ -1,32 +1,39 @@
 """Module to compute bet amount."""
-from src import odds
+from src.utils import odds
 from src.const import Market
 from src.db import Line, PodAlert
 
-DEFAULT_BET_AMOUNT = 40
+DEFAULT_BET_AMOUNT = 52
 PROFITABLE_BET_MULTIPLIER = 1.1
-GOOD_LEAGUE_MULTIPLIER = 3.5
 GOOD_LEAGUES = [
     "NBA",
+    "NBL",
     "NCAA",
-    "UEFA Europa League",
+    "TBL2",
+
+    "1. Bundesliga",
+    "CFL",
     "Copa Argentina",
     "Club Friendlies",
     "Copa do Brasil",
-    "Premier League 2 U21",
-    "LOI Premier Division",
-    "PBA Cup",
-    "CFL",
-    "FNL",
+    "Copa de la Liga Profesional",
     "CONCACAF Champions Cup",
-    "Tercera Division RFEF",
-    "Superliga",
-    "NBL",
-    "League One",
     "Eredivisie",
+    "FNL",
+    "League One",
+    "Ligue 1",
+    "LOI Premier Division",
+    "MLS",
+    "PBA Cup",
+    "Premier League 2 U21",
+    "Primera Division",
+    "Superliga",
     "Stars League",
     "Segunda Division",
+    "Tercera Division RFEF",
+    "UEFA Europa League",
 ]
+GOOD_LEAGUE_MULTIPLIER = 3.3
 BET_MULT_BY_SPORT_ID = {
     1: 1.0,  # Soccer
     2: 0.4,  # Tennis
@@ -37,9 +44,9 @@ BET_MULT_BY_SPORT_ID = {
 BOOK_MULTIPLIER = {
     1: 1.7,  # Bovada
     3: 1.8,  # BetOnline
-    4: 1.2,  # Everygame
+    4: 1.3,  # Everygame
     5: 0.2,  # Nitro
-    6: 0.9,  # BetWhale
+    6: 0.8,  # BetWhale
 }
 
 def is_exact_value_match(line: Line, alert: PodAlert) -> bool:
@@ -100,17 +107,17 @@ def get_bet_amount(line: Line, alert: PodAlert) -> float:
         # Probably too good to be true
         amount *= 0.3
     elif ev > 0.20:
-        amount *= 1.6
+        amount *= 1.33
     elif ev > 0.16:
-        amount *= 1.5
-    elif ev > 0.12:
-        amount *= 1.4
-    elif ev > 0.08:
         amount *= 1.3
+    elif ev > 0.12:
+        amount *= 1.25
+    elif ev > 0.08:
+        amount *= 1.15
     elif ev > 0.06:
-        amount *= 1.2
-    elif ev > 0.04:
         amount *= 1.1
+    elif ev > 0.04:
+        amount *= 1.05
     elif ev < 0.025:
         amount *= 0.70
 

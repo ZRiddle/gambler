@@ -5,7 +5,7 @@ from sklearn.preprocessing import LabelBinarizer
 from sklearn.linear_model import LogisticRegression
 
 from src.db import *
-from src import odds
+from src.utils import odds
 
 TARGET_COL = "is_winner"
 

@@ -1,6 +1,7 @@
 import json
 import os
 import re
+from typing import Union
 
 from unidecode import unidecode
 
@@ -109,6 +110,7 @@ def _clean_doubles_name(name: str) -> str:
     input:  "Gonzalez M / Molteni A"
     output: "Gonzalez & Molteni"
     """
+    name = name.replace("//", "/")
     if "/" in name:
         p1, p2 = name.strip().split("/")
         p1 = _get_last_name_only(p1).strip()
@@ -126,7 +128,7 @@ def _clean_doubles_name(name: str) -> str:
 
 def clean_name(name: str, sport: leagues.Sport) -> str:
     """Clean name for DB and for comparisons across books."""
-    name = unidecode(name.replace(".", ""))
+    name = unidecode(name.replace(".", "").replace("1", ""))
     special_name = SPECIAL_TEAM_MAP.get(name)
     if special_name:
         # Special cases where we need to map the name
@@ -135,7 +137,7 @@ def clean_name(name: str, sport: leagues.Sport) -> str:
     for old, new in NAME_MAP.items():
         name = replace_word(name, old, new)
     for match in MATCHES_TO_REMOVE:
-        name = replace_word(name, match, "")
+        name = replace_word(name, match, "").lower()
     name = name.lower().replace("-", " ").strip()
 
     if sport in SPORTS_WITHOUT_TEAM_NAMES:
@@ -143,10 +145,10 @@ def clean_name(name: str, sport: leagues.Sport) -> str:
 
     for i in range(2):
         if len(name) > 2 and name[-2] == " ":
-            name = name[:-2]
-        if len(name) > 3 and name[2] == " " and name[:2] not in ["st"]:
+            name = name[:-2].strip()
+        if len(name) > 3 and name[2] == " " and name[:2] not in ["st", "nc", "no"]:
             name = name[3:].strip()
-        if len(name) > 3 and name[-3] == " " and name[-2:] not in ["st"]:
+        if len(name) > 3 and name[-3] == " " and name[-2:] not in ["st", "nc", "no"]:
             name = name[:-3].strip()
     name = re.sub(r"[^A-Za-z ]+", "", name).title().strip()
     if name == "Tie":
@@ -187,9 +189,12 @@ def clean_period_name(period: str, verbose: bool = True) -> str:
     ):
         return "Game"
     if (
-        period.lower() in ["1st half", "1st set", "first half", "first 5 innings"]
-        or "1st half" in period.lower() or "first half" in period.lower()
+        period.lower() in ["1st half", "1st set", "first half"]
+        or "1st half" in period.lower()
+        or "first half" in period.lower()
         or "frame 1" in period.lower()
+        or "first 5 innings" in period.lower()
+        or "1st 5 innings" in period.lower()
     ):
         return "1H"
     if (
@@ -207,7 +212,7 @@ def clean_period_name(period: str, verbose: bool = True) -> str:
         or "first period" in period.lower()
         or "1st set" in period.lower()
         or "1st game" in period.lower()
-        or "1st innings" in period.lower()
+        or "1st inning" in period.lower()
     ):
         return "Q1"
     if (
@@ -242,7 +247,7 @@ def clean_period_name(period: str, verbose: bool = True) -> str:
     return "Game"
 
 
-def clean_market(market: str, sport: leagues.Sport, verbose: bool = True) -> str:
+def clean_market(market: str, sport: leagues.Sport, verbose: Union[bool, int] = True) -> str:
     """Clean market name for DB."""
     if (
         "Exact Goals Scored" in market
@@ -260,11 +265,37 @@ def clean_market(market: str, sport: leagues.Sport, verbose: bool = True) -> str
         or "Runs At Fall of 1st Wicket" in market
         or "Any batsman to score" in market
         or "Scorecast" in market
+        or "Set 1 - Game" in market
         or "1st Service Game" in market
         or "Highest Individual Score" in market
         or " in Over 1?" in market
+        or "Exact Total Goals" in market
+        or "Total Turnovers" in market
+        or "Total Steals" in market
+        or "Total Blocks" in market
+        or "Total Assists" in market
+        or "Total Rebounds" in market
+        or "Total Points and" in market
+        or "Total Runs In Over " in market
+        or "Batsman Total Runs " in market
+        or "Total Points, " in market
+        or "to be Scored in the Match" in market
+        or "Total Rebounds and Assists" in market
+        or "Total Made 3 Points Shots" in market
+        or "Total Runs after Over" in market
+        or "Total Sixes" in market
+        or "Total Fours" in market
+        or "Total Wides" in market
+        or "Total Run Outs" in market
+        or "Player To Score Most" in market
+        or "Total Wickets Taken" in market
+        or "Odd/Even Total Runs " in market
+        or "Total Number Of Wickets" in market
         or "Odd/Even Runs in Over" in market
+        or "Lowest Scoring Quarter" in market
+        or "Highest Scoring Quarter" in market
         or "Most Runs In A Single Over" in market
+        or "Total Fouls Committed  " in market  # TODO - can be arbed
         or "Race To " in market  # TODO - can be arbed
         or "Record A Shutout?" in market  # TODO - can be arbed
         or "Win At Least One Set" in market  # TODO - can be arbed
@@ -282,19 +313,23 @@ def clean_market(market: str, sport: leagues.Sport, verbose: bool = True) -> str
         return const.Market.SPREAD
     if " 1st Period Total" in market:
         parts = market.split("1st Period Total")
-        output = f"Total - {clean_name(parts[0].strip(), sport)}"
+        output = f"Total - {clean_name(parts[1].strip(), sport)}"
         return output
     if "Total Shots On Goal -" in market:
-        parts = market.split(" - ")
-        output = f"Total Shots On Goal - {clean_name(parts[1].strip(), sport)}"
+        parts = market.split(" - ")[1]
+        output = f"Total Shots On Goal - {clean_name(parts.split('(')[0].strip(), sport)}"
         return output
     if "Shots On Goal" in market:
-        parts = market.split("Shots On Goal")
-        output = f"Total Shots On Goal - {clean_name(parts[0].strip(), sport)}"
+        parts = market.split("Shots On Goal")[1]
+        output = f"Total Shots On Goal - {clean_name(parts.split('(')[0].strip(), sport)}"
+        return output
+    if "Total 180s O/U -" in market:
+        parts = market.split(" - ")
+        output = f"Total 180s - {clean_name(parts[1].strip(), sport)}"
         return output
     if "Total Saves -" in market:
-        parts = market.split(" - ")
-        output = f"Total Saves - {clean_name(parts[1].strip(), sport)}"
+        parts = market.split(" - ")[1]
+        output = f"Total Saves - {clean_name(parts.split('(')[0].strip(), sport)}"
         return output
     if "Total Corners O/U -" in market:
         parts = market.split(" - ")
@@ -338,6 +373,7 @@ def clean_market(market: str, sport: leagues.Sport, verbose: bool = True) -> str
         or "total points o/u -" in market.lower()  # Basketball
         or "total sets o/u -" in market.lower()  # Tennis
         or "total games o/u -" in market.lower()  # Tennis
+        or "total runs o/u -" in market.lower()  # Baseball
     ):
         # Team total points - need to normalize team names
         # Split on first dash
@@ -355,6 +391,9 @@ def clean_market(market: str, sport: leagues.Sport, verbose: bool = True) -> str
     if "Over/Under" in market and "Goals" in market:
         # Betonline alt lines
         return const.Market.TOTAL
+
+    if verbose > 1:
+        logger.warn(f"Warning: Couldn't match market: '{market}'")
 
     if market.lower() in _MONEYLINE_MATCHES or "3-way" in market.lower() or "money line" in market.lower():
         # logger.info(f"Mapping market: '{market.lower()}': 'MoneyLine'")

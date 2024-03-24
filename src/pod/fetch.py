@@ -11,11 +11,11 @@ from src.db import Event, PodAlert, get_session, Team
 from src import pod, bet_amount, async_fcns
 from src.pod import maps
 from src import global_config as conf
-import src.betonline.scrape
-import src.betwhale.scrape
-import src.bovada.scrape
-import src.everygame.scrape
-import src.nitro.scrape
+import src.book.betonline.scrape
+import src.book.betwhale.scrape
+import src.book.bovada.scrape
+import src.book.everygame.scrape
+import src.book.nitro.scrape
 
 
 def get_alerts(place_bets: bool = False) -> bool:
@@ -57,6 +57,8 @@ def _parse_alerts(new_alerts: List[dict], session: Session, place_bets: bool = F
                         continue
                     if place_bets and len(lines) > 0:
                         for line in lines:
+                            session.add(line)
+                            session.commit()
                             bet_fcn = maps.BET_FCN_BY_BOOK.get(line.book.name.lower())
                             amount = bet_amount.get_bet_amount(line, new_alert)
                             if amount <= 0:

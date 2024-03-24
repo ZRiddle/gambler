@@ -1,4 +1,4 @@
-from src import odds
+from src.utils import odds
 
 import pytest
 

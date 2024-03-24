@@ -15,6 +15,7 @@ class Sport(Enum):
     FLOORBALL = "FLOORBALL"
     FOOTBALL = "FOOTBALL"
     FUTSAL = "FUTSAL"
+    GOLF = "GOLF"
     HANDBALL = "HANDBALL"
     HOCKEY = "HOCKEY"
     MMA = "MMA"

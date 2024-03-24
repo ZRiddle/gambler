@@ -1,40 +1,34 @@
 from typing import Dict
 
-from src import betonline, betus, bovada, everygame, betwhale, nitro
-import src.betonline.txn_history
-import src.betwhale.txn_history
-import src.bovada.txn_history
-import src.everygame.txn_history
-import src.nitro.txn_history
-import src.betonline.scrape
+from src.book import bovada, everygame, betonline, betwhale, betus
+import src.book.betonline.txn_history
+import src.book.betwhale.txn_history
+import src.book.bovada.txn_history
+import src.book.betonline.scrape
 # import src.betus.scrape
-import src.betwhale.scrape
-import src.bovada.scrape
-import src.everygame.scrape
-import src.nitro.scrape
-from src.bovada import bet as bovada_bet
-from src.betonline import bet as betonline_bet
-from src.betwhale import bet as betwhale_bet
-from src.nitro import bet as nitro_bet
-from src.everygame import bet as everygame_bet
-from src.betus import bet as betus_bet
-
+import src.book.bovada.scrape
+import src.book.everygame.scrape
+from src.book.bovada import bet as bovada_bet
+from src.book.betonline import bet as betonline_bet
+from src.book.betwhale import bet as betwhale_bet
+from src.book.everygame import bet as everygame_bet
+from src.book.betus import bet as betus_bet
 
 SITE_SYNC_FCN: Dict[str, callable] = {
-    bovada.SITE_NAME.lower(): bovada.txn_history.update_bets_from_txns,
-    everygame.SITE_NAME.lower(): everygame.txn_history.update_bets_from_txns,
-    betonline.SITE_NAME.lower(): betonline.txn_history.update_bets_from_txns,
-    betwhale.SITE_NAME.lower(): betwhale.txn_history.update_bets_from_txns,
+    bovada.SITE_NAME.lower(): src.book.bovada.txn_history.update_bets_from_txns,
+    everygame.SITE_NAME.lower(): src.book.everygame.txn_history.update_bets_from_txns,
+    betonline.SITE_NAME.lower(): src.book.betonline.txn_history.update_bets_from_txns,
+    betwhale.SITE_NAME.lower(): src.book.betwhale.txn_history.update_bets_from_txns,
     # nitro.SITE_NAME.lower(): nitro.txn_history.update_bets_from_txns,
 }
 
 SITE_SCRAPE_FCN: Dict[str, callable] = {
-    betonline.SITE_NAME.lower(): betonline.scrape.scrape_lines,
-    betwhale.SITE_NAME.lower(): betwhale.scrape.scrape_games,
-    bovada.SITE_NAME.lower(): bovada.scrape.scrape_lines,
-    everygame.SITE_NAME.lower(): everygame.scrape.scrape_lines,
+    betonline.SITE_NAME.lower(): src.book.betonline.scrape.scrape_lines,
+    betwhale.SITE_NAME.lower(): src.book.betwhale.scrape.scrape_games,
+    bovada.SITE_NAME.lower(): src.book.bovada.scrape.scrape_lines,
+    everygame.SITE_NAME.lower(): src.book.everygame.scrape.scrape_lines,
     # betus.SITE_NAME.lower(): betus.scrape.scrape_lines,
-    nitro.SITE_NAME.lower(): nitro.scrape.scrape_games,
+    # nitro.SITE_NAME.lower(): nitro.scrape.scrape_games,
 
 }
 
@@ -48,10 +42,10 @@ BET_FCN_BY_BOOK = {
 }
 
 FIND_LINES_FCN_BY_BOOK = {
-    bovada.SITE_NAME.lower(): bovada.scrape.find_event_lines,
-    betonline.SITE_NAME.lower(): betonline.scrape.find_event_lines,
-    betwhale.SITE_NAME.lower(): betwhale.scrape.find_event_lines,
-    everygame.SITE_NAME.lower(): everygame.scrape.find_event_lines,
+    bovada.SITE_NAME.lower(): src.book.bovada.scrape.find_event_lines,
+    betonline.SITE_NAME.lower(): src.book.betonline.scrape.find_event_lines,
+    betwhale.SITE_NAME.lower(): src.book.betwhale.scrape.find_event_lines,
+    everygame.SITE_NAME.lower(): src.book.everygame.scrape.find_event_lines,
     # betus.SITE_NAME.lower(): betus.scrape.find_event_lines,
     # nitro.SITE_NAME.lower(): nitro.scrape.find_event_lines,
 }

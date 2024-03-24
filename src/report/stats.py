@@ -147,9 +147,9 @@ def print_bet_stats():
             f" {(won - risked)/risked:6.1%}  ‖ "
             f"{n_open_bets:4,.0f}\t"
             f"{dollar_str(open_risked)}\t‖"
-            f"{dollar_str(net_deposit - net_withdraw)}"
-            f"{dollar_str(total_balance, 5)} "
-            f"{dollar_str(total_balance - net_deposit + net_withdraw, 4)}\t"
+            f"{dollar_str(net_deposit - net_withdraw)}"  # Deps
+            f" {dollar_str(total_balance, 5)} "  # Bal
+            f"{dollar_str(total_balance - net_deposit + net_withdraw, 4)} "  # Profit
             f"{((total_balance + net_withdraw) / (net_deposit - net_withdraw)) - 1:6.1%}"
         )))
         profit_history[dt.datetime.utcnow().isoformat()[:10]] = round(total_balance - net_deposit + net_withdraw, 2)

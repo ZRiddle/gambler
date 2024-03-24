@@ -35,7 +35,8 @@ from sqlalchemy import Column, DateTime, Integer, String, Float, ForeignKey
 from sqlalchemy.orm import relationship, backref
 
 from src.db import Base, BaseMixin, Sport
-from src import leagues, utils, odds, const
+from src import leagues, utils, const
+from src.utils import odds
 
 # TODO - Figure this out
 HOUR_OFFSET = 4
@@ -119,18 +120,19 @@ class PodAlert(Base, BaseMixin):
             outcome = utils.clean_name(alert['home'], sport)
         elif outcome.lower() in ["over", "under"]:
             outcome = outcome.capitalize()
+        league_name = utils.clean_league_name(alert["leagueName"])
         pod_alert = cls(
             pod_id=alert["id"],
             sport_id=sport_id,
             timestamp=int(alert["timestamp"]), # + HOUR_OFFSET * 60 * 60 * 1000,
             game_start_timestamp=int(alert["starts"]), #  + HOUR_OFFSET * 60 * 60 * 1000,
             time_to_game_seconds=int(int(alert["starts"])/1000 - int(alert["timestamp"])/1000),
-            league=utils.clean_league_name(alert["leagueName"]),
+            league=league_name,
             event_name=utils.clean_event_name(f"{alert['home']} vs {alert['away']}", sport),
             perc_change=alert["percentageChange"],
             change_from=odds.guess_odds_type_to_american(alert["changeFrom"]),
             change_to=odds.guess_odds_type_to_american(alert["changeTo"]),
-            period=_get_period(alert["periodNumber"]),
+            period=_get_period(alert["periodNumber"], sport, league_name),
             market=market_name,
             points=alert["points"] or "0",
             outcome=outcome,
@@ -144,9 +146,15 @@ class PodAlert(Base, BaseMixin):
         return f"<Alert({self.sport.name}|{self.league}|{self.event_name}|{self.perc_change:.2f}%)>"
 
 
-def _get_period(period: str) -> str:
+def _get_period(period: str, sport: leagues.Sport, league: str) -> str:
     """Get the period."""
     if period == "0":
+        if (
+            sport in [leagues.Sport.SOCCER, leagues.Sport.HOCKEY]
+            and period == "Game"
+            and league != "NHL"
+        ):
+            return "Reg"
         return "Game"
     elif period == "1":
         return "1H"

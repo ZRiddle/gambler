@@ -33,7 +33,10 @@ from src import leagues, utils
 
         ("Under", leagues.Sport.TENNIS, "Under"),
         ("Over", leagues.Sport.TENNIS, "Over"),
-        ("NC STATE (#13)", leagues.Sport.FOOTBALL, "St"),
+        ("NC STATE (#13)", leagues.Sport.FOOTBALL, "Nc St"),
+        ("South Dakota State", leagues.Sport.FOOTBALL, "South Dakota St"),
+        ("South Dakota St", leagues.Sport.FOOTBALL, "South Dakota St"),
+        ("Saint Mary's", leagues.Sport.FOOTBALL, "St Marys"),
     ]
 )
 def test_clean_name(name: str, sport: leagues.Sport, result: str):
