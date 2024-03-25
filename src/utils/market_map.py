@@ -46,6 +46,7 @@ MARKET_MAP: Dict[str, str] = {
     "total sets": Market.SET_TOTAL,
     "total sets o/u": Market.SET_TOTAL,
     "total 180s": Market.TOTAL_180S,
+    "180s - total": Market.TOTAL_180S,
 
     # Bovada Other
     "to qualify": "To Qualify",
@@ -87,6 +88,7 @@ MARKET_MAP: Dict[str, str] = {
     "total corners  - first half": Market.CORNERS_TOTAL,
     "total corners handicap": Market.CORNERS_SPREAD,
     "total bookings under/over": Market.BOOKINGS_TOTAL,
+    "total bookings o/u": Market.BOOKINGS_TOTAL,
     "total bookings under/over  - first half": Market.BOOKINGS_TOTAL,
     "to be shown a card": Market.RED_CARD,
     # BetOnline MoneyLines
@@ -159,6 +161,7 @@ MARKET_MAP: Dict[str, str] = {
     "match goals 1.5": Market.TOTAL,
     "match goals 2.5": Market.TOTAL,
     "match goals 3.5": Market.TOTAL,
+    "total runs o/u": Market.TOTAL,
 
     # EveryGame Other
     "first corner": Market.FIRST_CORNER,
@@ -322,6 +325,7 @@ MARKET_MAP: Dict[str, str] = {
     "asian total cards": Market.BOOKINGS_TOTAL,
 
     # Possible Arb markets
+    "total legs": "",
     "asian handicap cards": "",  # TODO
     "will there be a tie break in the 1st set?": "",  # TODO
     "will there be a tie break in the match?": "",  # TODO
@@ -342,6 +346,8 @@ MARKET_MAP: Dict[str, str] = {
     "player to hit a home run in the game": "",
     "player to hit the first home run in the game": "",
     "both teams to score 2 runs": "",
+    "total match tie breaks": "",
+    "1st set - tie-break played": "",
     "both teams to score 3 runs": "",
     "both teams to score 4 runs": "",
     "both teams to score 5 runs": "",
@@ -368,6 +374,12 @@ MARKET_MAP: Dict[str, str] = {
     "game 3 winner": "",
     "game 4 winner": "",
     "top bowler": "",
+    "to score 8+ points": "",
+    "to score 12+ points": "",
+    "to score 18+ points": "",
+    "to record 5+ rebounds": "",
+    "to record 15+ rebounds": "",
+    "to record 5+ assists": "",
     "bowler milestones": "",
     "player of the match": "",
     "1st wicket - method of dismissal": "",

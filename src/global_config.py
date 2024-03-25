@@ -37,8 +37,16 @@ class EveryGame:
     USE_PROXY = False
 
 class Nitro:
+    IS_BETTING_ACTIVE = False
+    USE_PROXY = False
+
+class SBetting:
     IS_BETTING_ACTIVE = True
     USE_PROXY = False
+    USE_FREE_PLAY = True
+
+
+INITIAL_DEPOSIT = 7423.0
 
 # Newest first
 BOOK_DEPOSITS = {
@@ -48,14 +56,16 @@ BOOK_DEPOSITS = {
     "everygame": [1001.38, 2000.63, 1805.39, 614.73, 597.52, 1239.03, 148.01],
     "nitro": [],
     "betwhale": [1000.53],
+    "sbetting": [1008.0],
 }
 
 # Newest first
 BOOK_WITHDRAWS = {
-    "bovada": [1500, 1000.0],
+    "bovada": [1000, 1500, 1000.0],
     "betus": [],
     "betonline": [1500.0, 2000.0],
     "everygame": [],
     "nitro": [],
     "betwhale": [],
+    "sbetting": [],
 }

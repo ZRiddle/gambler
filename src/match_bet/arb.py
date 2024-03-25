@@ -16,6 +16,7 @@ from src.book.bovada import scrape as bv
 from src.book.betonline import scrape as bo
 from src.book.betwhale import scrape as bw
 from src.book.everygame import scrape as eg
+from src.book.sbetting import scrape as sb
 
 from src.match_bet.core import *
 
@@ -25,7 +26,7 @@ _BATCH_SIZE = 1000
 _SLEEP_TIME = 0.5
 _PLACE_BETS = False
 _IGNORE_TEAM_TO_SCORE_ARBS = True
-MIN_PROFIT = -0.01
+MIN_PROFIT = -0.02
 
 def handle_arb_pair(session: Session, match_pair: MatchPair, max_bet: bool = False) -> bool:
     match_pair.log()
@@ -89,10 +90,14 @@ def search_event(session: Session, event: Event, max_bet: bool = False, verbose:
     bo_color = green if event.betonline_link else red
     eg_color = green if event.everygame_link else red
     bw_color = green if event.betwhale_link else red
-    info_str = f"[{bv_color('BV')}|{bo_color('BO')}|{eg_color('EG')}|{bw_color('BW')}]"
+    sb_color = green if event.sbetting_link else red
+    info_str = f"[{bv_color('BV')}|{bo_color('BO')}|{eg_color('EG')}|{bw_color('BW')}|{sb_color('SB')}]"
     logger.info(f"Searching Event: {info_str} {event}")
 
     line_list = [
+        sb.get_event_lines(
+            session, event, commit=False, ignore_time_filter=True, all_lines=True,
+        ),
         bv.get_event_lines(
             session, event, commit=False, ignore_time_filter=True, all_lines=True,
         ),
@@ -107,7 +112,8 @@ def search_event(session: Session, event: Event, max_bet: bool = False, verbose:
         ),
     ]
     for i in range(len(line_list)):
-        for j in range(i+1, len(line_list)):
+        for j in range(i + 1, len(line_list)):
+        # for j in range(2, len(line_list)):
             if i == j:
                 continue
             matches, no_matches = get_matches(line_list[i], line_list[j])
@@ -144,11 +150,13 @@ def run_once(
                 Event.start_date > dt.datetime.utcnow() + dt.timedelta(hours=n_hour_offset),
                 or_(
                     and_(Event.bovada_link.is_not(None), Event.everygame_link.is_not(None)),
+                    and_(Event.bovada_link.is_not(None), Event.sbetting_link.is_not(None)),
                     and_(Event.bovada_link.is_not(None), Event.betonline_link.is_not(None)),
                     and_(Event.bovada_link.is_not(None), Event.betwhale_link.is_not(None)),
-                    and_(Event.betonline_link.is_not(None), Event.everygame_link.is_not(None)),
-                    and_(Event.betonline_link.is_not(None), Event.betwhale_link.is_not(None)),
+                    and_(Event.sbetting_link.is_not(None), Event.everygame_link.is_not(None)),
+                    and_(Event.sbetting_link.is_not(None), Event.betwhale_link.is_not(None)),
                     and_(Event.everygame_link.is_not(None), Event.betwhale_link.is_not(None)),
+                    # and_(Event.sbetting_link.is_not(None), Event.betonline_link.is_not(None)),
                 ),
                 # Event.sport_id > 12,  # TODO - Keep commented out
             )

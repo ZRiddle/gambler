@@ -21,6 +21,7 @@ _ALL_BOOKS = [
     "EveryGame",
     "Nitro",
     "BetWhale",
+    "SBetting",
 ]
 
 ALL_SPORTS = [
@@ -117,9 +118,9 @@ def get_matching_lines(
             and is_value_match(line, alert)
         )
         value_txt = ""
-        if line.value:
+        if line.value not in [None, ""]:
             plus = ""
-            if float(line.value) > 0:
+            if float(line.value) >= 0:
                 plus = "+"
             value_txt = f"\t{plus}{line.value}"
         odds_text = line.last_odds

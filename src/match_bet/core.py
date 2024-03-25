@@ -123,7 +123,7 @@ def is_match_pair(line1: Line, line2: Line) -> bool:
     #         return False
 
     # Non-arb markets
-    if line1.market in [const.Market.TO_WIN_BOTH_HALVES]:
+    if line1.market in [const.Market.TO_WIN_BOTH_HALVES, const.Market.CLEAN_SHEET]:
         return False
     # Handle Double Chance + MoneyLines
     if (

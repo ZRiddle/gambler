@@ -38,6 +38,7 @@ _BOOK_NAME_LOOKUP = {
     4: "EveryGame",
     5: "Nitro",
     6: "BetWhale",
+    7: "SBetting",
 }
 
 
@@ -104,6 +105,7 @@ def print_bet_stats():
         logger.info(sep)
         all_books = set(b.book_id for b in bets)
         all_books.add(6)
+        all_books.add(7)
         for book_id in all_books:
             book_name = _BOOK_NAME_LOOKUP[book_id]
             book_bets = [b for b in bets if b.book_id == book_id]
@@ -150,7 +152,7 @@ def print_bet_stats():
             f"{dollar_str(net_deposit - net_withdraw)}"  # Deps
             f" {dollar_str(total_balance, 5)} "  # Bal
             f"{dollar_str(total_balance - net_deposit + net_withdraw, 4)} "  # Profit
-            f"{((total_balance + net_withdraw) / (net_deposit - net_withdraw)) - 1:6.1%}"
+            f"{((total_balance + net_withdraw) / conf.INITIAL_DEPOSIT) - 1:6.1%}"
         )))
         profit_history[dt.datetime.utcnow().isoformat()[:10]] = round(total_balance - net_deposit + net_withdraw, 2)
         save_profit_history(profit_history)

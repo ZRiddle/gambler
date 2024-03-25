@@ -1,0 +1,106 @@
+from src import const
+from src.db import Line
+
+"""
+Goes the distance
+
+{
+    "state": {
+        "lines": [{
+                      "eventId": 29411, 
+                      "marketId": 661342121, 
+                      "selectionId": 661342123, 
+                      "periodId": 0, 
+                      "wagerType": 2,
+                      "overUnder": 0, 
+                      "marketType": 2, 
+                      "source": 3
+                  }], "straight": {
+            "picks": [{
+                          "lineIndex": 0, 
+                          "odds": -170, 
+                          "points": 0, 
+                          "initialOdds": -170, 
+                          "initialPoints": 0,
+                          "toRisk": 2, 
+                          "pitcherOption": -1, 
+                          "useFreePlay": False
+                      }]
+        }, "parlay": {"picks": []}, "robin": {"picks": [], "robinOptions": []}, "teaser": {"picks": []},
+        "ifbet": {"picks": [], "ifBetOptionSelected": 0}, "reverse": {"picks": []}
+    }, "isConfirmedBet": True, "lineChangeOption": 1, "device": 3
+}
+"""
+
+def build_payload(line: Line, amount: float, use_free_play: bool = False) -> dict:
+    """Build payload to place a bet."""
+    value = 0
+    if line.value is not None:
+        value = float(line.value)
+    over_under = 0
+    if line.market == "Total":
+        over_under = 1 if line.name == "Over" else 2
+
+    if "-" in str(line.outcome_id):
+        market_id, outcome_id = line.outcome_id.split("-")
+    else:
+        market_id = 1
+        outcome_id = line.outcome_id
+    return {
+        "state": {
+            "lines": [{
+                "eventId": line.game_id,
+                "marketId": market_id,  # Always 1?
+                "selectionId": outcome_id,
+                "periodId": _get_period_id(line.period),
+                "wagerType": _get_market_id(line.market),
+                "overUnder": over_under,
+                "marketType": 0,  # Always 0?
+                "source": 3,  # Always 3 (Desktop)
+            }],
+            "straight": {
+                "picks": [{
+                    "lineIndex": 0,
+                    "odds": line.last_odds,
+                    "points": value,
+                    "initialOdds": line.last_odds,
+                    "initialPoints": value,
+                    "toRisk": amount,
+                    "pitcherOption": -1,
+                    "useFreePlay": use_free_play,
+                }]
+            },
+            "parlay": {"picks": [], "toRisk": 0}, "robin": {"picks": [], "robinOptions": []},
+            "teaser": {"picks": []},
+            "ifbet": {"picks": [], "ifBetOptionSelected": 0}, "reverse": {"picks": []}
+        },
+        "isConfirmedBet": True,
+        "lineChangeOption": 0,
+        "device": 3,
+    }
+
+
+def _get_market_id(market_name) -> int:
+    """Get market id."""
+    if market_name in [const.Market.SPREAD, const.Market.SET_SPREAD]:
+        return 1
+    if market_name in [const.Market.MONEYLINE, const.Market.GOES_THE_DISTANCE]:
+        return 2
+    if market_name == const.Market.TOTAL:
+        return 3
+    raise ValueError(f"Unknown market name: {market_name}")
+
+
+def _get_period_id(period_name: str) -> int:
+    """Get period id."""
+    if period_name in ["Game", "Reg"]:
+        return 0
+    if period_name in ["1H", "Q1"]:
+        return 1
+    if period_name == "2H":
+        return 2
+    if period_name == "1Q":
+        return 3
+    raise ValueError(f"Unknown period name: {period_name}")
+
+
