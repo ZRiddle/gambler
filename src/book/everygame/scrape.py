@@ -400,6 +400,11 @@ def _parse_special_lines(
     ]
     if not colnames:
         colnames = [
+            x.text.strip() for x in section.find(class_="thead").find_all(class_="res3")
+            if 'hidden' not in x.get("class")
+        ]
+    if not colnames:
+        colnames = [
             x.text.strip() for x in section.find(class_="thead").find_all(class_="res5")
             if 'hidden' not in x.get("class")
         ]

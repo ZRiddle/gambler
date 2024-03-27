@@ -75,6 +75,7 @@ MATCHES_TO_REMOVE = [
     "hapoel",
     "hockey",
     "ishockey",
+    "ishockeyklubb",
     "kfum",
     "pallacanestro",
     "rugby",
@@ -102,6 +103,7 @@ MATCHES_TO_REMOVE = [
     "(corners)",
     "(games)",
     "(ll)",
+    "(points)",
     "(r)",
     "(w)",
     "(wom)",
@@ -154,6 +156,7 @@ MATCHES_TO_REMOVE = [
     "cr",
     "cyc",
 
+    "dac",
     "de",
     "do",
     "djk",
@@ -162,6 +165,7 @@ MATCHES_TO_REMOVE = [
     "esv",
     "evl",
     "ewe",
+    "fbc",
     "fc",
     "fsv",
 
@@ -208,6 +212,7 @@ MATCHES_TO_REMOVE = [
     "mco",
     "mfk",
     "mke",
+    "mkp",
     "mks",
     "mkks",
     "msk",
@@ -270,6 +275,7 @@ MATCHES_TO_REMOVE = [
     "yscc",
     "zfc",
     "zkk",
+    "zks",
     "zsc",
 ]
 

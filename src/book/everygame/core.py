@@ -75,7 +75,15 @@ def is_bad_league(league_name: str) -> bool:
     return False
 
 
+def clear_auth_token():
+    """Clear the auth token."""
+    global _AUTH_TOKEN
+    _AUTH_TOKEN = None
+
+
 def refresh_auth_if_bad():
+    """Refresh auth token if it's bad."""
+    clear_auth_token()
     logger.info("Checking EveryGame auth token")
     resp = requests.get(BALANCE_URL, headers=HEADERS, cookies=get_cookies_with_auth())
     if resp.status_code != 200:

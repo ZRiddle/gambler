@@ -3,43 +3,8 @@ from src.utils import odds
 from src.const import Market
 from src.db import Line, PodAlert
 
-DEFAULT_BET_AMOUNT = 52
+DEFAULT_BET_AMOUNT = 60
 PROFITABLE_BET_MULTIPLIER = 1.1
-GOOD_LEAGUES = [
-    "B League",
-    "NBA",
-    "NBL",
-    "NCAA",
-    "PBA Cup",
-    "TBL2",
-
-    "1. Bundesliga",
-    "2. Bundesliga Women",
-    "3. Liga",
-    "CFL",
-    "Copa Argentina",
-    "Club Friendlies",
-    "Copa do Brasil",
-    "Copa de la Liga Profesional",
-    "CONCACAF Champions Cup",
-    "Eredivisie",
-    "FNL",
-    "J1 League",
-    "LaLiga 2",
-    "League One",
-    "Ligue 1",
-    "LOI Premier Division",
-    "MLS",
-    "National League",
-    "Premier League 2 U21",
-    "Primera Division",
-    "Queensland NPL Women",
-    "Superliga",
-    "Stars League",
-    "Segunda Division",
-    "Tercera Division RFEF",
-    "UEFA Europa League",
-]
 GOOD_LEAGUE_MULTIPLIER = 3.3
 BET_MULT_BY_SPORT_ID = {
     1: 1.0,  # Soccer
@@ -49,12 +14,67 @@ BET_MULT_BY_SPORT_ID = {
     5: 1.1,  # Volleyball
 }
 BOOK_MULTIPLIER = {
-    1: 1.7,  # Bovada
+    1: 1.9,  # Bovada
     3: 1.8,  # BetOnline
-    4: 1.3,  # Everygame
-    5: 0.2,  # Nitro
+    4: 1.7,  # Everygame
     6: 0.8,  # BetWhale
+    7: 1.8,  # SBetting
 }
+
+GOOD_LEAGUES = [
+    # Basketball
+    "B League",
+    "KBL",
+    "NBA",
+    "NBL",
+    "NCAA",
+    "NCAA - NIT",
+    "PBA Cup",
+    "TBL2",
+
+    # Baseball
+    "MLB",
+    "MLB Spring Training",
+
+    # Hockey
+    "NHL",
+
+    # Soccer
+    "1. Bundesliga",
+    "2. Bundesliga Women",
+    "3. Liga",
+    "CFL",
+    "Copa Argentina",
+    "Club Friendlies",
+    "Copa do Brasil",
+    "Copa de la Liga Profesional",
+    "CONCACAF Champions Cup",
+    "Division Profesional",
+    "Eredivisie",
+    "FA Cup",
+    "FNL",
+    "Indian Super League",
+    "J1 League",
+    "J2 League",
+    "LaLiga 2",
+    "League One",
+    "Liga 1",
+    "Ligue 1",
+    "LOI Premier Division",
+    "MLS",
+    "National League",
+    "NSW NPL",
+    "Premier League 2 U21",
+    "Primera Division",
+    "Queensland NPL Women",
+    "Serie C, Group B",
+    "Superliga",
+    "Super Lig",
+    "Stars League",
+    "Segunda Division",
+    "Tercera Division RFEF",
+    "UEFA Europa League",
+]
 
 def is_exact_value_match(line: Line, alert: PodAlert) -> bool:
     """Check if the line value matches the alert."""
@@ -125,6 +145,8 @@ def get_bet_amount(line: Line, alert: PodAlert) -> float:
         amount *= 1.1
     elif ev > 0.04:
         amount *= 1.05
+    elif ev < 0.01:
+        amount *= 0.45
     elif ev < 0.025:
         amount *= 0.70
 

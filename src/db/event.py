@@ -51,9 +51,9 @@ class Event(Base, BaseMixin):
             elif kwargs.get("sport_id") == 3 and start_date.minute == 40:
                 start_date = start_date.replace(minute=30)
             # Special Hockey times for betonline and everygame
-            elif start_date.minute == 7:
+            elif start_date.minute in (1, 7):
                 start_date = start_date.replace(minute=0)
-            elif start_date.minute == 37:
+            elif start_date.minute == (31, 37):
                 start_date = start_date.replace(minute=30)
             # > 45m, round up
             elif start_date.minute > 45:

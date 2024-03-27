@@ -76,9 +76,9 @@ MARKET_MAP: Dict[str, str] = {
     "even/odd total goals  - 1st period": Market.EVEN_ODD_TOTAL,
     "even/odd total goals  - 2nd period": Market.EVEN_ODD_TOTAL,
     "even/odd total goals  - 3rd period": Market.EVEN_ODD_TOTAL,
-    "will the game go to overtime?  - regulation time": "OverTime",
-    "will the game go to overtime?": "OverTime",
-    "will the game go to shootout?  - regulation time": "ShootOut",
+    "will the game go to overtime?  - regulation time": Market.OVERTIME,
+    "will the game go to overtime?": Market.OVERTIME,
+    "will the game go to shootout?  - regulation time": Market.SHOOTOUT,
     "team to score 1st goal": Market.TEAM_TO_SCORE_FIRST,
     "first team to score": Market.TEAM_TO_SCORE_FIRST,
     "1st half - first team to score": Market.TEAM_TO_SCORE_FIRST,
@@ -106,7 +106,7 @@ MARKET_MAP: Dict[str, str] = {
     "team to score first": Market.TEAM_TO_SCORE_FIRST,
     "team to score last": Market.TEAM_TO_SCORE_LAST,
     "time of first score": "Time of First Score",
-    "game to go to overtime": "OverTime",
+    "game to go to overtime": Market.OVERTIME,
     "double chance": Market.DOUBLE_CHANCE,
     "double chance - regulation time": Market.DOUBLE_CHANCE,
     "double chance  - regulation time": Market.DOUBLE_CHANCE,
@@ -171,9 +171,12 @@ MARKET_MAP: Dict[str, str] = {
     "to keep a clean sheet": Market.CLEAN_SHEET,
     "number of corners": Market.CORNERS_TOTAL,
     "will there be a sending off (red card)?": Market.RED_CARD,
-    "will the game go to shootout?": "ShootOut",
+    "will the game go to shootout?": Market.SHOOTOUT,
+    "will game go to shootout?": Market.SHOOTOUT,
 
     # Nitro/BetWhale MoneyLines
+    "match-ups": Market.MONEYLINE,
+    "match-ups 2-way": Market.MONEYLINE,
     "1st frame - winner": Market.MONEYLINE,
     "corners matchbet": Market.CORNERS_MONEYLINE,
     "regular time result (ot not inc)": Market.MONEYLINE,
@@ -253,7 +256,10 @@ MARKET_MAP: Dict[str, str] = {
     "alternative total games": Market.TOTAL,
     "1st set - total games": Market.TOTAL,
     "2nd set - total games": Market.TOTAL,
+    "total goals (regular time)": Market.TOTAL,
     "total runs": Market.TOTAL,
+    "1st half - number of goals": Market.TOTAL,
+    "2nd half - number of goals": Market.TOTAL,
     "total frames": Market.TOTAL,  # Snooker
 
     "total tie-breaks in match": Market.TOTAL_TIE_BREAKS,
@@ -283,11 +289,11 @@ MARKET_MAP: Dict[str, str] = {
     "3rd period - last team to score": Market.TEAM_TO_SCORE_LAST,
     "last goal (regular time)": Market.TEAM_TO_SCORE_LAST,
     # OT
-    "will there be overtime?": "OverTime",
-    "will the game go to ot?": "OverTime",
-    "will the game go to overtime": "OverTime",
-    "extra time - yes/no": "OverTime",
-    "extra innings required?": "OverTime",
+    "will there be overtime?": Market.OVERTIME,
+    "will the game go to ot?": Market.OVERTIME,
+    "will the game go to overtime": Market.OVERTIME,
+    "extra time - yes/no": Market.OVERTIME,
+    "extra innings required?": Market.OVERTIME,
     # Odd/Even
     "odd/even goals": Market.EVEN_ODD_TOTAL,
     "odd/even goals (inc. ot & pen)": Market.EVEN_ODD_TOTAL,
@@ -326,6 +332,7 @@ MARKET_MAP: Dict[str, str] = {
 
     # Possible Arb markets
     "total legs": "",
+    "a red card in the match": "",  # TODO
     "asian handicap cards": "",  # TODO
     "will there be a tie break in the 1st set?": "",  # TODO
     "will there be a tie break in the match?": "",  # TODO
@@ -347,6 +354,7 @@ MARKET_MAP: Dict[str, str] = {
     "player to hit the first home run in the game": "",
     "both teams to score 2 runs": "",
     "total match tie breaks": "",
+    "method of first goal": "",
     "1st set - tie-break played": "",
     "both teams to score 3 runs": "",
     "both teams to score 4 runs": "",
@@ -357,6 +365,7 @@ MARKET_MAP: Dict[str, str] = {
     "game 2 winner": "",
     "to score or assist": "",
     "top batsman": "",
+    "caitlin clark specials": "",
     "lift the trophy": "",
     "which team will win the final": "",
     "player specials": "",
@@ -373,6 +382,7 @@ MARKET_MAP: Dict[str, str] = {
     "a fifty to be scored?": "",
     "game 3 winner": "",
     "game 4 winner": "",
+    "last goalscorer": "",
     "top bowler": "",
     "to score 8+ points": "",
     "to score 12+ points": "",
@@ -385,6 +395,9 @@ MARKET_MAP: Dict[str, str] = {
     "1st wicket - method of dismissal": "",
     "highest opening partnership": "",
     "highest 1st over total": "",
+    "player to record a rbi": "",
+    "player to record a single": "",
+    "player to record a double": "",
     "to socre or assist a goal": "",
     "highest 1st 6 over total": "",
     "both teams to score 7 runs": "",
@@ -462,6 +475,10 @@ MARKET_MAP: Dict[str, str] = {
     "margin of victory": "",
     "winning margin": "",
     "match result and both teams to score": "",
+    "next 10 minutes - total goals o/u (20:00 - 29:59)": "",
+    "next 10 minutes - 1st goal (20:00 - 29:59)": "",
+    "next 10 minutes - total corners o/u (20:00 - 29:59)": "",
+    "team to take 5th corner": "",
     "match result and o/u 1.5 goals": "",
     "match result and o/u 2.5 goals": "",
     "match result and o/u 3.5 goals": "",

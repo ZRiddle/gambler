@@ -78,7 +78,7 @@ def place_bet(
     logger.info(f"Placing bet {new_bet} with amount {amount}")
 
     if response.status_code != 200:
-        logger.error(f"Failed to place bet: {response.status_code} - {response.text}")
+        logger.error(red(f"Failed to place bet: {response.status_code} - {response.text}"))
         new_bet.status = "FAIL"
         new_bet.fail_reason = f"{response.status_code} - {response.text}"
         session.commit()
@@ -123,16 +123,18 @@ def get_max_bet_amount(line: Line, scraper=None) -> float:
     if scraper is None:
         scraper = bw.get_scraper()
     current_balance = bw.get_balance(scraper=scraper)
+    if current_balance < 10/conf.BetWhale.FRAC_MAX:
+        return 0.0
     resp = scraper.post(
         bw.MAX_BET_URL,
         json=build_bet_payload(line, 0),
         cookies=bw.get_cookies_with_auth(),
-        headers=bw.HEADERS,
+        # headers=bw.HEADERS,
     )
     if resp.status_code != 200:
         logger.error(f"Failed to get max bet amount: {resp.status_code} - {resp.text}")
-        return min(round(min(current_balance * 0.33, 150), 2), conf.GLOBAL_MAX_BET)
-    return min(round(min(float(resp.json()), current_balance * 0.33), 2), conf.GLOBAL_MAX_BET)
+        return min(round(min(current_balance * conf.BetWhale.FRAC_MAX, 150), 2), conf.GLOBAL_MAX_BET)
+    return min(round(min(float(resp.json()), current_balance * conf.BetWhale.FRAC_MAX), 2), conf.GLOBAL_MAX_BET)
 
 
 def _parse_bet_id_from_response(response: requests.Response) -> tuple[Optional[str], Optional[str]]:

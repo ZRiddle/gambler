@@ -5,6 +5,7 @@ import requests
 from sqlalchemy.orm import Session
 
 from src import global_config as conf
+from src.bet.utils import red
 from src.utils import odds
 from src.db import Line, Bet, PodAlert, Book
 from src.book.sbetting import logger
@@ -79,7 +80,7 @@ def place_bet(
         resp = scraper.post(bo.BETSLIP_URL, json=payload)
 
     if resp.status_code != 200:
-        logger.error(f"Failed to place bet: {resp.status_code} - {resp.text}")
+        logger.error(red(f"Failed to place bet: {resp.status_code} - {resp.text}"))
         new_bet.status = "FAIL"
         new_bet.fail_reason = f"{resp.status_code} - {resp.text}"
         session.commit()
@@ -90,7 +91,7 @@ def place_bet(
         new_bet.status = "FAIL"
         new_bet.fail_reason = resp_json.get("errors", [{}])[0].get("description")
         session.commit()
-        logger.error(f"Likely failure to place bet: {resp_json.get('errors')[0]['description']}")
+        logger.error(red(f"Likely failure to place bet: {resp_json.get('errors')[0]['description']}"))
         logger.error(f"Bet failed: {new_bet}")
         return new_bet
 
@@ -98,7 +99,7 @@ def place_bet(
     if not new_bet.bet_id:
         new_bet.status = "FAIL"
         new_bet.fail_reason = f"Failed to parse bet id from response: {resp.text}"
-        logger.error(f"Failed to parse bet id from response: {resp.text}")
+        logger.error(red(f"Failed to parse bet id from response: {resp.text}"))
     else:
         new_bet.status = "SUCCESS"
     logger.info(f"Bet placed: {new_bet} - {new_bet.bet_id}")
@@ -139,13 +140,13 @@ def get_max_bet_amount(line: Line) -> float:
         resp = scraper.post(bo.BETSLIP_MAX_URL, json=payload)
     if resp.status_code != 200:
         logger.error(f"Failed to get max bet amount: {resp.status_code} - {resp.text}")
-        return round(min(min(default_max_bet, current_balance*0.4), conf.GLOBAL_MAX_BET), 2)
+        return round(min(min(default_max_bet, current_balance), conf.GLOBAL_MAX_BET), 2)
     try:
         max_bet = resp.json().get("straightRiskMax")[0].get("riskMax")
-        return round(min(min(max_bet, current_balance*0.4), conf.GLOBAL_MAX_BET), 2)
+        return round(min(min(max_bet, current_balance), conf.GLOBAL_MAX_BET), 2)
     except Exception as e:
         logger.error(f"Failed to parse max bet amount: {e}. Response: {resp.json()}")
-        return round(min(min(default_max_bet, current_balance*0.4), conf.GLOBAL_MAX_BET), 2)
+        return round(min(min(default_max_bet, current_balance), conf.GLOBAL_MAX_BET), 2)
 
 
 def _parse_bet_id_from_response(response: requests.Response) -> str:

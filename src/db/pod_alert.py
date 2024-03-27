@@ -34,12 +34,10 @@ from typing import List
 from sqlalchemy import Column, DateTime, Integer, String, Float, ForeignKey
 from sqlalchemy.orm import relationship, backref
 
+from src.bet.utils import red
 from src.db import Base, BaseMixin, Sport
 from src import leagues, utils, const
 from src.utils import odds
-
-# TODO - Figure this out
-HOUR_OFFSET = 4
 
 
 class PodAlert(Base, BaseMixin):
@@ -113,6 +111,20 @@ class PodAlert(Base, BaseMixin):
                 market_name = const.Market.BOOKINGS_SPREAD
             else:
                 print(f"Unknown market type: {alert['lineType']}")
+        if sport == leagues.Sport.VOLLEYBALL:
+            if "(Points)" not in alert['home']:
+                # Default for VolleyBall is Set spread and total.
+                if alert["lineType"] == "spread":
+                    market_name = const.Market.SET_SPREAD
+                elif alert["lineType"] == "total":
+                    market_name = const.Market.SET_TOTAL
+        if sport == leagues.Sport.TENNIS:
+            if "(Games)" not in alert['home']:
+                # Default for VolleyBall is Set spread and total.
+                if alert["lineType"] == "spread":
+                    market_name = const.Market.SET_SPREAD
+                elif alert["lineType"] == "total":
+                    market_name = const.Market.SET_TOTAL
         no_vig = odds.guess_odds_type_to_american(alert['noVigPrice'])
         if outcome.lower() == "away":
             outcome = utils.clean_name(alert['away'], sport)
@@ -121,11 +133,12 @@ class PodAlert(Base, BaseMixin):
         elif outcome.lower() in ["over", "under"]:
             outcome = outcome.capitalize()
         league_name = utils.clean_league_name(alert["leagueName"])
+        print(f"period={alert['periodNumber']}")
         pod_alert = cls(
             pod_id=alert["id"],
             sport_id=sport_id,
-            timestamp=int(alert["timestamp"]), # + HOUR_OFFSET * 60 * 60 * 1000,
-            game_start_timestamp=int(alert["starts"]), #  + HOUR_OFFSET * 60 * 60 * 1000,
+            timestamp=int(alert["timestamp"]),
+            game_start_timestamp=int(alert["starts"]),
             time_to_game_seconds=int(int(alert["starts"])/1000 - int(alert["timestamp"])/1000),
             league=league_name,
             event_name=utils.clean_event_name(f"{alert['home']} vs {alert['away']}", sport),
@@ -150,13 +163,28 @@ def _get_period(period: str, sport: leagues.Sport, league: str) -> str:
     """Get the period."""
     if period == "0":
         if (
-            sport in [leagues.Sport.SOCCER, leagues.Sport.HOCKEY]
+            sport == leagues.Sport.SOCCER
             and period == "Game"
-            and league != "NHL"
         ):
             return "Reg"
         return "Game"
-    elif period == "1":
+    if period == "6":
+        return "Reg"
+    # Hockey 1,2,3 are periods
+    # Tennis and Volleyball, 1,2,3 are set
+    if sport in [leagues.Sport.HOCKEY, leagues.Sport.TENNIS, leagues.Sport.VOLLEYBALL]:
+        if period in ["1", "2", "3"]:
+            return f"P{period}"
+        print(red(f"Warning - Unknown period: {period}"))
+    # Soccer, Basketball, Baseball have 1H, 2H
+    # Basketball, Baseball has Q1, Q2, ...
+    if period == "1":
         return "1H"
-    print(f"Warning - Unknown period: {period}")
+    if period == "2":
+        return "2H"
+    if period == "3":
+        return "Q1"
+    if period == "4":
+        return "Q2"
+    print(red(f"Warning - Unknown period: {period}"))
     return period

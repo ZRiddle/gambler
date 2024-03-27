@@ -99,6 +99,12 @@ def is_bad_league(league_name: str) -> bool:
     return False
 
 
+def clear_auth_data():
+    """Clear auth data."""
+    global _AUTH_DATA
+    _AUTH_DATA = None
+
+
 def build_txn_payload(n_days: int = 1) -> dict:
     now = dt.datetime.utcnow()
     date_filter = (now - dt.timedelta(days=n_days)).strftime("%Y-%m-%dT00:00:00.000Z")
@@ -118,6 +124,7 @@ def build_txn_payload(n_days: int = 1) -> dict:
 
 def refresh_auth_if_bad():
     """Refresh BetOnline auth token if bad."""
+    clear_auth_data()
     logger.info("Checking BetOnline auth token")
     # First check auth token with a txn query
     scraper = get_scraper(auth=True)

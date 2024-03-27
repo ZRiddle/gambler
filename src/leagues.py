@@ -41,9 +41,12 @@ class Sport(Enum):
     def get_sport(cls, sport: str) -> "Sport":
         if sport.upper() == "ICE HOCKEY":
             return cls.HOCKEY
+        if sport.upper() == "RUGBY":
+            return cls.RUGBY_UNION
         for s in cls:
             if s.value == sport.upper():
                 return s
+        print(f"Sport not found: {sport}")
         return cls.OTHER
 
 
@@ -54,6 +57,9 @@ ADDITIONAL_SPORTS = [
     Sport.BOXING,
     Sport.CRICKET,
     Sport.DARTS,
+    Sport.FLOORBALL,
+    Sport.FUTSAL,
+    Sport.GOLF,
     Sport.RUGBY_UNION,
     Sport.TABLE_TENNIS,
     Sport.SNOOKER,

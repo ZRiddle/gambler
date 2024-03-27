@@ -7,7 +7,6 @@ class Market:
 
     SET_SPREAD = "Set Spread"
     SET_TOTAL = "Set Total"
-    TOTAL_HITS = "Total Hits"
 
     ROUND_SPREAD = "Round Spread"
     ROUND_TOTAL = "Round Total"
@@ -34,6 +33,8 @@ class Market:
     PENALTY_IN_MATCH = "Penalty in Match"
     HATTRICK = "HatTrick"
     RED_CARD = "Red Card"
+    OVERTIME = "Overtime"
+    SHOOTOUT = "Shootout"
 
     BOOKINGS_TOTAL = "Total Bookings"
     BOOKINGS_SPREAD = "Bookings Spread"
@@ -47,6 +48,13 @@ class Market:
 
     # Baseball
     RUN_SCORED_BOOL = "Run Scored Bool"
+    TOTAL_BASES = "Total Bases"
+    TOTAL_HITS = "Total Hits"
+    TOTAL_HITS_ALLOWED = "Total Hits Allowed"
+    TOTAL_EARNED_RUNS = "Total Runs"
+    TOTAL_PITCHER_WALKS = "Total Pitcher Walks"
+    TOTAL_STRIKEOUTS = "Total Strikeouts"
+    TOTAL_PITCHER_OUTS = "Total Pitcher Outs"
 
 
 CSV_FILENAME = "data.csv"

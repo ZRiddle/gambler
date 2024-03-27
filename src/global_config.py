@@ -5,7 +5,7 @@ RE_AUTH_MINUTES = 12  # Re-check authentications every X minutes
 CLI_PRINT_MINUTES = 2  # Print CLI every X minutes if no new alerts
 CHECK_ALERT_SECONDS = 3  # Check for new alerts every X seconds
 MIN_EVENT_MATCH_SCORE = 3.0  # Min score for an alert to be considered a match
-MIN_PROFIT_PERCENT = 0.0094  # Min profit percent to place a bet
+MIN_PROFIT_PERCENT = 0.0051  # Min profit percent to place a bet
 
 # Scraping
 MAX_EVENT_START_OFFSET_HOURS = 72  # Max hours in the future to scrape events
@@ -27,10 +27,12 @@ class Bovada:
 class BetOnline:
     IS_BETTING_ACTIVE = True
     USE_PROXY = False
+    USE_FREE_PLAY = False
 
 class BetWhale:
     IS_BETTING_ACTIVE = True
     USE_PROXY = False
+    FRAC_MAX = 1.0
 
 class EveryGame:
     IS_BETTING_ACTIVE = True
@@ -43,17 +45,28 @@ class Nitro:
 class SBetting:
     IS_BETTING_ACTIVE = True
     USE_PROXY = False
-    USE_FREE_PLAY = True
+    USE_FREE_PLAY = False
 
 
 INITIAL_DEPOSIT = 7423.0
 
+BOOK_BASE_DEPOSITS = {
+    "bovada": 3300,
+    "betonline": 1950.20,
+    "betus": 1,
+    "everygame": 6507,
+    "nitro": 1,
+    "betwhale": 1000.53,
+    "sbetting": 1008,
+
+}
+
 # Newest first
 BOOK_DEPOSITS = {
-"bovada": [508.67, 501.95, 411.87, 236.06, 145.05, 310.03, 50.81, 1543.59],
+    "bovada": [508.67, 501.95, 411.87, 236.06, 145.05, 310.03, 50.81, 1543.59],
     "betonline": [200.04, 252.22, 499, 1001.80],
     "betus": [],
-    "everygame": [1001.38, 2000.63, 1805.39, 614.73, 597.52, 1239.03, 148.01],
+    "everygame": [1001.38, 2000.63, 1805.39, 614.73, 597.52, 1239.03 - 375, 148.01],
     "nitro": [],
     "betwhale": [1000.53],
     "sbetting": [1008.0],

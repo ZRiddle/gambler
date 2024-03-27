@@ -50,6 +50,8 @@ URL_PARAMS = {
     leagues.Sport.DARTS: ["darts"],
     leagues.Sport.ESPORTS: ["esports"],
     leagues.Sport.FOOTBALL: ["football"],
+    leagues.Sport.FLOORBALL: ["floorball"],
+    leagues.Sport.FUTSAL: ["futsal"],
     leagues.Sport.GOLF: ["golf"],
     leagues.Sport.HANDBALL: ["handball"],
     leagues.Sport.HOCKEY: ["hockey"],
@@ -78,14 +80,13 @@ _AUTH_TOKEN = None
 
 def clear_auth_token():
     """Clear Bovada auth token."""
-    if os.path.exists(_AUTH_TOKEN_FILEPATH):
-        os.remove(_AUTH_TOKEN_FILEPATH)
     global _AUTH_TOKEN
     _AUTH_TOKEN = None
 
 
 def refresh_auth_if_bad():
     """Refresh Bovada auth token if bad."""
+    clear_auth_token()
     logger.info("Checking Bovada auth token")
     # First check auth token with a txn query
     date_filter = (dt.datetime.utcnow() - dt.timedelta(days=1)).strftime("%Y-%m-%dT%H:%M:%S.000Z")

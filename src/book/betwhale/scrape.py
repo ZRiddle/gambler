@@ -5,6 +5,7 @@ import re
 import time
 from typing import List, Dict, Set
 
+import grequests
 import requests
 from sqlalchemy.orm import Session
 
@@ -298,7 +299,7 @@ def get_data_by_game(game_id: int) -> dict:
     )
     if resp.status_code == 429:
         logger.error(f"Rate limited: {resp.status_code} - {resp.text}")
-        time.sleep(2)
+        time.sleep(3)
         raise ValueError(f"Rate limited: {resp.status_code} - {resp.text}")
 
     if resp.status_code != 200:
@@ -359,11 +360,11 @@ def parse_lines(
     # Get unique names for each marketid
     market_line_names: Dict[int, Set[str]] = {x["ID"]: set() for x in event_data["ActiveMarkets"]}
     for line in event_data["ActiveOdds"]:
-        market = markets_map[line["MarketID"]]
+        # market = markets_map[line["MarketID"]]
         market_line_names[line["MarketID"]].add(line["Title"].strip())
 
     for line in event_data["ActiveOdds"]:
-        if line.get("Value", 0) <= 1.01:
+        if line.get("Value", 0) <= 1.01 or line.get("BettingAvailability", 0) == 0:
             # Skip lines with no value
             continue
         market = markets_map[line["MarketID"]]
@@ -475,7 +476,13 @@ def _get_market(market_name: str, event_metadata: dict, sport: leagues.Sport) ->
             f"{team_name} Goals Odd/Even" in market_name or
             "European Handicap" in market_name or
             "Goal After " in market_name or
-            "Goal Before " in market_name
+            "Goal Before " in market_name or
+            "Total Bases - " in market_name or
+            "Total Pitcher Outs -" in market_name or
+            "Total Pitcher Walks -" in market_name or
+            "Total Hits Allowed -" in market_name or
+            "Total Earned Runs -" in market_name or
+            "Total Strikeouts -" in market_name
         ):
             return ""
         if f"{team_name} Total Corner" in market_name:

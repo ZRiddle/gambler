@@ -6,6 +6,7 @@ import requests
 from sqlalchemy.orm import Session
 
 from src import global_config as conf
+from src.bet.utils import red
 from src.utils import odds
 from src.db import Line, Bet, PodAlert, Book
 from src.book.bovada import logger
@@ -90,7 +91,7 @@ def place_bet(
         )
 
     if response.status_code != 200:
-        logger.error(f"Failed to place bet: {response.status_code} - {response.text}")
+        logger.error(red(f"Failed to place bet: {response.status_code} - {response.text}"))
         new_bet.status = "FAIL"
         new_bet.fail_reason = f"{response.status_code} - {response.text}"
         session.commit()

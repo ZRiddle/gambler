@@ -18,6 +18,7 @@ SPORTS_WITHOUT_TEAM_NAMES = [
     leagues.Sport.BOXING,
     leagues.Sport.BOWLING,
     leagues.Sport.DARTS,
+    leagues.Sport.GOLF,
     leagues.Sport.MMA,
     leagues.Sport.SNOOKER,
     leagues.Sport.TABLE_TENNIS,
@@ -100,6 +101,8 @@ def _get_last_name_only(name: str) -> str:
     if len(names[-1]) > 1 and names[-1].lower() not in ["jr", "sr", "ii", "iii", "iv"]:
         return names[-1].title()
     if len(names) > 2 and len(names[-2]) == 1:
+        if len(names) > 3 and len(names[-3]) == 1:
+            return names[-4].title()
         return names[-3].title()
     return names[-2].title()
 
@@ -391,6 +394,38 @@ def clean_market(market: str, sport: leagues.Sport, verbose: Union[bool, int] = 
     if "Over/Under" in market and "Goals" in market:
         # Betonline alt lines
         return const.Market.TOTAL
+    if " To Score" in market:
+        parts = market.split(" To Score")
+        output = f"{clean_name(parts[0].strip(), sport)} - {const.Market.RUN_SCORED_BOOL}"
+        return output
+    if "Total Strikeouts -" in market:
+        parts = market.split(" - ")[1]
+        output = f"{const.Market.TOTAL_STRIKEOUTS} - {clean_name(parts.split('(')[0].strip(), sport)}"
+        return output
+    if "Total Pitcher Walks -" in market:
+        parts = market.split(" - ")[1]
+        output = f"{const.Market.TOTAL_PITCHER_WALKS} - {clean_name(parts.split('(')[0].strip(), sport)}"
+        return output
+    if "Total Earned Runs -" in market:
+        parts = market.split(" - ")[1]
+        output = f"{const.Market.TOTAL_EARNED_RUNS} - {clean_name(parts.split('(')[0].strip(), sport)}"
+        return output
+    if "Total Hits Allowed -" in market:
+        parts = market.split(" - ")[1]
+        output = f"{const.Market.TOTAL_HITS_ALLOWED} - {clean_name(parts.split('(')[0].strip(), sport)}"
+        return output
+    if "Total Hits -" in market:
+        parts = market.split(" - ")[1]
+        output = f"{const.Market.TOTAL_HITS} - {clean_name(parts.split('(')[0].strip(), sport)}"
+        return output
+    if "Total Bases -" in market:
+        parts = market.split(" - ")[1]
+        output = f"{const.Market.TOTAL_BASES} - {clean_name(parts.split('(')[0].strip(), sport)}"
+        return output
+    if "Total Pitcher Outs -" in market:
+        parts = market.split(" - ")[1]
+        output = f"{const.Market.TOTAL_PITCHER_OUTS} - {clean_name(parts.split('(')[0].strip(), sport)}"
+        return output
 
     if verbose > 1:
         logger.warn(f"Warning: Couldn't match market: '{market}'")

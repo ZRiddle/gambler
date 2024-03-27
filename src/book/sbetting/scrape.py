@@ -244,43 +244,63 @@ def get_menu() -> List[dict]:
 def _parse_menu_leagues(data: dict, sport: leagues.Sport) -> List[_MenuLeague]:
     output = []
     for row in data["SubMenuItems"]:
-        for league_row in row["SubMenuItems"]:
-            url_split = league_row["URL"].split("/")
+        # First depth
+        if not row["SubMenuItems"] and row.get("HasGames", False):
+            # Stand alone league
+            url_split = row["URL"].split("/")
             if len(url_split) == 3:
                 # League
-                if not bo.is_bad_league(row["Name"] + league_row["Name"]):
+                if not bo.is_bad_league(row["Name"]):
                     output.append(
                         _MenuLeague(
                             sport=sport,
                             league=row["Name"].strip(),
                             sport_str=url_split[1],
                             league_str=url_split[2],
-                            url=bo.BASE_URL+league_row["URL"],
-                            is_contest=league_row.get("IsContest", False),
-                            has_games=league_row.get("HasGames", False),
-                            num_events=league_row.get("NumEvents", 0),
+                            url=bo.BASE_URL + row["URL"],
+                            is_contest=row.get("IsContest", False),
+                            has_games=row.get("HasGames", False),
+                            num_events=row.get("NumEvents", 0),
                         )
                     )
-            elif len(url_split) == 4:
-                # Schedule Text
-                if not bo.is_bad_league(row["Name"] + league_row["Name"]):
-                    output.append(
-                        _MenuLeague(
-                            sport=sport,
-                            league=f'{league_row["Name"].strip()}',
-                            sport_str=url_split[1],
-                            league_str=url_split[2],
-                            schedule_text=url_split[3],
-                            url=bo.BASE_URL+league_row["URL"],
-                            is_contest=league_row.get("IsContest", False),
-                            has_games=league_row.get("HasGames", False),
-                            num_events=league_row.get("NumEvents", 0),
+        else:
+            for league_row in row["SubMenuItems"]:
+                url_split = league_row["URL"].split("/")
+                if len(url_split) == 3:
+                    # League
+                    if not bo.is_bad_league(row["Name"] + league_row["Name"]):
+                        output.append(
+                            _MenuLeague(
+                                sport=sport,
+                                league=row["Name"].strip(),
+                                sport_str=url_split[1],
+                                league_str=url_split[2],
+                                url=bo.BASE_URL+league_row["URL"],
+                                is_contest=league_row.get("IsContest", False),
+                                has_games=league_row.get("HasGames", False),
+                                num_events=league_row.get("NumEvents", 0),
+                            )
                         )
+                elif len(url_split) == 4:
+                    # Schedule Text
+                    if not bo.is_bad_league(row["Name"] + league_row["Name"]):
+                        output.append(
+                            _MenuLeague(
+                                sport=sport,
+                                league=f'{league_row["Name"].strip()}',
+                                sport_str=url_split[1],
+                                league_str=url_split[2],
+                                schedule_text=url_split[3],
+                                url=bo.BASE_URL+league_row["URL"],
+                                is_contest=league_row.get("IsContest", False),
+                                has_games=league_row.get("HasGames", False),
+                                num_events=league_row.get("NumEvents", 0),
+                            )
+                        )
+                else:
+                    raise ValueError(
+                        f"[SBetting] error in url split. expected len 3 or 4, got {len(url_split)} - {league_row['URL']}"
                     )
-            else:
-                raise ValueError(
-                    f"[SBetting] error in url split. expected len 3 or 4, got {len(url_split)} - {league_row['URL']}"
-                )
     return output
 
 
@@ -434,6 +454,7 @@ def parse_event_lines(
                     has_draw_line=row[5],
                     outcome_id=row[4],
                     game_id=game_id,
+                    price_id=0,
                     commit=commit,
                 )
             else:
@@ -446,6 +467,7 @@ def parse_event_lines(
                     has_draw_line=row[5],
                     outcome_id=row[4],
                     game_id=game_id,
+                    price_id=0,
                 )
             new_line.last_odds = row[3]
             new_line.value = row[2] or "0"
@@ -505,6 +527,7 @@ def parse_prop_lines(
                     has_draw_line=has_draw_line,
                     outcome_id=outcome_id,
                     game_id=game_id,
+                    price_id=2,
                     commit=commit,
                 )
             else:
@@ -517,6 +540,7 @@ def parse_prop_lines(
                     has_draw_line=has_draw_line,
                     outcome_id=outcome_id,
                     game_id=game_id,
+                    price_id=2,
                 )
             new_line.last_odds = line_odds
             if "Over/Under" in period_data["Description"] and "Goals" in period_data["Description"]:

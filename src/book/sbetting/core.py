@@ -107,8 +107,15 @@ def build_txn_payload(n_days: int = 1) -> dict:
     }
 
 
+def clear_auth_data():
+    """Clear auth data."""
+    global _AUTH_DATA
+    _AUTH_DATA = None
+
+
 def refresh_auth_if_bad():
     """Refresh sportsbetting auth token if bad."""
+    clear_auth_data()
     logger.info("Checking SportsBetting auth token")
     # First check auth token with a txn query
     scraper = get_scraper(auth=True)

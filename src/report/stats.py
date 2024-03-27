@@ -86,7 +86,7 @@ def print_bet_stats():
         sep = "≡"*95
         header = (
             "Book        ‖ Bets\t Risked\t  Profit    EV\t"
-            "‖ Open\t Risked\t‖ Deps\t   Bal\t Profit\t  ROI"
+            "‖ Open\t Risked\t‖NetDep    Bal\t Profit\t  ROI"
         )
         # TODO - change back to total_deposits
         #  and add on withdraws for profit calc
@@ -116,6 +116,7 @@ def print_bet_stats():
             n_open_bets = len(book_open_bets)
             open_risked = sum(b.bet_amount for b in book_open_bets)
 
+            initial_deposit = conf.BOOK_BASE_DEPOSITS.get(book_name.lower())
             deposits = sum(conf.BOOK_DEPOSITS.get(book_name.lower(), [0]))
             withdraws = sum(conf.BOOK_WITHDRAWS.get(book_name.lower(), [0]))
             free_balance = get_book_balance(book_name.lower())
@@ -133,7 +134,7 @@ def print_bet_stats():
                 f"{dollar_str(deposits - withdraws)}\t"
                 f"{dollar_str(free_balance, 5)}\t"
                 f"{dollar_str(profit - deposits + withdraws, 4)}\t"
-                f"{((profit + withdraws) / deposits) - 1:6.1%}"
+                f"{((profit + withdraws) / initial_deposit) - 1:6.1%}"
             )
         n_bets = len(bets)
         risked = sum(b.bet_amount for b in bets)

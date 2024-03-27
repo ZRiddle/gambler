@@ -57,7 +57,15 @@ _AUTH_TOKEN_FILEPATH = ".betwhale_auth_token"
 _AUTH_DATA = None
 
 
+def clear_auth_token():
+    """Clear auth token."""
+    global _AUTH_DATA
+    _AUTH_DATA = None
+
+
 def refresh_auth_if_bad():
+    """Refresh auth token if it's bad."""
+    clear_auth_token()
     logger.info("Checking BetWhale auth token")
     scraper = get_scraper()
     resp1 = scraper.post(PROLONG_TOKEN_URL, json=get_prolong_auth_payload(), headers=HEADERS)

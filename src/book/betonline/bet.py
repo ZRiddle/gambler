@@ -5,10 +5,11 @@ import requests
 from sqlalchemy.orm import Session
 
 from src import global_config as conf
+from src.bet.utils import red
 from src.utils import odds
 from src.db import Line, Bet, PodAlert, Book
 from src.book.betonline import logger
-from src.book.betonline.build_payload import build_payload
+from src.book.sbetting.build_payload import build_payload
 from src.book.betonline import core as bo
 
 
@@ -79,7 +80,7 @@ def place_bet(
         resp = scraper.post(bo.BETSLIP_URL, json=payload)
 
     if resp.status_code != 200:
-        logger.error(f"Failed to place bet: {resp.status_code} - {resp.text}")
+        logger.error(red(f"Failed to place bet: {resp.status_code} - {resp.text}"))
         new_bet.status = "FAIL"
         new_bet.fail_reason = f"{resp.status_code} - {resp.text}"
         session.commit()
@@ -90,7 +91,7 @@ def place_bet(
         new_bet.status = "FAIL"
         new_bet.fail_reason = resp_json.get("errors", [{}])[0].get("description")
         session.commit()
-        logger.error(f"Likely failure to place bet: {resp_json.get('errors')[0]['description']}")
+        logger.error(red(f"Likely failure to place bet: {resp_json.get('errors')[0]['description']}"))
         logger.error(f"Bet failed: {new_bet}")
         return new_bet
 

@@ -118,10 +118,10 @@ def update_bets_from_txns(n_pages=1, date_filter: int = 7):
                 continue
 
             bet.status = "SUCCESS"
-            if txn["outcome"] in ["Win", "Lost"]:
-                graded_status = txn["outcome"].upper() if txn["outcome"] == "Win" else "LOSS"
+            if txn["outcome"] in ["Win", "Lost", "HalfWin"]:
+                graded_status = "LOSS" if txn["outcome"] == "Lost" else "WIN"
                 # logger.info(f"Updating bet {bet} with outcome {txn['outcome']}")
-                bet.is_winner = txn["outcome"] == "Win"
+                bet.is_winner = txn["outcome"] == "Lost"
                 bet.graded_status = graded_status
                 bet.win_amount = txn["win_amount"]
                 update_count += 1

@@ -6,6 +6,7 @@ import cachetools.func
 import time
 from typing import List
 
+import grequests
 import requests
 from sqlalchemy.orm import Session
 
@@ -135,6 +136,9 @@ def scrape_sport(
 ) -> List[Line]:
     """Scrape lines for a specific sport."""
     all_events = []
+    if sport == leagues.Sport.GOLF:
+        # TODO - fix golf
+        return all_events
     with get_session() as session:
         book = Book.get_by_name(session, name=bv.SITE_NAME)
         num_events = _fetch_num_events(sport)
@@ -222,11 +226,15 @@ def _parse_json_data(
     for group in json_data:
         league = _parse_league_name(group, sport)
         for event_data in group["events"]:
+            if sport == leagues.Sport.GOLF and "Match-Up" not in event_data["description"]:
+                continue
             game_datetime = dt.datetime.utcfromtimestamp(event_data["startTime"] / 1000)
             if dt.datetime.utcnow() + dt.timedelta(hours=conf.MAX_EVENT_START_OFFSET_HOURS) < game_datetime:
                 continue
             num_events += 1
-            event_name = utils.clean_event_name(event_data["description"].strip(), sport)
+            event_name = utils.clean_event_name(
+                event_data["description"].replace("Tournament Match-Up -", "").strip(), sport
+            )
             team1_name, team2_name = event_name.split(" vs ")
             team1 = Team.get_or_create(session, commit=True, verbose=True, name=team1_name, sport_id=sport_id)
             team2 = Team.get_or_create(session, commit=True, verbose=True, name=team2_name, sport_id=sport_id)
