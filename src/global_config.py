@@ -68,13 +68,13 @@ BOOK_DEPOSITS = {
     "betus": [],
     "everygame": [1001.38, 2000.63, 1805.39, 614.73, 597.52, 1239.03 - 375, 148.01],
     "nitro": [],
-    "betwhale": [1000.53],
+    "betwhale": [437.1, 1000.53],
     "sbetting": [1008.0],
 }
 
 # Newest first
 BOOK_WITHDRAWS = {
-    "bovada": [1000, 1500, 1000.0],
+    "bovada": [3000, 1000, 1500, 1000.0],
     "betus": [],
     "betonline": [1500.0, 2000.0],
     "everygame": [],

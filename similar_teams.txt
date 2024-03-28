@@ -1,0 +1,2 @@
+    "Kings Xi Punjab": "Punjab Kings",
+    "Sri Lanka Nd Test": "Sri Lanka",

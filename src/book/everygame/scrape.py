@@ -13,18 +13,20 @@ import requests
 from sqlalchemy.orm import Session
 
 from src import leagues, utils, global_config as conf, const
+from src.bet.utils import red
 from src.book.everygame import logger
 from src.book.everygame import core as eg
 from src.db import get_session, Book, Sport, Event, Line, Team, PodAlert, get_matching_lines
+from src.utils import MLB_ACCRONYM_MAP
 from src.utils.proxy import get_smart_proxy_dict
 
 _USE_PROXY = conf.EveryGame.USE_PROXY
 
 _SPORTS_TO_SCRAPE = [
     # POD sports
+    leagues.Sport.BASEBALL,
     leagues.Sport.TENNIS,
     leagues.Sport.BASKETBALL,
-    leagues.Sport.BASEBALL,
     leagues.Sport.HOCKEY,
     leagues.Sport.MMA,
     leagues.Sport.VOLLEYBALL,
@@ -73,11 +75,26 @@ def fetch_leagues(sport: leagues.Sport) -> List[_League]:
     return [lg for lg in all_leagues if lg.sport == sport and not eg.is_bad_league(lg.league)]
 
 
-def _clean_event_name(event: str, sport: leagues.Sport) -> str:
+def _clean_mlb_team_name(team_name: str) -> str:
+    # MLB has a special format and we need to map the acronyms
+    # LAA (P Sandoval) -> Los Angeles Angels
+     name = MLB_ACCRONYM_MAP.get(team_name[:3].strip())
+     if not name:
+         logger.error(red(f"Failed to map MLB team: {team_name}"))
+         name = team_name
+     return utils.clean_name(name, leagues.Sport.BASEBALL)
+
+
+def _clean_event_name(event: str, sport: leagues.Sport, league_name: str) -> str:
     sep = " v "
     if " vs " in event:
         sep = " vs "
+    elif " @ " in event:
+        sep = " @ "
     team1, team2 = [x.strip() for x in event.split(sep)]
+    if "MLB" in league_name and sport == leagues.Sport.BASEBALL:
+        return f"{_clean_mlb_team_name(team1)} vs {_clean_mlb_team_name(team2)}"
+
     team1 = utils.clean_name(team1, sport)
     team2 = utils.clean_name(team2, sport)
     return f"{team1} vs {team2}"
@@ -170,7 +187,7 @@ def _parse_data(
                 num_events += 1
                 href = game.find(class_="seeall")["href"]
                 event_name = game.find(class_="cl-ttl").text.strip().replace("\n", " vs ").replace(" v ", " vs ")
-                event_name = _clean_event_name(event_name, sport)
+                event_name = _clean_event_name(event_name, sport, league)
                 team1_name, team2_name = event_name.split(" vs ")
                 team1 = Team.get_or_create(session, commit=True, verbose=True, name=team1_name, sport_id=sport_id)
                 team2 = Team.get_or_create(session, commit=True, verbose=True, name=team2_name, sport_id=sport_id)
@@ -234,7 +251,7 @@ def get_event_data(web_url: str) -> Optional[bs4.BeautifulSoup]:
     """Get lines for a specific event."""
     resp = requests.get(web_url, headers=eg.HEADERS)
     if resp.status_code != 200:
-        raise ValueError(f"Failed ({resp.reason}) to get event lines for {web_url}")
+        raise ValueError(f"Failed [{resp.status_code}] ({resp.reason}) to get event lines for {web_url}")
     return bs4.BeautifulSoup(resp.text, "html.parser")
 
 
@@ -341,7 +358,13 @@ def parse_lines(
                         f"{utils.clean_name(names[0].strip(), sport)} or {utils.clean_name(names[1].strip(), sport)}"
                     )
                 else:
-                    line_name = _get_line_name(line_name_raw, market_name, sport)
+                    if "MLB" in match_event.league:
+                        if market_name == const.Market.TOTAL:
+                            line_name = "Over" if "over" in line_name_raw.lower() else "Under"
+                        else:
+                            line_name = _clean_mlb_team_name(line_name_raw)
+                    else:
+                        line_name = _get_line_name(line_name_raw, market_name, sport)
                 line_id = col.find(class_="bs")["data-o-id"]
                 value = col.find(class_="bs").get("data-o-pts", "0")
                 last_odds = int(col.find(class_="odds")["data-o-cnt"])
@@ -417,7 +440,14 @@ def _parse_special_lines(
             period_section.find_all(class_="tablebutton"),
             colnames_double,
         ):
-            line_name = _get_line_name(button["title"], market_name, sport)
+
+            if "MLB" in match_event.league:
+                if market_name == const.Market.TOTAL:
+                    line_name = "Over" if "over" in button["title"].lower() else "Under"
+                else:
+                    line_name = _clean_mlb_team_name(button["title"])
+            else:
+                line_name = _get_line_name(button["title"], market_name, sport)
             line_id = button.find(class_="bs")["data-o-id"]
             value = button.find(class_="bs").get("data-o-pts", "0")
             last_odds = int(button.find(class_="odds")["data-o-cnt"])

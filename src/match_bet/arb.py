@@ -95,10 +95,10 @@ def search_event(session: Session, event: Event, max_bet: bool = False, verbose:
     logger.info(f"Searching Event: {info_str} {event}")
 
     line_list = [
-        sb.get_event_lines(
+        bw.get_event_lines(
             session, event, commit=False, ignore_time_filter=True, all_lines=True,
         ),
-        bw.get_event_lines(
+        sb.get_event_lines(
             session, event, commit=False, ignore_time_filter=True, all_lines=True,
         ),
         bv.get_event_lines(
@@ -149,11 +149,11 @@ def run_once(
                 Event.start_date > dt.datetime.utcnow() + dt.timedelta(hours=n_hour_offset),
                 or_(
                     and_(Event.bovada_link.is_not(None), Event.everygame_link.is_not(None)),
-                    and_(Event.bovada_link.is_not(None), Event.sbetting_link.is_not(None)),
+                    # Assume betonline and sbetting are the same
                     and_(Event.bovada_link.is_not(None), Event.betonline_link.is_not(None)),
                     and_(Event.bovada_link.is_not(None), Event.betwhale_link.is_not(None)),
-                    and_(Event.sbetting_link.is_not(None), Event.everygame_link.is_not(None)),
-                    and_(Event.sbetting_link.is_not(None), Event.betwhale_link.is_not(None)),
+                    and_(Event.betonline_link.is_not(None), Event.everygame_link.is_not(None)),
+                    and_(Event.betonline_link.is_not(None), Event.betwhale_link.is_not(None)),
                     and_(Event.everygame_link.is_not(None), Event.betwhale_link.is_not(None)),
                     # and_(Event.sbetting_link.is_not(None), Event.betonline_link.is_not(None)),
                 ),

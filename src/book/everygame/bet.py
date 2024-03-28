@@ -5,7 +5,7 @@ import requests
 from sqlalchemy.orm import Session
 
 from src import global_config as conf
-from src.bet.utils import red
+from src.bet.utils import red, cyan
 from src.utils import odds
 from src.db import Line, Bet, PodAlert, Book
 from src.book.everygame import logger
@@ -100,7 +100,7 @@ def place_bet(
         new_bet.fail_reason = response.text
     else:
         new_bet.status = "SUCCESS"
-        logger.info(f"Bet placed: {new_bet}")
+        logger.info(cyan(f"Bet placed: {new_bet}"))
     session.commit()
     return new_bet
 

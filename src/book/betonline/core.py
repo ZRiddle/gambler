@@ -67,7 +67,7 @@ EVENTS_URL = "https://ultraplay.betonline.eu/api/bettingfeed/prematch/events?Lan
 
 _BAD_LEAGUE_MATCHES = [
     "props", "divisions", "conferences", "draft",
-    "specials", "outrights", "futures",
+    "specials", "outrights", "futures", "mlb series",
 ]
 # Setup Logging
 logger = logging.getLogger(__name__)

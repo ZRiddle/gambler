@@ -29,6 +29,7 @@ _MARKET_MAP = {
     "Win Match - Draw No Bet": const.Market.DRAW_NO_BET,
 
     'Handicap - Asian': const.Market.SPREAD,
+    'Handicap - Asian - Games': const.Market.SPREAD,
     'Main Dynamic Asian Handicap': const.Market.SPREAD,
     'Main Dynamic Asian Goal Handicap': const.Market.SPREAD,
     'Handicap - Asian - Sets': const.Market.SET_SPREAD,

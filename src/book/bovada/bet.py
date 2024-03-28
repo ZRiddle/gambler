@@ -6,7 +6,7 @@ import requests
 from sqlalchemy.orm import Session
 
 from src import global_config as conf
-from src.bet.utils import red
+from src.bet.utils import red, cyan
 from src.utils import odds
 from src.db import Line, Bet, PodAlert, Book
 from src.book.bovada import logger
@@ -122,7 +122,7 @@ def place_bet(
 
     session.commit()
 
-    logger.info(f"Bet placed: {new_bet}")
+    logger.info(cyan(f"Bet placed: {new_bet}"))
     return new_bet
 
 

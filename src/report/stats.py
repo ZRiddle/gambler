@@ -86,7 +86,7 @@ def print_bet_stats():
         sep = "≡"*95
         header = (
             "Book        ‖ Bets\t Risked\t  Profit    EV\t"
-            "‖ Open\t Risked\t‖NetDep    Bal\t Profit\t  ROI"
+            "‖ Open\t Risked\t‖ NetDep   Bal\t Profit\t  ROI"
         )
         # TODO - change back to total_deposits
         #  and add on withdraws for profit calc

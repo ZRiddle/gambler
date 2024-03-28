@@ -225,6 +225,8 @@ def _parse_json_data(
     num_events = 0
     for group in json_data:
         league = _parse_league_name(group, sport)
+        if "MLB Series Prices" in league:
+            continue
         for event_data in group["events"]:
             if sport == leagues.Sport.GOLF and "Match-Up" not in event_data["description"]:
                 continue

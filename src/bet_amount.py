@@ -3,12 +3,12 @@ from src.utils import odds
 from src.const import Market
 from src.db import Line, PodAlert
 
-DEFAULT_BET_AMOUNT = 60
+DEFAULT_BET_AMOUNT = 70
 PROFITABLE_BET_MULTIPLIER = 1.1
 GOOD_LEAGUE_MULTIPLIER = 3.3
 BET_MULT_BY_SPORT_ID = {
     1: 1.0,  # Soccer
-    2: 0.4,  # Tennis
+    2: 0.6,  # Tennis
     3: 1.1,  # Basketball
     4: 0.9,  # Hockey
     5: 1.1,  # Volleyball
@@ -16,7 +16,7 @@ BET_MULT_BY_SPORT_ID = {
 BOOK_MULTIPLIER = {
     1: 1.9,  # Bovada
     3: 1.8,  # BetOnline
-    4: 1.7,  # Everygame
+    4: 3.0,  # Everygame
     6: 0.8,  # BetWhale
     7: 1.8,  # SBetting
 }
@@ -145,7 +145,7 @@ def get_bet_amount(line: Line, alert: PodAlert) -> float:
         amount *= 1.1
     elif ev > 0.04:
         amount *= 1.05
-    elif ev < 0.01:
+    elif ev <= 0.01:
         amount *= 0.45
     elif ev < 0.025:
         amount *= 0.70

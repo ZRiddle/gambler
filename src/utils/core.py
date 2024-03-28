@@ -135,13 +135,17 @@ def clean_name(name: str, sport: leagues.Sport) -> str:
     special_name = SPECIAL_TEAM_MAP.get(name)
     if special_name:
         # Special cases where we need to map the name
-        return special_name
+        return special_name.strip()
     # Map special names
+    # Keep dashes in for 1 iteration
+    for match in MATCHES_TO_REMOVE:
+        name = replace_word(name, match, "").lower()
+    name = name.replace("-", " ")
     for old, new in NAME_MAP.items():
         name = replace_word(name, old, new)
     for match in MATCHES_TO_REMOVE:
         name = replace_word(name, match, "").lower()
-    name = name.lower().replace("-", " ").strip()
+    name = name.lower().strip()
 
     if sport in SPORTS_WITHOUT_TEAM_NAMES:
         return _clean_doubles_name(name)
@@ -156,13 +160,13 @@ def clean_name(name: str, sport: leagues.Sport) -> str:
     name = re.sub(r"[^A-Za-z ]+", "", name).title().strip()
     if name == "Tie":
         return "Draw"
-    name = re.sub(r"\s+", " ", name)
+    name = re.sub(r"\s+", " ", name).strip()
     # Check name map again
     special_name = SPECIAL_TEAM_MAP.get(name)
     if special_name:
         # Special cases where we need to map the name
-        return special_name
-    return name
+        return special_name.strip()
+    return name.strip()
 
 
 def clean_event_name(event: str, sport: leagues.Sport) -> str:
@@ -293,6 +297,9 @@ def clean_market(market: str, sport: leagues.Sport, verbose: Union[bool, int] = 
         or "Player To Score Most" in market
         or "Total Wickets Taken" in market
         or "Odd/Even Total Runs " in market
+        or "Total Hits, Runs" in market
+        or "Exact Total Runs" in market
+        or " Record a Win?" in market
         or "Total Number Of Wickets" in market
         or "Odd/Even Runs in Over" in market
         or "Lowest Scoring Quarter" in market

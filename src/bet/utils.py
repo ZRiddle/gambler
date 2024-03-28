@@ -39,6 +39,10 @@ def blue(text: str) -> str:
     return OKBLUE + text + ENDC
 
 
+def cyan(text: str) -> str:
+    """Returns the input blue."""
+    return OKCYAN + text + ENDC
+
 def yellow(text: str) -> str:
     """Returns the input yellow."""
     return WARNING + text + ENDC

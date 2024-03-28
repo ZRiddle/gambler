@@ -36,12 +36,14 @@ _DUMB_MATCHES = [
     "Gimnasia",
     "Hapoel",
     "Independiente",
+    "Irony",
     "Jong",
     "Las",
     "Le",
     "Los",
     "Maccabi",
     "Mes",
+    "Municipal",
     "Nad",
     "New",
     "North",
@@ -72,6 +74,8 @@ _DUMB_MATCHES = [
     "Virtus",
     "Volley",
     "Wein",
+    "Wien",
+    "Weis",
 ]
 
 _sports_without_team_names = [sport.capitalize() for sport in SPORTS_WITHOUT_TEAM_NAMES]

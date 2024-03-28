@@ -399,7 +399,11 @@ def parse_lines(
                     logger.error(red(f"Bad double chance line: {line}"))
                     line_name = "Unknown"
             else:
-                line_name = utils.clean_name(line["Title"].strip(), sport)
+                if sport == leagues.Sport.BASEBALL:
+                    # Fix lines like: 'Los Angeles Angels (Patrick Sandoval)'
+                    line_name = utils.clean_name(line["Title"].split("(")[0].strip(), sport)
+                else:
+                    line_name = utils.clean_name(line["Title"].strip(), sport)
         except Exception as e:
             logger.error(f"Bad line data: {line} - {e}")
             continue

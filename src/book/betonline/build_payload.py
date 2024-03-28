@@ -34,6 +34,9 @@ Goes the distance
 
 def build_payload(line: Line, amount: float, use_free_play: bool = False) -> dict:
     """Build payload to place a bet."""
+    pitcher_option = -1
+    if line.event.league == "MLB":
+        pitcher_option = 1
     value = 0
     if line.value is not None:
         value = float(line.value)
@@ -66,7 +69,7 @@ def build_payload(line: Line, amount: float, use_free_play: bool = False) -> dic
                     "initialOdds": line.last_odds,
                     "initialPoints": value,
                     "toRisk": amount,
-                    "pitcherOption": -1,
+                    "pitcherOption": pitcher_option,
                     "useFreePlay": use_free_play,
                 }]
             },

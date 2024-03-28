@@ -6,7 +6,7 @@ from sqlalchemy.orm import Session
 
 from src import global_config as conf
 from src.utils import odds
-from src.bet.utils import red
+from src.bet.utils import red, cyan
 from src.db import Line, Bet, PodAlert, Book
 from src.book.betwhale import core as bw
 from src.book.betwhale.core import logger
@@ -93,11 +93,14 @@ def place_bet(
     new_bet.status = "SUCCESS"
     session.commit()
 
-    logger.info(f"Bet placed: {new_bet}")
+    logger.info(cyan(f"Bet placed: {new_bet}"))
     return new_bet
 
 
 def build_bet_payload(line: Line, amount: float) -> dict:
+    pitcher_option = 0
+    if line.event.league == "MLB":
+        pitcher_option = 4
     return {
         "BetType": "single",
         "AcceptBetterOdds": 1,
@@ -109,7 +112,7 @@ def build_bet_payload(line: Line, amount: float) -> dict:
                         "ID": int(line.outcome_id),
                         "OddValue": float(line.price_id),
                         "IsBanker": False,
-                        "PitcherOption": 0
+                        "PitcherOption": pitcher_option
                     }
                 ],
                 "Stake": str(amount)

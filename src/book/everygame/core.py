@@ -61,7 +61,8 @@ SPORT_LOOKUP = {
 }
 
 _BAD_LEAGUE_MATCHES = [
-    "props", "divisions", "conferences", "specials", "outrights", "salami",
+    "props", "divisions", "conferences",
+    "specials", "outrights", "mlb series",
 ]
 
 _AUTH_TOKEN = None

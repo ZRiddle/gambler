@@ -104,6 +104,13 @@ class PodAlert(Base, BaseMixin):
                 market_name = const.Market.CORNERS_SPREAD
             else:
                 print(f"Unknown market type: {alert['lineType']}")
+        if "(Shots On Goal)" in alert['home']:
+            if alert["lineType"] == "total":
+                market_name = "Total Shots On Goal"
+            elif alert["lineType"] == "spread":
+                market_name = "Shots On Goal Spread"
+            else:
+                print(f"Unknown market type: {alert['lineType']}")
         if "(Bookings)" in alert['home']:
             if alert["lineType"] == "total":
                 market_name = const.Market.BOOKINGS_TOTAL
@@ -133,7 +140,7 @@ class PodAlert(Base, BaseMixin):
         elif outcome.lower() in ["over", "under"]:
             outcome = outcome.capitalize()
         league_name = utils.clean_league_name(alert["leagueName"])
-        print(f"period={alert['periodNumber']}")
+        # print(f"period={alert['periodNumber']}")
         pod_alert = cls(
             pod_id=alert["id"],
             sport_id=sport_id,

@@ -143,6 +143,7 @@ MARKET_MAP: Dict[str, str] = {
     "1st period spread": Market.SPREAD,
     "2nd period spread": Market.SPREAD,
     "3rd period spread": Market.SPREAD,
+    "1st 5 innings run line": Market.SPREAD,
 
     # EveryGame Totals
     "total runs in match": Market.TOTAL,
@@ -162,6 +163,8 @@ MARKET_MAP: Dict[str, str] = {
     "match goals 2.5": Market.TOTAL,
     "match goals 3.5": Market.TOTAL,
     "total runs o/u": Market.TOTAL,
+    "1st 5 innings total runs": Market.TOTAL,
+    "first 5 innings - total runs": Market.TOTAL,
 
     # EveryGame Other
     "first corner": Market.FIRST_CORNER,
@@ -206,6 +209,7 @@ MARKET_MAP: Dict[str, str] = {
     "fight odds": Market.MONEYLINE,
     "match result (3 way)": Market.MONEYLINE,
     "1st half money line": Market.MONEYLINE,
+    "first 5 innings - money line": Market.MONEYLINE,
 
     # Nitro/BetWhale Spreads
     "2nd half  spread": Market.SPREAD,
@@ -261,6 +265,7 @@ MARKET_MAP: Dict[str, str] = {
     "1st half - number of goals": Market.TOTAL,
     "2nd half - number of goals": Market.TOTAL,
     "total frames": Market.TOTAL,  # Snooker
+    "total runs in 1st inning": Market.TOTAL,
 
     "total tie-breaks in match": Market.TOTAL_TIE_BREAKS,
     "total corners o/u": Market.CORNERS_TOTAL,
@@ -331,7 +336,12 @@ MARKET_MAP: Dict[str, str] = {
     "asian total cards": Market.BOOKINGS_TOTAL,
 
     # Possible Arb markets
-    "total legs": "",
+    "total legs": "",  # TODO
+    "to steal a base": "",  # TODO
+    "pitcher  runs earned": "",  # TODO
+    "pitcher hits allowed": "",  # TODO
+    "any batter to reach base in the top of the 1st inning": "",  # TODO
+    "any batter to reach base in the bottom of the 1st inning": "",  # TODO
     "a red card in the match": "",  # TODO
     "asian handicap cards": "",  # TODO
     "will there be a tie break in the 1st set?": "",  # TODO
@@ -383,7 +393,13 @@ MARKET_MAP: Dict[str, str] = {
     "game 3 winner": "",
     "game 4 winner": "",
     "last goalscorer": "",
+    "first pitch outcome - top": "",
+    "first pitch outcome - bottom": "",
     "top bowler": "",
+    "player doubles": "",
+    "player total bases": "",
+    "player runs": "",
+    "player home runs": "",
     "to score 8+ points": "",
     "to score 12+ points": "",
     "to score 18+ points": "",
@@ -432,8 +448,18 @@ MARKET_MAP: Dict[str, str] = {
     "half time/full time (reg. time only)": "",
     "half time/full time (inc. ot)": "",
     "to make 1+ three pointers": "",
+    "to hit a home run / game winner parlay": "",
     "to record 2+ assists": "",
+    "winner & o/u 8.5 total runs": "",
+    "5 inning winner & o/u 4.5 total runs": "",
+    "total runs range": "",
+    "total runs range 5 inning": "",
+    "special bottom": "",
+    "special top": "",
+    "half time/full time including ot": "",
+    "will there be a run in the 1st inning": "",
     "result and both teams to score": "",
+    "player to hit 2+ home runs in the game": "",
     "last corner": "",
     "correct score (inc. ot & pen)": "",
     "first goal": "",
