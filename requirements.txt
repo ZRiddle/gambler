@@ -5,7 +5,7 @@ grequests~=0.7.0
 pandas~=2.1.4
 pytest~=8.0.0
 pytz~=2023.3.post1
-requests~=2.28.2
+requests
 selenium~=4.17.2
 selenium-driverless
 selenium-profiles
@@ -15,6 +15,7 @@ toml~=0.10.2
 tqdm~=4.66.1
 undetected-chromedriver
 webdriver_manager
+xmltodict
 
 SQLAlchemy~=2.0.25
 urllib3~=1.26.18

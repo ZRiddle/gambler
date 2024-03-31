@@ -17,7 +17,7 @@ ALLOW_PARTIAL_VALUE_MATCH = False
 PRINT_ALL_LINES = False
 PRINT_ALL_EVENTS = False
 
-GLOBAL_MAX_BET = 550  # Max bet amount
+GLOBAL_MAX_BET = 500  # Max bet amount
 
 class Bovada:
     IS_BETTING_ACTIVE = True

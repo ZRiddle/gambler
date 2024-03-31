@@ -1,7 +1,9 @@
+import json
 import time
 from typing import Optional
 
 import requests
+import xmltodict
 
 from sqlalchemy.orm import Session
 
@@ -58,6 +60,7 @@ def place_bet(
         amount = max_amount
     if amount < 1:
         return
+    scraper.headers["Content-Type"] = "application/json"
     response = scraper.post(
         bv.BETSLIP_URL,
         json=build_payload(line, amount),
@@ -85,6 +88,7 @@ def place_bet(
         bv.refresh_auth_token()
         time.sleep(0.2)
         scraper = bv.get_scraper(auth=True)
+        scraper.headers["Content-Type"] = "application/json"
         response = scraper.post(
             bv.BETSLIP_URL,
             json=build_payload(line, amount),
@@ -173,7 +177,7 @@ def _parse_bet_id_from_response(response: requests.Response) -> any:
         return response.json().get("key")
     except Exception as e:
         try:
-            return response.text.split("<key>")[1].split("</key>")[0]
+            return response.text.split("<key>")[-1].split("</key>")[0]
         except Exception as e:
             logger.error(f"Failed to parse bet id: {e}. Response: {response.text}")
             return ""
@@ -201,6 +205,7 @@ def _get_bet_status_update(bet_id: str, scraper = None) -> (str, str, int, str):
     new_odds = []
     fail_reason = None
     url = bv.BETSLIP_STATUS_URL.format(bet_id)
+    scraper.headers["Content-Type"] = "application/json"
     response = scraper.get(url)
     if response.status_code == 401:
         logger.info(f"Auth token expired. Refreshing and retrying")
@@ -212,14 +217,16 @@ def _get_bet_status_update(bet_id: str, scraper = None) -> (str, str, int, str):
         logger.error(red(f"Failed to get bet status for bet {bet_id}: {response.status_code} - {response.text}"))
         return "PENDING", "", new_odds, f"{response.status_code} - {response.text}"
     try:
-        status = response.json().get("bets").get("bet")[0].get("response").get("status")
-        betref = response.json().get("bets").get("bet")[0].get("betRef")
+        resp_json = xmltodict.parse(response.text)["ns2:betslip"]
+        # print(json.dumps(resp_json, indent=4))
+        status = resp_json.get("bets").get("bet").get("response").get("status")
+        betref = resp_json.get("bets").get("bet").get("betRef")
         if status == "FAIL":
             fail_reason = None
             try:
-                fail_reason = response.json().get("bets").get("bet")[0].get("response").get("error")[0].get("message")
-                args = response.json().get("bets").get("bet")[0].get("response").get("error")[0].get("args", {})
-                new_price_id = response.json().get("selections", {}).get("selection", [{}])[0].get("priceId")
+                fail_reason = resp_json.get("bets").get("bet").get("response").get("error")[0].get("message")
+                args = resp_json.get("bets").get("bet").get("response").get("error").get("args", {})
+                new_price_id = resp_json.get("selections", {}).get("selection", [{}]).get("priceId")
                 if "outcomeDescription" in args:
                     args.pop("outcomeDescription")
                     args.pop("eventDescription")
@@ -229,12 +236,12 @@ def _get_bet_status_update(bet_id: str, scraper = None) -> (str, str, int, str):
                     _new_odds = int(_new_odds)
                     new_odds = [_new_odds, new_price_id]
             except:
-                logger.error(response.json())
+                logger.error(resp_json)
                 fail_reason = fail_reason or "Unknown"
                 args = None
 
             logger.error(f"Failed to place bet: {fail_reason} - {args}")
         return status, betref, new_odds, fail_reason
     except Exception as e:
-        logger.error(f"Failed to parse bet status: {e}. Response: {response.json()}")
+        logger.error(f"Failed to parse bet status: {e}. Response: {resp_json}")
         return "PARSE_FAILED", "", new_odds, fail_reason

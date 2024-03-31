@@ -82,7 +82,8 @@ def update_bets_from_txns(n_pages: int = 3, update_all: bool = False):
                 headers=bv.get_headers_with_auth(),
                 cookies=bv.get_cookies_with_auth(),
             )
-            txns.update(_parse_txn_response(resp.json()))
+            closed_txns, open_txns = _parse_txn_response(resp.json())
+            txns.update(closed_txns)
 
             for bet in bets:
                 txn = txns.get(str(bet.ref_id))
@@ -106,9 +107,10 @@ def update_bets_from_txns(n_pages: int = 3, update_all: bool = False):
                 return
 
 
-def _parse_txn_response(json_data: dict) -> Dict[str, dict]:
+def _parse_txn_response(json_data: dict) -> tuple[Dict[str, dict], Dict[str, dict]]:
     """Parse transaction response."""
     output = {}
+    open_bets = {}
     # logger.debug(f"Got {len(json_data['items'])} txns")
     for row in json_data["items"]:
         refs = row["aggregate"].get("wallet", {}).get("references", [""])
@@ -196,7 +198,7 @@ def _parse_txn_response(json_data: dict) -> Dict[str, dict]:
             period = _PERIOD_MAP[selection.get("period")]
         else:
             period = utils.clean_period_name(selection.get("period"))
-        output[str(ref_id)] = {
+        new_row = {
             "created_at": created_at,
             "is_settled": outcome["txType"] == "Settled",
             "line_name": line_name,
@@ -214,7 +216,11 @@ def _parse_txn_response(json_data: dict) -> Dict[str, dict]:
             "win_amount": win_amount,
             #"raw": outcome
         }
-    return output
+        if win_loss:
+            output[str(ref_id)] = new_row
+        else:
+            open_bets[str(ref_id)] = new_row
+    return output, open_bets
 
 
 def validate(n_pages: int = 50, verbose: bool = True):
@@ -238,7 +244,8 @@ def validate(n_pages: int = 50, verbose: bool = True):
                 headers=bv.get_headers_with_auth(),
                 cookies=bv.get_cookies_with_auth(),
             )
-            txns.update(_parse_txn_response(resp.json()))
+            closed_txns, open_txns = _parse_txn_response(resp.json())
+            txns.update(closed_txns)
             if verbose:
                 logger.info(f"Page {i+1:2.0f}: {len(txns)} txns")
 

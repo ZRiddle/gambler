@@ -103,9 +103,9 @@ def get_bet_amount(line: Line, alert: PodAlert) -> float:
     if line.book_id == 4 and line.event.sport_id == 1 and line.market == Market.SPREAD:
         return 0
 
-    if line.market == Market.MONEYLINE and line.event.sport_id == 1:
-        # Hockey and Soccer moneylines is risky right now because it might include draw or not.
-        amount = amount * 0.5
+    if line.market == Market.SPREAD and line.event.sport_id == 1:
+        # Soccer spreads have sucked
+        amount = amount * 0.2
 
     if is_profitable_bet(line):
         amount *= PROFITABLE_BET_MULTIPLIER

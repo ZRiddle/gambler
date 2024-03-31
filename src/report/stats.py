@@ -133,7 +133,7 @@ def print_bet_stats():
                 f" {dollar_str(won - risked,5)} "
                 f"{(won - risked) / risked:6.1%} ‖ "
                 f"{n_open_bets:3,.0f}  "
-                f" {dollar_str(open_risked)} ‖"
+                f"{dollar_str(open_risked, 5)} ‖"
                 f"{dollar_str(rollover_amount, 5)} "
                 f"{dollar_str(deposits - withdraws)} "
                 f"{dollar_str(free_balance, 5)} "
@@ -150,11 +150,11 @@ def print_bet_stats():
             f"{'Overall':<12}‖ "
             f"{n_bets:5,.0f}  "
             f"{dollar_str(risked, 5)}  "
-            f" {dollar_str(won - risked, 5)}"
-            f" {(won - risked)/risked:6.1%} ‖ "
-            f"{n_open_bets:3,.0f}  "
-            f" {dollar_str(open_risked)} ‖"
-            f"{dollar_str(total_rollover, 5)} "
+            f"{dollar_str(won - risked, 5)} "  # Profit
+            f"{(won - risked)/risked:6.1%} ‖ "
+            f"{n_open_bets:3,.0f}  "  # Open count
+            f"{dollar_str(open_risked, 5)} ‖"  # Open Risked
+            f"{dollar_str(total_rollover, 5)} "  # Rollover
             f"{dollar_str(net_deposit - net_withdraw)} "  # Deps
             f"{dollar_str(total_balance, 5)} "  # Bal
             f"{dollar_str(total_balance - net_deposit + net_withdraw, 5)}  "  # Profit
