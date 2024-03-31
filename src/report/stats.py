@@ -74,19 +74,19 @@ def dollar_str(value: float, n: int = 4) -> str:
         return "-" + base.format(abs(value))
 
 
-def get_book_balance(book_name: str) -> float:
+def get_book_balance(book_name: str, return_rollover_amount: bool = False) -> float:
     fcn = maps.BALANCE_FCN_BY_BOOK[book_name.lower()]
-    return fcn()
+    return fcn(return_rollover_amount=return_rollover_amount)
 
 
 def print_bet_stats():
     """"""
     profit_history = load_profit_history()
     with get_session() as session:
-        sep = "≡"*95
+        sep = "≡"*100
         header = (
-            "Book        ‖ Bets\t Risked\t  Profit    EV\t"
-            "‖ Open\t Risked\t‖ NetDep   Bal\t Profit\t  ROI"
+            "Book        ‖ Bets    Risked    Profit    EV  "
+            "‖ Open  Risked ‖ RollOvr NetDep   Bal   Profit   ROI"
         )
         # TODO - change back to total_deposits
         #  and add on withdraws for profit calc
@@ -97,6 +97,7 @@ def print_bet_stats():
             sum([sum(x) for x in conf.BOOK_WITHDRAWS.values()])
         )
         total_balance = 0
+        total_rollover = 0
 
         bets = Bet.get_scored_bets(session)
         open_bets = Bet.get_open_bets(session)
@@ -120,20 +121,23 @@ def print_bet_stats():
             deposits = sum(conf.BOOK_DEPOSITS.get(book_name.lower(), [0]))
             withdraws = sum(conf.BOOK_WITHDRAWS.get(book_name.lower(), [0]))
             free_balance = get_book_balance(book_name.lower())
+            rollover_amount = get_book_balance(book_name.lower(), return_rollover_amount=True)
             profit = free_balance + open_risked
             total_balance += profit
+            total_rollover += rollover_amount
 
             logger.info(
                 f"{book_name:<12}‖ "
-                f"{n_bets:5,.0f}\t"
-                f"{dollar_str(risked, 5)}\t"
-                f" {dollar_str(won - risked)}\t"
-                f" {(won - risked) / risked:6.1%}\t‖ "
-                f"{n_open_bets:4,.0f}\t"
-                f"{dollar_str(open_risked)}\t‖"
-                f"{dollar_str(deposits - withdraws)}\t"
-                f"{dollar_str(free_balance, 5)}\t"
-                f"{dollar_str(profit - deposits + withdraws, 4)}\t"
+                f"{n_bets:5,.0f}  "
+                f"{dollar_str(risked, 5)}  "
+                f" {dollar_str(won - risked,5)} "
+                f"{(won - risked) / risked:6.1%} ‖ "
+                f"{n_open_bets:3,.0f}  "
+                f" {dollar_str(open_risked)} ‖"
+                f"{dollar_str(rollover_amount, 5)} "
+                f"{dollar_str(deposits - withdraws)} "
+                f"{dollar_str(free_balance, 5)} "
+                f"{dollar_str(profit - deposits + withdraws, 5)}  "
                 f"{((profit + withdraws) / initial_deposit) - 1:6.1%}"
             )
         n_bets = len(bets)
@@ -144,15 +148,16 @@ def print_bet_stats():
         logger.info(sep)
         logger.info(bold(green(
             f"{'Overall':<12}‖ "
-            f"{n_bets:4,.0f}\t"
-            f"{dollar_str(risked, 5)}\t"
-            f" {dollar_str(won - risked)}"
-            f" {(won - risked)/risked:6.1%}  ‖ "
-            f"{n_open_bets:4,.0f}\t"
-            f"{dollar_str(open_risked)}\t‖"
-            f"{dollar_str(net_deposit - net_withdraw)}"  # Deps
-            f" {dollar_str(total_balance, 5)} "  # Bal
-            f"{dollar_str(total_balance - net_deposit + net_withdraw, 4)} "  # Profit
+            f"{n_bets:5,.0f}  "
+            f"{dollar_str(risked, 5)}  "
+            f" {dollar_str(won - risked, 5)}"
+            f" {(won - risked)/risked:6.1%} ‖ "
+            f"{n_open_bets:3,.0f}  "
+            f" {dollar_str(open_risked)} ‖"
+            f"{dollar_str(total_rollover, 5)} "
+            f"{dollar_str(net_deposit - net_withdraw)} "  # Deps
+            f"{dollar_str(total_balance, 5)} "  # Bal
+            f"{dollar_str(total_balance - net_deposit + net_withdraw, 5)}  "  # Profit
             f"{((total_balance + net_withdraw) / conf.INITIAL_DEPOSIT) - 1:6.1%}"
         )))
         profit_history[dt.datetime.utcnow().isoformat()[:10]] = round(total_balance - net_deposit + net_withdraw, 2)

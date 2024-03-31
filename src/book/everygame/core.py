@@ -113,8 +113,10 @@ def get_cookies_with_auth() -> dict:
     return {".ASPXFORMSAUTH": get_auth_token()}
 
 
-def get_balance(log: bool = False) -> float:
+def get_balance(log: bool = False, return_rollover_amount: bool = False) -> float:
     """Get the balance."""
+    if return_rollover_amount:
+        return 0  # TODO
     resp = requests.get(BALANCE_URL, headers=HEADERS, cookies=get_cookies_with_auth())
     if resp.status_code != 200:
         logger.error(f"Bad Request: {resp.status_code} - {resp.text} - {resp.reason}")

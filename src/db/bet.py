@@ -42,9 +42,13 @@ class Bet(Base, BaseMixin):
                 .filter(
                     or_(
                         cls.line_id == line.id,
-                        Line.outcome_id == line.outcome_id,
+                        and_(
+                            cls.book_id == line.book_id,
+                            Line.outcome_id == line.outcome_id,
+                        )
                     ),
                     cls.status != "FAIL",
+                    cls.book_id == line.book_id
                 ).first()
             )
         return (
@@ -58,12 +62,16 @@ class Bet(Base, BaseMixin):
     @classmethod
     def get_scored_bets(cls, session):
         """Get aggregate stats."""
-        return session.query(cls).filter(cls.is_winner.is_not(None)).all()
+        return session.query(cls).filter(
+            cls.is_winner.is_not(None),
+            cls.status.in_(["SUCCESS"]),
+            cls.alert_id > 0,
+        ).all()
 
     @classmethod
     def get_open_bets(cls, session):
         return session.query(cls).filter(and_(
-            cls.status.in_(["SUCCESS"]),
+            cls.status.in_(["SUCCESS", "PENDING"]),
             cls.bet_id.is_not(None),
             cls.is_winner.is_(None),
         )).all()

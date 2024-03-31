@@ -93,6 +93,9 @@ class PodAlert(Base, BaseMixin):
     def create_from_dict(cls, session, alert: dict):
         """Create a pod alert from a dict."""
         sport_name = alert["nickname"]
+        if "test" in sport_name.lower():
+            # skip test alerts
+            return
         sport_id = session.query(Sport).filter(Sport.name == sport_name).first().id
         sport = leagues.Sport(sport_name.upper())
         outcome = alert["outcome"].capitalize()
@@ -103,21 +106,26 @@ class PodAlert(Base, BaseMixin):
             elif alert["lineType"] == "spread":
                 market_name = const.Market.CORNERS_SPREAD
             else:
-                print(f"Unknown market type: {alert['lineType']}")
+                print(f"Unknown market type: {alert['home']} - {alert['lineType']}")
         if "(Shots On Goal)" in alert['home']:
             if alert["lineType"] == "total":
-                market_name = "Total Shots On Goal"
+                market_name = const.Market.TOTAL_SHOTS_ON_GOAL
             elif alert["lineType"] == "spread":
-                market_name = "Shots On Goal Spread"
+                market_name = const.Market.SPREAD_SHOTS_ON_GOAL
             else:
-                print(f"Unknown market type: {alert['lineType']}")
+                print(f"Unknown market type: {alert['home']} - {alert['lineType']}")
         if "(Bookings)" in alert['home']:
             if alert["lineType"] == "total":
                 market_name = const.Market.BOOKINGS_TOTAL
             elif alert["lineType"] == "spread":
                 market_name = const.Market.BOOKINGS_SPREAD
             else:
-                print(f"Unknown market type: {alert['lineType']}")
+                print(f"Unknown market type: {alert['home']} - {alert['lineType']}")
+        if "(Hits+Runs+Errors)" in alert['home']:
+            if alert["lineType"] == "total":
+                market_name = const.Market.TOTAL_HRE
+            else:
+                print(f"Unknown market type: {alert['home']} - {alert['lineType']}")
         if sport == leagues.Sport.VOLLEYBALL:
             if "(Points)" not in alert['home']:
                 # Default for VolleyBall is Set spread and total.
@@ -141,6 +149,10 @@ class PodAlert(Base, BaseMixin):
             outcome = outcome.capitalize()
         league_name = utils.clean_league_name(alert["leagueName"])
         # print(f"period={alert['periodNumber']}")
+        points_value = float(alert["points"] or 0)
+        # Away Spread has flipped points
+        if alert["outcome"].lower() == "away" and "Spread" in market_name:
+            points_value = -1 * points_value
         pod_alert = cls(
             pod_id=alert["id"],
             sport_id=sport_id,
@@ -154,7 +166,7 @@ class PodAlert(Base, BaseMixin):
             change_to=odds.guess_odds_type_to_american(alert["changeTo"]),
             period=_get_period(alert["periodNumber"], sport, league_name),
             market=market_name,
-            points=alert["points"] or "0",
+            points=points_value,
             outcome=outcome,
             no_vig_price=no_vig,
         )
@@ -169,10 +181,7 @@ class PodAlert(Base, BaseMixin):
 def _get_period(period: str, sport: leagues.Sport, league: str) -> str:
     """Get the period."""
     if period == "0":
-        if (
-            sport == leagues.Sport.SOCCER
-            and period == "Game"
-        ):
+        if sport == leagues.Sport.SOCCER:
             return "Reg"
         return "Game"
     if period == "6":
@@ -193,5 +202,7 @@ def _get_period(period: str, sport: leagues.Sport, league: str) -> str:
         return "Q1"
     if period == "4":
         return "Q2"
+    if period == "5":
+        return "Q3"
     print(red(f"Warning - Unknown period: {period}"))
     return period

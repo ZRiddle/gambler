@@ -51,8 +51,8 @@ ACCESS_TOKEN_URL = "https://api.sportsbetting.ag/api/auth/realms/sportsbetting/p
 BETSLIP_URL = "https://api-betslip.sportsbetting.ag/betslip/place-bets"
 BETSLIP_MAX_URL = "https://api-betslip.sportsbetting.ag/betslip/risk-max-limit"
 TRANSACTION_HISTORY_URL = "https://api.sportsbetting.ag/report/api/report/get-bet-history"
-BALANCE_URL = "https://api.sportsbetting.ag/customer/api/customer/update-balance"
-
+#BALANCE_URL = "https://api.sportsbetting.ag/customer/api/customer/update-balance"
+BALANCE_URL = "https://api.sportsbetting.ag/customer/api/customer/get-my-balance"
 
 # For esports
 TOURNAMENT_URL = "https://ultraplay.sportsbetting.eu/api/bettingfeed/preview/markets/bytournament?LangCode=en-US&TournamentId={}"
@@ -190,7 +190,7 @@ def build_js_request(url, headers: dict, payload: dict) -> str:
     return jsrequest
 
 
-def get_balance(log: bool = False) -> float:
+def get_balance(log: bool = False, return_rollover_amount: bool = False) -> float:
     """Get the balance."""
     scraper = get_scraper(auth=True)
     resp = scraper.post(BALANCE_URL)
@@ -204,7 +204,10 @@ def get_balance(log: bool = False) -> float:
         logger.error(f"Bad Request: {resp.status_code} - {resp.text} - {resp.reason}")
         return 0
     try:
-        balance = float(resp.json()["Profile"]["TotalBalance"])
+        if return_rollover_amount:
+            return float(resp.json()["RolloverAmount"]) - float(resp.json()["RolloverReached"])
+        balance = float(resp.json()["CashBalance"] or 0) + float(resp.json()["FreePlayBalance"] or 0)
+        #balance = float(resp.json()["Profile"]["TotalBalance"])
     except Exception as e:
         logger.error(f"Failed to parse balance: {resp.text} - {e}")
         balance = 0

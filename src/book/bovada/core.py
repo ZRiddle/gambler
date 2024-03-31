@@ -1,12 +1,15 @@
 import datetime as dt
 import logging
 import os
+
 import grequests
+import cloudscraper
 import requests
 import time
 
 from src import leagues
 from src.bet import auth, browsers
+from src.bet.utils import red
 
 # Setup Logging
 logger = logging.getLogger(__name__)
@@ -38,7 +41,7 @@ TRANSACTION_HISTORY_URL = "https://services.bovada.lv/services/transaction-group
 LOGIN_URL = "https://services.bovada.lv/services/login-service/v1/login"
 BALANCE_URL = "https://services.bovada.lv/services/wallet-gateway/v1/profiles/{}/balances"
 OUTCOME_UPDATE_URL = "https://services.bovada.lv/services/sports/bet/betslip?outcomeId=A:{outcome_id}:1"
-
+BONUS_URL = "https://services.bovada.lv/services/wallet-gateway/v1/profiles/{}/bonuses?status=Opening,Open"
 
 URL_PARAMS = {
     leagues.Sport.AUSSIE_RULES: ["aussie-rules"],
@@ -56,6 +59,7 @@ URL_PARAMS = {
     leagues.Sport.HANDBALL: ["handball"],
     leagues.Sport.HOCKEY: ["hockey"],
     leagues.Sport.MMA: ["ufc-mma"],
+    leagues.Sport.NASCAR: ["motor-sports"],
     leagues.Sport.RUGBY_UNION: ["rugby-union"],
     leagues.Sport.SOCCER: ["soccer"],
     leagues.Sport.SNOOKER: ["snooker"],
@@ -146,14 +150,18 @@ def get_cookies_with_auth() -> dict:
     """Get cookies for Bovada API."""
     return {
         "sid": get_auth_token(),
-        "JSESSIONID": "CEF7ED21C618FD2855E1287CCFDAA614",
-        "TS018b8cb2030": "011c38c90b77b64d396edb7d2d8635a1141dfe4596ea6d68cb988bde25b9afbf15d0c196ca487cd93784b57fdf9e8f6e31c73e5ec9",
+        "JSESSIONID": "828D15419C451C659E7BF603D356A417",
+        "TS018b8cb2030": "014b5d5d07e8c1c32e24c1e000a88170073df38f47cda4f5fc7977f14c45d4d847d7976df8428bfe59208c487ab81328e5929ddc2f6b96dbf169102991e4262742a0d58264",
     }
 
 
-def get_balance(log: bool = False) -> float:
+def get_balance(log: bool = False, return_rollover_amount: bool = False, scraper = None) -> float:
     """Get the balance."""
-    resp = requests.get(
+    if not scraper:
+        scraper = get_scraper(auth=True)
+    if return_rollover_amount:
+        return get_rollover_remaining(scraper=scraper)
+    resp = scraper.get(
         BALANCE_URL.format(get_auth_token()),
         headers=get_headers_with_auth(),
         cookies=get_cookies_with_auth(),
@@ -168,6 +176,65 @@ def get_balance(log: bool = False) -> float:
             return float(row["amount"])
     logger.error(f"Failed to get balance: {resp.text}")
     return 0
+
+
+def get_rollover_remaining(scraper = None) -> float:
+    if not scraper:
+        scraper = get_scraper(auth=True)
+    resp = scraper.get(
+        BONUS_URL.format(get_auth_token()),
+        headers=get_headers_with_auth(),
+        cookies=get_cookies_with_auth(),
+    )
+    if resp.status_code != 200:
+        logger.error(f"Bad Request: {resp.status_code} - {resp.text} - {resp.reason}")
+        return 0
+    try:
+        total = 0
+        data = resp.json()
+        for row in data:
+            total_amt = row["playthroughGoal"] * row["productFactor"]["SPORTS"]
+            total += (total_amt *(1 - row["playthrough"]))
+        return total
+    except:
+        logger.error(red(f"Failed to get rollover: {resp.text}"))
+        return 0
+
+
+
+
+def get_scraper(
+    auth: bool = False,
+    add_time: bool = True,
+    **kwargs
+):
+    """Get a cloudscraper."""
+    scraper = cloudscraper.create_scraper(
+        browser={
+            'browser': 'chrome',
+            'platform': 'ios',
+            'mobile': True
+        },
+        **kwargs
+    )
+    scraper.headers["Gsetting"] = "bolnasite"
+    scraper.headers["Dnt"] = "1"
+    if auth:
+        auth_token = get_auth_token()
+        scraper.headers["Authorization"] = f"Bearer {auth_token}"
+        scraper.headers["X-Session-Id"] = f"Bearer {auth_token}"
+        scraper.headers["X-Channel"] = "mobile"
+        scraper.headers["Content-Type"] = "application/json"
+        for name, value in get_cookies_with_auth().items():
+            scraper.cookies.set_cookie(requests.cookies.create_cookie(name=name, value=str(value)))
+
+    if add_time:
+        scraper.headers["Actual-time"] = str(int(dt.datetime.utcnow().replace(tzinfo=dt.timezone.utc).timestamp()*1000))
+        scraper.headers["iso-time"] = dt.datetime.utcnow().isoformat()
+        scraper.headers["Utc-time"] = f"{dt.datetime.utcnow().strftime('%a, %d %b %Y %H:%M:%S GMT')}"
+        scraper.headers["Utc-Offset"] = f"{int(abs(0 * 60))}"
+        scraper.headers["Gmt-Offset"] = f"{0}"
+    return scraper
 
 
 if __name__ == "__main__":

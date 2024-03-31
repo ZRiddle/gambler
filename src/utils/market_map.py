@@ -54,10 +54,11 @@ MARKET_MAP: Dict[str, str] = {
     "draw no bet - 1st half": Market.DRAW_NO_BET,
     "draw no bet  - regulation time": Market.DRAW_NO_BET,
     "number of sets played": "Number of Sets Played",
+    "total hits, runs and errors": Market.TOTAL_HRE,
 
     # Hockey
     "team scoring first wins game": "Team Scoring First Wins Game",
-    "total shots on goal": "Total Shots On Goal",
+    "total shots on goal": Market.TOTAL_SHOTS_ON_GOAL,
 
     "both teams to score": Market.BOTH_TEAMS_TO_SCORE,
     "both teams to score  - first half": Market.BOTH_TEAMS_TO_SCORE,
@@ -257,6 +258,7 @@ MARKET_MAP: Dict[str, str] = {
     "total games": Market.TOTAL,
     "total points": Market.TOTAL,
     "total goals": Market.TOTAL,
+    "total hits (inc. ot)": Market.TOTAL_HITS,
     "alternative total games": Market.TOTAL,
     "1st set - total games": Market.TOTAL,
     "2nd set - total games": Market.TOTAL,
@@ -334,8 +336,13 @@ MARKET_MAP: Dict[str, str] = {
     "2nd half - double chance": Market.DOUBLE_CHANCE,
     "draw no bet (regular time)": Market.DRAW_NO_BET,
     "asian total cards": Market.BOOKINGS_TOTAL,
+    "total attempts": Market.TOTAL_ATTEMPTS,
+    "total tackles": Market.TOTAL_TACKLES,
+    "total offsides ": Market.TOTAL_OFFSIDES,
+    "total attempts on-target": Market.TOTAL_ATTEMPTS_ON_TARGET,
 
     # Possible Arb markets
+    "team scoring first to win the match": "",
     "total legs": "",  # TODO
     "to steal a base": "",  # TODO
     "pitcher  runs earned": "",  # TODO
@@ -354,6 +361,14 @@ MARKET_MAP: Dict[str, str] = {
     "will an own goal be scored?": "",  # TODO
     "result at the 15 minute mark": "",  # TODO
     "will a goal be scored in both halves?": "",  # TODO
+    "most aces": "",  # TODO
+    "aces handicap": "",  # TODO
+    "who will serve the 1st ace?": "",  # TODO
+    "total aces": "",  # TODO
+    "total double faults": "",  # TODO
+    "total breaks of serve": "",  # TODO
+    "who will serve the 1st double fault?": "",  # TODO
+    "double faults handicap": "",  # TODO
 
     # bad markets to ignore
     "inning correct score": "",
@@ -373,8 +388,16 @@ MARKET_MAP: Dict[str, str] = {
     "set 1 - game 2 - correct score": "",
     "both teams to score 6 runs": "",
     "game 2 winner": "",
+    "time of first goal": "",
+    "most double faults": "",
+    "method of first basket": "",
     "to score or assist": "",
     "top batsman": "",
+    "specials - top": "",
+    "specials - bottom": "",
+    "player stolen bases": "",
+    "pitcher strikeouts": "",
+    "player sent off": "",
     "caitlin clark specials": "",
     "lift the trophy": "",
     "which team will win the final": "",
@@ -427,8 +450,11 @@ MARKET_MAP: Dict[str, str] = {
     "total fouls committed  28.5 28.5": "",
     "to win to nil": "",
     " odd/even cards": "",
+    "first score method": "",
+    "1st score method": "",
     "first card": "",
     "time of first corner": "",
+    "1st score method - both teams": "",
     "to win from behind": "",
     "time of first card": "",
     "player to be booked": "",

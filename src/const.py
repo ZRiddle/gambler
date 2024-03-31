@@ -35,6 +35,8 @@ class Market:
     RED_CARD = "Red Card"
     OVERTIME = "Overtime"
     SHOOTOUT = "Shootout"
+    TOTAL_SHOTS_ON_GOAL = "Total Shots on Goal"
+    SPREAD_SHOTS_ON_GOAL = "Spread Shots on Goal"
 
     BOOKINGS_TOTAL = "Total Bookings"
     BOOKINGS_SPREAD = "Bookings Spread"
@@ -55,6 +57,7 @@ class Market:
     TOTAL_PITCHER_WALKS = "Total Pitcher Walks"
     TOTAL_STRIKEOUTS = "Total Strikeouts"
     TOTAL_PITCHER_OUTS = "Total Pitcher Outs"
+    TOTAL_HRE = "Total H+R+E"
 
 
 CSV_FILENAME = "data.csv"

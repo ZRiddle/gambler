@@ -99,7 +99,7 @@ def place_bet(
 
 def build_bet_payload(line: Line, amount: float) -> dict:
     pitcher_option = 0
-    if line.event.league == "MLB":
+    if line.event.league == "MLB" and line.market == "MoneyLine":
         pitcher_option = 4
     return {
         "BetType": "single",

@@ -37,6 +37,8 @@ def _parse_alerts(new_alerts: List[dict], session: Session, place_bets: bool = F
             pod.logger.info(f"Alert {alert_id} already exists")
             continue
         new_alert = PodAlert.create_from_dict(session, alert)
+        if not new_alert:
+            continue  # Skip test alerts
         pod.logger.info(f"Saving new alert {new_alert}")
         if (
             dt.datetime.utcfromtimestamp(new_alert.game_start_timestamp / 1000)
@@ -163,6 +165,7 @@ def run(place_bets: bool = False, sleep_time: int = conf.CHECK_ALERT_SECONDS):
     while True:
         if time.time() - time_since_auth >= conf.RE_AUTH_MINUTES*60:
             time_since_auth = time.time()
+            src.book.bovada.txn_history.validate(n_pages=1, verbose=False)
             for site, auth_fcn in maps.SITE_AUTH_FCN.items():
                 try:
                     auth_fcn()

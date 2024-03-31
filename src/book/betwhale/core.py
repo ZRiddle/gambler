@@ -99,7 +99,7 @@ def get_cookies_with_auth() -> dict:
     }
 
 
-def get_balance(scraper=None, log: bool = False) -> float:
+def get_balance(scraper=None, return_rollover_amount: bool = False) -> float:
     """Get the balance.
 
     resp: {
@@ -130,6 +130,8 @@ def get_balance(scraper=None, log: bool = False) -> float:
         logger.error(f"Bad Request: {resp.status_code} - {resp.text} - {resp.reason}")
         return 0
     try:
+        if return_rollover_amount:
+            return float(resp.json()["RemainingWagerAmount"] or 0)
         amount = sum([x["Balance"] for x in resp.json()["Balances"]])
         return amount
     except:

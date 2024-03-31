@@ -263,6 +263,7 @@ def clean_market(market: str, sport: leagues.Sport, verbose: Union[bool, int] = 
         or "Top Batsman -" in market
         or "Top Bowler -" in market
         or "Round Group Betting" in market
+        or "1st Plate Appearance" in market
         or "When Will the Fight End" in market
         or "Player To Record" in market
         or "Who Will Score" in market
@@ -272,6 +273,11 @@ def clean_market(market: str, sport: leagues.Sport, verbose: Union[bool, int] = 
         or "Runs At Fall of 1st Wicket" in market
         or "Any batsman to score" in market
         or "Scorecast" in market
+        or "Total Aces - " in market
+        or " Total Breaks of Serve" in market
+        or "Total Double Faults - " in market
+        or "Time of first goal -" in market
+        or "Player Specials -" in market
         or "Set 1 - Game" in market
         or "1st Service Game" in market
         or "Highest Individual Score" in market
@@ -291,13 +297,14 @@ def clean_market(market: str, sport: leagues.Sport, verbose: Union[bool, int] = 
         or "Total Made 3 Points Shots" in market
         or "Total Runs after Over" in market
         or "Total Sixes" in market
+        or "Total Put Outs " in market
         or "Total Fours" in market
         or "Total Wides" in market
         or "Total Run Outs" in market
         or "Player To Score Most" in market
         or "Total Wickets Taken" in market
         or "Odd/Even Total Runs " in market
-        or "Total Hits, Runs" in market
+        or "Total Hits, Runs and RBI" in market
         or "Exact Total Runs" in market
         or " Record a Win?" in market
         or "Total Number Of Wickets" in market
@@ -459,6 +466,11 @@ def clean_league_name(league: str) -> str:
         league
         .replace("- Women", "")
         .replace(" - ", " ")
+        .replace(" Corners", "")
+        .replace(" Bookings", "")
+        .replace(" Games", "")
+        .replace(" Points", "")
+        .replace(" Hits+Runs+Errors", "")
     ).strip()
 
 

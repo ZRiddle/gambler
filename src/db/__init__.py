@@ -22,6 +22,7 @@ _ALL_BOOKS = [
     "Nitro",
     "BetWhale",
     "SBetting",
+    "BetNow",
 ]
 
 ALL_SPORTS = [
@@ -49,6 +50,7 @@ ALL_SPORTS = [
     "Other",
     "Futsal",
     "Floorball",
+    "Nascar",
 ]
 
 

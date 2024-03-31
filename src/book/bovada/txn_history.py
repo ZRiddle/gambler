@@ -3,6 +3,7 @@ import datetime as dt
 import time
 from typing import Optional, Dict, List
 
+import grequests
 import requests
 
 from src import utils, leagues, const
@@ -16,7 +17,9 @@ _ADD_MISSING_BETS = False  # Add missing bets to db
 _DATE_FMT = "%Y-%m-%dT%H:%M:%S.%fZ"
 _DATE_FMT2 = "%Y-%m-%dT%H:%M:%SZ"
 
-SPECIALS_AND_PARLAYS = ["24031914768584"]
+SPECIALS_AND_PARLAYS = [
+    "24031914768584",
+]
 
 _PERIOD_MAP = {
     "First": "1H",
@@ -128,6 +131,8 @@ def _parse_txn_response(json_data: dict) -> Dict[str, dict]:
             continue
         selection = outcome.get("selections", [{}])[0]
         sport_name = selection.get("event", {}).get("path", "").split(" - ")[0]
+        if sport_name.lower() in ["specials"]:
+            continue
         if sport_name == "UFC/MMA":
             sport_name = "MMA"
         sport = leagues.Sport(sport_name.upper())
@@ -145,7 +150,7 @@ def _parse_txn_response(json_data: dict) -> Dict[str, dict]:
         team1 = utils.clean_name(team1[1:].split("/*")[0].strip(), sport)
         team2 = utils.clean_name(team2[1:].split("/*")[0].strip(), sport)
         value = 0
-        if market == const.Market.TOTAL:
+        if market in [const.Market.TOTAL, const.Market.CORNERS_TOTAL] or "Total" in market:
             line_name, value = selection.get("description").replace("- 1H ", "").replace("- L1H ", "").split(" ", 1)
             line_name = utils.clean_name(line_name, sport)
             if "," in value:
@@ -157,16 +162,24 @@ def _parse_txn_response(json_data: dict) -> Dict[str, dict]:
                     .replace("{", "")
                     .replace("}", "")
                     .replace("- S1", "")
+                    .replace("- Q1", "")
                     .strip()
                 )
-        elif market == const.Market.SPREAD:
+        elif market in [const.Market.SPREAD, const.Market.CORNERS_SPREAD] or "Spread" in market:
             line_name, value = selection.get("description").replace("- 1H ", "").replace("- L1H ", "").split("*/")
             line_name = utils.clean_name(line_name.split("/*")[0], sport)
             if "," in value:
                 values = [float(x.strip()) for x in value.split(",")]
                 value = sum(values) / len(values)
             else:
-                value = float(value)
+                value = float(
+                    value
+                    .replace("{", "")
+                    .replace("}", "")
+                    .replace("- S1", "")
+                    .replace("- Q1", "")
+                    .strip()
+                )
         elif market == const.Market.MONEYLINE:
             line_name = utils.clean_name(selection.get("description").replace("- 1H ", "").replace("- L1H ", "").split("/*")[0], sport)
         else:

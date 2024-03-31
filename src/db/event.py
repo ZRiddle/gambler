@@ -28,6 +28,7 @@ class Event(Base, BaseMixin):
     nitro_link = Column(String)
     betwhale_link = Column(String)
     sbetting_link = Column(String)
+    betnow_link = Column(String)
     global_id = Column(Integer, nullable=True)
     created_at = Column(DateTime, default=dt.datetime.utcnow)
 

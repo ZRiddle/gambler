@@ -3,9 +3,9 @@ from src.utils import odds
 from src.const import Market
 from src.db import Line, PodAlert
 
-DEFAULT_BET_AMOUNT = 70
+DEFAULT_BET_AMOUNT = 60
 PROFITABLE_BET_MULTIPLIER = 1.1
-GOOD_LEAGUE_MULTIPLIER = 3.3
+GOOD_LEAGUE_MULTIPLIER = 3.0
 BET_MULT_BY_SPORT_ID = {
     1: 1.0,  # Soccer
     2: 0.6,  # Tennis
@@ -14,11 +14,11 @@ BET_MULT_BY_SPORT_ID = {
     5: 1.1,  # Volleyball
 }
 BOOK_MULTIPLIER = {
-    1: 1.9,  # Bovada
-    3: 1.8,  # BetOnline
-    4: 3.0,  # Everygame
-    6: 0.8,  # BetWhale
-    7: 1.8,  # SBetting
+    1: 1.5,  # Bovada
+    3: 1.7,  # BetOnline
+    4: 3.0,  # Everygame - soft-banned :(
+    6: 0.9,  # BetWhale
+    7: 0.8,  # SBetting
 }
 
 GOOD_LEAGUES = [

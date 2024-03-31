@@ -47,21 +47,22 @@ def place_bet(
     # Add line to session
     session.add(line)
     session.commit()
+    scraper = bv.get_scraper(auth=True)
     if amount < 1.0:
         logger.info(f"Bet amount too low: {amount}")
         amount = 1.0
-    max_amount = get_max_bet_amount(line)
+    max_amount = get_max_bet_amount(line, scraper)
     # logger.info(f"Max bet amount: ${max_amount}")
     if amount > max_amount:
         logger.info(f"Bet amount (${amount}) too high. Betting max: ${max_amount}")
         amount = max_amount
     if amount < 1:
         return
-    response = requests.post(
+    response = scraper.post(
         bv.BETSLIP_URL,
         json=build_payload(line, amount),
-        headers=bv.get_headers_with_auth(),
-        cookies=bv.get_cookies_with_auth(),
+        # headers=bv.get_headers_with_auth(),
+        # cookies=bv.get_cookies_with_auth(),
     )
 
     book_id = Book.get_id_by_name(session, bv.SITE_NAME)
@@ -83,11 +84,12 @@ def place_bet(
         logger.info(f"Auth token expired. Refreshing and retrying")
         bv.refresh_auth_token()
         time.sleep(0.2)
-        response = requests.post(
+        scraper = bv.get_scraper(auth=True)
+        response = scraper.post(
             bv.BETSLIP_URL,
             json=build_payload(line, amount),
-            headers=bv.get_headers_with_auth(),
-            cookies=bv.get_cookies_with_auth(),
+            # headers=bv.get_headers_with_auth(),
+            # cookies=bv.get_cookies_with_auth(),
         )
 
     if response.status_code != 200:
@@ -97,12 +99,18 @@ def place_bet(
         session.commit()
         return new_bet
 
-    new_bet.bet_id = _parse_bet_id_from_response(response)
+    bet_id = _parse_bet_id_from_response(response)
+    new_bet.bet_id = bet_id
     logger.info(f"Bet placed: {new_bet.bet_id}")
     session.commit()
+    if isinstance(bet_id, int):
+        new_bet.ref_id = bet_id
+        new_bet.status = "SUCCESS"
+        logger.info(cyan(f"Bet placed: {new_bet}"))
+        return new_bet
 
     if wait_for_status_update:
-        status, ref_id, new_odds, fail_reason = get_bet_status_update(new_bet.bet_id)
+        status, ref_id, new_odds, fail_reason = get_bet_status_update(new_bet.bet_id, scraper)
         new_bet.status = status
         new_bet.ref_id = ref_id
         new_bet.fail_reason = fail_reason
@@ -126,24 +134,24 @@ def place_bet(
     return new_bet
 
 
-def get_max_bet_amount(line: Line) -> float:
+def get_max_bet_amount(line: Line, scraper = None) -> float:
     """Get max bet amount."""
-    current_balance = bv.get_balance()
-    resp = requests.post(
+    if not scraper:
+        scraper = bv.get_scraper(auth=True)
+    current_balance = bv.get_balance(scraper=scraper)
+    resp = scraper.post(
         bv.MAX_BET_URL,
         json=build_payload(line, 1.0),
-        headers=bv.get_headers_with_auth(),
-        cookies=bv.get_cookies_with_auth(),
     )
     if resp.status_code != 200:
         logger.error(f"Failed to get max bet amount: {resp.status_code} - {resp.text}")
-        return min(min(current_balance*0.4, 250.0), conf.GLOBAL_MAX_BET)
+        return min(min(current_balance*0.4, 50.0), conf.GLOBAL_MAX_BET)
     try:
         max_bet = float(resp.json().get("maxStake"))
         return min(min(max_bet, current_balance*0.4), conf.GLOBAL_MAX_BET)
     except Exception as e:
         logger.error(f"Failed to parse max bet amount: {e}. Response: {resp.json()}")
-        return min(min(current_balance*0.4, 250.0), conf.GLOBAL_MAX_BET)
+        return min(min(current_balance*0.4, 50.0), conf.GLOBAL_MAX_BET)
 
 
 def get_new_price_id(outcome_id: str) -> Optional[str]:
@@ -159,43 +167,50 @@ def get_new_price_id(outcome_id: str) -> Optional[str]:
         return
 
 
-def _parse_bet_id_from_response(response: requests.Response) -> str:
+def _parse_bet_id_from_response(response: requests.Response) -> any:
     """Parse bet id from response."""
     try:
         return response.json().get("key")
     except Exception as e:
-        logger.error(f"Failed to parse bet id: {e}. Response: {response.json()}")
-        return ""
+        try:
+            return response.text.split("<key>")[1].split("</key>")[0]
+        except Exception as e:
+            logger.error(f"Failed to parse bet id: {e}. Response: {response.text}")
+            return ""
 
 
-def get_bet_status_update(bet_id: str, n_tries: int = 3) -> (str, str, str, str):
+def get_bet_status_update(bet_id: str, scraper = None, n_tries: int = 2) -> (str, str, str, str):
     """Get bet status update."""
-    status, ref_id, new_odds, fail_reason = _get_bet_status_update(bet_id)
+    if not scraper:
+        scraper = bv.get_scraper(auth=True)
+    status, ref_id, new_odds, fail_reason = _get_bet_status_update(bet_id, scraper)
     for _ in range(n_tries):
         if status in ["PENDING", "PLACING"]:
             time.sleep(0.4)
-            status, ref_id, new_odds, fail_reason = _get_bet_status_update(bet_id)
+            status, ref_id, new_odds, fail_reason = _get_bet_status_update(bet_id, scraper)
             continue
         return status, ref_id, new_odds, fail_reason
     return status, ref_id, new_odds, fail_reason
 
 
-def _get_bet_status_update(bet_id: str) -> (str, str, int, str):
+def _get_bet_status_update(bet_id: str, scraper = None) -> (str, str, int, str):
     """Get bet status update."""
+    time.sleep(0.1)
+    if not scraper:
+        scraper = bv.get_scraper(auth=True)
     new_odds = []
     fail_reason = None
-    headers = bv.get_headers_with_auth()
     url = bv.BETSLIP_STATUS_URL.format(bet_id)
-    response = requests.get(url, headers=headers, cookies=bv.get_cookies_with_auth())
+    response = scraper.get(url)
     if response.status_code == 401:
         logger.info(f"Auth token expired. Refreshing and retrying")
         bv.refresh_auth_token()
-        headers = bv.get_headers_with_auth()
-        response = requests.get(url, headers=headers, cookies=bv.get_cookies_with_auth())
+        scraper = bv.get_scraper(auth=True)
+        response = scraper.get(url)
 
     if response.status_code != 200:
-        logger.error(f"Failed to get bet status for bet {bet_id}: {response.status_code} - {response.text}")
-        return "REQUEST_FAILED", "", new_odds, f"{response.status_code} - {response.text}"
+        logger.error(red(f"Failed to get bet status for bet {bet_id}: {response.status_code} - {response.text}"))
+        return "PENDING", "", new_odds, f"{response.status_code} - {response.text}"
     try:
         status = response.json().get("bets").get("bet")[0].get("response").get("status")
         betref = response.json().get("bets").get("bet")[0].get("betRef")

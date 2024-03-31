@@ -19,6 +19,7 @@ class Sport(Enum):
     HANDBALL = "HANDBALL"
     HOCKEY = "HOCKEY"
     MMA = "MMA"
+    NASCAR = "NASCAR"
     POLITICS = "POLITICS"
     RUGBY_UNION = "RUGBY UNION"
     SOCCER = "SOCCER"
@@ -39,6 +40,10 @@ class Sport(Enum):
 
     @classmethod
     def get_sport(cls, sport: str) -> "Sport":
+        if sport.upper() == "AMERICAN FOOTBALL":
+            return cls.FOOTBALL
+        if sport.upper() == "FIGHTING":
+            return cls.MMA
         if sport.upper() == "ICE HOCKEY":
             return cls.HOCKEY
         if sport.upper() == "RUGBY":

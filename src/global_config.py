@@ -17,12 +17,16 @@ ALLOW_PARTIAL_VALUE_MATCH = False
 PRINT_ALL_LINES = False
 PRINT_ALL_EVENTS = False
 
-GLOBAL_MAX_BET = 1000  # Max bet amount
+GLOBAL_MAX_BET = 550  # Max bet amount
 
 class Bovada:
     IS_BETTING_ACTIVE = True
     USE_PROXY = False
     FETCH_BY_LEAGUE = False
+
+class BetNow:
+    IS_BETTING_ACTIVE = False
+    USE_PROXY = False
 
 class BetOnline:
     IS_BETTING_ACTIVE = True
@@ -63,13 +67,43 @@ BOOK_BASE_DEPOSITS = {
 
 # Newest first
 BOOK_DEPOSITS = {
-    "bovada": [508.67, 501.95, 411.87, 236.06, 145.05, 310.03, 50.81, 1543.59],
-    "betonline": [200.04, 252.22, 499, 1001.80],
+    "bovada": [
+        508.67,
+        501.95,
+        411.87,
+        236.06,
+        145.05,
+        310.03,
+        50.81,
+        1543.59,
+    ],
+    "betonline": [
+        200.04,
+        252.22,
+        499,
+        1001.80,
+    ],
     "betus": [],
-    "everygame": [1001.38, 2000.63, 1805.39, 614.73, 597.52, 1239.03 - 375, 148.01],
+    "everygame": [
+        1001.38,
+        2000.63,
+        1805.39,
+        614.73,
+        597.52,
+        1239.03 - 375,
+        148.01,
+    ],
     "nitro": [],
-    "betwhale": [437.1, 1000.53],
-    "sbetting": [1008.0],
+    "betwhale": [
+        1500,  # 3/29/24 LTC
+        437.1,  # 3/27/24 LTC
+        1000.53,  # 3/17/24 LTC
+    ],
+    "sbetting": [
+        497.0,  # 3/30/24 LTC
+        1008.0,  # 3/24/24 ETH
+    ],
+    "betnow": [],
 }
 
 # Newest first
