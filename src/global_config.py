@@ -5,52 +5,65 @@ RE_AUTH_MINUTES = 12  # Re-check authentications every X minutes
 CLI_PRINT_MINUTES = 2  # Print CLI every X minutes if no new alerts
 CHECK_ALERT_SECONDS = 3  # Check for new alerts every X seconds
 MIN_EVENT_MATCH_SCORE = 3.0  # Min score for an alert to be considered a match
-MIN_PROFIT_PERCENT = 0.0051  # Min profit percent to place a bet
+MIN_PROFIT_PERCENT = 0.013  # Min profit percent to place a bet
 
 # Scraping
 MAX_EVENT_START_OFFSET_HOURS = 72  # Max hours in the future to scrape events
-CACHE_TTL = 60 * 3  # 3 minutes
+CACHE_TTL = 90  # 1.5 minutes
 CACHE_MAX_SIZE = 1024  # Max size of the cache
+MIN_PINNACLE_LIMIT = 300.0  # Min limit for Pinnacle
 
 ALLOW_PARTIAL_VALUE_MATCH = False
 
 PRINT_ALL_LINES = False
 PRINT_ALL_EVENTS = False
 
-GLOBAL_MAX_BET = 500  # Max bet amount
+GLOBAL_MAX_BET = 400  # Max bet amount
 
 class Bovada:
+    IS_ACTIVE = True
     IS_BETTING_ACTIVE = True
-    USE_PROXY = False
+    USE_PROXY = True
     FETCH_BY_LEAGUE = False
 
-class BetNow:
-    IS_BETTING_ACTIVE = False
-    USE_PROXY = False
-
 class BetOnline:
+    IS_ACTIVE = True
     IS_BETTING_ACTIVE = True
-    USE_PROXY = False
+    USE_PROXY = True
+    USE_FREE_PLAY = False
+
+class SBetting:
+    IS_ACTIVE = True
+    IS_BETTING_ACTIVE = True
+    USE_PROXY = True
     USE_FREE_PLAY = False
 
 class BetWhale:
+    IS_ACTIVE = True
     IS_BETTING_ACTIVE = True
-    USE_PROXY = False
+    USE_PROXY = True
     FRAC_MAX = 1.0
 
 class EveryGame:
+    IS_ACTIVE = True
     IS_BETTING_ACTIVE = True
-    USE_PROXY = False
+    USE_PROXY = True
 
-class Nitro:
+
+class BetUS:
+    IS_ACTIVE = False
     IS_BETTING_ACTIVE = False
     USE_PROXY = False
 
-class SBetting:
-    IS_BETTING_ACTIVE = True
+class BetNow:
+    IS_ACTIVE = False
+    IS_BETTING_ACTIVE = False
     USE_PROXY = False
-    USE_FREE_PLAY = False
 
+class Nitro:
+    IS_ACTIVE = False
+    IS_BETTING_ACTIVE = False
+    USE_PROXY = False
 
 INITIAL_DEPOSIT = 7423.0
 
@@ -62,12 +75,12 @@ BOOK_BASE_DEPOSITS = {
     "nitro": 1,
     "betwhale": 1000.53,
     "sbetting": 1008,
-
 }
 
 # Newest first
 BOOK_DEPOSITS = {
     "bovada": [
+        1002.0, # 4/1/24 LTC w/ $500 bonus
         508.67,
         501.95,
         411.87,
@@ -78,6 +91,7 @@ BOOK_DEPOSITS = {
         1543.59,
     ],
     "betonline": [
+        1000.0,  # 4/9/24 LTC
         200.04,
         252.22,
         499,
@@ -95,12 +109,13 @@ BOOK_DEPOSITS = {
     ],
     "nitro": [],
     "betwhale": [
-        1500,  # 3/29/24 LTC
+        1500,  # 3/29/24 LTC w/ $1500 bonus
         437.1,  # 3/27/24 LTC
-        1000.53,  # 3/17/24 LTC
+        1000.53,  # 3/17/24 LTC w/ $1250 bonus
     ],
     "sbetting": [
-        497.0,  # 3/30/24 LTC
+        1000.0,  # 4/9/24 LTC
+        497.0,   # 3/30/24 LTC
         1008.0,  # 3/24/24 ETH
     ],
     "betnow": [],
@@ -108,11 +123,11 @@ BOOK_DEPOSITS = {
 
 # Newest first
 BOOK_WITHDRAWS = {
-    "bovada": [3000, 1000, 1500, 1000.0],
+    "bovada": [400, 4000, 3000, 1000, 1500, 1000.0],
     "betus": [],
     "betonline": [1500.0, 2000.0],
-    "everygame": [],
+    "everygame": [2500, 3000],
     "nitro": [],
-    "betwhale": [],
+    "betwhale": [1111],
     "sbetting": [],
 }

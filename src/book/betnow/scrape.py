@@ -75,7 +75,7 @@ def _clean_mlb_team_name(team_name: str) -> str:
      return utils.clean_name(team_name.split("(")[0].strip(), leagues.Sport.BASEBALL)
 
 
-@cachetools.func.ttl_cache(maxsize=conf.CACHE_MAX_SIZE, ttl=15*60)
+# @cachetools.func.ttl_cache(maxsize=conf.CACHE_MAX_SIZE, ttl=15*60)
 def fetch_all_events_soup() -> bs4.BeautifulSoup:
     proxies = get_smart_proxy_dict() if _USE_PROXY else {}
     all_leagues = fetch_leagues_from_menu()
@@ -83,7 +83,7 @@ def fetch_all_events_soup() -> bs4.BeautifulSoup:
 
     url = bn.EVENTS_URL.format(
         rand1=str(int(time.time() * 1000))[-5:],
-        rand2=str(int(time.time() * 1000 * 12347799))[-8:],
+        rand2=str(int(time.time() * 1000 * 12347799))[-12:],
         league_list="&".join([l.league_id for l in all_leagues])
     )
     resp = scraper.get(url, proxies=proxies)

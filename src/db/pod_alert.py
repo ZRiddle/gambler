@@ -65,6 +65,8 @@ class PodAlert(Base, BaseMixin):
     points = Column(String)
     outcome = Column(String)
     no_vig_price = Column(Integer)
+    pod_event_id = Column(Integer)
+    bet_limit = Column(Integer)
     created_at = Column(DateTime, default=dt.datetime.utcnow)
 
     @classmethod
@@ -81,7 +83,7 @@ class PodAlert(Base, BaseMixin):
     @classmethod
     def get_last_id(cls, session):
         """Get the last pod id."""
-        last_pod = session.query(cls).order_by(cls.id.desc()).first()
+        last_pod = session.query(cls).filter(cls.pod_id.isnot(None)).order_by(cls.id.desc()).first()
         return last_pod.pod_id if last_pod else None
 
     @classmethod
@@ -135,7 +137,7 @@ class PodAlert(Base, BaseMixin):
                     market_name = const.Market.SET_TOTAL
         if sport == leagues.Sport.TENNIS:
             if "(Games)" not in alert['home']:
-                # Default for VolleyBall is Set spread and total.
+                # Default for Tennis is Set spread and total.
                 if alert["lineType"] == "spread":
                     market_name = const.Market.SET_SPREAD
                 elif alert["lineType"] == "total":
@@ -164,22 +166,32 @@ class PodAlert(Base, BaseMixin):
             perc_change=alert["percentageChange"],
             change_from=odds.guess_odds_type_to_american(alert["changeFrom"]),
             change_to=odds.guess_odds_type_to_american(alert["changeTo"]),
-            period=_get_period(alert["periodNumber"], sport, league_name),
+            period=get_period(alert["periodNumber"], sport, league_name),
             market=market_name,
             points=points_value,
             outcome=outcome,
             no_vig_price=no_vig,
+            pod_event_id=alert["eventId"],
         )
         session.add(pod_alert)
         session.commit()
         return pod_alert
 
     def __repr__(self):
-        return f"<Alert({self.sport.name}|{self.league}|{self.event_name}|{self.perc_change:.2f}%)>"
+        if self.sport:
+            sport_name = self.sport.name + "|"
+        else:
+            sport_name = str(self.sport_id) + "|"
+        return (
+            f"<Alert({sport_name}{self.league}|{self.event_name}|"
+            f"{self.perc_change:.2f}%|{self.period}|{self.market}|{self.outcome}|"
+            f"{self.points}|{self.no_vig_price}|{self.bet_limit})>"
+        )
 
 
-def _get_period(period: str, sport: leagues.Sport, league: str) -> str:
+def get_period(period: str, sport: leagues.Sport, league: str = "") -> str:
     """Get the period."""
+    period = str(period)
     if period == "0":
         if sport == leagues.Sport.SOCCER:
             return "Reg"
@@ -204,5 +216,7 @@ def _get_period(period: str, sport: leagues.Sport, league: str) -> str:
         return "Q2"
     if period == "5":
         return "Q3"
+    if period == "8":
+        return "Qual"
     print(red(f"Warning - Unknown period: {period}"))
     return period

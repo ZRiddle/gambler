@@ -16,11 +16,12 @@ from src.bet.utils import red
 from src.book.betonline import logger
 from src.book.betonline import core as bo
 from src.db import get_session, Book, Sport, Event, Line, Team, PodAlert, get_matching_lines
+from src.pod import pod_scraper
 from src.utils.proxy import get_smart_proxy_dict
 from src.bet.browsers import get_browser, shutdown
 
-_USE_PROXY = False
-_USE_BROWSER_PROXY = False
+_USE_PROXY = conf.BetOnline.USE_PROXY
+_USE_BROWSER_PROXY = conf.BetOnline.USE_PROXY
 
 _SPORTS_TO_SCRAPE = [
     # POD sports
@@ -322,8 +323,15 @@ def find_event_lines(
     commit: bool = False,
     only_return_profitable: bool = False,
 ):
+    output = []
     lines = get_event_lines(session, event, commit=commit)
-    return get_matching_lines(lines, alert, logger, only_return_profitable=only_return_profitable)
+    # if check all lines
+    all_alerts = pod_scraper.get_event_data(alert.pod_event_id)
+    for alt_alert in all_alerts:
+        matches = get_matching_lines(lines, alt_alert, logger, only_return_profitable, print_alert=False)
+        output.extend([(match, alt_alert) for match in matches])
+    #output.extend(get_matching_lines(lines, alert, logger, only_return_profitable))
+    return output
 
 
 def get_event_lines(

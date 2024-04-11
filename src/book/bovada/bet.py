@@ -50,15 +50,15 @@ def place_bet(
     session.add(line)
     session.commit()
     scraper = bv.get_scraper(auth=True)
-    if amount < 1.0:
+    if amount < 0.35:
         logger.info(f"Bet amount too low: {amount}")
-        amount = 1.0
+        amount = 0.35
     max_amount = get_max_bet_amount(line, scraper)
     # logger.info(f"Max bet amount: ${max_amount}")
     if amount > max_amount:
         logger.info(f"Bet amount (${amount}) too high. Betting max: ${max_amount}")
         amount = max_amount
-    if amount < 1:
+    if amount < 0.45:
         return
     scraper.headers["Content-Type"] = "application/json"
     response = scraper.post(
@@ -145,17 +145,17 @@ def get_max_bet_amount(line: Line, scraper = None) -> float:
     current_balance = bv.get_balance(scraper=scraper)
     resp = scraper.post(
         bv.MAX_BET_URL,
-        json=build_payload(line, 1.0),
+        json=build_payload(line, 1),
     )
     if resp.status_code != 200:
         logger.error(f"Failed to get max bet amount: {resp.status_code} - {resp.text}")
-        return min(min(current_balance*0.4, 50.0), conf.GLOBAL_MAX_BET)
+        return min(min(current_balance*0.4, 0), conf.GLOBAL_MAX_BET)
     try:
         max_bet = float(resp.json().get("maxStake"))
         return min(min(max_bet, current_balance*0.4), conf.GLOBAL_MAX_BET)
     except Exception as e:
         logger.error(f"Failed to parse max bet amount: {e}. Response: {resp.json()}")
-        return min(min(current_balance*0.4, 50.0), conf.GLOBAL_MAX_BET)
+        return min(min(current_balance*0.4, 0), conf.GLOBAL_MAX_BET)
 
 
 def get_new_price_id(outcome_id: str) -> Optional[str]:
@@ -226,7 +226,7 @@ def _get_bet_status_update(bet_id: str, scraper = None) -> (str, str, int, str):
             try:
                 fail_reason = resp_json.get("bets").get("bet").get("response").get("error")[0].get("message")
                 args = resp_json.get("bets").get("bet").get("response").get("error").get("args", {})
-                new_price_id = resp_json.get("selections", {}).get("selection", [{}]).get("priceId")
+                new_price_id = resp_json.get("selections", {}).get("selection", {}).get("priceId")
                 if "outcomeDescription" in args:
                     args.pop("outcomeDescription")
                     args.pop("eventDescription")

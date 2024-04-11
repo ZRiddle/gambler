@@ -1,5 +1,5 @@
 """Utils for odds."""
-from typing import Union
+from typing import Union, List
 
 
 def guess_odds_type_to_american(odds: Union[str, int, float]) -> int:
@@ -33,6 +33,13 @@ def american_to_perc(american_odds: int) -> float:
     return 100 / (100 + american_odds)
 
 
+def perc_to_american(perc: float) -> int:
+    """Convert a percentage to american odds."""
+    if perc > 0.50123:
+        return int(100 / (1 - 1/perc) - 0.5)  # -.5 for rounding
+    return int(100 / perc - 100 + 0.5)
+
+
 def decimal_to_american(decimal_odds: float) -> int:
     if decimal_odds < 2:
         return int(-100 / (decimal_odds - 1))
@@ -64,3 +71,23 @@ def compute_bet_amount(win_amount: float, odds: int) -> float:
     if odds < 0:
         return round(win_amount * abs(odds) / 100, 2)
     return int(win_amount * 100 * 100 / odds) / 100 + 0.01
+
+
+def compute_no_vig_odds(odds_list: List[Union[float, int]]) -> List[int]:
+    """Compute the no-vig odds.
+
+    Convert inputs to probabilities and add them up.
+    Then divide each probability by the sum and convert back to american odds.
+    """
+    if all(1 < x < 100 for x in odds_list):
+        # Odds are decimal
+        probs = [1 / x for x in odds_list]
+    elif all(x <= -100 or x>= 100 for x in odds_list):
+        # Odds are american
+        probs = [american_to_perc(x) for x in odds_list]
+    else:
+        raise ValueError(f"Odds must be either all decimal or all american, got {odds_list}")
+
+    probs_sum = sum(probs)
+    no_vig_probs = [prob / probs_sum for prob in probs]
+    return [perc_to_american(prob) for prob in no_vig_probs]

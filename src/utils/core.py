@@ -265,7 +265,8 @@ def clean_market(market: str, sport: leagues.Sport, verbose: Union[bool, int] = 
         or "Round Group Betting" in market
         or "1st Plate Appearance" in market
         or "When Will the Fight End" in market
-        or "Player To Record" in market
+        or "player to record" in market.lower()
+
         or "Who Will Score" in market
         or "Anytime Goalscorer" in market
         or "To Score A Goal In Each Period" in market
@@ -307,6 +308,11 @@ def clean_market(market: str, sport: leagues.Sport, verbose: Union[bool, int] = 
         or "Total Hits, Runs and RBI" in market
         or "Exact Total Runs" in market
         or " Record a Win?" in market
+        or "Player to Record " in market
+        or "to record " in market.lower()
+        or "Time of 1st Goal" in market
+        or " specials" in market.lower()
+        or "player to have " in market.lower()
         or "Total Number Of Wickets" in market
         or "Odd/Even Runs in Over" in market
         or "Lowest Scoring Quarter" in market

@@ -99,6 +99,8 @@ MARKET_MAP: Dict[str, str] = {
 
     # BetOnline Totals
     "1st half - asian total": Market.TOTAL,
+    "1st inning - total runs": Market.TOTAL,
+    "2nd inning - total runs": Market.TOTAL,
 
     # BetOnline Other
     "clean sheet": Market.CLEAN_SHEET,
@@ -343,6 +345,7 @@ MARKET_MAP: Dict[str, str] = {
 
     # Possible Arb markets
     "team scoring first to win the match": "",
+    "to score a free kick": "",  # TODO
     "total legs": "",  # TODO
     "to steal a base": "",  # TODO
     "pitcher  runs earned": "",  # TODO
@@ -390,10 +393,21 @@ MARKET_MAP: Dict[str, str] = {
     "game 2 winner": "",
     "time of first goal": "",
     "most double faults": "",
+    "player to hit a home run": "",
+    "1st half correct score": "",
+    "combined rebounds, assists & threes specials": "",
     "method of first basket": "",
     "to score or assist": "",
     "top batsman": "",
     "specials - top": "",
+    "to score first & last goal": "",
+    "to score in both halves": "",
+    "to score first or last goal": "",
+    "to score in the 1st half": "",
+    "to score in the 2nd half": "",
+    "to score in the first 10 minutes": "",
+    "player to be shown first red card": "",
+    "first player to be shown a card": "",
     "specials - bottom": "",
     "player stolen bases": "",
     "pitcher strikeouts": "",

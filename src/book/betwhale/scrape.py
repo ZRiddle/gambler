@@ -5,11 +5,10 @@ import re
 import time
 from typing import List, Dict, Set
 
-import grequests
-import requests
 from sqlalchemy.orm import Session
 
 from src import leagues, utils, const
+from src.pod import pod_scraper
 from src.utils import odds
 from src import global_config as conf
 from src.bet.utils import red
@@ -18,7 +17,7 @@ from src.book.betwhale import core as bw
 from src.db import get_session, Book, Sport, Event, Line, Team, PodAlert, get_matching_lines
 from src.utils.proxy import get_smart_proxy_dict
 
-_USE_PROXY = True
+_USE_PROXY = conf.BetWhale.USE_PROXY
 _BATCH_SIZE = 500
 
 
@@ -48,18 +47,19 @@ def _create_url(
 
 def _fetch_events() -> List[dict]:
     """Fetch all events."""
+    scraper = bw.get_scraper()
     if _USE_PROXY:
-        resp = requests.get(bw.EVENTS_URL, headers=bw.HEADERS, proxies=get_smart_proxy_dict(), verify=False)
+        resp = scraper.get(bw.EVENTS_URL, proxies=get_smart_proxy_dict())
     else:
-        resp = requests.get(bw.EVENTS_URL, headers=bw.HEADERS, verify=False)
+        resp = scraper.get(bw.EVENTS_URL)
     if resp.status_code != 200:
-        logger.error(f"FFF Failed to get events: {resp.status_code} - {resp.text}")
+        logger.error(f"Failed to get events: {resp.status_code} - {resp.text}")
         # raise error to avoid caching bad data
         raise ValueError(f"Failed to get events: {resp.status_code} - {resp.text}")
     return resp.json()
 
 
-@cachetools.func.ttl_cache(maxsize=conf.CACHE_MAX_SIZE, ttl=30*60)
+@cachetools.func.ttl_cache(maxsize=conf.CACHE_MAX_SIZE, ttl=5*60)
 def parse_events() -> tuple[Dict[int, dict], Dict[int, int]]:
     """Returns a list of event dicts and a set of tournament ids.
 
@@ -199,8 +199,15 @@ def find_event_lines(
     only_return_profitable: bool = False,
     commit: bool = False,
 ) -> List[Line]:
+    output = []
     lines = get_event_lines(session, event, commit=commit)
-    return get_matching_lines(lines, alert, logger, only_return_profitable)
+    # if check all lines
+    all_alerts = pod_scraper.get_event_data(alert.pod_event_id)
+    for alt_alert in all_alerts:
+        matches = get_matching_lines(lines, alt_alert, logger, only_return_profitable, print_alert=False)
+        output.extend([(match, alt_alert) for match in matches])
+    #output.extend(get_matching_lines(lines, alert, logger, only_return_profitable))
+    return output
 
 
 def get_event_lines(
@@ -262,19 +269,18 @@ def get_event_lines(
     return basic_lines
 
 
-@cachetools.func.ttl_cache(maxsize=conf.CACHE_MAX_SIZE, ttl=10*60)
+@cachetools.func.ttl_cache(maxsize=conf.CACHE_MAX_SIZE, ttl=4*60)
 def get_data_by_tournament_id(tournament_id: int) -> Dict[int, dict]:
     """Get data by tournament id."""
     # Need to get
+    scraper = bw.get_scraper()
     if _USE_PROXY:
         proxies = get_smart_proxy_dict()
     else:
         proxies = None
-    resp = requests.get(
+    resp = scraper.get(
         bw.TOURNAMENT_URL.format(tournament_id),
-        headers = bw.HEADERS,
         proxies = proxies,
-        verify = False,
     )
 
     if resp.status_code != 200:
@@ -288,14 +294,13 @@ def get_data_by_tournament_id(tournament_id: int) -> Dict[int, dict]:
 def get_data_by_game(game_id: int) -> dict:
     """Get data by global id."""
     proxies = None
+    scraper = bw.get_scraper()
     # if _USE_PROXY:
     #     proxies = get_smart_proxy_dict()
 
-    resp = requests.get(
+    resp = scraper.get(
         bw.GAME_URL.format(game_id),
-        headers = bw.HEADERS,
         proxies = proxies,
-        verify = False,
     )
     if resp.status_code == 429:
         logger.error(f"Rate limited: {resp.status_code} - {resp.text}")

@@ -53,7 +53,7 @@ def update_bets_from_txns(n_pages=1, date_filter: int = 7):
         )
 
     if not resp.ok:
-        logger.error(f"Failed to get transaction history: {resp.status_code} - {resp.text} - {resp.reason}")
+        logger.error(f"Failed to get transaction history: {resp.status_code} - {resp.reason} - {resp.text[:200]}")
         return
 
     txns = _parse_txn_response(resp.json())

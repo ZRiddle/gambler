@@ -26,7 +26,7 @@ _BATCH_SIZE = 1000
 _SLEEP_TIME = 0.3
 _PLACE_BETS = False
 _IGNORE_TEAM_TO_SCORE_ARBS = True
-MIN_PROFIT = -0.015
+MIN_PROFIT = -0.033
 
 def handle_arb_pair(session: Session, match_pair: MatchPair, max_bet: bool = False) -> bool:
     match_pair.log()
@@ -101,9 +101,9 @@ def search_event(session: Session, event: Event, max_bet: bool = False, verbose:
         sb.get_event_lines(
             session, event, commit=False, ignore_time_filter=True, all_lines=True,
         ),
-        bv.get_event_lines(
-            session, event, commit=False, ignore_time_filter=True, all_lines=True,
-        ),
+        # bv.get_event_lines(
+        #     session, event, commit=False, ignore_time_filter=True, all_lines=True,
+        # ),
         bo.get_event_lines(
             session, event, commit=False, ignore_time_filter=True, all_lines=True,
         ),

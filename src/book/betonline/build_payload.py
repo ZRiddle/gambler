@@ -1,5 +1,6 @@
 from src import const
 from src.db import Line
+from src import global_config as conf
 
 """
 Goes the distance
@@ -34,6 +35,8 @@ Goes the distance
 
 def build_payload(line: Line, amount: float, use_free_play: bool = False) -> dict:
     """Build payload to place a bet."""
+    if conf.BetOnline.USE_FREE_PLAY:
+        use_free_play = True
     pitcher_option = -1
     if line.event.league == "MLB":
         pitcher_option = 1

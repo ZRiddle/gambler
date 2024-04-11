@@ -17,6 +17,7 @@ from src.bet.utils import red
 from src.book.everygame import logger
 from src.book.everygame import core as eg
 from src.db import get_session, Book, Sport, Event, Line, Team, PodAlert, get_matching_lines
+from src.pod import pod_scraper
 from src.utils import MLB_ACCRONYM_MAP
 from src.utils.proxy import get_smart_proxy_dict
 
@@ -218,8 +219,15 @@ def find_event_lines(
     only_return_profitable: bool = False,
     commit: bool = False,
 ) -> List[Line]:
+    output = []
     lines = get_event_lines(session, event, commit=commit)
-    return get_matching_lines(lines, alert, logger, only_return_profitable)
+    # if check all lines
+    all_alerts = pod_scraper.get_event_data(alert.pod_event_id)
+    for alt_alert in all_alerts:
+        matches = get_matching_lines(lines, alt_alert, logger, only_return_profitable, print_alert=False)
+        output.extend([(match, alt_alert) for match in matches])
+    #output.extend(get_matching_lines(lines, alert, logger, only_return_profitable))
+    return output
 
 
 def get_event_lines(
@@ -369,6 +377,9 @@ def parse_lines(
                 value = col.find(class_="bs").get("data-o-pts", "0")
                 last_odds = int(col.find(class_="odds")["data-o-cnt"])
                 dec_odds = col.find(class_="odds")["data-o-dec"]
+                # Soccer spreads are off by 0.5, so +1->+0.5 and -1->-1.5
+                if sport == leagues.Sport.SOCCER and market_name == const.Market.SPREAD:
+                    value = float(value) - 0.5
 
                 if commit:
                     new_line = Line.get_or_create(

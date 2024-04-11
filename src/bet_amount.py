@@ -3,9 +3,9 @@ from src.utils import odds
 from src.const import Market
 from src.db import Line, PodAlert
 
-DEFAULT_BET_AMOUNT = 60
+DEFAULT_BET_AMOUNT = 40
 PROFITABLE_BET_MULTIPLIER = 1.1
-GOOD_LEAGUE_MULTIPLIER = 3.0
+GOOD_LEAGUE_MULTIPLIER = 3.2
 BET_MULT_BY_SPORT_ID = {
     1: 1.0,  # Soccer
     2: 0.6,  # Tennis
@@ -14,11 +14,11 @@ BET_MULT_BY_SPORT_ID = {
     5: 1.1,  # Volleyball
 }
 BOOK_MULTIPLIER = {
-    1: 1.5,  # Bovada
-    3: 1.7,  # BetOnline
+    1: 1.5,  # Bovada - soft-banned :(
+    3: 1.2,  # BetOnline
     4: 3.0,  # Everygame - soft-banned :(
-    6: 0.9,  # BetWhale
-    7: 0.8,  # SBetting
+    6: 0.6,  # BetWhale
+    7: 0.6,  # SBetting
 }
 
 GOOD_LEAGUES = [
@@ -92,7 +92,7 @@ def get_bet_amount(line: Line, alert: PodAlert) -> float:
     if not is_exact_value_match(line, alert):
         return 0
 
-    if line.last_odds > 450:
+    if line.last_odds > 500:
         # Assume this is bad scraping
         return 1.0
 
@@ -100,12 +100,17 @@ def get_bet_amount(line: Line, alert: PodAlert) -> float:
     amount = BET_MULT_BY_SPORT_ID.get(alert.sport_id, 1.0) * DEFAULT_BET_AMOUNT
 
     # EveryGame Soccer spreads have a draw line...
-    if line.book_id == 4 and line.event.sport_id == 1 and line.market == Market.SPREAD:
+    if (
+        line.book_id == 4
+        and line.event.sport_id == 1
+        and line.market == Market.SPREAD
+        and float(line.value) <= 0
+    ):
         return 0
 
     if line.market == Market.SPREAD and line.event.sport_id == 1:
         # Soccer spreads have sucked
-        amount = amount * 0.2
+        amount = amount * 0.4
 
     if is_profitable_bet(line):
         amount *= PROFITABLE_BET_MULTIPLIER
@@ -113,9 +118,19 @@ def get_bet_amount(line: Line, alert: PodAlert) -> float:
     if line.event.league not in GOOD_LEAGUES:
         amount *= GOOD_LEAGUE_MULTIPLIER
 
+    if alert is not None and alert.bet_limit is not None and alert.bet_limit > 0:
+        if alert.bet_limit >= 5000:
+            amount *= 1.3
+        elif alert.bet_limit >= 2500:
+            amount *= 1.2
+        elif alert.bet_limit >= 1000:
+            amount *= 1.05
+        elif alert.bet_limit < 500:
+            amount *= 0.10
+
     # Add multiplier based on odds
-    if line.last_odds >= 400:
-        amount *= 0.2
+    elif line.last_odds >= 400:
+        amount *= 0.15
     elif line.last_odds >= 350:
         amount *= 0.3
     elif line.last_odds >= 300:

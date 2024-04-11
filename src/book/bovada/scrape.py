@@ -11,6 +11,7 @@ import requests
 from sqlalchemy.orm import Session
 
 from src import leagues, utils, const
+from src.pod import pod_scraper
 from src.utils import odds
 from src import global_config as conf
 from src.book.bovada import logger
@@ -113,9 +114,9 @@ def _fetch_num_events(sport: leagues.Sport) -> int:
         raise ZeroDivisionError
 
 
-def _fetch_data(url) -> requests.Response:
+def _fetch_data(url, use_proxy: bool = _USE_PROXY) -> requests.Response:
     """Fetch data for a list of sports."""
-    if _USE_PROXY:
+    if use_proxy:
         return requests.get(url, headers=bv.HEADERS, proxies=get_smart_proxy_dict(), verify=False)
     return requests.get(url, headers=bv.HEADERS, verify=False)
 
@@ -173,7 +174,7 @@ def _scrape_league(
     league: League,
 ) -> List[Line]:
     logger.debug(f"{sport.capitalize()}: [{league.name}] Parsing {league.num_events} events")
-    resp = _fetch_data(bv.BASE_URL.format(league.link))
+    resp = _fetch_data(bv.BASE_URL.format(league.link), use_proxy=False)
     if resp is None or not resp.ok:
         logger.error(f"{sport.capitalize()}:\t[{league.name}] Failed to get data")
         return []
@@ -381,12 +382,15 @@ def find_event_lines(
     only_return_profitable: bool = False,
     commit: bool = False,
 ) -> List[Line]:
-    # # TODO - REMOVE
-    # if event.sport.name == "Soccer":
-    #     logger.error(f"Skipping soccer event: {event}")
-    #     return []
+    output = []
     lines = get_event_lines(session, event, commit=commit)
-    return get_matching_lines(lines, alert, logger, only_return_profitable)
+    # if check all lines
+    all_alerts = pod_scraper.get_event_data(alert.pod_event_id)
+    for alt_alert in all_alerts:
+        matches = get_matching_lines(lines, alt_alert, logger, only_return_profitable, print_alert=False)
+        output.extend([(match, alt_alert) for match in matches])
+    #output.extend(get_matching_lines(lines, alert, logger, only_return_profitable))
+    return output
 
 
 def get_event_lines(

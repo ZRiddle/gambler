@@ -59,10 +59,7 @@ Response:
 ]
 """
 import datetime as dt
-import time
 from typing import Dict
-
-import requests
 
 from sqlalchemy import and_
 
@@ -81,20 +78,9 @@ def update_bets_from_txns(n_pages=1, date_filter: int = 7):
     # Just add a day to now
     to_date = (dt.datetime.utcnow() + dt.timedelta(hours=24)).strftime("%Y-%m-%d")
     url = bw.TRANSACTION_HISTORY_URL.format(from_date=from_date, to_date=to_date)
-    # Give a date like: Sun, 17 Mar 2024 20:16:10 GMT, 1 hour ago
-    headers = {k: v for k, v in bw.HEADERS.items()}
-
-    # TODO - pull this out to core
-    req_session = requests.Session()
-    for name, value in bw.get_cookies_with_auth().items():
-        req_session.cookies.set_cookie(requests.cookies.create_cookie(name=name, value=str(value)))
-
-    # I have no idea why but calling this first seems to make the next request work
-    # It's probably setting some necessary headers or cookie
-    _ = req_session.get(bw.BALANCE_URL, json=bw.get_balance_payload(), headers=bw.HEADERS)
-    time.sleep(0.1)
-    headers["If-Modified-Since"] = (dt.datetime.utcnow() - dt.timedelta(hours=1)).strftime("%a, %d %b %Y %H:%M:%S GMT")
-    resp = req_session.get(url, headers=headers)
+    scraper = bw.get_scraper(auth=True)
+    scraper.headers["If-Modified-Since"] = (dt.datetime.utcnow() - dt.timedelta(hours=1)).strftime("%a, %d %b %Y %H:%M:%S GMT")
+    resp = scraper.get(url)
     if resp.status_code != 200:
         logger.error(red(f"Failed to get transaction history: {resp.status_code} - {resp.reason} - {resp.text[:200]}"))
         return

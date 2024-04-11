@@ -26,14 +26,14 @@ logger.addHandler(stream_handler)
 
 SITE_NAME = "BetWhale"
 
-EVENTS_URL = "https://iframe.betwhale.ag/api/bettingfeed/prematch/events?LangCode=en-US"
-TOURNAMENT_URL = "https://iframe.betwhale.ag/api/bettingfeed/preview/markets/bytournament?LangCode=en-US&TournamentId={}"
-SINGLE_EVENT_URL = "https://iframe.betwhale.ag/sport/{sport_name}/{category}/{tournament_name}-{tournament_id}/match/{home_team}-{away_team}-{event_id}"
-GAME_URL = "https://iframe.betwhale.ag/api/bettingfeed/alternative/markets?LangCode=en-US&MatchIds={}"
+EVENTS_URL = "https://frame.betwhale.ag/api/bettingfeed/prematch/events?LangCode=en-US"
+TOURNAMENT_URL = "https://frame.betwhale.ag/api/bettingfeed/preview/markets/bytournament?LangCode=en-US&TournamentId={}"
+SINGLE_EVENT_URL = "https://frame.betwhale.ag/sport/{sport_name}/{category}/{tournament_name}-{tournament_id}/match/{home_team}-{away_team}-{event_id}"
+GAME_URL = "https://frame.betwhale.ag/api/bettingfeed/alternative/markets?LangCode=en-US&MatchIds={}"
 BALANCE_URL = "https://wwa.betwhale.ag/7/api/Main/GetClientBalance"
-MAX_BET_URL = "https://iframe.betwhale.ag/api/betslip/maxbet"
-BETSLIP_URL = "https://iframe.betwhale.ag/api/betslip/place"
-TRANSACTION_HISTORY_URL = "https://iframe.betwhale.ag/api/betplacementhistory/settledbets?from={from_date}T06:00:00.000Z&to={to_date}T05:59:59.999Z&sportId=&%20%20%20%20%20%20%20%20%20%20%20%20languageCode=en-US"
+MAX_BET_URL = "https://frame.betwhale.ag/api/betslip/maxbet"
+BETSLIP_URL = "https://frame.betwhale.ag/api/betslip/place"
+TRANSACTION_HISTORY_URL = "https://frame.betwhale.ag/api/betplacementhistory/settledbets?from={from_date}T06:00:00.000Z&to={to_date}T05:59:59.999Z&sportId=&%20%20%20%20%20%20%20%20%20%20%20%20languageCode=en-US"
 PROLONG_TOKEN_URL = "https://upp.betwhale.ag/ProlongateToken"
 
 HEADERS = {

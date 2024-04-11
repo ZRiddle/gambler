@@ -9,7 +9,7 @@ from src.bet.utils import red, cyan
 from src.utils import odds
 from src.db import Line, Bet, PodAlert, Book
 from src.book.betonline import logger
-from src.book.sbetting.build_payload import build_payload
+from src.book.betonline.build_payload import build_payload
 from src.book.betonline import core as bo
 
 

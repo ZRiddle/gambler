@@ -229,7 +229,7 @@ def get_balance(log: bool = False, return_rollover_amount: bool = False) -> floa
         scraper = get_scraper(auth=True)
         resp = scraper.post(BALANCE_URL)
     if resp.status_code != 200:
-        logger.error(f"Bad Request: {resp.status_code} - {resp.text} - {resp.reason}")
+        logger.error(f"Bad Request: {resp.status_code} - {resp.reason} - {resp.text[:200]}")
         return 0
     try:
         if return_rollover_amount:
@@ -257,6 +257,7 @@ def get_scraper(
         },
         **kwargs
     )
+    scraper.headers["Accept"] = "application/json, text/plain, */*"
     scraper.headers["Contests"] = "na"
     scraper.headers["gsetting"] = "bolnasite"
     scraper.headers["Dnt"] = "1"

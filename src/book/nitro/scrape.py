@@ -17,7 +17,7 @@ from src.book.nitro import core as nb
 from src.db import get_session, Book, Sport, Event, Line, Team, PodAlert, get_matching_lines
 from src.utils.proxy import get_smart_proxy_dict
 
-_USE_PROXY = True
+_USE_PROXY = conf.Nitro.USE_PROXY
 _BATCH_SIZE = 500
 
 

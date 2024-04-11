@@ -90,6 +90,7 @@ def get_matching_lines(
     logger: logging.Logger,
     only_return_profitable: bool = False,
     only_show_good_matches: bool = True,
+    print_alert: bool = True,
 ) -> List[Line]:
     if not lines:
         return []
@@ -104,12 +105,16 @@ def get_matching_lines(
             value_txt = f"+{alert.points}"
     if price > 0:
         price = f"+{price}"
-    logger.info(magenta(
-        f"[{alert.market}]\t{value_txt}\t"
+    alert_log = magenta(
+        f"[{alert.market}]  \t{value_txt}\t"
         f"{price} "
         f"| {alert.period.rjust(4)} "
-        f"| {alert.outcome} | Starts in {mins_until_game:.1f}m"
-    ))
+        f"| {alert.outcome} | Starts in {mins_until_game:.1f}m | ${alert.bet_limit}"
+    )
+    alert_logged = False
+    if print_alert:
+        alert_logged = True
+        logger.info(alert_log)
     matching_lines = []
     for line in lines:
 
@@ -130,9 +135,14 @@ def get_matching_lines(
             odds_text = f"+{odds_text}"
         if is_match:
             ev = odds.compute_ev_profit(int(line.last_odds), int(alert.no_vig_price))
-            logger.info(
-                green(f"[{line.market}]{value_txt}\t{odds_text} | {line.period.rjust(4)} | {line.name} | {ev*100:.1f}%")
-            )
+            if not alert_logged:
+                if print_alert or ev > 0:
+                    alert_logged = True
+                    logger.info(alert_log)
+            if print_alert or ev > 0:
+                logger.info(
+                    green(f"[{line.market}]  {value_txt}\t{odds_text} | {line.period.rjust(4)} | {line.name} | {ev*100:.1f}%")
+                )
             if only_return_profitable and ev < conf.MIN_PROFIT_PERCENT:
                 continue
             matching_lines.append(line)
@@ -142,7 +152,7 @@ def get_matching_lines(
             and line.period == alert.period
             and is_name_match(line.name, alert.outcome)
         ):
-            logger.info(yellow(f"[{line.market}]{value_txt}\t{odds_text} | {line.period.rjust(4)} | {line.name}"))
+            logger.info(yellow(f"[{line.market}]  {value_txt}\t{odds_text} | {line.period.rjust(4)} | {line.name}"))
     return matching_lines
 
 

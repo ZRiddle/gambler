@@ -6,7 +6,7 @@ from typing import List
 from sqlalchemy import or_, and_
 from sqlalchemy.orm import Session
 
-from src.bet.utils import red
+from src.bet.utils import red, green
 from src.db import Event, PodAlert, get_session, Team
 from src import pod, bet_amount, async_fcns
 from src.pod import maps
@@ -49,8 +49,14 @@ def _parse_alerts(new_alerts: List[dict], session: Session, place_bets: bool = F
 
         matches = find_matching_events(session, new_alert)
         for match, score in matches:
+            bv_color = green if match.bovada_link else red
+            bo_color = green if match.betonline_link else red
+            eg_color = green if match.everygame_link else red
+            bw_color = green if match.betwhale_link else red
+            sb_color = green if match.sbetting_link else red
+            info_str = f"[{bv_color('BV')}|{bo_color('BO')}|{eg_color('EG')}|{bw_color('BW')}|{sb_color('SB')}]"
             if score > conf.MIN_EVENT_MATCH_SCORE:
-                pod.logger.info(f"  - Match ({score}):\t{match}")
+                pod.logger.info(f"  - Match ({score}) {info_str} {match}")
                 for site_name, find_lines_fcn in maps.FIND_LINES_FCN_BY_BOOK.items():
                     try:
                         lines = find_lines_fcn(session, match, new_alert, only_return_profitable=True)
@@ -59,10 +65,14 @@ def _parse_alerts(new_alerts: List[dict], session: Session, place_bets: bool = F
                         continue
                     if place_bets and len(lines) > 0:
                         for line in lines:
+                            line_alert = new_alert
+                            if isinstance(line, tuple):
+                                line, line_alert = line
+                                session.add(line_alert)
                             session.add(line)
                             session.commit()
                             bet_fcn = maps.BET_FCN_BY_BOOK.get(line.book.name.lower())
-                            amount = bet_amount.get_bet_amount(line, new_alert)
+                            amount = bet_amount.get_bet_amount(line, line_alert)
                             if amount <= 0:
                                 pod.logger.info(f"  - $0 bet amount for {line.book.name}. Skipping.")
                                 continue
@@ -70,9 +80,9 @@ def _parse_alerts(new_alerts: List[dict], session: Session, place_bets: bool = F
                                 bet_fcn(
                                     session,
                                     line,
-                                    new_alert,
+                                    line_alert,
                                     amount=amount,
-                                    min_odds=new_alert.no_vig_price + 3,
+                                    min_odds=line_alert.no_vig_price + 3,
                                 )
                             else:
                                 pod.logger.info(f"  - No bet function for {line.book.name}")
