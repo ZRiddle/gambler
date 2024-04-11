@@ -15,6 +15,7 @@ _DUMB_MATCHES = [
     "Atletico",
     "Basket",
     "Bay",
+    "Beitar",
     "Belediyespor",
     "Cal",
     "Central",
@@ -39,6 +40,7 @@ _DUMB_MATCHES = [
     "Independiente",
     "Irony",
     "Jong",
+    "La",
     "Las",
     "Le",
     "Los",
@@ -50,6 +52,7 @@ _DUMB_MATCHES = [
     "North",
     "Northern",
     "Of",
+    "Pro",
     "Real",
     "Saint",
     "San",
@@ -114,7 +117,7 @@ def find_similar_teams(sport_id: int):
             .filter(Event.sport_id == sport_id)
             # ignore events with no name or empty name
             .filter(Event.name != None)
-            .filter(Event.start_date > dt.datetime.utcnow())
+            .filter(Event.start_date > dt.datetime.utcnow() - dt.timedelta(days=0))
             .order_by(Event.start_date)
             .all()
         )

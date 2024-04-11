@@ -12,6 +12,7 @@ MAX_EVENT_START_OFFSET_HOURS = 72  # Max hours in the future to scrape events
 CACHE_TTL = 90  # 1.5 minutes
 CACHE_MAX_SIZE = 1024  # Max size of the cache
 MIN_PINNACLE_LIMIT = 300.0  # Min limit for Pinnacle
+PROXY_IS_ACTIVE = False
 
 ALLOW_PARTIAL_VALUE_MATCH = False
 
