@@ -18,12 +18,11 @@ from src.utils import odds
 
 from src.db.pod_alert import PodAlert, get_period
 
-ALERT_URL = "https://pod-dolphin.fly.dev/alerts/{user_id}?dropNotificationsCursor={last_alert_id}"
+ALERT_URL = "https://pod-dolphin.fly.dev/alerts/{user_id}"
 EVENT_URL = 'https://www.pinnacleoddsdropper.com/api/trpc/events.getEvent?batch=1&input=%7B%220%22%3A%7B%22json%22%3A%22events%3A{event_id}%22%7D%7D'
 TOKEN_URL = "https://clerk.pinnacleoddsdropper.com/v1/client/sessions/{sess_id}/tokens?_clerk_js_version=4.71.4"
 
-LAST_ALERT_ID = "1707518986770-0"
-_USER_ID = "user_2bxKfWjhrqqy3ZA6uvclDvzIXnc"
+_USER_ID = os.environ.get("POD_USER_ID")
 _AUTH_TOKEN_FILEPATH = ".pod_auth_token"
 
 SPORT_ID_LOOKUP = {
@@ -105,7 +104,7 @@ class PodScraper:
             return {}
         return resp.json()[0]["result"]["data"]["json"]["document"]["value"]
 
-    def get_event_data(self, event_id: int, min_limit: int = conf.MIN_PINNACLE_LIMIT) -> List[PodAlert]:
+    def get_event_data(self, event_id: int) -> List[PodAlert]:
         """Get event data."""
         output = []
         data = self._get_event_data(event_id)
@@ -130,6 +129,7 @@ class PodScraper:
             rows = _parse_rows(meta_data, period, period_data)
             output.extend(rows)
 
+        min_limit = conf.MIN_PINNACLE_LIMIT[sport]
         return [pa for pa in output if pa.bet_limit >= min_limit]
 
 
@@ -415,8 +415,11 @@ def _parse_team_totals(
     return output
 
 
-def get_alerts(alert_id: str = LAST_ALERT_ID):
-    resp = requests.get(ALERT_URL.format(user_id=_USER_ID, last_alert_id=alert_id))
+def get_alerts(alert_id: str = None):
+    url = ALERT_URL.format(user_id=_USER_ID)
+    if alert_id:
+        url += f"?dropNotificationsCursor={alert_id}"
+    resp = requests.get(url)
 
     if not resp.ok:
         print(f"Response Not okay: {resp.reason}")

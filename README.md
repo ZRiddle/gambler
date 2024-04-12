@@ -1,4 +1,19 @@
-# gambler
+# EVFrontRunner
+
+The goal of this project is to create a tool that can automatically place bets on sportsbooks 
+based on the expected value of the bet. This is done by using the PinnacleOddsDropper API to get 
+alerts on value bets and then placing the bets on the sportsbooks that are supported by this tool.
+
+## Setup
+
+1. Copy this repo locally
+2. Run `make setup` to install the required packages
+3. Run `gm db init` to setup the DB
+4. Open `src/global_config.py` to turn on/off the sportsbooks you want to use
+5. Run `gm scrape -a --async` to scrape events from the active sportsbooks
+
+
+## Links
 
 Please use my referral links to sign up for these services and sportsbooks:
 - [PinnacleOddsDropper](https://www.pinnacleoddsdropper.com/?via=zach) - This is required for this repo to work
@@ -7,14 +22,27 @@ Please use my referral links to sign up for these services and sportsbooks:
 I use this to scrape lines from sportsbooks from a different location to avoid suspicion. Use the residential proxies.
 - Supported SportsBooks
     - [Bovada](https://www.bovada.lv/welcome/P4BH7DD/join?extcmpid=rafcopy)
+    - [EveryGame](https://link.everygame.eu/c/420004)
     - [BetOnline](https://www.betonline.ag/?RAF=BB5F17DF&product=SPO)
-    - [EveryGame]()
     - [SportsBetting](https://www.sportsbetting.ag/?RAF=FB99BF6B&product=SPO)
     - [BetWhale](https://betwhale.ag/)
 - In progress SportsBooks
     - [BetUS](https://www.betus.com.pa/)
     - [BetNow](https://www.betnow.eu/)
     - [NitroBetting](https://play.nitrobetting.eu/)
+
+## Cli Commands
+
+- `gm run` - Run the main loop to place get alerts and place bets
+- `gm scrape` - Scrape events from the sportsbooks
+  - `-a` - Scrape all sports (default is to only scrape 9 sports that get alerts)
+  - `--async` - Scrape events asynchronously, launches a new thread for each sportsbook
+  - `-s` - Scrape specific sports
+- `gm db init` - Initialize the database
+- `gm arb` - Search for arbitrage opportunities across sportsbooks (usually not very many)
+  - `-m` - match an event name or sport name. i.e. `-m basketball` or `-m lakers`
+  - `-b` - turn on betting for arbitrage opportunities
+
 
 # TODO
 - [ ] SportsBetting/BetOnline FreePlay - Set this up to automatically use FreePlay balance when available.

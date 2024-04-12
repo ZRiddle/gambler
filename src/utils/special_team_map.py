@@ -323,6 +323,7 @@ SPECIAL_TEAM_MAP = {
     "Csyd Liniers": "Liniers",
     "Cucine Lube Bdm Civitanova": "Civitanova",
     "Cucine Lube Civitanova": "Civitanova",
+    "Cukaricki Belgrade": "Cukaricki",
     "Cuore Napoli": "Napoli",
 
     "Dac Dunajska Streda": "Dunajska Streda",
@@ -490,6 +491,7 @@ SPECIAL_TEAM_MAP = {
     "Gimnasia Esgrima La Plata": "Gimnasia La Plata",
     "Gimnasia Esgrima Jujuy": "Gimnasia Jujuy",
     "Gimnasia Esgrima Mendoza": "Gimnasia Mendoza",
+    "Gimnasia Mendoza": "Mendoza",
     "Gimnasia Tiro Salta": "Gimnasia",
     "Gimnasia Y Esgrima Jujuy": "Gimnasia Jujuy",
     "Gimnasia Y Tiro": "Gimnasia",
@@ -578,6 +580,7 @@ SPECIAL_TEAM_MAP = {
     "Illinois Fighting Illini": "Illinois",
     "Ilawarra Hawks": "Illawarra Hawks",
     "Illawara Hawks": "Illawarra Hawks",
+    "Ilves Tampere": "Ilves",
     "IMT Novi Beograd": "Imt",
     "Incheon Korean Air Jumbos": "Incheon",
     "Independiente Santa": "Santa",
@@ -661,6 +664,7 @@ SPECIAL_TEAM_MAP = {
     "Kryvbas Kriviy Rih": "Kryvbas",
     "Kryvbas Kryvyi Rih": "Kryvbas",
     "Kubota Spears": "Spears Kubota",
+    "Kups Kuopio": "Kups",
     "Kyoto Hannaryz": "Kyoto",
     "Kyoto Sanga": "Kyoto",
 
@@ -1221,9 +1225,10 @@ SPECIAL_TEAM_MAP = {
     "Tvis Holstebro": "Tth Holstebro",
     "Twente Enschede": "Twente",
 
-    "U Olimpija Ljubljana": "Olimpija Ljubljana",
     "U Banca Transilvania": "U Bt Napoca",
+    "U Bt Napoca": "Universitatea Napoca",
     "U Craiova 1948": "FC U Craiova",
+    "U Olimpija Ljubljana": "Olimpija Ljubljana",
     "UANL Tigres": "Tigres Uanl",
     "Ubsc Raiffeisen Graz": "Usbc Graz",
     "Ucc Assigeco Piacenza": "Assigeco Piacenza",

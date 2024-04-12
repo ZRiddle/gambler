@@ -58,7 +58,7 @@ def build_payload(line: Line, amount: float, use_free_play: bool = False) -> dic
                 "eventId": line.game_id,
                 "marketId": market_id,  # Always 1?
                 "selectionId": outcome_id,
-                "periodId": _get_period_id(line.period),
+                "periodId": _get_period_id(line.period, line.event.sport_id),
                 "wagerType": _get_market_id(line.market),
                 "overUnder": over_under,
                 "marketType": 0,  # Always 0?
@@ -97,16 +97,31 @@ def _get_market_id(market_name) -> int:
     raise ValueError(f"Unknown market name: {market_name}")
 
 
-def _get_period_id(period_name: str) -> int:
+def _get_period_id(period_name: str, sport_id: int) -> int:
     """Get period id."""
     if period_name in ["Game", "Reg"]:
         return 0
-    if period_name in ["1H", "Q1"]:
+    # Basketball, Baseball, Football and Soccer have halves and quarters
+    if sport_id in [1, 3, 7, 9]:
+        if period_name == "1H":
+            return 1
+        if period_name == "2H":
+            return 2
+        if period_name in ["1Q", "Q1"]:
+            return 3
+        if period_name in ["Q2"]:
+            return 4
+        if period_name in ["Q3"]:
+            return 5
+        if period_name in ["Q4"]:
+            return 6
+        raise ValueError(f"Unknown period name: {period_name}")
+    # Otherwise it's periods and sets
+    if period_name == "Q1":
         return 1
-    if period_name == "2H":
+    if period_name == "Q2":
         return 2
-    if period_name == "1Q":
+    if period_name == "Q3":
         return 3
     raise ValueError(f"Unknown period name: {period_name}")
-
 

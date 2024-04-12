@@ -1,3 +1,4 @@
+from src import leagues
 
 # Pod run config
 RE_SCRAPE_MINUTES = 60  # Re-scrape lines every X minutes
@@ -11,11 +12,21 @@ MIN_PROFIT_PERCENT = 0.013  # Min profit percent to place a bet
 MAX_EVENT_START_OFFSET_HOURS = 72  # Max hours in the future to scrape events
 CACHE_TTL = 90  # 1.5 minutes
 CACHE_MAX_SIZE = 1024  # Max size of the cache
-MIN_PINNACLE_LIMIT = 300.0  # Min limit for Pinnacle
+# Min limit for Pinnacle
+MIN_PINNACLE_LIMIT = {
+    leagues.Sport.SOCCER: 1000,
+    leagues.Sport.TENNIS: 500,
+    leagues.Sport.BASKETBALL: 500,
+    leagues.Sport.HOCKEY: 500,
+    leagues.Sport.VOLLEYBALL: 300,
+    leagues.Sport.HANDBALL: 300,
+    leagues.Sport.FOOTBALL: 300,
+    leagues.Sport.MMA: 750,
+    leagues.Sport.BASEBALL: 500,
+}
 PROXY_IS_ACTIVE = False
 
 ALLOW_PARTIAL_VALUE_MATCH = False
-
 PRINT_ALL_LINES = False
 PRINT_ALL_EVENTS = False
 
@@ -124,7 +135,7 @@ BOOK_DEPOSITS = {
 
 # Newest first
 BOOK_WITHDRAWS = {
-    "bovada": [400, 4000, 3000, 1000, 1500, 1000.0],
+    "bovada": [130, 400, 4000, 3000, 1000, 1500, 1000.0],
     "betus": [],
     "betonline": [1500.0, 2000.0],
     "everygame": [2500, 3000],

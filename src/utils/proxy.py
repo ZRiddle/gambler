@@ -1,9 +1,10 @@
 """Proxy."""
+import os
 from src import global_config as conf
 
 _SMART_PROXY_URL = 'https://ip.smartproxy.com/json'
-_USERNAME = 'spntsfu4rb'
-_PASSWORD = '3CafQt1m3yhpPaS3zg'
+_USERNAME = os.environ.get('SMART_PROXY_USERNAME')
+_PASSWORD = os.environ.get('SMART_PROXY_PASSWORD')
 
 
 def get_smart_proxy_url() -> str:
@@ -11,7 +12,7 @@ def get_smart_proxy_url() -> str:
 
 
 def get_smart_proxy_dict() -> dict:
-    if not conf.PROXY_IS_ACTIVE:
+    if not conf.PROXY_IS_ACTIVE or not _USERNAME or not _PASSWORD:
         return {}
     proxy = get_smart_proxy_url()
     return {

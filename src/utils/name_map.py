@@ -298,6 +298,7 @@ MATCHES_TO_REMOVE = [
     "scr",
     "sfc",
     "skp",
+    "skn",
     "sku",
     "spvgg",
     "ssa",
