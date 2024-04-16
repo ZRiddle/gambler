@@ -113,7 +113,7 @@ def clear_auth_data():
     _AUTH_DATA = None
 
 
-def refresh_auth_if_bad():
+def refresh_auth_if_bad(force: bool = False):
     """Refresh sportsbetting auth token if bad."""
     clear_auth_data()
     logger.info("Checking SportsBetting auth token")
@@ -190,7 +190,11 @@ def build_js_request(url, headers: dict, payload: dict) -> str:
     return jsrequest
 
 
-def get_balance(log: bool = False, return_rollover_amount: bool = False) -> float:
+def get_balance(
+    log: bool = False,
+    return_rollover_amount: bool = False,
+    account_id: int = 0,
+) -> float:
     """Get the balance."""
     scraper = get_scraper(auth=True)
     resp = scraper.post(BALANCE_URL)

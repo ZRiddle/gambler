@@ -3,7 +3,7 @@ from src.utils import odds
 from src.const import Market
 from src.db import Line, PodAlert
 
-DEFAULT_BET_AMOUNT = 30
+DEFAULT_BET_AMOUNT = 60
 GOOD_LEAGUE_MULTIPLIER = 1.5
 BET_MULT_BY_SPORT_ID = {
     1: 1.0,  # Soccer
@@ -13,10 +13,10 @@ BET_MULT_BY_SPORT_ID = {
     5: 1.1,  # Volleyball
 }
 BOOK_MULTIPLIER = {
-    1: 1.5,  # Bovada - soft-banned :(
+    1: 0.9,  # Bovada
     3: 1.2,  # BetOnline
     4: 1.4,  # Everygame - soft-banned :(
-    6: 0.5,  # BetWhale
+    6: 0.9,  # BetWhale
     7: 0.6,  # SBetting
 }
 
@@ -25,10 +25,12 @@ GOOD_LEAGUES = [
     "B League",
     "KBL",
     "NBA",
+    "NBB",
     "NBL",
     "NCAA",
     "NCAA - NIT",
     "PBA Cup",
+    "PBA Philippine Cup",
     "TBL2",
 
     # Baseball
@@ -117,18 +119,22 @@ def get_bet_amount(line: Line, alert: PodAlert) -> float:
     # Add multiplier based on limit. Higher limits mean more certainty
     if alert is not None and alert.bet_limit is not None and alert.bet_limit > 0:
         if alert.bet_limit >= 5000:
+            amount *= 3.0
+        elif alert.bet_limit >= 3000:
             amount *= 2.5
-        elif alert.bet_limit >= 2500:
+        elif alert.bet_limit > 2500:
             amount *= 2.0
+        elif alert.bet_limit >= 2000:
+            amount *= 1.4
         elif alert.bet_limit >= 1000:
             amount *= 1.05
         elif alert.bet_limit <= 500:
             amount *= 0.10
-        elif alert.bet_limit <= 750:
-            amount *= 0.30
+        elif alert.bet_limit <= 850:
+            amount *= 0.20
 
     # Add multiplier based on odds
-    elif line.last_odds >= 400:
+    if line.last_odds >= 400:
         amount *= 0.15
     elif line.last_odds >= 350:
         amount *= 0.3
@@ -140,7 +146,7 @@ def get_bet_amount(line: Line, alert: PodAlert) -> float:
         amount *= 0.8
     elif line.last_odds >= 150:
         amount *= 0.9
-    elif line.last_odds <= -120:
+    elif line.last_odds <= -110:
         amount *= 1.3
 
     # Add multiplier based on EV
@@ -154,11 +160,13 @@ def get_bet_amount(line: Line, alert: PodAlert) -> float:
     elif ev > 0.12:
         amount *= 1.25
     elif ev > 0.08:
-        amount *= 1.15
+        amount *= 1.2
     elif ev > 0.06:
-        amount *= 1.1
+        amount *= 1.15
     elif ev > 0.04:
-        amount *= 1.05
+        amount *= 1.1
+    elif ev <= 0.02:
+        amount *= 0.66
     elif ev <= 0.01:
         amount *= 0.45
     elif ev < 0.025:

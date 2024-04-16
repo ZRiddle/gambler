@@ -101,9 +101,6 @@ def search_event(session: Session, event: Event, max_bet: bool = False, verbose:
         sb.get_event_lines(
             session, event, commit=False, ignore_time_filter=True, all_lines=True,
         ),
-        # bv.get_event_lines(
-        #     session, event, commit=False, ignore_time_filter=True, all_lines=True,
-        # ),
         bo.get_event_lines(
             session, event, commit=False, ignore_time_filter=True, all_lines=True,
         ),
@@ -111,6 +108,10 @@ def search_event(session: Session, event: Event, max_bet: bool = False, verbose:
             session, event, commit=False, ignore_time_filter=True, all_lines=True,
         ),
     ]
+    if conf.Bovada.IS_ACTIVE:
+        line_list.append(bv.get_event_lines(
+            session, event, commit=False, ignore_time_filter=True, all_lines=True,
+        ))
     for i in range(len(line_list)):
         for j in range(i + 1, len(line_list)):
             if i == j:

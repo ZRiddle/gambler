@@ -99,7 +99,7 @@ def get_matching_lines(
     )
     price = alert.no_vig_price
     value_txt = "   0"
-    if alert.points:
+    if alert.points is not None:
         value_txt = f"{alert.points}"
         if float(alert.points) >= 0:
             value_txt = f"+{alert.points}"

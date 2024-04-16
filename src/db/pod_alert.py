@@ -98,6 +98,10 @@ class PodAlert(Base, BaseMixin):
         if "test" in sport_name.lower():
             # skip test alerts
             return
+        if "- Opening Line" in sport_name:
+            # skip opening lines
+            sport_name = sport_name.replace(" - Opening Line", "")
+            return
         sport_id = session.query(Sport).filter(Sport.name == sport_name).first().id
         sport = leagues.Sport(sport_name.upper())
         outcome = alert["outcome"].capitalize()
@@ -142,7 +146,10 @@ class PodAlert(Base, BaseMixin):
                     market_name = const.Market.SET_SPREAD
                 elif alert["lineType"] == "total":
                     market_name = const.Market.SET_TOTAL
-        no_vig = odds.guess_odds_type_to_american(alert['noVigPrice'])
+        if alert['noVigPrice']:
+            no_vig = odds.guess_odds_type_to_american(alert['noVigPrice'])
+        else:
+            no_vig = 0
         if outcome.lower() == "away":
             outcome = utils.clean_name(alert['away'], sport)
         elif outcome.lower() == "home":
@@ -159,14 +166,14 @@ class PodAlert(Base, BaseMixin):
             pod_id=alert["id"],
             sport_id=sport_id,
             timestamp=int(alert["timestamp"]),
-            game_start_timestamp=int(alert["starts"]),
-            time_to_game_seconds=int(int(alert["starts"])/1000 - int(alert["timestamp"])/1000),
+            game_start_timestamp=int(alert["starts"] or alert["timestamp"]),
+            time_to_game_seconds=int(int(alert["starts"] or alert["timestamp"])/1000 - int(alert["timestamp"])/1000),
             league=league_name,
             event_name=utils.clean_event_name(f"{alert['home']} vs {alert['away']}", sport),
-            perc_change=alert["percentageChange"],
-            change_from=odds.guess_odds_type_to_american(alert["changeFrom"]),
-            change_to=odds.guess_odds_type_to_american(alert["changeTo"]),
-            period=get_period(alert["periodNumber"], sport, league_name),
+            perc_change=alert["percentageChange"] or 0,
+            change_from=odds.guess_odds_type_to_american(alert["changeFrom"] or 100),
+            change_to=odds.guess_odds_type_to_american(alert["changeTo"] or 100),
+            period=get_period(alert["periodNumber"] or "0", sport, league_name),
             market=market_name,
             points=points_value,
             outcome=outcome,
@@ -185,7 +192,7 @@ class PodAlert(Base, BaseMixin):
         return (
             f"<Alert({sport_name}{self.league}|{self.event_name}|"
             f"{self.perc_change:.2f}%|{self.period}|{self.market}|{self.outcome}|"
-            f"{self.points}|{self.no_vig_price}|{self.bet_limit})>"
+            f"{self.points}|{self.no_vig_price})>"
         )
 
 

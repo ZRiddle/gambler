@@ -3,6 +3,7 @@ from sqlalchemy import Column, DateTime, Integer, String, ForeignKey, DateTime
 from sqlalchemy.orm import relationship, backref
 
 from src.db import Base, BaseMixin, logger
+from src.utils import clean_league_name
 
 
 class Event(Base, BaseMixin):
@@ -42,6 +43,9 @@ class Event(Base, BaseMixin):
             verbose: Whether to print verbose output
             **kwargs: Model attributes
         """
+        # Fix league name
+        if kwargs.get("league"):
+            kwargs["league"] = clean_league_name(kwargs["league"])
         start_date = kwargs.get("start_date")
         start_date = start_date.replace(second=0, microsecond=0)
         # Round to nearest 15 minute
@@ -111,4 +115,4 @@ class Event(Base, BaseMixin):
         sport = self.sport_id
         if self.sport:
             sport = self.sport.name
-        return f"<Event({sport}|{self.name}|{self.start_date})>"
+        return f"<Event({sport}|{self.league}|{self.name}|{self.start_date})>"

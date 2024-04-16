@@ -165,3 +165,4 @@ bet.db
 bet.db-journal
 *.db_backup
 .*_auth_token
+*.*_auth_token

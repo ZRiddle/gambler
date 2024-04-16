@@ -344,7 +344,9 @@ MARKET_MAP: Dict[str, str] = {
     "total attempts on-target": Market.TOTAL_ATTEMPTS_ON_TARGET,
 
     # Possible Arb markets
-    "team scoring first to win the match": "",
+    "winner in extra time": "",  # TODO
+    "winner by penalties": "",  # TODO
+    "team scoring first to win the match": "",  # TODO
     "to score a free kick": "",  # TODO
     "total legs": "",  # TODO
     "to steal a base": "",  # TODO

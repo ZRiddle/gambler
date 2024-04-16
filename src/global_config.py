@@ -6,7 +6,7 @@ RE_AUTH_MINUTES = 12  # Re-check authentications every X minutes
 CLI_PRINT_MINUTES = 2  # Print CLI every X minutes if no new alerts
 CHECK_ALERT_SECONDS = 3  # Check for new alerts every X seconds
 MIN_EVENT_MATCH_SCORE = 3.0  # Min score for an alert to be considered a match
-MIN_PROFIT_PERCENT = 0.013  # Min profit percent to place a bet
+MIN_PROFIT_PERCENT = 0.0128  # Min profit percent to place a bet
 
 # Scraping
 MAX_EVENT_START_OFFSET_HOURS = 72  # Max hours in the future to scrape events
@@ -20,7 +20,7 @@ MIN_PINNACLE_LIMIT = {
     leagues.Sport.HOCKEY: 500,
     leagues.Sport.VOLLEYBALL: 300,
     leagues.Sport.HANDBALL: 300,
-    leagues.Sport.FOOTBALL: 300,
+    leagues.Sport.FOOTBALL: 500,
     leagues.Sport.MMA: 750,
     leagues.Sport.BASEBALL: 500,
 }
@@ -33,21 +33,22 @@ PRINT_ALL_EVENTS = False
 GLOBAL_MAX_BET = 400  # Max bet amount
 
 class Bovada:
-    IS_ACTIVE = True
-    IS_BETTING_ACTIVE = True
+    ACCOUNT_ID = 1
+    IS_ACTIVE = False
+    IS_BETTING_ACTIVE = False
     USE_PROXY = True
     FETCH_BY_LEAGUE = False
 
 class BetOnline:
     IS_ACTIVE = True
     IS_BETTING_ACTIVE = True
-    USE_PROXY = True
+    USE_PROXY = False
     USE_FREE_PLAY = False
 
 class SBetting:
     IS_ACTIVE = True
     IS_BETTING_ACTIVE = True
-    USE_PROXY = True
+    USE_PROXY = False
     USE_FREE_PLAY = False
 
 class BetWhale:
@@ -80,18 +81,19 @@ class Nitro:
 INITIAL_DEPOSIT = 7423.0
 
 BOOK_BASE_DEPOSITS = {
-    "bovada": 3300,
+    "bovada-0": 3300,
+    "bovada-1": 1000,
     "betonline": 1950.20,
     "betus": 1,
     "everygame": 6507,
     "nitro": 1,
-    "betwhale": 1000.53,
-    "sbetting": 1008,
+    "betwhale": 2000.53,
+    "sbetting": 2008,
 }
 
 # Newest first
 BOOK_DEPOSITS = {
-    "bovada": [
+    "bovada-0": [
         1002.0, # 4/1/24 LTC w/ $500 bonus
         508.67,
         501.95,
@@ -101,6 +103,9 @@ BOOK_DEPOSITS = {
         310.03,
         50.81,
         1543.59,
+    ],
+    "bovada-1": [
+        1000,  # 4/15/24 ETH-Desktop
     ],
     "betonline": [
         1000.0,  # 4/9/24 LTC
@@ -135,11 +140,20 @@ BOOK_DEPOSITS = {
 
 # Newest first
 BOOK_WITHDRAWS = {
-    "bovada": [130, 400, 4000, 3000, 1000, 1500, 1000.0],
+    "bovada-0": [
+        130, 400, 4000, 3000, 1000, 1500, 1000.0,
+    ],
+    "bovada-1": [],
     "betus": [],
-    "betonline": [1500.0, 2000.0],
-    "everygame": [2500, 3000],
+    "betonline": [
+        1500.0, 2000.0,
+    ],
+    "everygame": [
+        2500, 3000,
+    ],
     "nitro": [],
-    "betwhale": [1111],
+    "betwhale": [
+        1111,
+    ],
     "sbetting": [],
 }

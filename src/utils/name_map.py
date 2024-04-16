@@ -212,6 +212,7 @@ MATCHES_TO_REMOVE = [
     "ewe",
     "fbc",
     "fc",
+    "fci",
     "fks",
     "fsv",
 
@@ -402,5 +403,9 @@ MLB_ACCRONYM_MAP = {
     "TOR": "Toronto Blue Jays",
     "WAS": "Washington Nationals",
     "WSH": "Washington Nationals",
+}
+
+LEAGUE_NAME_MAP = {
+    "Germany Oberliga Bayern Nord": "Germany Oberliga",
 }
 

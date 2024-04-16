@@ -88,7 +88,7 @@ def clear_auth_data():
     _AUTH_DATA = None
 
 
-def refresh_auth_if_bad():
+def refresh_auth_if_bad(force: bool = False):
     """Refresh auth token if it's bad."""
     clear_auth_data()
     logger.info("Checking BetNow auth token")

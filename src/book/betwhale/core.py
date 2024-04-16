@@ -8,6 +8,7 @@ import grequests
 import requests
 
 from src import global_config as conf
+from src.bet import auth, browsers
 from src.bet.utils import red
 
 # Setup Logging
@@ -63,18 +64,28 @@ def clear_auth_token():
     _AUTH_DATA = None
 
 
-def refresh_auth_if_bad():
+def refresh_auth_if_bad(force: bool = False):
     """Refresh auth token if it's bad."""
     clear_auth_token()
     logger.info("Checking BetWhale auth token")
     scraper = get_scraper()
     resp1 = scraper.post(PROLONG_TOKEN_URL, json=get_prolong_auth_payload(), headers=HEADERS)
     resp = scraper.post(BALANCE_URL, json=get_balance_payload(), headers=HEADERS)
-    if resp.status_code != 200:
+    if resp.status_code != 200 or force:
         logger.info(f"❌  Auth token expired! {resp.status_code} - {resp.text} - {resp.reason}")
+        authb = auth.AuthBackend(
+            site=SITE_NAME.lower(),
+            username=os.environ[BETWHALE_USERNAME],
+            password=os.environ[BETWHALE_PASSWORD],
+        )
+        driver = browsers.get_browser(headless=True, proxy=False)
+        driver = authb.authenticate_agent(driver)
+        driver.quit()
         return
 
     logger.info("✅  Auth token is good")
+    return
+
 
 
 def get_auth_data() -> dict:
@@ -99,7 +110,11 @@ def get_cookies_with_auth() -> dict:
     }
 
 
-def get_balance(scraper=None, return_rollover_amount: bool = False) -> float:
+def get_balance(
+    scraper=None,
+    return_rollover_amount: bool = False,
+    account_id: int = 0,
+) -> float:
     """Get the balance.
 
     resp: {

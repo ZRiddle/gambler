@@ -38,6 +38,9 @@ def place_bet(
     if not force and Bet.get_by_line_id(session, line, include_outcome_id=True):
         logger.info(f"Bet already exists for line {line.id}")
         return
+    # if Bet.get_time_since_last_bet(session, line) < 60:
+    #     logger.info(f"Bet was placed too recently. Skipping.")
+    #     return
     # Add line to session
     session.add(line)
     session.commit()

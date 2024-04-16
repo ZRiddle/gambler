@@ -123,7 +123,7 @@ def build_txn_payload(n_days: int = 1) -> dict:
     }
 
 
-def refresh_auth_if_bad():
+def refresh_auth_if_bad(force: bool = False):
     """Refresh BetOnline auth token if bad."""
     clear_auth_data()
     logger.info("Checking BetOnline auth token")
@@ -148,7 +148,7 @@ def refresh_auth_if_bad():
     return
 
 
-def refresh_auth_token():
+def refresh_auth_token(force: bool = False):
     """Refresh BetOnline auth token file."""
     logger.debug("Refreshing BetOnline auth token")
     global _AUTH_DATA
@@ -219,7 +219,11 @@ def build_js_request(url, headers: dict, payload: dict) -> str:
     return jsrequest
 
 
-def get_balance(log: bool = False, return_rollover_amount: bool = False) -> float:
+def get_balance(
+    log: bool = False,
+    return_rollover_amount: bool = False,
+    account_id: int = 0,
+) -> float:
     """Get the balance."""
     scraper = get_scraper(auth=True)
     resp = scraper.post(BALANCE_URL)

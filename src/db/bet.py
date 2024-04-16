@@ -11,6 +11,7 @@ class Bet(Base, BaseMixin):
     __tablename__ = "bet"
 
     id = Column(Integer, primary_key=True)
+    account_id = Column(Integer, default=0)
     book_id = Column(Integer, ForeignKey("book.id"))
     book = relationship("Book", backref=backref("bets", uselist=True), lazy=True)
     event_id = Column(Integer, ForeignKey("event.id"))
@@ -48,7 +49,9 @@ class Bet(Base, BaseMixin):
                         )
                     ),
                     cls.status != "FAIL",
-                    cls.book_id == line.book_id
+                    cls.book_id == line.book_id,
+                    # Filter for things created recently
+                    cls.created_at > dt.datetime.utcnow() - dt.timedelta(days=4),
                 ).first()
             )
         return (
@@ -58,6 +61,21 @@ class Bet(Base, BaseMixin):
                 cls.status != "FAIL",
             ).first()
         )
+
+    @classmethod
+    def get_time_since_last_bet(cls, session, line: Line):
+        """Get time since last bet by book."""
+        last_bet = (
+            session.query(cls)
+            .filter(
+                cls.book_id == line.book_id,
+            )
+            .order_by(cls.created_at.desc())
+            .first()
+        )
+        if last_bet:
+            return (dt.datetime.utcnow() - last_bet.created_at).total_seconds()
+        return 999999
 
     @classmethod
     def get_scored_bets(cls, session):

@@ -1,6 +1,8 @@
 import os
 import logging
 import requests
+
+from src.bet import auth, browsers
 from src import leagues
 from src.bet.utils import red
 
@@ -65,6 +67,8 @@ _BAD_LEAGUE_MATCHES = [
     "specials", "outrights", "mlb series",
 ]
 
+EVERYGAME_USERNAME = "EVERYGAME_USERNAME"
+EVERYGAME_PASSWORD = "EVERYGAME_PASSWORD"
 _AUTH_TOKEN = None
 _AUTH_TOKEN_FILEPATH = ".everygame_auth_token"
 
@@ -82,7 +86,7 @@ def clear_auth_token():
     _AUTH_TOKEN = None
 
 
-def refresh_auth_if_bad():
+def refresh_auth_if_bad(force: bool = False):
     """Refresh auth token if it's bad."""
     clear_auth_token()
     logger.info("Checking EveryGame auth token")
@@ -90,8 +94,16 @@ def refresh_auth_if_bad():
     if resp.status_code != 200:
         logger.info(f"Bad Request: {resp.status_code} - {resp.text} - {resp.reason}")
         return
-    if resp.json() == "logged-out":
+    if resp.json() == "logged-out" or force:
         logger.info(f"❌  Auth token expired!")
+        authb = auth.AuthBackend(
+            site=SITE_NAME.lower(),
+            username=os.environ[EVERYGAME_USERNAME],
+            password=os.environ[EVERYGAME_PASSWORD],
+        )
+        driver = browsers.get_browser(headless=False, proxy=False)
+        driver = authb.authenticate_agent(driver)
+        driver.quit()
         return
     logger.info("✅  Auth token is good")
 
@@ -113,7 +125,11 @@ def get_cookies_with_auth() -> dict:
     return {".ASPXFORMSAUTH": get_auth_token()}
 
 
-def get_balance(log: bool = False, return_rollover_amount: bool = False) -> float:
+def get_balance(
+    log: bool = False,
+    return_rollover_amount: bool = False,
+    account_id: int = 0,
+) -> float:
     """Get the balance."""
     if return_rollover_amount:
         return 0  # TODO

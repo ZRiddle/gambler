@@ -65,7 +65,7 @@ class RequestManager:
     """
 
 
-def refresh_auth_if_bad() -> bool:
+def refresh_auth_if_bad(force: bool = False) -> bool:
     """Keep current auth token alive.
 
     Usually extends the expiration time by 6h.

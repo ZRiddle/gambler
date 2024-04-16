@@ -74,9 +74,13 @@ def dollar_str(value: float, n: int = 4) -> str:
         return "-" + base.format(abs(value))
 
 
-def get_book_balance(book_name: str, return_rollover_amount: bool = False) -> float:
+def get_book_balance(
+    book_name: str,
+    return_rollover_amount: bool = False,
+    account_id: int = 0,
+) -> float:
     fcn = maps.BALANCE_FCN_BY_BOOK[book_name.lower()]
-    return fcn(return_rollover_amount=return_rollover_amount)
+    return fcn(return_rollover_amount=return_rollover_amount, account_id=account_id)
 
 
 def print_bet_stats():
@@ -109,37 +113,56 @@ def print_bet_stats():
         all_books.add(7)
         for book_id in all_books:
             book_name = _BOOK_NAME_LOOKUP[book_id]
-            book_bets = [b for b in bets if b.book_id == book_id]
-            book_open_bets = [b for b in open_bets if b.book_id == book_id]
-            n_bets = len(book_bets)
-            risked = sum(b.bet_amount for b in book_bets) + 0.001
-            won = sum(b.win_amount for b in book_bets) + 0.001
-            n_open_bets = len(book_open_bets)
-            open_risked = sum(b.bet_amount for b in book_open_bets)
+            all_book_bets = [b for b in bets if b.book_id == book_id]
+            all_book_open_bets = [b for b in open_bets if b.book_id == book_id]
+            accounts = set(b.account_id for b in all_book_bets)
+            if book_id == 1:
+                accounts.add(1)
+            for account in accounts:
+                book_acc_name = book_name+'-'+str(account)
+                book_bets = [b for b in all_book_bets if b.account_id == account]
+                book_open_bets = [b for b in all_book_open_bets if b.account_id == account]
+                n_bets = len(book_bets)
+                risked = sum(b.bet_amount for b in book_bets) + 0.001
+                won = sum(b.win_amount for b in book_bets) + 0.001
+                n_open_bets = len(book_open_bets)
+                open_risked = sum(b.bet_amount for b in book_open_bets)
 
-            initial_deposit = conf.BOOK_BASE_DEPOSITS.get(book_name.lower())
-            deposits = sum(conf.BOOK_DEPOSITS.get(book_name.lower(), [0]))
-            withdraws = sum(conf.BOOK_WITHDRAWS.get(book_name.lower(), [0]))
-            free_balance = get_book_balance(book_name.lower())
-            rollover_amount = get_book_balance(book_name.lower(), return_rollover_amount=True)
-            profit = free_balance + open_risked
-            total_balance += profit
-            total_rollover += rollover_amount
+                initial_deposit = (
+                    conf.BOOK_BASE_DEPOSITS.get(book_acc_name.lower(), conf.BOOK_BASE_DEPOSITS.get(book_name.lower()))
+                )
+                deposits = sum(
+                    conf.BOOK_DEPOSITS.get(book_acc_name.lower(), conf.BOOK_DEPOSITS.get(book_name.lower(), [0]))
+                )
+                withdraws = sum(
+                    conf.BOOK_WITHDRAWS.get(book_acc_name.lower(), conf.BOOK_WITHDRAWS.get(book_name.lower(), [0]))
+                )
+                if book_acc_name == "Bovada-0":
+                    free_balance = 0
+                    rollover_amount = 0
+                else:
+                    free_balance = get_book_balance(book_name.lower(), account_id=account)
+                    rollover_amount = get_book_balance(
+                        book_name.lower(), return_rollover_amount=True, account_id=account
+                    )
+                profit = free_balance + open_risked
+                total_balance += profit
+                total_rollover += rollover_amount
 
-            logger.info(
-                f"{book_name:<12}‖ "
-                f"{n_bets:5,.0f}  "
-                f"{dollar_str(risked, 5)}  "
-                f" {dollar_str(won - risked,5)} "
-                f"{(won - risked) / risked:6.1%} ‖ "
-                f"{n_open_bets:3,.0f}  "
-                f"{dollar_str(open_risked, 5)} ‖"
-                f"{dollar_str(rollover_amount, 5)} "
-                f"{dollar_str(deposits - withdraws)} "
-                f"{dollar_str(free_balance, 5)} "
-                f"{dollar_str(profit - deposits + withdraws, 5)}  "
-                f"{((profit + withdraws) / initial_deposit) - 1:6.1%}"
-            )
+                logger.info(
+                    f"{book_acc_name:<12}‖ "
+                    f"{n_bets:5,.0f}  "
+                    f"{dollar_str(risked, 5)}  "
+                    f" {dollar_str(won - risked,5)} "
+                    f"{(won - risked) / risked:6.1%} ‖ "
+                    f"{n_open_bets:3,.0f}  "
+                    f"{dollar_str(open_risked, 5)} ‖"
+                    f"{dollar_str(rollover_amount, 5)} "
+                    f"{dollar_str(deposits - withdraws)} "
+                    f"{dollar_str(free_balance, 5)} "
+                    f"{dollar_str(profit - deposits + withdraws, 5)}  "
+                    f"{((profit + withdraws) / initial_deposit) - 1:6.1%}"
+                )
         n_bets = len(bets)
         risked = sum(b.bet_amount for b in bets)
         won = sum(b.win_amount for b in bets)

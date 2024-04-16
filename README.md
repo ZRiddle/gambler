@@ -34,6 +34,7 @@ I use this to scrape lines from sportsbooks from a different location to avoid s
 ## Cli Commands
 
 - `gm run` - Run the main loop to place get alerts and place bets
+- `gm stats` - Display dashboard of open and previous bets as well as PnL
 - `gm scrape` - Scrape events from the sportsbooks
   - `-a` - Scrape all sports (default is to only scrape 9 sports that get alerts)
   - `--async` - Scrape events asynchronously, launches a new thread for each sportsbook

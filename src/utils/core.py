@@ -8,7 +8,7 @@ from unidecode import unidecode
 from src import leagues
 from src import const
 from src.bet import logger
-from src.utils import MARKET_MAP, MATCHES_TO_REMOVE, NAME_MAP, SPECIAL_TEAM_MAP
+from src.utils import MARKET_MAP, MATCHES_TO_REMOVE, NAME_MAP, SPECIAL_TEAM_MAP, LEAGUE_NAME_MAP
 
 _HOME = os.path.expanduser("~")
 _DOWNLOADS = os.path.join(_HOME, "Downloads/")
@@ -174,7 +174,9 @@ def clean_event_name(event: str, sport: leagues.Sport) -> str:
     sep = " vs "
     if " @ " in event:
         sep = " @ "
-    home, away = event.split(sep)
+        away, home = event.split(sep)
+    else:
+        home, away = event.split(sep)
     return f"{clean_name(home, sport)} vs {clean_name(away, sport)}"
 
 
@@ -306,6 +308,7 @@ def clean_market(market: str, sport: leagues.Sport, verbose: Union[bool, int] = 
         or "Total Wickets Taken" in market
         or "Odd/Even Total Runs " in market
         or "Total Hits, Runs and RBI" in market
+        or "Fantasy Points" in market
         or "Exact Total Runs" in market
         or " Record a Win?" in market
         or "Player to Record " in market
@@ -468,7 +471,7 @@ def clean_market(market: str, sport: leagues.Sport, verbose: Union[bool, int] = 
 
 
 def clean_league_name(league: str) -> str:
-    return (
+    league_fixed = (
         league
         .replace("- Women", "")
         .replace(" - ", " ")
@@ -478,6 +481,9 @@ def clean_league_name(league: str) -> str:
         .replace(" Points", "")
         .replace(" Hits+Runs+Errors", "")
     ).strip()
+    if league_fixed in LEAGUE_NAME_MAP:
+        return LEAGUE_NAME_MAP[league_fixed]
+    return league_fixed
 
 
 def build_js_request(url, headers: dict, payload: dict) -> str:

@@ -43,6 +43,14 @@ _MARKET_MAP = {
     'Handicap - Asian Corners': const.Market.CORNERS_SPREAD,
 }
 
+_IGNORE_BET_IDS = [  # Wales game...
+    "24031914791258", "24031914790292", "24031914791297", "24031915313921",
+    "24031914810462", "24031914790456", "24031915249488", "24031921171791",
+    "24041925324214", "24041925195899", "24031920552996",
+    "24041925205562", "24041927907470", "24041927907443", "24041927907277",
+    "24041927907605", "24041927907564", "24041927898475", "24041927907257",
+    "24041927907535",
+]
 
 def _update_bet_from_txn(bet: Bet, txn: dict) -> Bet:
     """Update bet from txn."""
@@ -142,7 +150,7 @@ def _parse_txn_response(json_data: dict) -> tuple[Dict[str, dict], Dict[str, dic
         if market_raw in _MARKET_MAP:
             market = _MARKET_MAP[market_raw]
         else:
-            market = market_raw.replace("}", "").replace("{", "")
+            market = market_raw.replace("}", "").replace("{", "").split("/*")[0]
             market = utils.clean_market(market, sport)
         event_name = selection.get("event", {}).get("description", "")
         sep = " @ "
@@ -257,11 +265,7 @@ def validate(n_pages: int = 50, verbose: bool = True):
             # Check each txn id against all bets.
             for idx, txn in txns.items():
                 if idx not in all_bet_ids:
-                    if idx in [  # Wales game...
-                        "24031914791258", "24031914790292", "24031914791297", "24031915313921",
-                        "24031914810462", "24031914790456", "24031915249488", "24031921171791",
-                        "24041925324214", "24041925195899", "24031920552996",
-                    ]:
+                    if idx in _IGNORE_BET_IDS:
                         continue
                     logger.info(f"Txn {idx} not found in bets. {txn}")
                     match = search_for_failed_bet_match(txn, failed_bets)

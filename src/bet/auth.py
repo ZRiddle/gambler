@@ -1,4 +1,5 @@
 """Handles authentication websites."""
+import json
 from http import cookiejar
 from time import time, sleep
 
@@ -148,11 +149,37 @@ def _get_betonline_login_page(driver, site):
     login_button.click()
 
 
+def _get_betwhale_login_page(driver, site):
+    """For BetWhale, need to click button from main page."""
+    driver.get(config[site]['main_page'])
+    WebDriverWait(driver, config['explicit_wait']).until(EC.title_contains(config[site]["title_contains"]))
+
+    # Find and click "Login" button.
+    login_button = driver.find_element(By.XPATH, "//button[@qa-automation='logInBtn']")
+    login_button.click()
+
+def _get_everygame_login_page(driver, site):
+    """For BetWhale, need to click button from main page."""
+    driver.get(config[site]['main_page'])
+    WebDriverWait(driver, config['explicit_wait']).until(EC.title_contains(config[site]["title_contains"]))
+
+    # Find and click "Login" button.
+    login_button = driver.find_element(By.XPATH, "//a[@class='cta cta-log-in']")
+    login_button.click()
+
 def _save_auth_cookie(site: str, auth_cookie: dict):
     """Save the auth cookie to a file."""
-    with open(f".{site.lower()}_auth_token", "w") as file:
-        file.write(auth_cookie["value"])
-    logger.debug(green(f"Saved auth token to .{site.lower()}_auth_token"))
+    filename = f".{site.lower()}_auth_token"
+    if site == "betwhale":
+        with open(filename, "r") as file:
+            auth_data = json.load(file)
+            auth_data[auth_cookie["name"]] = auth_cookie["value"]
+        with open(filename, "w") as file:
+            json.dump(auth_data, file, indent=4)
+    else:
+        with open(filename, "w") as file:
+            file.write(auth_cookie["value"])
+    logger.debug(green(f"Saved '{auth_cookie['name']}' to .{site.lower()}_auth_token"))
 
 
 def login(driver, site: str, username: str, password: str):
@@ -169,21 +196,39 @@ def login(driver, site: str, username: str, password: str):
     # goes to the login site
     if site == "betonline":
         _get_betonline_login_page(driver, site)
+    elif site == "betwhale":
+        _get_betwhale_login_page(driver, site)
+    elif site == "everygame":
+        _get_everygame_login_page(driver, site)
     else:
         driver.get(config[site]['login_page'])
 
     # selects and fills the login and the password
-    username_field = WebDriverWait(driver, config['explicit_wait']).until(
-        EC.presence_of_element_located((By.ID, config[site]['login']['username_field']))
-    )
+    if site.lower() == "betwhale":
+        username_field = WebDriverWait(driver, config['explicit_wait']).until(
+            EC.presence_of_element_located((By.XPATH, config[site]['login']['username_field']))
+        )
+    else:
+        username_field = WebDriverWait(driver, config['explicit_wait']).until(
+            EC.presence_of_element_located((By.ID, config[site]['login']['username_field']))
+        )
+
     username_field.clear()
     username_field.send_keys(username)
+    sleep(0.2)
 
-    password_field = driver.find_element(By.ID, config[site]['login']['password_field'])
+    if site.lower() == "betwhale":
+        password_field = driver.find_element(By.XPATH, config[site]['login']['password_field'])
+    else:
+        password_field = driver.find_element(By.ID, config[site]['login']['password_field'])
     password_field.clear()
     password_field.send_keys(password)
+    sleep(0.2)
 
-    if site.lower() == "bovada":
+    if site == "everygame":
+        submit = driver.find_element(By.ID, config[site]['login']['login_button'])
+        _ = input("Solve the captcha. Press enter when done.")
+    elif site.lower() == "bovada":
         # Clicks the "Remember Me" checkbox
         remember_me = driver.find_element(By.ID, "remember-me-label")
         remember_me.click()
@@ -191,13 +236,21 @@ def login(driver, site: str, username: str, password: str):
     else:
         # submits the form
         submit = driver.find_element(By.CLASS_NAME, config[site]['login']['login_button'])
+
     submit.click()
+    sleep(0.2)
 
     # Wait until the session id cookie is set
     start_time = time()
 
     cookie_of_interest = config[site]['login']['cookie_of_interest']
     logger.debug(f"Waiting for cookie='{cookie_of_interest}'...")
+    if site == "betwhale":
+        sleep(0.2)
+        WebDriverWait(driver, config['explicit_wait']).until(
+            EC.presence_of_element_located((By.CLASS_NAME, "balance-label"))
+        )
+        driver.get("https://betwhale.ag/bets/sports")
 
     while (
         not driver.get_cookies(cookie_of_interest)
@@ -212,8 +265,6 @@ def login(driver, site: str, username: str, password: str):
     if not cookie:
         cookie = [x for x in driver.get_cookies() if x["name"] == cookie_of_interest][0]
     _save_auth_cookie(site, cookie)
-    # wait until the url changes
-    WebDriverWait(driver, config['explicit_wait']).until(EC.url_changes(config[site]['login_page']))
 
     return driver.get_cookies()
 

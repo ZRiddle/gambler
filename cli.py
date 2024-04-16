@@ -22,7 +22,7 @@ def auth(site: str):
     """Authenticate the site."""
     if site:
         auth_fcn = maps.SITE_AUTH_FCN[site.strip().lower()]
-        auth_fcn()
+        auth_fcn(force=True)
         return
     for site, auth_fcn in maps.SITE_AUTH_FCN.items():
         auth_fcn()

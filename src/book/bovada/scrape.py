@@ -198,9 +198,14 @@ def _scrape_sport(
 
 
 def _parse_league_name(group: dict, sport: leagues.Sport) -> str:
+    league_region = ""
     if sport == leagues.Sport.BOXING:
         league_fixed = sport.capitalize()
     else:
+        league_region = [
+            row["description"] for row in group["path"][::-1] if row["type"] in ["COUNTRY"]
+        ]
+        league_region = league_region[0] + " " if league_region else ""
         try:
             # Grab last league or tournament in the path
             league_fixed = [
@@ -208,7 +213,7 @@ def _parse_league_name(group: dict, sport: leagues.Sport) -> str:
             ][0]
         except:
             league_fixed = sport.capitalize()
-    return league_fixed.replace("College Basketball", "NCAA").replace("College Football", "NCAAF")
+    return league_region + league_fixed.replace("College Basketball", "NCAA").replace("College Football", "NCAAF")
 
 
 def _parse_json_data(
@@ -226,7 +231,7 @@ def _parse_json_data(
     num_events = 0
     for group in json_data:
         league = _parse_league_name(group, sport)
-        if "MLB Series Prices" in league:
+        if "Series Prices" in league:
             continue
         for event_data in group["events"]:
             if sport == leagues.Sport.GOLF and "Match-Up" not in event_data["description"]:
@@ -383,6 +388,8 @@ def find_event_lines(
     commit: bool = False,
 ) -> List[Line]:
     output = []
+    if not conf.Bovada.IS_ACTIVE:
+        return output
     lines = get_event_lines(session, event, commit=commit)
     # if check all lines
     all_alerts = pod_scraper.get_event_data(alert.pod_event_id)

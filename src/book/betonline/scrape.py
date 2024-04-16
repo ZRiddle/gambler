@@ -197,7 +197,7 @@ def _parse_json_data(
 
 
 def _get_event(game, sport):
-    return f"{utils.clean_name(game['HomeTeam'], sport)} vs {utils.clean_name(game['AwayTeam'], sport)}"
+    return f"{utils.clean_name(game['AwayTeam'], sport)} vs {utils.clean_name(game['HomeTeam'], sport)}"
 
 
 def _get_link(sport: str, league: str, game_id: int):
