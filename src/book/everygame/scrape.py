@@ -18,7 +18,7 @@ from src.book.everygame import logger
 from src.book.everygame import core as eg
 from src.db import get_session, Book, Sport, Event, Line, Team, PodAlert, get_matching_lines
 from src.pod import pod_scraper
-from src.utils import MLB_ACCRONYM_MAP
+from src.utils import MLB_ACCRONYM_MAP, odds
 from src.utils.proxy import get_smart_proxy_dict
 
 _USE_PROXY = conf.EveryGame.USE_PROXY
@@ -160,12 +160,12 @@ def fetch_league_data(
 
 
 def _clean_league(league_name: str) -> str:
-    return (
+    return utils.clean_league_name((
         league_name
         .replace(" Lines", "")
         .replace("NCAAB", "NCAA")
         .replace("- Extra Games", "")
-    ).strip()
+    ).strip())
 
 
 def _parse_data(
@@ -201,14 +201,13 @@ def _parse_data(
                     team1_id=team1.id,
                     team2_id=team2.id,
                 )
-                if not new_event.name:
-                    new_event.name = event_name
+                new_event.name = event_name
                 if not new_event.league:
                     new_event.league = _clean_league(league)
                 new_event.everygame_link = eg.BASE_URL + href
                 session.commit()
 
-    logger.debug(f"{sport.capitalize()} ({league}): Parsed {num_events} events")
+    logger.debug(f"{sport.capitalize()} - {league}: Parsed {num_events} events")
     return
 
 
@@ -227,6 +226,10 @@ def find_event_lines(
         matches = get_matching_lines(lines, alt_alert, logger, only_return_profitable, print_alert=False)
         output.extend([(match, alt_alert) for match in matches])
     #output.extend(get_matching_lines(lines, alert, logger, only_return_profitable))
+    # Sort by EV
+    output = sorted(
+        output, key=lambda x: x[1].bet_limit, reverse=True
+    )
     return output
 
 

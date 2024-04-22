@@ -102,7 +102,7 @@ def place_bet(
 
 def build_bet_payload(line: Line, amount: float) -> dict:
     pitcher_option = 0
-    if line.event.league == "MLB" and line.market == "MoneyLine" and line.period == "Game":
+    if line.event.league in ["MLB", "NPB", "Japan NPB Reserve League"] and line.market == "MoneyLine" and line.period == "Game":
         pitcher_option = 4
     return {
         "BetType": "single",
@@ -163,6 +163,8 @@ def _parse_bet_id_from_response(response: requests.Response) -> tuple[Optional[s
             return None, resp['Message']
         if "ErrorMessage" in resp:
             logger.error(red(f"Failed to place bet: {resp['ErrorMessage']}"))
+            # if "Reason:Ticket is declined" in resp["ErrorMessage"]:
+            #     bw.refresh_auth_if_bad(force=True)
             return None, resp['ErrorMessage']
     except Exception as e:
         logger.error(red(f"Failed to parse bet id: {e}. Response: {response.json()}"))

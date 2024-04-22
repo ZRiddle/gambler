@@ -184,7 +184,7 @@ def get_balance(
         cookies=get_cookies_with_auth(account_id=account_id),
     )
     if resp.status_code != 200:
-        logger.error(f"Bad Request: {resp.status_code} - {resp.text} - {resp.reason}")
+        #logger.error(f"Bad Request: {resp.status_code} - {resp.text} - {resp.reason}")
         return 0
     for row in resp.json()[::-1]:
         if row["type"] == "Total":
@@ -204,7 +204,7 @@ def get_rollover_remaining(scraper = None, account_id: int = conf.Bovada.ACCOUNT
         cookies=get_cookies_with_auth(account_id=account_id),
     )
     if resp.status_code != 200:
-        logger.error(f"Bad Request: {resp.status_code} - {resp.text} - {resp.reason}")
+        #logger.error(f"Bad Request: {resp.status_code} - {resp.text} - {resp.reason}")
         return 0
     try:
         total = 0

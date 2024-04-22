@@ -31,6 +31,9 @@ from src import leagues, utils
         ("Kichenok L/Ostapenko J", leagues.Sport.TENNIS, "Kichenok & Ostapenko"),  # EveryGame
         ("Hsieh/Mertens", leagues.Sport.TENNIS, "Hsieh & Mertens"),  # EveryGame
 
+        ("Home Goals (5 Games)", leagues.Sport.HOCKEY, "Home Goals"),
+        ("Away Runs (10 Games)", leagues.Sport.BASEBALL, "Away Runs"),
+
         ("Under", leagues.Sport.TENNIS, "Under"),
         ("Over", leagues.Sport.TENNIS, "Over"),
         ("NC STATE (#13)", leagues.Sport.FOOTBALL, "Nc St"),

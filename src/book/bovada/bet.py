@@ -16,6 +16,7 @@ from src.book.bovada.build_payload import build_payload
 from src.book.bovada import core as bv
 
 _RETRY_ON_ODDS_UPDATE = True
+_LAST_BET_TIME: float = 0.0
 
 
 def place_bet(
@@ -39,6 +40,7 @@ def place_bet(
         min_odds: min odds change to still bet.
         force: Force bet placement and ignore existing bets.
     """
+    global _LAST_BET_TIME
     if not conf.Bovada.IS_BETTING_ACTIVE:
         logger.info("Bovada bet is not active. Skipping.")
         return
@@ -46,22 +48,22 @@ def place_bet(
     if not force and Bet.get_by_line_id(session, line, include_outcome_id=True):
         logger.info(f"Bet already exists for line {line.id}")
         return
-    if Bet.get_time_since_last_bet(session, line) < 60:
-        logger.info(f"Bet was placed too recently. Skipping.")
+    if time.time() - _LAST_BET_TIME < conf.Bovada.BET_TIMEOUT:
+        logger.info(f"Another bet was placed too recently. Skipping.")
         return
     # Add line to session
     session.add(line)
     session.commit()
     scraper = bv.get_scraper(auth=True)
-    if amount < 0.35:
+    if amount < 0.50:
         logger.info(f"Bet amount too low: {amount}")
-        amount = 0.35
+        amount = 0.50
     max_amount = get_max_bet_amount(line, scraper)
     # logger.info(f"Max bet amount: ${max_amount}")
     if amount > max_amount:
         logger.info(f"Bet amount (${amount}) too high. Betting max: ${max_amount}")
         amount = max_amount
-    if amount < 0.45:
+    if amount < 0.50:
         return
     scraper.headers["Content-Type"] = "application/json"
     response = scraper.post(
@@ -70,6 +72,7 @@ def place_bet(
         # headers=bv.get_headers_with_auth(),
         # cookies=bv.get_cookies_with_auth(),
     )
+    _LAST_BET_TIME = time.time()
 
     book_id = Book.get_id_by_name(session, bv.SITE_NAME)
     new_bet = Bet(
@@ -153,13 +156,13 @@ def get_max_bet_amount(line: Line, scraper = None) -> float:
     )
     if resp.status_code != 200:
         logger.error(f"Failed to get max bet amount: {resp.status_code} - {resp.text}")
-        return min(min(current_balance*0.4, 0), conf.GLOBAL_MAX_BET)
+        return min(min(current_balance*0.5, 0), conf.GLOBAL_MAX_BET)
     try:
         max_bet = float(resp.json().get("maxStake"))
-        return min(min(max_bet, current_balance*0.4), conf.GLOBAL_MAX_BET)
+        return min(min(max_bet, current_balance*0.5), conf.GLOBAL_MAX_BET)
     except Exception as e:
         logger.error(f"Failed to parse max bet amount: {e}. Response: {resp.json()}")
-        return min(min(current_balance*0.4, 0), conf.GLOBAL_MAX_BET)
+        return min(min(current_balance*0.5, 0), conf.GLOBAL_MAX_BET)
 
 
 def get_new_price_id(outcome_id: str) -> Optional[str]:

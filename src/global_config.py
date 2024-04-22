@@ -5,14 +5,16 @@ RE_SCRAPE_MINUTES = 60  # Re-scrape lines every X minutes
 RE_AUTH_MINUTES = 12  # Re-check authentications every X minutes
 CLI_PRINT_MINUTES = 2  # Print CLI every X minutes if no new alerts
 CHECK_ALERT_SECONDS = 3  # Check for new alerts every X seconds
-MIN_EVENT_MATCH_SCORE = 3.0  # Min score for an alert to be considered a match
-MIN_PROFIT_PERCENT = 0.0128  # Min profit percent to place a bet
+MIN_EVENT_MATCH_SCORE = 3.2  # Min score for an alert to be considered a match
+MIN_PROFIT_PERCENT = 0.0099  # Min profit percent to place a bet
+
+GLOBAL_MAX_BET = 450  # Max bet amount
 
 # Scraping
 MAX_EVENT_START_OFFSET_HOURS = 72  # Max hours in the future to scrape events
-CACHE_TTL = 90  # 1.5 minutes
+CACHE_TTL = 45  # 1.5 minutes
 CACHE_MAX_SIZE = 1024  # Max size of the cache
-# Min limit for Pinnacle
+# Min bet limit for Pinnacle lines
 MIN_PINNACLE_LIMIT = {
     leagues.Sport.SOCCER: 1000,
     leagues.Sport.TENNIS: 500,
@@ -30,14 +32,14 @@ ALLOW_PARTIAL_VALUE_MATCH = False
 PRINT_ALL_LINES = False
 PRINT_ALL_EVENTS = False
 
-GLOBAL_MAX_BET = 400  # Max bet amount
-
 class Bovada:
     ACCOUNT_ID = 1
-    IS_ACTIVE = False
-    IS_BETTING_ACTIVE = False
+    IS_ACTIVE = True
+    IS_BETTING_ACTIVE = True
     USE_PROXY = True
     FETCH_BY_LEAGUE = False
+    # I'm pretty sure multiple bets in a short window is what gets the accounts banned
+    BET_TIMEOUT = 17  # Seconds between bets
 
 class BetOnline:
     IS_ACTIVE = True
@@ -82,7 +84,7 @@ INITIAL_DEPOSIT = 7423.0
 
 BOOK_BASE_DEPOSITS = {
     "bovada-0": 3300,
-    "bovada-1": 1000,
+    "bovada-1": 875,
     "betonline": 1950.20,
     "betus": 1,
     "everygame": 6507,
@@ -105,7 +107,10 @@ BOOK_DEPOSITS = {
         1543.59,
     ],
     "bovada-1": [
-        1000,  # 4/15/24 ETH-Desktop
+        #1000,  # 4/15/24 ETH-Desktop
+        100,  # 4/17/24 ETH-Tax2
+        775,  # 4/17/24 ETH-Tax2
+        191.6,  # 4/17/24 ETH-Tax2
     ],
     "betonline": [
         1000.0,  # 4/9/24 LTC
@@ -131,7 +136,10 @@ BOOK_DEPOSITS = {
         1000.53,  # 3/17/24 LTC w/ $1250 bonus
     ],
     "sbetting": [
-        1000.0,  # 4/9/24 LTC
+        1005.0,  # 4/22/24 ETH-Desktop
+        1002.0,  # 4/20/24 ETH-Desktop
+        100.0,   # 4/18/24 LTC
+        1000.0,  # 4/09/24 LTC
         497.0,   # 3/30/24 LTC
         1008.0,  # 3/24/24 ETH
     ],
@@ -149,11 +157,11 @@ BOOK_WITHDRAWS = {
         1500.0, 2000.0,
     ],
     "everygame": [
-        2500, 3000,
+        1000, 2500, 3000,
     ],
     "nitro": [],
     "betwhale": [
-        1111,
+        2500, 1111,
     ],
     "sbetting": [],
 }

@@ -9,7 +9,7 @@ from src.bet.utils import red, cyan
 from src.utils import odds
 from src.db import Line, Bet, PodAlert, Book
 from src.book.betonline import logger
-from src.book.betonline.build_payload import build_payload
+from src.book.betonline.build_payload import build_payload, build_addline_payload
 from src.book.betonline import core as bo
 
 
@@ -51,7 +51,18 @@ def place_bet(
         amount = max_amount
     if amount < 1:
         return
-    payload = build_payload(line, amount)
+
+    scraper = bo.get_scraper(auth=True)
+    use_fp = False
+    if is_free_play_available(line, scraper=scraper):
+        fp_balance = bo.get_balance(return_fp_amount=True)
+        if fp_balance >= 1.0:
+            if amount > fp_balance:
+                amount = fp_balance
+            logger.info(f"Using FreePlay for line {line.id}. FP balance: ${fp_balance}")
+            use_fp = True
+
+    payload = build_payload(line, amount, use_fp)
     book_id = Book.get_id_by_name(session, bo.SITE_NAME)
 
     new_bet = Bet(
@@ -67,7 +78,6 @@ def place_bet(
     session.commit()
     logger.info(f"Placing bet {new_bet} with amount {amount}")
 
-    scraper = bo.get_scraper(auth=True)
     # logger.info(f"Max bet amount: {max_amount}")
     resp = scraper.post(bo.BETSLIP_URL, json=payload)
     session.commit()
@@ -106,6 +116,28 @@ def place_bet(
     session.commit()
 
     return new_bet
+
+
+def is_free_play_available(line: Line, scraper=None) -> bool:
+    """Check if free play is available."""
+    if not scraper:
+        scraper = bo.get_scraper(auth=True)
+    payload = build_addline_payload(line)
+    resp = scraper.post(bo.BETSLIP_INFO_URL, json=payload)
+    if resp.status_code == 401:
+        logger.info(f"Auth token expired. Refreshing and retrying")
+        bo.refresh_auth_token()
+        time.sleep(0.4)
+        scraper = bo.get_scraper(auth=True)
+        resp = scraper.post(bo.BETSLIP_INFO_URL, json=payload)
+    if resp.status_code != 200:
+        logger.error(f"Failed to check free play: {resp.status_code} - {resp.text[:200]}")
+        return False
+    try:
+        return resp.json().get("pickDetails", {}).get("isFreePlayAllowed", False)
+    except Exception as e:
+        logger.error(f"Failed to parse free play response: {resp.text[:100]} - {e}")
+        return False
 
 
 def get_max_bet_amount(line: Line) -> float:

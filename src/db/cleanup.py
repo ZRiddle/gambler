@@ -8,6 +8,7 @@ from src.utils import SPORTS_WITHOUT_TEAM_NAMES
 # Words that are ignored when comparing team names
 _DUMB_MATCHES = [
     "&",
+    "Advance",
     "Al",
     "Am",
     "Asv",
@@ -31,6 +32,7 @@ _DUMB_MATCHES = [
     "Den",
     "East",
     "Eastern",
+    "El",
     "En",
     "Fortuna",
     "Futbol",

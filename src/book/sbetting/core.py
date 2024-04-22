@@ -49,6 +49,7 @@ MENU_URL = _BASE_SPORT_URL + "get-menu"
 EVENT_URL = _BASE_SPORT_URL + "get-event"
 ACCESS_TOKEN_URL = "https://api.sportsbetting.ag/api/auth/realms/sportsbetting/protocol/openid-connect/token"
 BETSLIP_URL = "https://api-betslip.sportsbetting.ag/betslip/place-bets"
+BETSLIP_INFO_URL = "https://api-betslip.sportsbetting.ag/betslip/add-line"
 BETSLIP_MAX_URL = "https://api-betslip.sportsbetting.ag/betslip/risk-max-limit"
 TRANSACTION_HISTORY_URL = "https://api.sportsbetting.ag/report/api/report/get-bet-history"
 #BALANCE_URL = "https://api.sportsbetting.ag/customer/api/customer/update-balance"
@@ -58,9 +59,17 @@ BALANCE_URL = "https://api.sportsbetting.ag/customer/api/customer/get-my-balance
 TOURNAMENT_URL = "https://ultraplay.sportsbetting.eu/api/bettingfeed/preview/markets/bytournament?LangCode=en-US&TournamentId={}"
 EVENTS_URL = "https://ultraplay.sportsbetting.eu/api/bettingfeed/prematch/events?LangCode=en-US"
 
+ALT_BASEBALL_LINKS = [
+    "adj%20run%20line",
+    "alt%20run%20line",
+    "r%2Bh%2Be",
+]
+
 _BAD_LEAGUE_MATCHES = [
     "props", "divisions", "conferences", "draft",
-    "specials", "outrights", "futures", "mlb series", "nhl 3 way",
+    "specials", "outrights", "futures", "mlb series",
+    "nhl 3 way", "adj run line", "alt run line",
+    "r+h+e", "nhl series", "nba series",
 ]
 # Setup Logging
 logger = logging.getLogger(__name__)
@@ -193,6 +202,7 @@ def build_js_request(url, headers: dict, payload: dict) -> str:
 def get_balance(
     log: bool = False,
     return_rollover_amount: bool = False,
+    return_fp_amount: bool = False,
     account_id: int = 0,
 ) -> float:
     """Get the balance."""
@@ -205,15 +215,17 @@ def get_balance(
         scraper = get_scraper(auth=True)
         resp = scraper.post(BALANCE_URL)
     if resp.status_code != 200:
-        logger.error(f"Bad Request: {resp.status_code} - {resp.text} - {resp.reason}")
+        #logger.error(f"Bad Request: {resp.status_code} - {resp.text[:10]} - {resp.reason}")
         return 0
     try:
         if return_rollover_amount:
             return float(resp.json()["RolloverAmount"]) - float(resp.json()["RolloverReached"])
+        if return_fp_amount:
+            return float(resp.json()["FreePlayBalance"] or 0)
         balance = float(resp.json()["CashBalance"] or 0) + float(resp.json()["FreePlayBalance"] or 0)
         #balance = float(resp.json()["Profile"]["TotalBalance"])
     except Exception as e:
-        logger.error(f"Failed to parse balance: {resp.text} - {e}")
+        logger.error(f"Failed to parse balance: {resp.text[:10]} - {e}")
         balance = 0
     if log:
         logger.info(f"Balance: ${balance}")

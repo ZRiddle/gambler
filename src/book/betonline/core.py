@@ -57,9 +57,16 @@ MENU_URL = _BASE_SPORT_URL + "get-menu"
 EVENT_URL = _BASE_SPORT_URL + "get-event"
 ACCESS_TOKEN_URL = "https://api.betonline.ag/api/auth/realms/betonline/protocol/openid-connect/token"
 BETSLIP_URL = "https://api-betslip.betonline.ag/betslip/place-bets"
+BETSLIP_INFO_URL = "https://api-betslip.betonline.ag/betslip/add-line"
 BETSLIP_MAX_URL = "https://api-betslip.betonline.ag/betslip/risk-max-limit"
 TRANSACTION_HISTORY_URL = "https://api.betonline.ag/report/api/report/get-bet-history"
 BALANCE_URL = "https://api.betonline.ag/customer/api/customer/get-my-balance"
+
+ALT_BASEBALL_LINKS = [
+    "adj%20run%20line",
+    "alt%20run%20line",
+    "r%2Bh%2Be",
+]
 
 # For esports
 TOURNAMENT_URL = "https://ultraplay.betonline.eu/api/bettingfeed/preview/markets/bytournament?LangCode=en-US&TournamentId={}"
@@ -68,7 +75,8 @@ EVENTS_URL = "https://ultraplay.betonline.eu/api/bettingfeed/prematch/events?Lan
 _BAD_LEAGUE_MATCHES = [
     "props", "divisions", "conferences", "draft",
     "specials", "outrights", "futures", "mlb series",
-    "nhl 3 way",
+    "nhl 3 way", "adj run line", "alt run line",
+    "r+h+e", "nhl series", "nba series",
 ]
 # Setup Logging
 logger = logging.getLogger(__name__)
@@ -189,25 +197,6 @@ def get_auth_data() -> str:
     return _AUTH_DATA
 
 
-# def get_headers_with_auth(add_current_time: bool = False, headers: dict = None) -> dict:
-#     """Get headers for BetOnline API."""
-#     if not headers:
-#         headers = {k: v for k, v in HEADERS.items()}
-#
-#     auth_data = get_auth_data()
-#     headers["Authorization"] = f"Bearer {auth_data['access_token']}"
-#     headers["X-Channel"] = "desktop"
-#     headers["X-Version"] = "2.0"
-#     for k, v in HEADERS.items():
-#         if k not in headers:
-#             headers[k] = v
-#     if add_current_time:
-#         headers["Actual-time"] = str(int(dt.datetime.now().timestamp()*1000))
-#         headers["iso-time"] = dt.datetime.now().isoformat()
-#         headers["Utc-time"] = f"{dt.datetime.now().strftime('%a, %d %b %Y %H:%M:%S GMT')}"
-#     return headers
-
-
 def build_js_request(url, headers: dict, payload: dict) -> str:
     jsrequest = "var xhr = new XMLHttpRequest();\n"
     jsrequest += f"xhr.open('POST', '{url}', false);\n"
@@ -222,6 +211,7 @@ def build_js_request(url, headers: dict, payload: dict) -> str:
 def get_balance(
     log: bool = False,
     return_rollover_amount: bool = False,
+    return_fp_amount: bool = False,
     account_id: int = 0,
 ) -> float:
     """Get the balance."""
@@ -239,6 +229,8 @@ def get_balance(
     try:
         if return_rollover_amount:
             return float(resp.json()["RolloverAmount"]) - float(resp.json()["RolloverReached"])
+        if return_fp_amount:
+            return float(resp.json()["FreePlayBalance"] or 0)
         balance = float(resp.json()["CashBalance"] or 0) + float(resp.json()["FreePlayBalance"] or 0)
     except Exception as e:
         logger.error(f"Failed to parse balance: {resp.text} - {e}")

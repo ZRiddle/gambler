@@ -65,6 +65,8 @@ SPORT_LOOKUP = {
 _BAD_LEAGUE_MATCHES = [
     "props", "divisions", "conferences",
     "specials", "outrights", "mlb series",
+    "series betting", "series prices", "nfl futures",
+    "draft", "player awards",
 ]
 
 EVERYGAME_USERNAME = "EVERYGAME_USERNAME"
@@ -96,6 +98,8 @@ def refresh_auth_if_bad(force: bool = False):
         return
     if resp.json() == "logged-out" or force:
         logger.info(f"❌  Auth token expired!")
+        if not force:
+            return
         authb = auth.AuthBackend(
             site=SITE_NAME.lower(),
             username=os.environ[EVERYGAME_USERNAME],

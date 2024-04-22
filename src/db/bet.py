@@ -46,6 +46,9 @@ class Bet(Base, BaseMixin):
                         and_(
                             cls.book_id == line.book_id,
                             Line.outcome_id == line.outcome_id,
+                            Line.market == line.market,
+                            Line.period == line.period,
+                            #Line.value == str(line.value),
                         )
                     ),
                     cls.status != "FAIL",

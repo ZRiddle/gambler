@@ -40,6 +40,8 @@ class Sport(Enum):
 
     @classmethod
     def get_sport(cls, sport: str) -> "Sport":
+        if sport.upper() == "FORMULA 1":
+            return cls.NASCAR
         if sport.upper() == "AMERICAN FOOTBALL":
             return cls.FOOTBALL
         if sport.upper() == "FIGHTING":

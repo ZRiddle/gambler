@@ -112,6 +112,13 @@ def parse_events() -> tuple[Dict[int, dict], Dict[int, int]]:
             away_team=event["AwayTeamName"],
             event_id=event["ID"],
         )
+        league_prefix = event.get("Category", {}).get("Name", "")
+        # print(f"{league_prefix} - {event['Tournament']['Name']}")
+        if league_prefix in ["USA", "NBA", "UFC", "Canada", "NHL", "NFL", "MLB"]:
+            league_prefix = ""
+        if league_prefix:
+            league_prefix += " "
+
         output[event["ID"]] = {
             "id": event["ID"],
             # "category_id": event["Category"]["ID"],
@@ -120,7 +127,7 @@ def parse_events() -> tuple[Dict[int, dict], Dict[int, int]]:
             # "tournament_name": event["Tournament"]["Name"],
             "date": dt.datetime.strptime(event["DateOfMatch"], "%Y-%m-%dT%H:%M:%S"),
             "sport": sport,
-            "league": utils.clean_league_name(event["Tournament"]["Name"]),
+            "league": utils.clean_league_name(league_prefix + event["Tournament"]["Name"]),
             "home_team": utils.clean_name(event["HomeTeamName"], sport),
             "away_team": utils.clean_name(event["AwayTeamName"], sport),
             "home_team_raw": event["HomeTeamName"],
@@ -161,6 +168,9 @@ def _parse_events(
         num_events = 0
         sport_id = Sport.get_or_create(session, name=sport.capitalize(), commit=True, verbose=True).id
         for row in event_list:
+            if "series prices" in row["league"].lower():
+                # print(f"Skipping {row['league']}")
+                continue
             game_datetime = row["date"]
             if dt.datetime.utcnow() + dt.timedelta(days=10) < game_datetime:
                 continue
@@ -178,7 +188,10 @@ def _parse_events(
                 global_id=row["id"],
             )
             if not new_event.name:
-                new_event.name = f"{team1.name} vs {team2.name}"
+                if sport in [leagues.Sport.SOCCER]:
+                    new_event.name = f"{team1.name} vs {team2.name}"
+                else:
+                    new_event.name = f"{team2.name} vs {team1.name}"
             if not new_event.league:
                 new_event.league = row["league"]
             new_event.betwhale_link = row["url"]
@@ -207,6 +220,13 @@ def find_event_lines(
         matches = get_matching_lines(lines, alt_alert, logger, only_return_profitable, print_alert=False)
         output.extend([(match, alt_alert) for match in matches])
     #output.extend(get_matching_lines(lines, alert, logger, only_return_profitable))
+    # Sort by EV
+    if output:
+        # print([odds.compute_ev_profit(int(x[0].last_odds), int(x[1].no_vig_price)) for x in output])
+        output = sorted(
+            output, key=lambda x: odds.compute_ev_profit(int(x[0].last_odds), int(x[1].no_vig_price)), reverse=True
+        )
+        # print([odds.compute_ev_profit(int(x[0].last_odds), int(x[1].no_vig_price)) for x in output])
     return output
 
 
@@ -269,7 +289,7 @@ def get_event_lines(
     return basic_lines
 
 
-@cachetools.func.ttl_cache(maxsize=conf.CACHE_MAX_SIZE, ttl=4*60)
+@cachetools.func.ttl_cache(maxsize=conf.CACHE_MAX_SIZE, ttl=2*60)
 def get_data_by_tournament_id(tournament_id: int) -> Dict[int, dict]:
     """Get data by tournament id."""
     # Need to get
@@ -309,7 +329,7 @@ def get_data_by_game(game_id: int) -> dict:
 
     if resp.status_code != 200:
         # logger.error(f"Failed to get game data: {game_id} - {resp.status_code} - {resp.text}")
-        raise ValueError(f"Failed to get game data: {game_id} - {resp.status_code} - {resp.text}")
+        raise ValueError(f"Failed to get game data: {game_id} - {resp.status_code} - {resp.text[:100]}")
     return resp.json()[0]
 
 

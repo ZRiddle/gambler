@@ -49,7 +49,8 @@ _IGNORE_BET_IDS = [  # Wales game...
     "24041925324214", "24041925195899", "24031920552996",
     "24041925205562", "24041927907470", "24041927907443", "24041927907277",
     "24041927907605", "24041927907564", "24041927898475", "24041927907257",
-    "24041927907535",
+    "24041927907535", "24041931681611", "24041931682490", "24041931090548",
+    "24041933124149", "24041933135854", "24041933135214",
 ]
 
 def _update_bet_from_txn(bet: Bet, txn: dict) -> Bet:
@@ -120,6 +121,8 @@ def _parse_txn_response(json_data: dict) -> tuple[Dict[str, dict], Dict[str, dic
     output = {}
     open_bets = {}
     # logger.debug(f"Got {len(json_data['items'])} txns")
+    if not json_data.get("items"):
+        return output, open_bets
     for row in json_data["items"]:
         refs = row["aggregate"].get("wallet", {}).get("references", [""])
         if not refs:

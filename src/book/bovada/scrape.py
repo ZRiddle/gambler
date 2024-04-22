@@ -11,6 +11,7 @@ import requests
 from sqlalchemy.orm import Session
 
 from src import leagues, utils, const
+from src.bet.utils import red
 from src.pod import pod_scraper
 from src.utils import odds
 from src import global_config as conf
@@ -213,7 +214,16 @@ def _parse_league_name(group: dict, sport: leagues.Sport) -> str:
             ][0]
         except:
             league_fixed = sport.capitalize()
-    return league_region + league_fixed.replace("College Basketball", "NCAA").replace("College Football", "NCAAF")
+    if league_fixed == "Grand Salami":
+        if sport == leagues.Sport.HOCKEY:
+            return "NHL"
+        elif sport == leagues.Sport.BASEBALL:
+            return "MLB"
+        else:
+            logger.info(red(f"Unknown Grand Salami sport: {sport}"))
+    return utils.clean_league_name(
+        league_region + league_fixed.replace("College Basketball", "NCAA").replace("College Football", "NCAAF")
+    )
 
 
 def _parse_json_data(
@@ -231,7 +241,10 @@ def _parse_json_data(
     num_events = 0
     for group in json_data:
         league = _parse_league_name(group, sport)
-        if "Series Prices" in league:
+        if (
+            "Series Prices" in league
+            or "Series Betting" in league
+        ):
             continue
         for event_data in group["events"]:
             if sport == leagues.Sport.GOLF and "Match-Up" not in event_data["description"]:
@@ -365,7 +378,7 @@ def parse_lines(
     return output
 
 
-@cachetools.func.ttl_cache(maxsize=conf.CACHE_MAX_SIZE, ttl=30)
+@cachetools.func.ttl_cache(maxsize=conf.CACHE_MAX_SIZE, ttl=10)
 def get_event_data(web_url: str) -> list:
     """Get lines for a specific event."""
     # logger.debug(f"url not cached: {web_url}")
@@ -376,7 +389,7 @@ def get_event_data(web_url: str) -> list:
         cookies=bv.get_cookies_with_auth(),
     )
     if resp.status_code != 200:
-        raise ValueError(f"({resp.reason}) Failed to get event lines for {url}")
+        raise ValueError(f"({resp.reason}) {url.split('/')[-1]}")
     return resp.json()
 
 
@@ -397,6 +410,10 @@ def find_event_lines(
         matches = get_matching_lines(lines, alt_alert, logger, only_return_profitable, print_alert=False)
         output.extend([(match, alt_alert) for match in matches])
     #output.extend(get_matching_lines(lines, alert, logger, only_return_profitable))
+    # Sort by EV
+    output = sorted(
+        output, key=lambda x: odds.compute_ev_profit(int(x[0].last_odds), int(x[1].no_vig_price)), reverse=True
+    )
     return output
 
 
@@ -423,7 +440,7 @@ def get_event_lines(
         json_data = get_event_data(event.bovada_link)
         event_data = json_data[0]["events"][0]
     except Exception as e:
-        logger.error(f"Bad data for event: {event}, data={json_data} - {e}")
+        logger.error(f"Bad data:  {event} {e}")
         # event.bovada_link = None
         # session.commit()
         return []

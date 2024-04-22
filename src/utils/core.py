@@ -131,6 +131,10 @@ def _clean_doubles_name(name: str) -> str:
 
 def clean_name(name: str, sport: leagues.Sport) -> str:
     """Clean name for DB and for comparisons across books."""
+    # Remove "(X Games)" if at end of name
+    # i.e. "Away Goals (5 Games)" -> "Away Goals"
+    if name.endswith(" Games)"):
+        name = name.split("(")[0].strip()
     name = unidecode(name.replace(".", "").replace("1", ""))
     special_name = SPECIAL_TEAM_MAP.get(name)
     if special_name:
@@ -268,7 +272,9 @@ def clean_market(market: str, sport: leagues.Sport, verbose: Union[bool, int] = 
         or "1st Plate Appearance" in market
         or "When Will the Fight End" in market
         or "player to record" in market.lower()
-
+        or "To Score A Goal / Team To Win" in market
+        or "To Score A Goal/Team To Win" in market
+        or "Total Powerplay Goals" in market
         or "Who Will Score" in market
         or "Anytime Goalscorer" in market
         or "To Score A Goal In Each Period" in market
@@ -472,15 +478,98 @@ def clean_market(market: str, sport: leagues.Sport, verbose: Union[bool, int] = 
 
 def clean_league_name(league: str) -> str:
     league_fixed = (
-        league
+        unidecode(league)
+        .replace(".", "")
+        .replace("First", "1st")
+        .replace("Second", "2nd")
+        .replace("South West", "Southwest")
         .replace("- Women", "")
+        .replace(",", "")
         .replace(" - ", " ")
         .replace(" Corners", "")
         .replace(" Bookings", "")
         .replace(" Games", "")
         .replace(" Points", "")
         .replace(" Hits+Runs+Errors", "")
+        .replace("Professional", "Pro")
+        .replace("Femenina", "Women")
+        .replace(" Clausura", "")
+        .replace("Challenger ", "")
+        .replace(" Qualifiers", "")
+        .replace("QF", "")
+        .replace("  ", " ")
+        .replace("Arabian", "Arabia")
+        .replace("Australian", "Australia")
+        .replace("Austrian", "Austria")
+        .replace("Belgian", "Belgium")
+        .replace("Brazilian", "Brazil")
+        .replace("Bulgarian", "Bulgaria")
+        .replace("Canadian", "Canada")
+        .replace("Chilean", "Chile")
+        .replace("Chinese", "China")
+        .replace("Czech Republic", "Czech")
+        .replace("Colombian", "Colombia")
+        .replace("Croatian", "Croatia")
+        .replace("Danish", "Denmark")
+        .replace("Ecuadorian", "Ecuador")
+        .replace("Egyptian", "Egypt")
+        .replace("English", "England")
+        .replace("Estonian", "Estonia")
+        .replace("Finnish", "Finland")
+        .replace("French", "France")
+        .replace("Greek", "Greece")
+        .replace("Hungarian", "Hungary")
+        .replace("Indian", "India")
+        .replace("Indonesian", "Indonesia")
+        .replace("Irish", "Ireland")
+        .replace("Italian", "Italy")
+        .replace("Japanese", "Japan")
+        .replace("Korean", "Korea")
+        .replace("Latvian", "Latvia")
+        .replace("Lithuanian", "Lithuania")
+        .replace("Mexican", "Mexico")
+        .replace("Moroccan", "Morocco")
+        .replace("Netherlands", "Dutch")
+        .replace("Norwegian", "Norway")
+        .replace("Peruvian", "Peru")
+        .replace("Polish", "Poland")
+        .replace("Portuguese", "Portugal")
+        .replace("Romanian", "Romania")
+        .replace("Russian", "Russia")
+        .replace("Scottish", "Scotland")
+        .replace("Serbian", "Serbia")
+        .replace("Slovakian", "Slovakia")
+        .replace("Slovenian", "Slovenia")
+        .replace("South African", "South Africa")
+        .replace("Spanish", "Spain")
+        .replace("Swedish", "Sweden")
+        .replace("Swiss", "Switzerland")
+        .replace("Turkish", "Turkey")
+        .replace("Ukrainian", "Ukraine")
+        .replace("Uruguayan", "Uruguay")
+        .replace("Venezuelan", "Venezuela")
+        .replace("Vietnamese", "Vietnam")
+        .replace("Wales", "Welsh")
+        .replace("ATP ", "")
+        .replace("WTA ", "")
     ).strip()
+    league_subnames = [
+        "Argentina Liga Nacional",
+        "Austria Regionalliga",
+        "Cage Warriors",
+        "El Salvador Primera Division",
+        "Germany Oberliga",
+        "Guatemala Liga Nacional",
+        "Mexico Liga MX Women",
+        "Oeiras",
+        "Ostrava",
+        "Paraguay Primera Division"
+    ]
+    for subname in league_subnames:
+        if subname in league_fixed:
+            return subname
+    # Remove round indicators at the end like " R16"
+    league_fixed = re.sub(r" R\d+$", "", league_fixed)
     if league_fixed in LEAGUE_NAME_MAP:
         return LEAGUE_NAME_MAP[league_fixed]
     return league_fixed

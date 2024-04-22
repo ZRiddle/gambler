@@ -3,26 +3,32 @@ from src.utils import odds
 from src.const import Market
 from src.db import Line, PodAlert
 
-DEFAULT_BET_AMOUNT = 60
-GOOD_LEAGUE_MULTIPLIER = 1.5
+DEFAULT_BET_AMOUNT = 85
+GOOD_LEAGUE_MULTIPLIER = 1.3
 BET_MULT_BY_SPORT_ID = {
     1: 1.0,  # Soccer
     2: 0.6,  # Tennis
     3: 1.1,  # Basketball
     4: 0.9,  # Hockey
-    5: 1.1,  # Volleyball
+    5: 0.9,  # Volleyball
 }
 BOOK_MULTIPLIER = {
     1: 0.9,  # Bovada
-    3: 1.2,  # BetOnline
+    3: 1.6,  # BetOnline
     4: 1.4,  # Everygame - soft-banned :(
-    6: 0.9,  # BetWhale
-    7: 0.6,  # SBetting
+    6: 1.0,  # BetWhale
+    7: 1.05,  # SBetting
+}
+
+MIN_BET_LIMIT_BY_BOOK = {
+    1: 999,  # Bovada
+    4: 750,  # Everygame
+    6: 999,  # BetWhale
 }
 
 GOOD_LEAGUES = [
     # Basketball
-    "B League",
+    "Japan B League",
     "KBL",
     "NBA",
     "NBB",
@@ -36,6 +42,11 @@ GOOD_LEAGUES = [
     # Baseball
     "MLB",
     "MLB Spring Training",
+    "KBO",
+    "South Korea KBO League",
+
+    # Tennis
+    "Sarasota",
 
     # Hockey
     "NHL",
@@ -55,8 +66,6 @@ GOOD_LEAGUES = [
     "FA Cup",
     "FNL",
     "Indian Super League",
-    "J1 League",
-    "J2 League",
     "LaLiga 2",
     "League One",
     "Liga 1",
@@ -68,7 +77,6 @@ GOOD_LEAGUES = [
     "Premier League 2 U21",
     "Primera Division",
     "Queensland NPL Women",
-    "Serie C, Group B",
     "Superliga",
     "Super Lig",
     "Stars League",
@@ -93,21 +101,8 @@ def get_bet_amount(line: Line, alert: PodAlert) -> float:
     if not is_exact_value_match(line, alert):
         return 0
 
-    if line.last_odds > 500:
-        # Assume this is bad scraping
-        return 1.0
-
     ev = odds.compute_ev_profit(int(line.last_odds), int(alert.no_vig_price))
     amount = BET_MULT_BY_SPORT_ID.get(alert.sport_id, 1.0) * DEFAULT_BET_AMOUNT
-
-    # EveryGame Soccer spreads have a draw line...
-    if (
-        line.book_id == 4
-        and line.event.sport_id == 1
-        and line.market == Market.SPREAD
-        and float(line.value) <= 0
-    ):
-        return 0
 
     if line.market == Market.SPREAD and line.event.sport_id == 1:
         # Soccer spreads have sucked
@@ -118,57 +113,63 @@ def get_bet_amount(line: Line, alert: PodAlert) -> float:
 
     # Add multiplier based on limit. Higher limits mean more certainty
     if alert is not None and alert.bet_limit is not None and alert.bet_limit > 0:
-        if alert.bet_limit >= 5000:
-            amount *= 3.0
+        if MIN_BET_LIMIT_BY_BOOK.get(line.book_id, 0) > alert.bet_limit:
+            return 0
+        if alert.bet_limit >= 10000:
+            amount *= 4.6
+        elif alert.bet_limit >= 5000:
+            amount *= 3.5
         elif alert.bet_limit >= 3000:
             amount *= 2.5
         elif alert.bet_limit > 2500:
             amount *= 2.0
         elif alert.bet_limit >= 2000:
             amount *= 1.4
-        elif alert.bet_limit >= 1000:
-            amount *= 1.05
         elif alert.bet_limit <= 500:
-            amount *= 0.10
+            amount *= 0.05
         elif alert.bet_limit <= 850:
-            amount *= 0.20
+            amount *= 0.15
+        elif alert.bet_limit <= 1250:
+            amount *= 0.55
+        elif alert.bet_limit <= 1500:
+            amount *= 0.75
+
+    if line.last_odds > 500:
+        # Assume this is bad scraping
+        return 1.0
 
     # Add multiplier based on odds
     if line.last_odds >= 400:
-        amount *= 0.15
+        amount *= 0.1
     elif line.last_odds >= 350:
-        amount *= 0.3
+        amount *= 0.2
     elif line.last_odds >= 300:
-        amount *= 0.4
+        amount *= 0.3
     elif line.last_odds >= 250:
-        amount *= 0.7
+        amount *= 0.55
     elif line.last_odds >= 200:
-        amount *= 0.8
+        amount *= 0.75
     elif line.last_odds >= 150:
         amount *= 0.9
+    elif line.last_odds <= -150:
+        amount *= 1.5
     elif line.last_odds <= -110:
-        amount *= 1.3
+        amount *= 1.2
 
     # Add multiplier based on EV
-    if ev > 0.35:
+    if ev > 0.15:
         # Probably too good to be true
-        amount *= 0.3
-    elif ev > 0.20:
-        amount *= 1.33
-    elif ev > 0.16:
-        amount *= 1.3
-    elif ev > 0.12:
-        amount *= 1.25
+        amount *= 0.1
     elif ev > 0.08:
-        amount *= 1.2
+        amount *= 1.3
     elif ev > 0.06:
-        amount *= 1.15
+        amount *= 1.2
     elif ev > 0.04:
-        amount *= 1.1
-    elif ev <= 0.02:
-        amount *= 0.66
+        amount *= 1.15
     elif ev <= 0.01:
         amount *= 0.45
+    elif ev <= 0.02:
+        amount *= 0.66
     elif ev < 0.025:
         amount *= 0.70
 

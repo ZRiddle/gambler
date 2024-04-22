@@ -137,7 +137,7 @@ def print_bet_stats():
                 withdraws = sum(
                     conf.BOOK_WITHDRAWS.get(book_acc_name.lower(), conf.BOOK_WITHDRAWS.get(book_name.lower(), [0]))
                 )
-                if book_acc_name == "Bovada-0":
+                if book_acc_name in ["Bovada-0"]:
                     free_balance = 0
                     rollover_amount = 0
                 else:

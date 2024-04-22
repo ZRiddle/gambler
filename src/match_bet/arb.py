@@ -149,10 +149,10 @@ def run_once(
             .filter(
                 Event.start_date > dt.datetime.utcnow() + dt.timedelta(hours=n_hour_offset),
                 or_(
-                    # and_(Event.bovada_link.is_not(None), Event.everygame_link.is_not(None)),
+                    and_(Event.bovada_link.is_not(None), Event.everygame_link.is_not(None)),
                     # Assume betonline and sbetting are the same
-                    # and_(Event.bovada_link.is_not(None), Event.betonline_link.is_not(None)),
-                    # and_(Event.bovada_link.is_not(None), Event.betwhale_link.is_not(None)),
+                    and_(Event.bovada_link.is_not(None), Event.betonline_link.is_not(None)),
+                    and_(Event.bovada_link.is_not(None), Event.betwhale_link.is_not(None)),
                     and_(Event.betonline_link.is_not(None), Event.everygame_link.is_not(None)),
                     and_(Event.betonline_link.is_not(None), Event.betwhale_link.is_not(None)),
                     and_(Event.everygame_link.is_not(None), Event.betwhale_link.is_not(None)),

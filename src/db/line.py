@@ -55,5 +55,5 @@ class Line(Base, BaseMixin):
             id_str = f"{self.id}|"
         return (
             f"<Line({id_str}{event_name}|{self.period}|{self.market}|"
-            f"{self.name}|{self.value}|{self.last_odds}|{self.has_draw_line})>"
+            f"{self.name}|{self.value}|{self.last_odds}|{self.has_draw_line}|{self.game_id})>"
         )

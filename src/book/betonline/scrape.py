@@ -17,6 +17,7 @@ from src.book.betonline import logger
 from src.book.betonline import core as bo
 from src.db import get_session, Book, Sport, Event, Line, Team, PodAlert, get_matching_lines
 from src.pod import pod_scraper
+from src.utils import odds
 from src.utils.proxy import get_smart_proxy_dict
 from src.bet.browsers import get_browser, shutdown
 
@@ -187,8 +188,15 @@ def _parse_json_data(
             )
             if not new_event.name:
                 new_event.name = event_name
-            if not new_event.league:
-                new_event.league = league.league
+            league_fixed = utils.clean_league_name(league.league)
+            if league_fixed == "Grand Salami":
+                if league.sport == leagues.Sport.HOCKEY:
+                    league_fixed = "NHL"
+                elif league.sport == leagues.Sport.BASEBALL:
+                    league_fixed = "MLB"
+                else:
+                    logger.info(red(f"Unknown Grand Salami sport: {league.sport}"))
+            new_event.league = league_fixed
             new_event.betonline_link = link
             session.commit()
             output.append(new_event)
@@ -197,6 +205,8 @@ def _parse_json_data(
 
 
 def _get_event(game, sport):
+    if sport == leagues.Sport.BASEBALL:
+        return f"{utils.clean_name(game['HomeTeam'], sport)} vs {utils.clean_name(game['AwayTeam'], sport)}"
     return f"{utils.clean_name(game['AwayTeam'], sport)} vs {utils.clean_name(game['HomeTeam'], sport)}"
 
 
@@ -331,6 +341,10 @@ def find_event_lines(
         matches = get_matching_lines(lines, alt_alert, logger, only_return_profitable, print_alert=False)
         output.extend([(match, alt_alert) for match in matches])
     #output.extend(get_matching_lines(lines, alert, logger, only_return_profitable))
+    # Sort by EV
+    output = sorted(
+        output, key=lambda x: odds.compute_ev_profit(int(x[0].last_odds), int(x[1].no_vig_price)), reverse=True
+    )
     return output
 
 
@@ -363,7 +377,87 @@ def get_event_lines(
             lines.extend(parse_prop_lines(
                 session, prop_data, event, book, game_id, commit=commit, verbose=False,
             ))
+    if event.league == "MLB":
+        # MLB has extra prop lines
+        lines.extend(_get_mlb_extra_lines(session, event, book, commit=commit))
     return lines
+
+
+def _get_mlb_extra_lines(
+    session: Session,
+    event: Event,
+    book: Book,
+    commit: bool = False,
+    **kwargs,
+) -> List[Line]:
+    output = []
+    mlb_event_map = get_mlb_event_map()
+    for url_replace, alt_line_name in zip(
+        bo.ALT_BASEBALL_LINKS, ["adj-run-line", "alt-run-line", "r+h+e"]
+    ):
+        base_game_id = int(event.sbetting_link.split("/")[-1])
+        alt_game_id = mlb_event_map[base_game_id][alt_line_name]
+        if alt_game_id is None:
+            # logger.info(f"Missing {alt_line_name} for {event.name} - {base_game_id}")
+            continue
+        url = "https://sports.betonline.ag/sportsbook/baseball/{}/game/{}".format(
+            url_replace, alt_game_id
+        )
+        json_data = None
+        try:
+            json_data = get_event_data(url)
+            event_data = json_data["EventOffering"]["PeriodEvents"]
+        except:
+            event_offering = json_data.get('EventOffering') if json_data else None
+            logger.error(f"Bad MLB data for event: {url}, EventOffering={event_offering}")
+            continue
+        lines = parse_event_lines(
+            session, event_data, event, book, commit=commit, verbose=False, is_mlb_rhe=alt_line_name=="r+h+e",
+        )
+        output.extend(lines)
+    return output
+
+
+@cachetools.func.ttl_cache(maxsize=conf.CACHE_MAX_SIZE, ttl=60*60)
+def get_mlb_event_map():
+    # Get map of game id to the alt line game ids
+    output = {}
+    name_map = {}
+    mlb_league = _MenuLeague(
+        sport=leagues.Sport.BASEBALL,
+        league="mlb",
+        sport_str="baseball",
+        league_str="mlb",
+        url="https://sports.betonline.ag/sportsbook/baseball/mlb",
+    )
+    resp = _fetch_league_api(mlb_league)
+    json_data = resp.json()
+    for game in json_data["GameOffering"]["GamesDescription"]:
+        name_map[game["Game"]["HomeTeam"]] = game["Game"]["GameId"]
+        output[game["Game"]["GameId"]] = {
+            "adj-run-line": None,
+            "alt-run-line": None,
+            "r+h+e": None,
+        }
+    for league_name in ["adj-run-line", "alt-run-line", "r+h+e"]:
+        _league = _MenuLeague(
+            sport=leagues.Sport.BASEBALL,
+            league=league_name,
+            sport_str="baseball",
+            league_str=league_name,
+            url=f"https://sports.betonline.ag/sportsbook/baseball/{league_name}",
+        )
+        resp = _fetch_league_api(_league)
+        json_data = resp.json()
+        for game in json_data["GameOffering"]["GamesDescription"]:
+            base_game_id = name_map.get(game["Game"]["HomeTeam"])
+            game_id = game["Game"]["GameId"]
+            if not base_game_id:
+                logger.error(f"Missing game id for {game['Game']['HomeTeam']}")
+            else:
+                output[base_game_id][league_name] = game_id
+
+    return output
 
 
 def _get_event_payload_from_url(link: str) -> dict:
@@ -408,6 +502,7 @@ def parse_event_lines(
     match_event: Event,
     book: Book,
     commit: bool = False,
+    is_mlb_rhe: bool = False,
     verbose: bool = False,
 ) -> List[Line]:
     """Parse lines for event."""
@@ -450,6 +545,8 @@ def parse_event_lines(
                 )
             else:
                 line_name = utils.clean_name(row[1], sport)
+            if is_mlb_rhe:
+                market_name = const.Market.TOTAL_HRE
             if commit:
                 new_line = Line.get_or_create(
                     session,

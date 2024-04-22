@@ -1,5 +1,6 @@
 from src import const
 from src.db import Line
+from src.book.sbetting import logger
 
 
 def build_payload(line: Line, amount: float, use_free_play: bool = False) -> dict:
@@ -11,7 +12,7 @@ def build_payload(line: Line, amount: float, use_free_play: bool = False) -> dic
     if line.value is not None:
         value = float(line.value)
     over_under = 0
-    if line.market == "Total":
+    if "Total" in line.market:
         over_under = 1 if line.name == "Over" else 2
 
     if "-" in str(line.outcome_id):
@@ -55,18 +56,55 @@ def build_payload(line: Line, amount: float, use_free_play: bool = False) -> dic
     }
 
 
+def build_addline_payload(line: Line) -> dict:
+    """Build payload to place a bet."""
+    value = 0
+    if line.value is not None:
+        value = float(line.value)
+    over_under = 0
+    if "Total" in line.market:
+        over_under = 1 if line.name == "Over" else 2
+
+    if "-" in str(line.outcome_id):
+        market_id, outcome_id = line.outcome_id.split("-")
+    else:
+        market_id = 1
+        outcome_id = line.outcome_id
+    wager_type = _get_wager_type(line.market)
+    return {
+        "newPick": {
+            "line": {
+                "eventId": line.game_id,
+                "marketId": market_id,  # Always 1?
+                "selectionId": outcome_id,
+                "periodId": _get_period_id(line.period, line.event.sport_id),
+                "wagerType": wager_type,
+                "overUnder": over_under,
+                "marketType": 0,  # Always 0?
+                "source": 3,  # Always 3 (Desktop)
+            },
+            "odds": line.last_odds,
+            "points": value,
+        },
+        "lines": [],
+        "parlay": {"picks": []},
+        "teaser": {"picks": []},
+        "ifbet": {"picks": [], "ifBetOptionSelected": 0}, "reverse": {"picks": []}
+    }
+
+
 def _get_wager_type(market_name) -> int:
     """Get market id."""
     if market_name in [const.Market.SPREAD, const.Market.SET_SPREAD]:
         return 1
     if market_name in [const.Market.MONEYLINE]:
         return 2
-    if market_name == const.Market.TOTAL:
+    if market_name in [const.Market.TOTAL, const.Market.TOTAL_HRE]:
         return 3
     if "Total - " in market_name:
         # Team Total
         return 4
-    # raise ValueError(f"Unknown market name: {market_name}")
+    logger.info(f"Unknown market name: {market_name}")
     return 2
 
 

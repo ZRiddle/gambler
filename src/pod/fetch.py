@@ -6,7 +6,7 @@ from typing import List
 from sqlalchemy import or_, and_
 from sqlalchemy.orm import Session
 
-from src.bet.utils import red, green
+from src.bet.utils import red, green, yellow
 from src.db import Event, PodAlert, get_session, Team
 from src import pod, bet_amount, async_fcns
 from src.pod import maps
@@ -55,13 +55,16 @@ def _parse_alerts(new_alerts: List[dict], session: Session, place_bets: bool = F
             bw_color = green if match.betwhale_link else red
             sb_color = green if match.sbetting_link else red
             info_str = f"[{bv_color('BV')}|{bo_color('BO')}|{eg_color('EG')}|{bw_color('BW')}|{sb_color('SB')}]"
+            match_str = match.__repr__()
+            if score < 5:
+                match_str = yellow(match_str)
             if score > conf.MIN_EVENT_MATCH_SCORE:
-                pod.logger.info(f"  - Match ({score}) {info_str} {match}")
+                pod.logger.info(f"{info_str} {match_str} ({score:.4f}) ")
                 for site_name, find_lines_fcn in maps.FIND_LINES_FCN_BY_BOOK.items():
                     try:
                         lines = find_lines_fcn(session, match, new_alert, only_return_profitable=True)
                     except Exception as e:
-                        pod.logger.error(f"Failed to find lines for {site_name}: {e}")
+                        pod.logger.error(red(f"Failed to find lines for {site_name}: {e}"))
                         continue
                     if place_bets and len(lines) > 0:
                         for line in lines:
@@ -74,8 +77,17 @@ def _parse_alerts(new_alerts: List[dict], session: Session, place_bets: bool = F
                             bet_fcn = maps.BET_FCN_BY_BOOK.get(line.book.name.lower())
                             amount = bet_amount.get_bet_amount(line, line_alert)
                             if amount <= 0:
-                                pod.logger.info(f"  - $0 bet amount for {line.book.name}. Skipping.")
+                                pod.logger.info(f"      $0 bet amount for {line.book.name}. Skipping.")
                                 continue
+                            if len(lines) > 3:
+                                if line_alert.bet_limit < 2500:
+                                    # Reduce bet amount for multiple lines
+                                    new_amount = round(amount / (len(lines) - 2) * 1.5, 2)
+                                    pod.logger.info(
+                                        f"      Multiple lines. Reducing bet amount from ${amount} -> ${new_amount}"
+                                    )
+                                    amount = new_amount
+
                             if bet_fcn:
                                 bet_fcn(
                                     session,
@@ -130,7 +142,7 @@ def find_matching_events(session: Session, alert: PodAlert) -> List[tuple[Event,
 
 def score_match(match: Event, alert: PodAlert, team1_name: str, team2_name: str) -> float:
     """Score a match."""
-    home, away = alert.event_name.split(" vs ")
+    home, away = match.name.split(" vs ")
     score = 0
     # If it starts at the same time then +2
     # within 2h
@@ -138,7 +150,8 @@ def score_match(match: Event, alert: PodAlert, team1_name: str, team2_name: str)
         score += 2.1
     # Score based on home team
     if home.lower() == team1_name.lower() or home.lower() == team2_name.lower():
-        score += 1
+        #print(home.lower(), "|", team1_name.lower(), team2_name.lower())
+        score += 1.01
     elif (
         home.lower() in team1_name.lower() or
         team1_name.lower() in home.lower() or
@@ -148,7 +161,8 @@ def score_match(match: Event, alert: PodAlert, team1_name: str, team2_name: str)
         score += 0.5
     # Score based on away team
     if away.lower() == team1_name.lower() or away.lower() == team2_name.lower():
-        score += 1
+        #print(away.lower(), "|", team1_name.lower(), team2_name.lower())
+        score += 1.001
     elif (
         away.lower() in team1_name.lower() or
         team1_name.lower() in away.lower() or
@@ -160,9 +174,9 @@ def score_match(match: Event, alert: PodAlert, team1_name: str, team2_name: str)
     alert_league = alert.league.lower() if alert.league else "NA_ALERT_LEAGUE"
     match_league = match.league.lower() if match.league else "NA_MATCH_LEAGUE"
     if alert_league == match_league:
-        score += 1
+        score += 1.0001
     elif alert_league in match_league or match_league in alert_league:
-        score += 1
+        score += 0.6002
 
     return score
 
@@ -175,7 +189,10 @@ def run(place_bets: bool = False, sleep_time: int = conf.CHECK_ALERT_SECONDS):
     while True:
         if time.time() - time_since_auth >= conf.RE_AUTH_MINUTES*60:
             time_since_auth = time.time()
-            src.book.bovada.txn_history.validate(n_pages=1, verbose=False)
+            try:
+                src.book.bovada.txn_history.validate(n_pages=1, verbose=False)
+            except:
+                pass
             for site, auth_fcn in maps.SITE_AUTH_FCN.items():
                 try:
                     auth_fcn()
@@ -188,7 +205,8 @@ def run(place_bets: bool = False, sleep_time: int = conf.CHECK_ALERT_SECONDS):
             async_fcns.scrape(src.book.everygame.SITE_NAME.lower(), all_sports=True)
             async_fcns.scrape(src.book.betonline.SITE_NAME.lower(), all_sports=True)
             async_fcns.scrape(src.book.sbetting.SITE_NAME.lower(), all_sports=True)
-            async_fcns.scrape(src.book.bovada.SITE_NAME.lower(), all_sports=True)
+            if conf.Bovada.IS_ACTIVE:
+                async_fcns.scrape(src.book.bovada.SITE_NAME.lower(), all_sports=True)
         try:
             if get_alerts(place_bets):
                 time_since_log = time.time()

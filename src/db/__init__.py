@@ -14,6 +14,8 @@ from src.db.sport import Sport
 from src.db.team import Team
 from src.db.pod_alert import PodAlert
 
+_LINE_NAME_LEN = 15
+
 _ALL_BOOKS = [
     "Bovada",
     "BetUS",
@@ -109,7 +111,7 @@ def get_matching_lines(
         f"[{alert.market}]  \t{value_txt}\t"
         f"{price} "
         f"| {alert.period.rjust(4)} "
-        f"| {alert.outcome} | Starts in {mins_until_game:.1f}m | ${alert.bet_limit}"
+        f"| {alert.outcome.rjust(_LINE_NAME_LEN)} | Starts in {mins_until_game:.1f}m | ${alert.bet_limit:,.0f}"
     )
     alert_logged = False
     if print_alert:
@@ -117,7 +119,6 @@ def get_matching_lines(
         logger.info(alert_log)
     matching_lines = []
     for line in lines:
-
         is_match = (
             line.market == alert.market
             and line.period == alert.period
@@ -141,10 +142,23 @@ def get_matching_lines(
                     logger.info(alert_log)
             if print_alert or ev > 0:
                 logger.info(
-                    green(f"[{line.market}]  {value_txt}\t{odds_text} | {line.period.rjust(4)} | {line.name} | {ev*100:.1f}%")
+                    green(
+                        f"[{line.market}]  {value_txt}\t{odds_text} "
+                        f"| {line.period.rjust(4)} | {line.name.rjust(_LINE_NAME_LEN)} | {ev*100:.1f}%"
+                    )
                 )
             if only_return_profitable and ev < conf.MIN_PROFIT_PERCENT:
                 continue
+            if only_return_profitable:
+                # Filter out low lift/limits
+                if alert.bet_limit <= 750 and ev < 0.04:
+                    continue
+                elif alert.bet_limit <= 1000 and ev < 0.025:
+                    continue
+                elif alert.bet_limit <= 1250 and ev < 0.0175:
+                    continue
+                elif alert.bet_limit <= 2000 and ev < 0.011:
+                    continue
             matching_lines.append(line)
         elif (
             not only_show_good_matches
