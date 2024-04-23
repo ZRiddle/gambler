@@ -102,7 +102,7 @@ def place_bet(
         new_bet.fail_reason = resp_json.get("errors", [{}])[0].get("description")
         session.commit()
         logger.error(red(f"Likely failure to place bet: {resp_json.get('errors')[0]['description']}"))
-        logger.error(f"Bet failed: {new_bet}")
+        logger.error(cyan(f"Bet failed: {new_bet}"))
         return new_bet
 
     new_bet.bet_id = _parse_bet_id_from_response(resp)

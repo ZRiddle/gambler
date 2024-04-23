@@ -53,9 +53,9 @@ def _fetch_events() -> List[dict]:
     else:
         resp = scraper.get(bw.EVENTS_URL)
     if resp.status_code != 200:
-        logger.error(f"Failed to get events: {resp.status_code} - {resp.text}")
+        logger.error(f"Failed to get events: {resp.status_code} - {resp.text[:50]}")
         # raise error to avoid caching bad data
-        raise ValueError(f"Failed to get events: {resp.status_code} - {resp.text}")
+        raise ValueError(f"Failed to get events: {resp.status_code} - {resp.text[:50]}")
     return resp.json()
 
 
@@ -188,7 +188,9 @@ def _parse_events(
                 global_id=row["id"],
             )
             if not new_event.name:
-                if sport in [leagues.Sport.SOCCER]:
+                if sport in [
+                    leagues.Sport.SOCCER, leagues.Sport.VOLLEYBALL,
+                ]:
                     new_event.name = f"{team1.name} vs {team2.name}"
                 else:
                     new_event.name = f"{team2.name} vs {team1.name}"
@@ -304,8 +306,8 @@ def get_data_by_tournament_id(tournament_id: int) -> Dict[int, dict]:
     )
 
     if resp.status_code != 200:
-        logger.error(f"Failed to get event: {tournament_id} - {resp.status_code} - {resp.text}")
-        raise ValueError(f"Failed to get event: {tournament_id} - {resp.status_code} - {resp.text} - {resp.url}")
+        logger.error(f"Failed to get event: {tournament_id} - {resp.status_code} - {resp.text[:30]}")
+        raise ValueError(f"Failed to get event: {tournament_id} - {resp.status_code} - {resp.text[:30]} - {resp.url}")
     data = resp.json()  # List of dicts of games
     return {game["ID"]: game for game in data}
 
@@ -323,13 +325,13 @@ def get_data_by_game(game_id: int) -> dict:
         proxies = proxies,
     )
     if resp.status_code == 429:
-        logger.error(f"Rate limited: {resp.status_code} - {resp.text}")
+        logger.error(f"Rate limited: {resp.status_code} - {resp.text[:50]}")
         time.sleep(3)
-        raise ValueError(f"Rate limited: {resp.status_code} - {resp.text}")
+        raise ValueError(f"Rate limited: {resp.status_code} - {resp.text[:50]}")
 
     if resp.status_code != 200:
-        # logger.error(f"Failed to get game data: {game_id} - {resp.status_code} - {resp.text}")
-        raise ValueError(f"Failed to get game data: {game_id} - {resp.status_code} - {resp.text[:100]}")
+        # logger.error(f"Failed to get game data: {game_id} - {resp.status_code} - {resp.text[:50]}")
+        raise ValueError(f"Failed to get game data: {game_id} - {resp.status_code} - {resp.text[:50]}")
     return resp.json()[0]
 
 

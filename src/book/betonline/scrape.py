@@ -377,10 +377,51 @@ def get_event_lines(
             lines.extend(parse_prop_lines(
                 session, prop_data, event, book, game_id, commit=commit, verbose=False,
             ))
-    if event.league == "MLB":
-        # MLB has extra prop lines
-        lines.extend(_get_mlb_extra_lines(session, event, book, commit=commit))
-    return lines
+        if event.league == "NHL" and "Home" in event.name and "Away" in event.name:
+            last_line_market = lines[-1].market if lines else None
+            lines.extend(
+                _get_grand_salami_extra_lines(session, event, book, last_market=last_line_market, commit=commit)
+            )
+        if event.league == "MLB":
+            if "Home" in event.name and "Away" in event.name:
+                last_line_market = lines[-1].market if lines else None
+                lines.extend(
+                    _get_grand_salami_extra_lines(session, event, book, last_market=last_line_market, commit=commit)
+                )
+            else:
+                # MLB has extra prop lines
+                lines.extend(_get_mlb_extra_lines(session, event, book, commit=commit))
+        return lines
+
+
+def _get_grand_salami_extra_lines(
+    session: Session,
+    event: Event,
+    book: Book,
+    last_market: str = None,
+    commit: bool = False,
+    **kwargs,
+) -> List[Line]:
+    output = []
+    # We want to subtract 1 from the game id to get the moneyline lines
+    base_url, game_id = event.sbetting_link.rsplit("/", 1)
+    if last_market == const.Market.MONEYLINE:
+        # Add 1 to game id for MoneyLines
+        url = f"{base_url}/{int(game_id) + 1}"
+    else:
+        url = f"{base_url}/{int(game_id) - 1}"
+    json_data = None
+    try:
+        json_data = get_event_data(url)
+        event_data = json_data["EventOffering"]["PeriodEvents"]
+        lines = parse_event_lines(
+            session, event_data, event, book, commit=commit, verbose=False,
+        )
+        output.extend(lines)
+    except:
+        event_offering = json_data.get('EventOffering') if json_data else None
+        logger.error(f"Bad Grand Salami data for event: {url}, EventOffering={event_offering}")
+    return output
 
 
 def _get_mlb_extra_lines(

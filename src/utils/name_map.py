@@ -235,6 +235,7 @@ MATCHES_TO_REMOVE = [
     "gck",
     "gif",
     "gks",
+    "hbc",
     "hbw",
     "hcc",
     "hfc",
@@ -465,7 +466,9 @@ LEAGUE_NAME_MAP = {
     "College Baseball": "NCAA Baseball",
     "Colombia Primera A Apertura": "Colombia Primera A",
     "Colombia Copa Colombia": "Colombia Cup",
+    "CONMEBOL Copa Libertadores": "Copa Libertadores",
     "Copa Argentina": "Argentina Cup",
+    "Coppa Italia": "Italy Cup",
 
     "Denmark 1st Division": "Denmark Division 1",
     "Denmark Denmark Series": "Denmark Series",
@@ -473,7 +476,7 @@ LEAGUE_NAME_MAP = {
     "Dutch Women Eredivisie": "Dutch Eredivisie Women",
 
     "England BBL Championship": "England BBL",
-    "England League 1": "England League One",
+    "England League One": "England League 1",
     "England British Basketball League": "England BBL",
     "England FA Women's Super League": "England Super League",
     "England Southern Premier League Center": "England Southern Premier League",
@@ -510,6 +513,7 @@ LEAGUE_NAME_MAP = {
     "Ireland LOI Premier Division": "Ireland Premier",
     "Ireland LOI 1st Division": "Ireland Division 1",
     "Ireland Premier Division": "Ireland Premier",
+    "Italy Coppa Italia": "Italy Cup",
     "Italy Italy Superlega": "Italy SuperLega",
     "Italy Lega A": "Italy Serie A",
 
@@ -582,7 +586,7 @@ LEAGUE_NAME_MAP = {
 
     "United Football League": "UFL",
     "United States US Open Cup": "USA Open Cup",
-    "United States USL League One": "USA USL League One",
+    "United States USL League One": "USA USL League 1",
     "United States USL Championship": "USL Championship",
     "Uruguay Liga Uruguaya": "Uruguay Liga",
     "USA MLS Next Pro League": "United States MLS Next Pro",

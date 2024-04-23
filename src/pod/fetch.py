@@ -1,7 +1,7 @@
 """Fetch recent alerts and save them to DB."""
 import datetime as dt
 import time
-from typing import List
+from typing import List, Union
 
 from sqlalchemy import or_, and_
 from sqlalchemy.orm import Session
@@ -17,11 +17,13 @@ import src.book.bovada.scrape
 import src.book.everygame.scrape
 import src.book.sbetting.scrape
 
+_MIN_BET_LIMIT_FOR_RERUN = 1500
+
 
 def get_alerts(place_bets: bool = False) -> bool:
     """Get recent alerts and save them to db."""
     with get_session() as session:
-        last_id = PodAlert.get_last_id(session) or pod.LAST_ALERT_ID
+        last_id = PodAlert.get_last_id(session) or None
         new_alerts = pod.get_alerts(last_id)
         if len(new_alerts) == 0:
             return False
@@ -30,22 +32,37 @@ def get_alerts(place_bets: bool = False) -> bool:
     return True
 
 
-def _parse_alerts(new_alerts: List[dict], session: Session, place_bets: bool = False):
+def rerun_high_limit_alerts(min_bet_limit=_MIN_BET_LIMIT_FOR_RERUN):
+    """Rerun high limit alerts."""
+    with get_session() as session:
+        new_alerts = PodAlert.get_alerts_by_bet_limit(session, min_bet_limit)
+        if len(new_alerts) == 0:
+            return False
+        new_alerts = new_alerts[:10]
+        pod.logger.info(f"Re-running {len(new_alerts)} alerts")
+        _parse_alerts(new_alerts, session, place_bets=True)
+    return True
+
+
+def _parse_alerts(new_alerts: Union[List[dict], List[PodAlert]], session: Session, place_bets: bool = False):
     for alert in new_alerts:
-        alert_id = alert["id"]
-        if PodAlert.get_by_id(session, alert_id):
-            pod.logger.info(f"Alert {alert_id} already exists")
-            continue
-        new_alert = PodAlert.create_from_dict(session, alert)
-        if not new_alert:
-            continue  # Skip test alerts
-        pod.logger.info(f"Saving new alert {new_alert}")
-        if (
-            dt.datetime.utcfromtimestamp(new_alert.game_start_timestamp / 1000)
-            < (dt.datetime.utcnow() - dt.timedelta(minutes=5))
-        ):
-            pod.logger.info(f"Game is already over. Skipping match finding.")
-            continue
+        if isinstance(alert, dict):
+            alert_id = alert["id"]
+            if PodAlert.get_by_id(session, alert_id):
+                pod.logger.info(f"Alert {alert_id} already exists")
+                continue
+            new_alert = PodAlert.create_from_dict(session, alert)
+            if not new_alert:
+                continue  # Skip test alerts
+            pod.logger.info(f"Saving new alert {new_alert}")
+            if (
+                dt.datetime.utcfromtimestamp(new_alert.game_start_timestamp / 1000)
+                < (dt.datetime.utcnow() - dt.timedelta(minutes=5))
+            ):
+                pod.logger.info(f"Game is already over. Skipping match finding.")
+                continue
+        else:
+            new_alert = alert
 
         matches = find_matching_events(session, new_alert)
         for match, score in matches:
@@ -215,6 +232,11 @@ def run(place_bets: bool = False, sleep_time: int = conf.CHECK_ALERT_SECONDS):
         if time.time() - time_since_log >= conf.CLI_PRINT_MINUTES*60:
             pod.logger.info("Still running...")
             time_since_log = time.time()
+            try:
+                rerun_high_limit_alerts()
+            except Exception as e:
+                pod.logger.error(red(f"Failed to rerun high limit alerts: {e}"))
+
         time.sleep(sleep_time)
 
 

@@ -267,10 +267,18 @@ def _parse_json_data(
                 sport_id=sport_id,
                 team1_id=team1.id,
                 team2_id=team2.id,
+                bovada_event_id=str(event_data["id"]),
             )
             new_event.name = event_name
             new_event.league = league
-            new_event.bovada_link = bv.WEBSITE_URL.format(event_data.get("link"))
+            bv_link = bv.WEBSITE_URL.format(event_data.get("link"))
+            if new_event.bovada_link is not None and new_event.bovada_link != bv_link:
+                logger.info(
+                    f"Updated link for {new_event.name}: "
+                    f"{new_event.bovada_link.split('/')[-1]} -> "
+                    f"{bv_link.split('/')[-1]}"
+                )
+            new_event.bovada_link = bv_link
             session.commit()
             if _SCRAPE_LINES:
                 output.extend(parse_lines(session, event_data, new_event, book))

@@ -31,13 +31,28 @@ Response looks like this:
 import datetime as dt
 from typing import List
 
-from sqlalchemy import Column, DateTime, Integer, String, Float, ForeignKey
+from sqlalchemy import Column, DateTime, Integer, String, Float, ForeignKey, text
 from sqlalchemy.orm import relationship, backref
 
 from src.bet.utils import red
 from src.db import Base, BaseMixin, Sport
 from src import leagues, utils, const
 from src.utils import odds
+
+_BET_LIMIT_QRY = """
+with t1 as (
+    select pod_event_id, max(pod_id) max_pod_id, max(id) max_id
+    from pod_alert
+    where pod_id is not null
+        and game_start_timestamp/1000 >= cast(strftime('%s', CURRENT_TIMESTAMP) as integer)
+    group by pod_event_id
+)
+select distinct max_id
+from pod_alert p left join t1 on p.pod_event_id = t1.pod_event_id
+where bet_limit >= {min_bet_limit}
+    and game_start_timestamp/1000 >= cast(strftime('%s', CURRENT_TIMESTAMP) as integer)
+order by game_start_timestamp
+"""
 
 
 class PodAlert(Base, BaseMixin):
@@ -90,6 +105,14 @@ class PodAlert(Base, BaseMixin):
     def get_by_id(cls, session, pod_id):
         """Get pod alert by id."""
         return session.query(cls).filter(cls.pod_id == pod_id).first()
+
+    @classmethod
+    def get_alerts_by_bet_limit(cls, session, min_bet_limit: int = 2000) -> List["PodAlert"]:
+        """Get alerts by bet limit."""
+        alert_ids = [
+            x[0] for x in session.execute(text(_BET_LIMIT_QRY.format(min_bet_limit=min_bet_limit))).all()
+        ]
+        return session.query(PodAlert).filter(PodAlert.id.in_(alert_ids)).all()
 
     @classmethod
     def create_from_dict(cls, session, alert: dict):

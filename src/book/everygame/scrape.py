@@ -79,14 +79,20 @@ def fetch_leagues(sport: leagues.Sport) -> List[_League]:
 def _clean_mlb_team_name(team_name: str) -> str:
     # MLB has a special format and we need to map the acronyms
     # LAA (P Sandoval) -> Los Angeles Angels
-     name = MLB_ACCRONYM_MAP.get(team_name[:3].strip())
-     if not name:
-         logger.error(red(f"Failed to map MLB team: {team_name}"))
-         name = team_name
-     return utils.clean_name(name, leagues.Sport.BASEBALL)
+    if team_name in ["Away Team Runs", "Home Team Runs"]:
+        return team_name
+    name = MLB_ACCRONYM_MAP.get(team_name[:3].strip())
+    if not name:
+        logger.error(red(f"Failed to map MLB team: {team_name}"))
+        name = team_name
+    return utils.clean_name(name, leagues.Sport.BASEBALL)
 
 
 def _clean_event_name(event: str, sport: leagues.Sport, league_name: str) -> str:
+    if league_name == "MLB Grand Pepperoni":
+        event = "Home Runs vs Away Runs"
+    if league_name == "NHL Grand Salami":
+        event = "Home Goals vs Away Goals"
     sep = " v "
     if " vs " in event:
         sep = " vs "
