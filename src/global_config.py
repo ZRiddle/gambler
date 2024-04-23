@@ -6,7 +6,7 @@ RE_AUTH_MINUTES = 12  # Re-check authentications every X minutes
 CLI_PRINT_MINUTES = 2  # Print CLI every X minutes if no new alerts
 CHECK_ALERT_SECONDS = 3  # Check for new alerts every X seconds
 MIN_EVENT_MATCH_SCORE = 3.2  # Min score for an alert to be considered a match
-MIN_PROFIT_PERCENT = 0.0099  # Min profit percent to place a bet
+MIN_PROFIT_PERCENT = 0.0085  # Min profit percent to place a bet
 
 GLOBAL_MAX_BET = 450  # Max bet amount
 

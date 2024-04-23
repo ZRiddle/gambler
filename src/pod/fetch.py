@@ -56,7 +56,7 @@ def _parse_alerts(new_alerts: List[dict], session: Session, place_bets: bool = F
             sb_color = green if match.sbetting_link else red
             info_str = f"[{bv_color('BV')}|{bo_color('BO')}|{eg_color('EG')}|{bw_color('BW')}|{sb_color('SB')}]"
             match_str = match.__repr__()
-            if score < 5:
+            if score < 5.1:
                 match_str = yellow(match_str)
             if score > conf.MIN_EVENT_MATCH_SCORE:
                 pod.logger.info(f"{info_str} {match_str} ({score:.4f}) ")
@@ -80,7 +80,7 @@ def _parse_alerts(new_alerts: List[dict], session: Session, place_bets: bool = F
                                 pod.logger.info(f"      $0 bet amount for {line.book.name}. Skipping.")
                                 continue
                             if len(lines) > 3:
-                                if line_alert.bet_limit < 2500:
+                                if line_alert.bet_limit <= 10000:
                                     # Reduce bet amount for multiple lines
                                     new_amount = round(amount / (len(lines) - 2) * 1.5, 2)
                                     pod.logger.info(
@@ -176,7 +176,7 @@ def score_match(match: Event, alert: PodAlert, team1_name: str, team2_name: str)
     if alert_league == match_league:
         score += 1.0001
     elif alert_league in match_league or match_league in alert_league:
-        score += 0.6002
+        score += 0.9002
 
     return score
 

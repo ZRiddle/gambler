@@ -482,10 +482,13 @@ def clean_league_name(league: str) -> str:
         .replace(".", "")
         .replace("First", "1st")
         .replace("Second", "2nd")
+        .replace(" Two", " 2")
         .replace("South West", "Southwest")
+        .replace("SuperLiga", "Superliga")
         .replace("- Women", "")
         .replace(",", "")
         .replace(" - ", " ")
+        .replace("EHF ", "")
         .replace(" Corners", "")
         .replace(" Bookings", "")
         .replace(" Games", "")
@@ -510,6 +513,7 @@ def clean_league_name(league: str) -> str:
         .replace("Czech Republic", "Czech")
         .replace("Colombian", "Colombia")
         .replace("Croatian", "Croatia")
+        .replace("Cypriot", "Cyprus")
         .replace("Danish", "Denmark")
         .replace("Ecuadorian", "Ecuador")
         .replace("Egyptian", "Egypt")
@@ -520,6 +524,7 @@ def clean_league_name(league: str) -> str:
         .replace("Greek", "Greece")
         .replace("Hungarian", "Hungary")
         .replace("Indian", "India")
+        .replace("India India", "India")
         .replace("Indonesian", "Indonesia")
         .replace("Irish", "Ireland")
         .replace("Italian", "Italy")
@@ -557,13 +562,14 @@ def clean_league_name(league: str) -> str:
         "Argentina Liga Nacional",
         "Austria Regionalliga",
         "Cage Warriors",
+        "Egypt 2nd Division",
         "El Salvador Primera Division",
+        "France LNB",
         "Germany Oberliga",
         "Guatemala Liga Nacional",
-        "Mexico Liga MX Women",
         "Oeiras",
         "Ostrava",
-        "Paraguay Primera Division"
+        "Paraguay Primera Division",
     ]
     for subname in league_subnames:
         if subname in league_fixed:

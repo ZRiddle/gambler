@@ -4,6 +4,7 @@ import click
 
 from src import db, async_fcns
 from src.book.bovada import txn_history
+from src.book.betwhale import core as bw
 from src.db.cleanup import find_similar_teams
 from src.match_bet import arb
 from src.report import stats
@@ -182,6 +183,12 @@ def bet_stats(
 def clean(sport_id: int):
     find_similar_teams(sport_id=sport_id)
 
+
+@main.command("bw")
+@click.argument("auth_token", type=str)
+def bw_auth(auth_token: str):
+    """Update BetWhale auth token easily"""
+    bw.update_auth_token(auth_token)
 
 
 @main.group("db")

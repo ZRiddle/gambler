@@ -417,6 +417,7 @@ MARKET_MAP: Dict[str, str] = {
     "player stolen bases": "",
     "pitcher strikeouts": "",
     "player sent off": "",
+    "first quarter winner / match winner parlay": "",
     "caitlin clark specials": "",
     "lift the trophy": "",
     "which team will win the final": "",

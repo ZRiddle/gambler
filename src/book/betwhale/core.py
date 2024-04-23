@@ -64,6 +64,16 @@ def clear_auth_token():
     _AUTH_DATA = None
 
 
+def update_auth_token(auth_token: str):
+    """Read auth data and update '.ASPXAUTH'."""
+    clear_auth_token()
+    with open(_AUTH_TOKEN_FILEPATH, "r") as f:
+        auth_data = json.load(f)
+    auth_data[".ASPXAUTH"] = auth_token
+    with open(_AUTH_TOKEN_FILEPATH, "w") as f:
+        json.dump(auth_data, f)
+    logger.info(f"Updated '.ASPXAUTH'")
+
 def refresh_auth_if_bad(force: bool = False):
     """Refresh auth token if it's bad."""
     clear_auth_token()

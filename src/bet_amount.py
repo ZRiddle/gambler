@@ -21,8 +21,8 @@ BOOK_MULTIPLIER = {
 }
 
 MIN_BET_LIMIT_BY_BOOK = {
-    1: 999,  # Bovada
-    4: 750,  # Everygame
+    1: 500,  # Bovada
+    4: 500,  # Everygame
     6: 999,  # BetWhale
 }
 
@@ -97,9 +97,14 @@ def is_exact_value_match(line: Line, alert: PodAlert) -> bool:
 
 def get_bet_amount(line: Line, alert: PodAlert) -> float:
     """Get bet amount."""
-    # Add multiplier based on difference from value
     if not is_exact_value_match(line, alert):
         return 0
+
+    if line.last_odds > 500:
+        # Assume this is bad scraping
+        if line.book_id == 6:
+            return 0
+        return 1.0
 
     ev = odds.compute_ev_profit(int(line.last_odds), int(alert.no_vig_price))
     amount = BET_MULT_BY_SPORT_ID.get(alert.sport_id, 1.0) * DEFAULT_BET_AMOUNT
@@ -133,10 +138,6 @@ def get_bet_amount(line: Line, alert: PodAlert) -> float:
             amount *= 0.55
         elif alert.bet_limit <= 1500:
             amount *= 0.75
-
-    if line.last_odds > 500:
-        # Assume this is bad scraping
-        return 1.0
 
     # Add multiplier based on odds
     if line.last_odds >= 400:

@@ -151,13 +151,15 @@ def get_matching_lines(
                 continue
             if only_return_profitable:
                 # Filter out low lift/limits
-                if alert.bet_limit <= 750 and ev < 0.04:
+                if alert.bet_limit <= 750 and ev < 0.05:
                     continue
-                elif alert.bet_limit <= 1000 and ev < 0.025:
+                elif alert.bet_limit <= 1000 and ev < 0.033:
                     continue
-                elif alert.bet_limit <= 1250 and ev < 0.0175:
+                elif alert.bet_limit <= 1250 and ev < 0.025:
                     continue
-                elif alert.bet_limit <= 2000 and ev < 0.011:
+                elif alert.bet_limit < 2000 and ev < 0.015:
+                    continue
+                elif alert.bet_limit <= 3500 and ev < 0.01:
                     continue
             matching_lines.append(line)
         elif (

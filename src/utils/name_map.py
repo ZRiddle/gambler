@@ -2,6 +2,7 @@
 #
 NAME_MAP = {
     "Azzurri": "Blues",
+    "Baladiyat": "Baladiyet",
     "Bney": "Bnei",
     "Boraas": "Boras",
     "Brugge": "Bruges",
@@ -52,6 +53,7 @@ NAME_MAP = {
     "Saint": "St",
     "Sektzia": "Sektzia",
     "Sektzya": "Sektzia",
+    "Shabbab": "Shabab",
     "Shfaram": "Shefaram",
     "Sibenik": "Sibenka",
     "Sleza": "Slask",
@@ -446,7 +448,7 @@ LEAGUE_NAME_MAP = {
     "Brazil Brasileirao Serie A": "Brazil Serie A",
     "Brazil Brasileirao Serie B": "Brazil Serie B",
     "Brazil Brasileirao Serie C": "Brazil Serie C",
-    "Brazil Brazil SuperLiga": "Brazil SuperLiga",
+    "Brazil Brazil SuperLiga": "Brazil Superliga",
     "Brazil Campeonato Brasileiro Women": "Brazil Brasileiro Women",
     "Brazil Novo Basquete Brasil": "Brazil NBB",
     "Brazil U20 Campeonato Brasileiro": "Brazil Brasileiro U20",
@@ -484,6 +486,8 @@ LEAGUE_NAME_MAP = {
     "FIBA Basketball Africa League": "Africa League",
     "Finland SM Liiga": "Finland Liiga",
     "Finland Ykkosliiga": "Finland Ykkonen",
+    "France Championship U21": "France LNB",
+    "France Championnat Pro A": "France LNB",
     "France Division 1": "France Starligue",
     "France National 1": "France National",
     "France Starligue LNH": "France Starligue",
@@ -535,6 +539,7 @@ LEAGUE_NAME_MAP = {
     "Norway 2nd Division Group 1": "Norway 2nd Division",
     "Norway 2nd Division Group 2": "Norway 2nd Division",
     "Norway 2nd Division Group 3": "Norway 2nd Division",
+    "Norway NM Cup": "Norway Cup",
     "Norway OBOS-Ligaen": "Norway 1st Division",
 
     "Paraguay Primera División, Clausura": "Paraguay Primera Division",
@@ -552,6 +557,7 @@ LEAGUE_NAME_MAP = {
 
     "Qatar 2nd Division": "Qatar Division 2",
 
+    "Romania Liga I": "Romania Liga 1",
     "Russia Division 1": "Russia 1st League",
 
     "Saudi Arabia Saudi Pro League": "Saudi Arabia Pro League",

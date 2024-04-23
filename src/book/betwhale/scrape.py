@@ -172,7 +172,7 @@ def _parse_events(
                 # print(f"Skipping {row['league']}")
                 continue
             game_datetime = row["date"]
-            if dt.datetime.utcnow() + dt.timedelta(days=10) < game_datetime:
+            if dt.datetime.utcnow() + dt.timedelta(hours=conf.MAX_EVENT_START_OFFSET_HOURS) < game_datetime:
                 continue
             num_events += 1
             team1 = Team.get_or_create(session, commit=True, verbose=True, name=row["home_team"], sport_id=sport_id)
