@@ -111,7 +111,7 @@ def refresh_auth_if_bad(account_id: int = conf.Bovada.ACCOUNT_ID, force: bool = 
             cookies=get_cookies_with_auth(account_id=account_id),
         )
 
-    elif resp.status_code != 200:
+    if resp.status_code != 200:
         logger.error(f"❌  Failed to refresh auth token: {resp.status_code} - {resp.text}")
         return
     logger.info("✅  Auth token is good")

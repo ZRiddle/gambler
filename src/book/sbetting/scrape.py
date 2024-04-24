@@ -458,7 +458,7 @@ def _get_mlb_extra_lines(
     return output
 
 
-@cachetools.func.ttl_cache(maxsize=conf.CACHE_MAX_SIZE, ttl=60*60)
+@cachetools.func.ttl_cache(maxsize=conf.CACHE_MAX_SIZE, ttl=5*60)
 def get_mlb_event_map():
     # Get map of game id to the alt line game ids
     output = {}

@@ -489,12 +489,14 @@ def clean_league_name(league: str) -> str:
         .replace("- Women", "")
         .replace(",", "")
         .replace(" - ", " ")
+
         # Bad prefixes
         .replace("ATP ", "")
         .replace("Challenger ", "")
         .replace("CONMEBOL ", "")
         .replace("EHF ", "")
         .replace("WTA ", "")
+
         # Bad suffixes
         .replace(" Qualifiers", "")
         .replace("QF", "")
@@ -504,9 +506,13 @@ def clean_league_name(league: str) -> str:
         .replace(" Games", "")
         .replace(" Points", "")
         .replace(" Hits+Runs+Errors", "")
+
         # Mappings
-        .replace("Professional", "Pro")
         .replace("Femenina", "Women")
+        .replace("Feminine Division 1", "Division 1 Women")
+        .replace(" Kupasi", " Cup")
+        .replace("Professional", "Pro")
+
         # Country names
         .replace("Arabian", "Arabia")
         .replace("Australian", "Australia")
@@ -557,6 +563,7 @@ def clean_league_name(league: str) -> str:
         .replace("Swedish", "Sweden")
         .replace("Swiss", "Switzerland")
         .replace("Turkish", "Turkey")
+        .replace("Turkiye", "Turkey")
         .replace("Ukrainian", "Ukraine")
         .replace("Uruguayan", "Uruguay")
         .replace("Venezuelan", "Venezuela")
@@ -573,6 +580,7 @@ def clean_league_name(league: str) -> str:
         "France LNB",
         "Germany Oberliga",
         "Guatemala Liga Nacional",
+        "ITF",
         "Oeiras",
         "Ostrava",
         "Paraguay Primera Division",
@@ -582,6 +590,13 @@ def clean_league_name(league: str) -> str:
             return subname
     # Remove round indicators at the end like " R16"
     league_fixed = re.sub(r" R\d+$", "", league_fixed)
+
+    # Dedup the first 2 words if they are the same
+    # . i.e. "Bulgaria Bulgaria Cup" -> "Bulgaria Cup"
+    parts = league_fixed.split(" ")
+    if len(parts) > 1 and parts[0] == parts[1]:
+        league_fixed = " ".join(parts[1:])
+
     if league_fixed in LEAGUE_NAME_MAP:
         return LEAGUE_NAME_MAP[league_fixed]
     return league_fixed

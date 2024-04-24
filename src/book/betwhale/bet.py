@@ -139,8 +139,8 @@ def get_max_bet_amount(line: Line, scraper=None) -> float:
     )
     if resp.status_code != 200:
         logger.error(f"Failed to get max bet amount: {resp.status_code} - {resp.text}")
-        return min(round(min(current_balance * conf.BetWhale.FRAC_MAX, 150), 2), conf.GLOBAL_MAX_BET)
-    return min(round(min(float(resp.json()), current_balance * conf.BetWhale.FRAC_MAX), 2), conf.GLOBAL_MAX_BET)
+        return min(round(min(current_balance * conf.BetWhale.FRAC_MAX, 150), 2), conf.BetWhale.MAX_BET)
+    return min(round(min(float(resp.json()), current_balance * conf.BetWhale.FRAC_MAX), 2), conf.BetWhale.MAX_BET)
 
 
 def _parse_bet_id_from_response(response: requests.Response) -> tuple[Optional[str], Optional[str]]:

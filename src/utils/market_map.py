@@ -345,6 +345,10 @@ MARKET_MAP: Dict[str, str] = {
 
     # Possible Arb markets
     "total powerplay goals": "",
+    "5 inning line": "",
+    "which team wins race to 3 runs?" :"",
+    "which team wins race to 5 runs?" :"",
+    "which team wins race to 7 runs?" :"",
     "winner in extra time": "",  # TODO
     "player to be shown a red card": "",
     "combined player fouls committed ": "",
@@ -388,6 +392,9 @@ MARKET_MAP: Dict[str, str] = {
     "both teams to score 2 runs": "",
     "total match tie breaks": "",
     "method of first goal": "",
+    "who scores 1st run?": "",
+    "who scores 2nd run?": "",
+    "highest single full inning run score": "",
     "1st set - tie-break played": "",
     "next goal 0 1": "",
     "next goal 1 0": "",

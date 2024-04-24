@@ -275,8 +275,8 @@ def _parse_json_data(
             if new_event.bovada_link is not None and new_event.bovada_link != bv_link:
                 logger.info(
                     f"Updated link for {new_event.name}: "
-                    f"{new_event.bovada_link.split('/')[-1]} -> "
-                    f"{bv_link.split('/')[-1]}"
+                    f"{new_event.bovada_link.split('-')[-1]} -> "
+                    f"{bv_link.split('-')[-1]}"
                 )
             new_event.bovada_link = bv_link
             session.commit()
@@ -386,7 +386,7 @@ def parse_lines(
     return output
 
 
-@cachetools.func.ttl_cache(maxsize=conf.CACHE_MAX_SIZE, ttl=10)
+@cachetools.func.ttl_cache(maxsize=conf.CACHE_MAX_SIZE, ttl=conf.CACHE_TTL_SHORT)
 def get_event_data(web_url: str) -> list:
     """Get lines for a specific event."""
     # logger.debug(f"url not cached: {web_url}")

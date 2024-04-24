@@ -4,7 +4,9 @@ import click
 
 from src import db, async_fcns
 from src.book.bovada import txn_history
+from src.book.betonline import core as bo
 from src.book.betwhale import core as bw
+from src.book.sbetting import core as sb
 from src.db.cleanup import find_similar_teams
 from src.match_bet import arb
 from src.report import stats
@@ -165,6 +167,8 @@ def bet_stats(
 ):
     """Get stats on bets."""
     if not no_sync and not daily:
+        bo.refresh_auth_token()
+        sb.refresh_auth_token()
         txn_history.validate(n_pages=1, verbose=False)
         for site, sync_fcn in maps.SITE_SYNC_FCN.items():
             sync_fcn(n_pages=n_pages)

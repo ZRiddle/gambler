@@ -2,17 +2,19 @@ from src import leagues
 
 # Pod run config
 RE_SCRAPE_MINUTES = 60  # Re-scrape lines every X minutes
-RE_AUTH_MINUTES = 12  # Re-check authentications every X minutes
+RE_AUTH_MINUTES = 4.5  # Refresh auths every X minutes
+RE_SYNC_MINUTES = 12  # Sync Txns every X minutes
 CLI_PRINT_MINUTES = 2  # Print CLI every X minutes if no new alerts
 CHECK_ALERT_SECONDS = 3  # Check for new alerts every X seconds
 MIN_EVENT_MATCH_SCORE = 3.2  # Min score for an alert to be considered a match
 MIN_PROFIT_PERCENT = 0.0085  # Min profit percent to place a bet
 
-GLOBAL_MAX_BET = 450  # Max bet amount
+GLOBAL_MAX_BET = 555  # Max bet amount
 
 # Scraping
 MAX_EVENT_START_OFFSET_HOURS = 72  # Max hours in the future to scrape events
-CACHE_TTL = 45  # 1.5 minutes
+CACHE_TTL = 20  # Refresh cache every X seconds
+CACHE_TTL_SHORT = 10  # Refresh cache every X seconds
 CACHE_MAX_SIZE = 1024  # Max size of the cache
 # Min bet limit for Pinnacle lines
 MIN_PINNACLE_LIMIT = {
@@ -39,47 +41,58 @@ class Bovada:
     USE_PROXY = True
     FETCH_BY_LEAGUE = False
     # I'm pretty sure multiple bets in a short window is what gets the accounts banned
-    BET_TIMEOUT = 17  # Seconds between bets
+    BET_TIMEOUT = 19  # Seconds between bets
+    MAX_BET = GLOBAL_MAX_BET
 
 class BetOnline:
     IS_ACTIVE = True
     IS_BETTING_ACTIVE = True
     USE_PROXY = False
     USE_FREE_PLAY = False
+    MAX_BET = 750
 
 class SBetting:
     IS_ACTIVE = True
     IS_BETTING_ACTIVE = True
     USE_PROXY = False
     USE_FREE_PLAY = False
+    MAX_BET = GLOBAL_MAX_BET
 
 class BetWhale:
     IS_ACTIVE = True
     IS_BETTING_ACTIVE = True
     USE_PROXY = True
     FRAC_MAX = 1.0
+    MAX_BET = 600
 
 class EveryGame:
     IS_ACTIVE = True
     IS_BETTING_ACTIVE = True
     USE_PROXY = True
+    MAX_BET = GLOBAL_MAX_BET
 
 
+# --------- Not Implemented ---------
 class BetUS:
     IS_ACTIVE = False
     IS_BETTING_ACTIVE = False
     USE_PROXY = False
+    MAX_BET = GLOBAL_MAX_BET
 
 class BetNow:
     IS_ACTIVE = False
     IS_BETTING_ACTIVE = False
     USE_PROXY = False
+    MAX_BET = GLOBAL_MAX_BET
 
 class Nitro:
     IS_ACTIVE = False
     IS_BETTING_ACTIVE = False
     USE_PROXY = False
+    MAX_BET = GLOBAL_MAX_BET
 
+
+# Deposit/Withdraw info for stats
 INITIAL_DEPOSIT = 7423.0
 
 BOOK_BASE_DEPOSITS = {
@@ -113,6 +126,7 @@ BOOK_DEPOSITS = {
         191.6,  # 4/17/24 ETH-Tax2
     ],
     "betonline": [
+        5019.0,  # 4/23/24 ETH-Desktop
         1000.0,  # 4/9/24 LTC
         200.04,
         252.22,
@@ -151,7 +165,7 @@ BOOK_WITHDRAWS = {
     "bovada-0": [
         130, 400, 4000, 3000, 1000, 1500, 1000.0,
     ],
-    "bovada-1": [],
+    "bovada-1": [1200],
     "betus": [],
     "betonline": [
         1500.0, 2000.0,
@@ -161,7 +175,7 @@ BOOK_WITHDRAWS = {
     ],
     "nitro": [],
     "betwhale": [
-        2500, 1111,
+        2500, 750, 1111,
     ],
     "sbetting": [],
 }

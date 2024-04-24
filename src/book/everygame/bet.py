@@ -136,7 +136,7 @@ def get_max_bet_amount(line: Line) -> float:
     try:
         data = resp.json()
         max_bet = float(data.get("Stake") or data["MaxStake"])
-        return min(min(current_balance*0.4, max_bet), conf.GLOBAL_MAX_BET)
+        return min(min(current_balance*0.4, max_bet), conf.EveryGame.MAX_BET)
     except Exception as e:
         logger.error(f"Failed to parse max bet amount: {resp.text} - {e}")
     return min(100.0, current_balance)

@@ -100,7 +100,9 @@ def place_bet(
         new_bet.status = "FAIL"
         new_bet.fail_reason = resp_json.get("errors", [{}])[0].get("description")
         session.commit()
-        logger.error(red(f"Likely failure to place bet: {resp_json.get('errors')[0]['description']}"))
+        logger.error(
+            red(f"Failure to place bet: {resp_json.get('errors')[0]['description']} - {line.event.betonline_link}")
+        )
         logger.error(cyan(f"Bet failed: {new_bet}"))
         return new_bet
 
@@ -171,13 +173,13 @@ def get_max_bet_amount(line: Line) -> float:
         resp = scraper.post(bo.BETSLIP_MAX_URL, json=payload)
     if resp.status_code != 200:
         logger.error(f"Failed to get max bet amount: {resp.status_code} - {resp.text}")
-        return round(min(min(default_max_bet, current_balance), conf.GLOBAL_MAX_BET), 2)
+        return round(min(min(default_max_bet, current_balance), conf.SBetting.MAX_BET), 2)
     try:
         max_bet = resp.json().get("straightRiskMax")[0].get("riskMax")
-        return round(min(min(max_bet, current_balance), conf.GLOBAL_MAX_BET), 2)
+        return round(min(min(max_bet, current_balance), conf.SBetting.MAX_BET), 2)
     except Exception as e:
         logger.error(f"Failed to parse max bet amount: {e}. Response: {resp.json()}")
-        return round(min(min(default_max_bet, current_balance), conf.GLOBAL_MAX_BET), 2)
+        return round(min(min(default_max_bet, current_balance), conf.SBetting.MAX_BET), 2)
 
 
 def _parse_bet_id_from_response(response: requests.Response) -> str:

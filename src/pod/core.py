@@ -91,7 +91,7 @@ class PodScraper:
         for name, value in self.cookies.items():
             self.scraper.cookies.set_cookie(requests.cookies.create_cookie(name=name, value=str(value)))
 
-    @cachetools.func.ttl_cache(maxsize=conf.CACHE_MAX_SIZE, ttl=60*1)
+    @cachetools.func.ttl_cache(maxsize=conf.CACHE_MAX_SIZE, ttl=conf.CACHE_TTL_SHORT)
     def _get_event_data(self, event_id: int) -> dict:
         """Get event data."""
         resp = self.scraper.get(EVENT_URL.format(event_id=event_id))

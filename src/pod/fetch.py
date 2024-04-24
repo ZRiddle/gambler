@@ -55,14 +55,15 @@ def _parse_alerts(new_alerts: Union[List[dict], List[PodAlert]], session: Sessio
             if not new_alert:
                 continue  # Skip test alerts
             pod.logger.info(f"Saving new alert {new_alert}")
-            if (
-                dt.datetime.utcfromtimestamp(new_alert.game_start_timestamp / 1000)
-                < (dt.datetime.utcnow() - dt.timedelta(minutes=5))
-            ):
-                pod.logger.info(f"Game is already over. Skipping match finding.")
-                continue
         else:
             new_alert = alert
+
+        if (
+            dt.datetime.utcfromtimestamp(new_alert.game_start_timestamp / 1000)
+            < (dt.datetime.utcnow() - dt.timedelta(minutes=15))
+        ):
+            pod.logger.info(f"Game has already started. Skipping.")
+            continue
 
         matches = find_matching_events(session, new_alert)
         for match, score in matches:
@@ -159,6 +160,8 @@ def find_matching_events(session: Session, alert: PodAlert) -> List[tuple[Event,
 
 def score_match(match: Event, alert: PodAlert, team1_name: str, team2_name: str) -> float:
     """Score a match."""
+    if match.team1_id == match.team2_id or team1_name == team2_name:
+        return 0
     home, away = match.name.split(" vs ")
     score = 0
     # If it starts at the same time then +2
@@ -200,16 +203,30 @@ def score_match(match: Event, alert: PodAlert, team1_name: str, team2_name: str)
 
 def run(place_bets: bool = False, sleep_time: int = conf.CHECK_ALERT_SECONDS):
     """Run the fetcher."""
-    time_since_scrape = time.time()   # - conf.RE_SCRAPE_MINUTES*60
     time_since_auth = time.time()
+    time_since_scrape = time.time()   # - conf.RE_SCRAPE_MINUTES*60
+    time_since_sync = time.time()
     time_since_log = time.time()
     while True:
         if time.time() - time_since_auth >= conf.RE_AUTH_MINUTES*60:
             time_since_auth = time.time()
+            # Force refresh on these every 5 minutes,
+            # so they don't have to re-auth when placing bets.
+            if conf.BetOnline.IS_ACTIVE:
+                async_fcns.auth("betonline")
+            if conf.SBetting.IS_ACTIVE:
+                async_fcns.auth("sbetting")
+        if time.time() - time_since_sync >= conf.RE_SYNC_MINUTES*60:
+            time_since_sync = time.time()
+            # Refresh bovada because they change the URL if the game time changes.
+            # Which happens A LOT in Tennis.
+            if conf.Bovada.IS_ACTIVE:
+                async_fcns.scrape(src.book.bovada.SITE_NAME.lower(), all_sports=False)
             try:
                 src.book.bovada.txn_history.validate(n_pages=1, verbose=False)
             except:
                 pass
+            # Sync transactions
             for site, auth_fcn in maps.SITE_AUTH_FCN.items():
                 try:
                     auth_fcn()

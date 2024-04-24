@@ -125,6 +125,8 @@ def clear_auth_data():
 def refresh_auth_if_bad(force: bool = False):
     """Refresh sportsbetting auth token if bad."""
     clear_auth_data()
+    if force:
+        return refresh_auth_token()
     logger.info("Checking SportsBetting auth token")
     # First check auth token with a txn query
     scraper = get_scraper(auth=True)
@@ -174,7 +176,7 @@ def refresh_auth_token():
         json.dump(resp.json(), f, indent=4)
 
     _AUTH_DATA = get_auth_data()
-    logger.debug("Auth token refreshed")
+    logger.debug("✅  Auth token refreshed")
 
 
 def get_auth_data() -> str:

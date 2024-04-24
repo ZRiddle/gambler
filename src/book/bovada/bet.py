@@ -150,6 +150,11 @@ def place_bet(
 
 def get_max_bet_amount(line: Line, scraper = None) -> float:
     """Get max bet amount."""
+    if time.time() - _LAST_BET_TIME < conf.Bovada.BET_TIMEOUT:
+        logger.info(
+            f"Another bet was placed too recently {time.time() - _LAST_BET_TIME:.1f}s/{conf.Bovada.BET_TIMEOUT}s"
+        )
+        return 0
     if not scraper:
         scraper = bv.get_scraper(auth=True)
     current_balance = bv.get_balance(scraper=scraper)
@@ -159,13 +164,13 @@ def get_max_bet_amount(line: Line, scraper = None) -> float:
     )
     if resp.status_code != 200:
         logger.error(f"Failed to get max bet amount: {resp.status_code} - {resp.text}")
-        return min(min(current_balance*0.5, 0), conf.GLOBAL_MAX_BET)
+        return min(min(current_balance*0.5, 0), conf.Bovada.MAX_BET)
     try:
         max_bet = float(resp.json().get("maxStake"))
-        return min(min(max_bet, current_balance*0.5), conf.GLOBAL_MAX_BET)
+        return min(min(max_bet, current_balance*0.5), conf.Bovada.MAX_BET)
     except Exception as e:
         logger.error(f"Failed to parse max bet amount: {e}. Response: {resp.json()}")
-        return min(min(current_balance*0.5, 0), conf.GLOBAL_MAX_BET)
+        return min(min(current_balance*0.5, 0), conf.Bovada.MAX_BET)
 
 
 def get_new_price_id(outcome_id: str) -> Optional[str]:

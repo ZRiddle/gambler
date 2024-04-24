@@ -14,7 +14,7 @@ BET_MULT_BY_SPORT_ID = {
 }
 BOOK_MULTIPLIER = {
     1: 0.9,  # Bovada
-    3: 1.6,  # BetOnline
+    3: 2.0,  # BetOnline
     4: 1.4,  # Everygame - soft-banned :(
     6: 1.0,  # BetWhale
     7: 1.05,  # SBetting

@@ -1,6 +1,7 @@
 
 #
 NAME_MAP = {
+    "Ahly": "Ahli",
     "Azzurri": "Blues",
     "Baladiyat": "Baladiyet",
     "Bney": "Bnei",
@@ -460,14 +461,17 @@ LEAGUE_NAME_MAP = {
     "Challenger Acapulco": "Acapulco",
     "Czech 3 Liga CFL": "Czech CFL",
     "Czech Czech Liga": "Czech 1 Liga",
+    "Czech MOL Cup": "Czech Cup",
     "Czech Republic 3 Liga MSFL": "Czech Republic MSFL",
     "Czech Republic 3 Liga CFL": "Czech Republic CFL",
     "Czech Republic Liga Pro": "Czech Liga Pro",
     "College Baseball": "NCAA Baseball",
     "Colombia Primera A Apertura": "Colombia Primera A",
     "Colombia Copa Colombia": "Colombia Cup",
+    "Conception": "Concepcion",
     "CONMEBOL Copa Libertadores": "Copa Libertadores",
     "Copa Argentina": "Argentina Cup",
+    "Copa Colombia": "Colombia Cup",
     "Coppa Italia": "Italy Cup",
 
     "Denmark 1st Division": "Denmark Division 1",
@@ -524,7 +528,7 @@ LEAGUE_NAME_MAP = {
     "Korea Pro Baseball": "KBO",
 
     "Lithuania Lietuvos Krepsinio Lyga": "Lithuania LKL",
-    "LMB": "Mexican League",
+    "LMB": "Mexico League",
 
     "Major League Baseball": "MLB",
     "Major League Soccer": "MLS",
@@ -538,6 +542,7 @@ LEAGUE_NAME_MAP = {
     "Mexico U23 Liga MX Clausura 2024": "Mexico U23 League",
     "Montenegro 1 CFL": "Montenegro Prva Liga",
 
+    "NBA Playoffs": "NBA",
     "NHL Playoffs": "NHL",
     "Nippon Pro Baseball": "NPB",
     "Norway 2nd Division Group 1": "Norway 2nd Division",
@@ -563,6 +568,7 @@ LEAGUE_NAME_MAP = {
 
     "Romania Liga I": "Romania Liga 1",
     "Russia Division 1": "Russia 1st League",
+    "Russia Kontinental Hockey League": "Russia KHL",
 
     "Saudi Arabia Saudi Pro League": "Saudi Arabia Pro League",
     "Scotland Premier League 1, Women": "Scotland Premier League Women",
