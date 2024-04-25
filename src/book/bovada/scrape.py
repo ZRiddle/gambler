@@ -269,7 +269,6 @@ def _parse_json_data(
                 team2_id=team2.id,
                 bovada_event_id=str(event_data["id"]),
             )
-            new_event.name = event_name
             new_event.league = league
             bv_link = bv.WEBSITE_URL.format(event_data.get("link"))
             if new_event.bovada_link is not None and new_event.bovada_link != bv_link:
@@ -279,6 +278,11 @@ def _parse_json_data(
                     f"{bv_link.split('-')[-1]}"
                 )
             new_event.bovada_link = bv_link
+            # Update the teams and event name in case of updates to the mapping
+            new_event.team1 = team1
+            new_event.team2 = team2
+            new_event.name = event_name
+            session.add(new_event)
             session.commit()
             if _SCRAPE_LINES:
                 output.extend(parse_lines(session, event_data, new_event, book))

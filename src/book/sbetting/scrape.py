@@ -649,7 +649,7 @@ def parse_prop_lines(
             # logger.info(f"Skipping market: {period_data['Description']}")
             continue
         period_data = period_data.get("Contests", [{}])[0]
-        if len(period_data.get("Contestants", [])) != 2:
+        if len(period_data.get("Contestants", [])) != 2 and "Alternate Team Total " not in period_data["Description"]:
             continue
 
         market_id = period_data["ID"]
@@ -659,7 +659,10 @@ def parse_prop_lines(
                 continue
             line_name = utils.clean_name(row["Name"], sport)
             # TODO - Big assumption???
-            has_draw_line = len(period_data.get("Contestants", [])) > 2
+            has_draw_line = (
+                len(period_data.get("Contestants", [])) > 2
+                and "Alternate Team Total " not in period_data["Description"]
+            )
             outcome_id = f"{market_id}-{row['ID']}"
             if commit:
                 new_line = Line.get_or_create(
@@ -761,6 +764,23 @@ def _parse_market_line_odds(game_data: dict) -> List[tuple]:
             "Under",
             game_data["TotalLine"]["TotalLine"]["Point"],
             game_data["TotalLine"]["TotalLine"]["Under"]["Line"],
+            game_data["HomeRotation"],
+            False,
+        ),
+        # Team Totals
+        (
+            "Total Points - " + game_data["AwayTeam"],
+            "Over",
+            game_data["AwayLine"]["TeamTotalLine"]["Point"],
+            game_data["AwayLine"]["TeamTotalLine"]["Over"]["Line"],
+            game_data["AwayRotation"],
+            False,
+        ),
+        (
+            "Total Points - " + game_data["HomeTeam"],
+            "Under",
+            game_data["HomeLine"]["TeamTotalLine"]["Point"],
+            game_data["HomeLine"]["TeamTotalLine"]["Under"]["Line"],
             game_data["HomeRotation"],
             False,
         ),

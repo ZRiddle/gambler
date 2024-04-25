@@ -13,11 +13,11 @@ BET_MULT_BY_SPORT_ID = {
     5: 0.9,  # Volleyball
 }
 BOOK_MULTIPLIER = {
-    1: 0.9,  # Bovada
+    1: 0.7,  # Bovada
     3: 2.0,  # BetOnline
     4: 1.4,  # Everygame - soft-banned :(
-    6: 1.0,  # BetWhale
-    7: 1.05,  # SBetting
+    6: 0.9,  # BetWhale
+    7: 1.7,  # SBetting
 }
 
 MIN_BET_LIMIT_BY_BOOK = {

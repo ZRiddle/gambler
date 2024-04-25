@@ -49,10 +49,15 @@ def run(no_bet: bool = False):
 
 
 @main.command("sync")
-@click.option("-n", "--number", default=10, help="Number of pages to search through.")
-def sync(number: int):
-    """Refactored to sync bovada txns."""
-    txn_history.validate(n_pages=number)
+@click.option("-s", "--site", default=None, help="The site to scrape.")
+@click.option("-n", "--number", default=3, help="Number of pages to search through.")
+def sync(site: str, number: int):
+    """Sync txns."""
+    if site:
+        sync_fcn = maps.SITE_SYNC_FCN[site.strip().lower()]
+        return sync_fcn(n_pages=number)
+    for site, sync_fcn in maps.SITE_SYNC_FCN.items():
+        sync_fcn(n_pages=number)
 
 
 @main.command("bal")

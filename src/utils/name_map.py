@@ -43,6 +43,7 @@ NAME_MAP = {
     "Munchen": "Munich",
     "Naxcivan": "Nakhchivan",
     "Ness": "Nes",
+    "Niedercorn": "Niederkorn",
     "Nordsjaelland": "Nordsjaeland",
     "Nurnberg": "Nuremberg",
     "Olympiakos": "Olympiacos",
@@ -427,7 +428,7 @@ MLB_ACCRONYM_MAP = {
 LEAGUE_NAME_MAP = {
     "ABA Adriatic League": "ABA League",
     "AFC U23 Championship": "AFC U23 Cup",
-    "Argentina Copa Argentina": "Argentina Cup",
+    "Argentina Cup Argentina": "Argentina Cup",
     "Argentina Primera B Nacional": "Argentina Primera Nacional",
     "Argentina Primera B Metropolitana": "Argentina Primera B",
     "Argentina Liga Pro Reserves": "Argentina Primera Division Reserves",
@@ -467,9 +468,9 @@ LEAGUE_NAME_MAP = {
     "Czech Republic Liga Pro": "Czech Liga Pro",
     "College Baseball": "NCAA Baseball",
     "Colombia Primera A Apertura": "Colombia Primera A",
-    "Colombia Copa Colombia": "Colombia Cup",
+    "Colombia Cup Colombia": "Colombia Cup",
     "Conception": "Concepcion",
-    "CONMEBOL Copa Libertadores": "Copa Libertadores",
+    "CONMEBOL Cup Libertadores": "Copa Libertadores",
     "Copa Argentina": "Argentina Cup",
     "Copa Colombia": "Colombia Cup",
     "Coppa Italia": "Italy Cup",
@@ -512,6 +513,8 @@ LEAGUE_NAME_MAP = {
     "Germany Bundesliga Women": "Germany Women Bundesliga",
     "Greece Basket League": "Greece A1",
 
+    "Hungary Magyar Cup": "Hungary Cup",
+
     "Iceland Urvalsdeild": "Iceland Premier League",
     "International U23 AFC Asian Cup": "AFC U23 Cup",
     "Ireland LOI Premier Division": "Ireland Premier",
@@ -520,6 +523,7 @@ LEAGUE_NAME_MAP = {
     "Italy Coppa Italia": "Italy Cup",
     "Italy Italy Superlega": "Italy SuperLega",
     "Italy Lega A": "Italy Serie A",
+    "Italy Serie A1 Women": "Italy A1 Women",
 
     "Japan BLeague": "Japan B League",
 
@@ -529,7 +533,9 @@ LEAGUE_NAME_MAP = {
 
     "Lithuania Lietuvos Krepsinio Lyga": "Lithuania LKL",
     "LMB": "Mexico League",
+    "Luxembourg Cup de Luxembourg": "Luxembourg Cup",
 
+    "Madrid Spain Singles": "Madrid",
     "Major League Baseball": "MLB",
     "Major League Soccer": "MLS",
     "Mexico LMB": "Mexico League",
@@ -562,6 +568,7 @@ LEAGUE_NAME_MAP = {
     "Poland Orlen Basket Liga": "Poland Basket Liga",
     "Poland Poland Plus Liga": "Poland PlusLiga",
     "Portugal Liga 2": "Portugal Liga Pro",
+    "Portugal Liga Portugal 2": "Portugal Liga Pro",
     "Portugal U19 Championship": "Portugal Primeira Liga",
 
     "Qatar 2nd Division": "Qatar Division 2",
@@ -573,6 +580,7 @@ LEAGUE_NAME_MAP = {
     "Saudi Arabia Saudi Pro League": "Saudi Arabia Pro League",
     "Scotland Premier League 1, Women": "Scotland Premier League Women",
     "Serbia Super Liga": "Serbia Superliga",
+    "Shenzhen 3": "Shenzhen",
     "Slovenia 2 SNL": "Slovenia 2nd Liga",
     "Slovenia PrvaLiga": "Slovenia Prva Liga",
     "Slovakia Super Liga": "Slovakia Superliga",

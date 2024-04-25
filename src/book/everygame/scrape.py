@@ -81,6 +81,9 @@ def _clean_mlb_team_name(team_name: str) -> str:
     # LAA (P Sandoval) -> Los Angeles Angels
     if team_name in ["Away Team Runs", "Home Team Runs"]:
         return team_name
+    clean_team_name = re.sub(r"[^A-Za-z ]+", "", team_name).title().strip()
+    if clean_team_name in MLB_ACCRONYM_MAP.values():
+        return clean_team_name
     name = MLB_ACCRONYM_MAP.get(team_name[:3].strip())
     if not name:
         logger.error(red(f"Failed to map MLB team: {team_name}"))

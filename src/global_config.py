@@ -49,21 +49,21 @@ class BetOnline:
     IS_BETTING_ACTIVE = True
     USE_PROXY = False
     USE_FREE_PLAY = False
-    MAX_BET = 750
+    MAX_BET = 1000
 
 class SBetting:
     IS_ACTIVE = True
     IS_BETTING_ACTIVE = True
     USE_PROXY = False
     USE_FREE_PLAY = False
-    MAX_BET = GLOBAL_MAX_BET
+    MAX_BET = 950
 
 class BetWhale:
     IS_ACTIVE = True
     IS_BETTING_ACTIVE = True
     USE_PROXY = True
     FRAC_MAX = 1.0
-    MAX_BET = 600
+    MAX_BET = 550
 
 class EveryGame:
     IS_ACTIVE = True
@@ -150,6 +150,7 @@ BOOK_DEPOSITS = {
         1000.53,  # 3/17/24 LTC w/ $1250 bonus
     ],
     "sbetting": [
+        4861.0,  # 4/24/24 ETH-Desktop
         1005.0,  # 4/22/24 ETH-Desktop
         1002.0,  # 4/20/24 ETH-Desktop
         100.0,   # 4/18/24 LTC
@@ -168,7 +169,7 @@ BOOK_WITHDRAWS = {
     "bovada-1": [1200],
     "betus": [],
     "betonline": [
-        1500.0, 2000.0,
+        4000, 1500.0, 2000.0,
     ],
     "everygame": [
         1000, 2500, 3000,

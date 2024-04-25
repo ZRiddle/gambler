@@ -26,7 +26,7 @@ _BATCH_SIZE = 1000
 _SLEEP_TIME = 0.03
 _PLACE_BETS = False
 _IGNORE_TEAM_TO_SCORE_ARBS = True
-MIN_PROFIT = -0.00115
+MIN_PROFIT = 0.001#-0.015
 
 def handle_arb_pair(session: Session, match_pair: MatchPair, max_bet: bool = False) -> bool:
     match_pair.log()

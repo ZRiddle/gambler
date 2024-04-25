@@ -321,6 +321,8 @@ def clean_market(market: str, sport: leagues.Sport, verbose: Union[bool, int] = 
         or "to record " in market.lower()
         or "Time of 1st Goal" in market
         or " specials" in market.lower()
+        or "Both teams to score " in market
+        or " and O/U " in market
         or "player to have " in market.lower()
         or "Total Number Of Wickets" in market
         or "Odd/Even Runs in Over" in market
@@ -343,9 +345,13 @@ def clean_market(market: str, sport: leagues.Sport, verbose: Union[bool, int] = 
         return const.Market.TOTAL
     if "Alternate Puckline " in market:
         return const.Market.SPREAD
+    if "Alternate Team Total " in market:
+        parts = market.split("Alternate Team Total ")
+        output = f"Total - {clean_name(parts[1].strip(), sport)}"
+        return output
     if " 1st Period Total" in market:
         parts = market.split("1st Period Total")
-        output = f"Total - {clean_name(parts[1].strip(), sport)}"
+        output = f"Total - {clean_name(parts[0].strip(), sport)}"
         return output
     if "Total Shots On Goal -" in market:
         parts = market.split(" - ")[1]
@@ -510,7 +516,9 @@ def clean_league_name(league: str) -> str:
         # Mappings
         .replace("Femenina", "Women")
         .replace("Feminine Division 1", "Division 1 Women")
+        .replace(" Copa", " Cup")
         .replace(" Kupasi", " Cup")
+        .replace(" Kupa", " Cup")
         .replace("Professional", "Pro")
 
         # Country names
@@ -579,6 +587,7 @@ def clean_league_name(league: str) -> str:
         "El Salvador Primera Division",
         "France LNB",
         "Germany Oberliga",
+        "Germany Regional Cup",
         "Guatemala Liga Nacional",
         "ITF",
         "Oeiras",

@@ -50,8 +50,7 @@ def place_bet(
         return
     if time.time() - _LAST_BET_TIME < conf.Bovada.BET_TIMEOUT:
         logger.info(
-            f"Another bet was placed too recently {time.time() - _LAST_BET_TIME:.1f}s ago. "
-            f"Need to wait {conf.Bovada.BET_TIMEOUT}s"
+            f"Another bet was placed too recently {time.time() - _LAST_BET_TIME:.1f}s/{conf.Bovada.BET_TIMEOUT}s"
         )
         return
     # Add line to session

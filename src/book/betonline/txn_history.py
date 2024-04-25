@@ -32,9 +32,15 @@ def _parse_txn_response(json_data: dict) -> Dict[str, dict]:
     return output
 
 
-def update_bets_from_txns(n_pages=1, date_filter: int = 7):
+def update_bets_from_txns(n_pages=2, date_filter: int = 7):
     """Get bet status update."""
-    payload = bo.build_txn_payload(date_filter)
+    for page_num in range(n_pages):
+        _update_bets_from_txn_page(page_num, date_filter)
+        time.sleep(1)
+
+
+def _update_bets_from_txn_page(page_num: int, date_filter: int = 7):
+    payload = bo.build_txn_payload(date_filter, page_num=page_num)
     scraper = bo.get_scraper(auth=True, add_time=True)
     resp = scraper.post(
         bo.TRANSACTION_HISTORY_URL,
@@ -70,7 +76,8 @@ def update_bets_from_txns(n_pages=1, date_filter: int = 7):
         for bet in bets_to_update:
             txn = txns.get(bet.bet_id)
             if not txn:
-                logger.info(f"Bet {bet.bet_id} not found in txns")
+                if page_num == 0:
+                    logger.info(f"Bet {bet.bet_id} not found in txns")
                 # bet.status = "MISSING"
                 continue
 

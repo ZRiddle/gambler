@@ -114,7 +114,7 @@ def clear_auth_data():
     _AUTH_DATA = None
 
 
-def build_txn_payload(n_days: int = 1) -> dict:
+def build_txn_payload(n_days: int = 7, page_num: int = 0) -> dict:
     now = dt.datetime.utcnow()
     date_filter = (now - dt.timedelta(days=n_days)).strftime("%Y-%m-%dT00:00:00.000Z")
     return {
@@ -125,7 +125,7 @@ def build_txn_payload(n_days: int = 1) -> dict:
         'Product': None,
         'WagerType': None,
         'FreePlayFlag': None,
-        'StartPosition': 0,
+        'StartPosition': int(page_num * 100),
         'TotalPerPage': 100,
         'IsDailyFigureReport': False,
     }

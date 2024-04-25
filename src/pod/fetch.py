@@ -226,13 +226,9 @@ def run(place_bets: bool = False, sleep_time: int = conf.CHECK_ALERT_SECONDS):
                 src.book.bovada.txn_history.validate(n_pages=1, verbose=False)
             except:
                 pass
-            # Sync transactions
-            for site, auth_fcn in maps.SITE_AUTH_FCN.items():
-                try:
-                    auth_fcn()
-                    maps.SITE_SYNC_FCN[site]()
-                except:
-                    pass
+            # Sync transactions for active books
+            for site, auth_fcn in maps.SITE_SCRAPE_FCN.items():
+                async_fcns.sync(site.lower())
         if time.time() - time_since_scrape >= conf.RE_SCRAPE_MINUTES*60:
             time_since_scrape = time.time()
             async_fcns.scrape(src.book.betwhale.SITE_NAME.lower(), all_sports=True)
