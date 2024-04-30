@@ -7,7 +7,7 @@ from sqlalchemy import or_, and_
 from sqlalchemy.orm import Session
 
 from src.bet.utils import red, green, yellow
-from src.db import Event, PodAlert, get_session, Team
+from src.db import Event, PodAlert, get_session, Team, Line
 from src import pod, bet_amount, async_fcns
 from src.pod import maps
 from src import global_config as conf
@@ -18,6 +18,7 @@ import src.book.everygame.scrape
 import src.book.sbetting.scrape
 
 _MIN_BET_LIMIT_FOR_RERUN = 1500
+_ASYNC_BET_BOOKS = ["betonline", "everygame", "sbetting"]
 
 
 def get_alerts(place_bets: bool = False) -> bool:
@@ -42,6 +43,27 @@ def rerun_high_limit_alerts(min_bet_limit=_MIN_BET_LIMIT_FOR_RERUN):
         pod.logger.info(f"Re-running {len(new_alerts)} alerts")
         _parse_alerts(new_alerts, session, place_bets=True)
     return True
+
+
+def _async_place_bets(session: Session, lines: List[Union[Line, tuple[Line, PodAlert]]], alert: PodAlert):
+    """Place bets asynchronously."""
+    line_ids = []
+    alert_ids = []
+
+    for line in lines:
+        line_alert = alert
+        if isinstance(line, tuple):
+            line, line_alert = line
+            session.add(line_alert)
+        session.add(line)
+        session.commit()
+
+        line_ids.append(line.id)
+        alert_ids.append(line_alert.id)
+    if len(line_ids) == 0:
+        return
+    pod.logger.info(f"Placing {len(line_ids)} bets async for book={line.book_id}: {line_ids}")
+    async_fcns.place_bets(line_ids, alert_ids)
 
 
 def _parse_alerts(new_alerts: Union[List[dict], List[PodAlert]], session: Session, place_bets: bool = False):
@@ -85,6 +107,11 @@ def _parse_alerts(new_alerts: Union[List[dict], List[PodAlert]], session: Sessio
                         pod.logger.error(red(f"Failed to find lines for {site_name}: {e}"))
                         continue
                     if place_bets and len(lines) > 0:
+                        # Do Async bet placement
+                        if site_name in _ASYNC_BET_BOOKS:
+                            _async_place_bets(session, lines, new_alert)
+                            continue
+
                         for line in lines:
                             line_alert = new_alert
                             if isinstance(line, tuple):

@@ -1,8 +1,11 @@
 """Cli entry point for everything."""
+import time
+
 import caffeine
 import click
 
-from src import db, async_fcns
+from src import db, async_fcns, bet_amount
+from src.bet.utils import green, red
 from src.book.bovada import txn_history
 from src.book.betonline import core as bo
 from src.book.betwhale import core as bw
@@ -11,6 +14,7 @@ from src.db.cleanup import find_similar_teams
 from src.match_bet import arb
 from src.report import stats
 from src.pod import fetch as pod
+from src.pod import logger as pod_logger
 from src.pod import maps
 
 
@@ -176,7 +180,12 @@ def bet_stats(
         sb.refresh_auth_token()
         txn_history.validate(n_pages=1, verbose=False)
         for site, sync_fcn in maps.SITE_SYNC_FCN.items():
-            sync_fcn(n_pages=n_pages)
+            # async_fcns.sync(site.lower(), n_pages=n_pages)
+            try:
+                sync_fcn(n_pages=n_pages)
+            except Exception as e:
+                print(f"Failed to sync {site}: {e}")
+
     if daily:
         return stats.print_daily_bet_stats()
     return stats.print_bet_stats()
@@ -198,6 +207,53 @@ def clean(sport_id: int):
 def bw_auth(auth_token: str):
     """Update BetWhale auth token easily"""
     bw.update_auth_token(auth_token)
+
+
+@main.command("bet")
+@click.option("--line-ids", "-l", type=str, help="Comma separated line ids.")
+@click.option("--alert-ids", "-a", type=str, help="Comma separated alert ids.")
+def bet_fcn(line_ids: str, alert_ids: str):
+    """Place bet on existing line."""
+    lineids = [int(x) for x in line_ids.split(",")]
+    alertids = [int(x) for x in alert_ids.split(",")]
+    # Validate lengths are the same
+    assert len(lineids) == len(alertids), f"Lengths must be the same... Got {line_ids}, {alert_ids}"
+    with db.get_session() as session:
+        for line_id, alert_id in zip(lineids, alertids):
+            line = session.query(db.Line).filter(db.Line.id == line_id).first()
+            alert = session.query(db.PodAlert).filter(db.PodAlert.id == alert_id).first()
+            if not line or not alert:
+                print(f"Line or alert not found: {line_id}={line}, {alert_id}={alert}")
+                continue
+            amount = bet_amount.get_bet_amount(line, alert)
+            if amount <= 0:
+                pod_logger.info(f"      $0 bet amount for {line.book.name}. Skipping.")
+                continue
+            if len(lineids) > 3:
+                if alert.bet_limit <= 10000:
+                    # Reduce bet amount for multiple lines
+                    new_amount = round(amount / (len(lineids) - 2) * 1.5, 2)
+                    pod_logger.info(
+                        f"      Multiple lines. Reducing bet amount from ${amount} -> ${new_amount}"
+                    )
+                    amount = new_amount
+
+            bet_fcn = maps.BET_FCN_BY_BOOK_ID[line.book_id]
+            bet_fcn(session, line, alert, amount=amount)
+
+
+
+@main.command("bets")
+def inspect_bets():
+    """Inspect recent bets."""
+    with db.get_session() as session:
+        # Get last 10 bets and print
+        bets = session.query(db.Bet).order_by(db.Bet.created_at.desc()).limit(10).all()
+        for bet in bets[::-1]:
+            color = green if bet.status == "SUCCESS" else red
+            print(color(
+                f"[{bet.created_at}] {bet.__repr__()} - {bet.fail_reason[:50] if bet.fail_reason else ''}"
+            ))
 
 
 @main.group("db")

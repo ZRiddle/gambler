@@ -91,3 +91,23 @@ def compute_no_vig_odds(odds_list: List[Union[float, int]]) -> List[int]:
     probs_sum = sum(probs)
     no_vig_probs = [prob / probs_sum for prob in probs]
     return [perc_to_american(prob) for prob in no_vig_probs]
+
+
+def compute_no_vig_odds_additive(odds_list: List[Union[float, int]]) -> List[int]:
+    """Compute the no-vig odds with additive method.
+
+    Divide vig equally among all odds.
+    p_i = r_i - ((sum(r) - 1) / n)
+    """
+    if all(1 < x < 100 for x in odds_list):
+        # Odds are decimal
+        probs = [1 / x for x in odds_list]
+    elif all(x <= -100 or x>= 100 for x in odds_list):
+        # Odds are american
+        probs = [american_to_perc(x) for x in odds_list]
+    else:
+        raise ValueError(f"Odds must be either all decimal or all american, got {odds_list}")
+
+    delta = (sum(probs) - 1) / len(probs)
+    no_vig_probs = [prob - delta for prob in probs]
+    return [perc_to_american(prob) for prob in no_vig_probs]

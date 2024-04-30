@@ -71,8 +71,9 @@ def update_auth_token(auth_token: str):
         auth_data = json.load(f)
     auth_data[".ASPXAUTH"] = auth_token
     with open(_AUTH_TOKEN_FILEPATH, "w") as f:
-        json.dump(auth_data, f)
+        json.dump(auth_data, f, indent=2)
     logger.info(f"Updated '.ASPXAUTH'")
+
 
 def refresh_auth_if_bad(force: bool = False):
     """Refresh auth token if it's bad."""
@@ -91,6 +92,7 @@ def refresh_auth_if_bad(force: bool = False):
         driver = browsers.get_browser(headless=True, proxy=False)
         driver = authb.authenticate_agent(driver)
         driver.quit()
+        clear_auth_token()
         return
 
     logger.info("✅  Auth token is good")

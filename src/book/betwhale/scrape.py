@@ -214,6 +214,8 @@ def find_event_lines(
     only_return_profitable: bool = False,
     commit: bool = False,
 ) -> List[Line]:
+    if not conf.BetWhale.IS_ACTIVE:
+        return []
     output = []
     lines = get_event_lines(session, event, commit=commit)
     # if check all lines

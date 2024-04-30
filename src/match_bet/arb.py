@@ -26,7 +26,7 @@ _BATCH_SIZE = 1000
 _SLEEP_TIME = 0.03
 _PLACE_BETS = False
 _IGNORE_TEAM_TO_SCORE_ARBS = True
-MIN_PROFIT = 0.001#-0.015
+MIN_PROFIT = -0.015
 
 def handle_arb_pair(session: Session, match_pair: MatchPair, max_bet: bool = False) -> bool:
     match_pair.log()
@@ -150,12 +150,13 @@ def run_once(
                 Event.start_date > dt.datetime.utcnow() + dt.timedelta(hours=n_hour_offset),
                 or_(
                     and_(Event.bovada_link.is_not(None), Event.everygame_link.is_not(None)),
-                    # Assume betonline and sbetting are the same
                     and_(Event.bovada_link.is_not(None), Event.betonline_link.is_not(None)),
                     and_(Event.bovada_link.is_not(None), Event.betwhale_link.is_not(None)),
+
                     and_(Event.betonline_link.is_not(None), Event.everygame_link.is_not(None)),
                     and_(Event.betonline_link.is_not(None), Event.betwhale_link.is_not(None)),
                     and_(Event.everygame_link.is_not(None), Event.betwhale_link.is_not(None)),
+                    # Assume betonline and sbetting are the same
                     # and_(Event.sbetting_link.is_not(None), Event.betonline_link.is_not(None)),
                 ),
                 # Event.start_date > '2024-03-27 16:00:00'

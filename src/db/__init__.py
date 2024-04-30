@@ -2,7 +2,6 @@ import datetime as dt
 from typing import List
 
 from src.utils import odds
-from src import global_config as conf
 from src.bet.utils import green, yellow, magenta
 from src.db.core import *
 
@@ -13,6 +12,7 @@ from src.db.line import Line
 from src.db.sport import Sport
 from src.db.team import Team
 from src.db.pod_alert import PodAlert
+from src import global_config as conf, bet_amount
 
 _LINE_NAME_LEN = 15
 
@@ -150,6 +150,8 @@ def get_matching_lines(
             if only_return_profitable and ev < conf.MIN_PROFIT_PERCENT:
                 continue
             if only_return_profitable:
+                if bet_amount.MIN_BET_LIMIT_BY_BOOK.get(line.book_id, 0) > alert.bet_limit:
+                    continue
                 # Filter out low lift/limits
                 if alert.bet_limit <= 750 and ev < 0.05:
                     continue

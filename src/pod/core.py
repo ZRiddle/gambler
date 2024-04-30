@@ -77,7 +77,10 @@ class PodScraper:
     def __init__(self):
         self.scraper = get_scraper()
         self.cookies = _load_cookies()
-        self.refresh_session()
+        try:
+            self.refresh_session()
+        except ValueError as e:
+            print(f"PodScraper: Failed to refresh session: {e}")
 
     def refresh_session(self):
         """Refresh the session token."""
@@ -171,7 +174,7 @@ def _parse_money_lines(
     odds_raw = [money_lines["home"], money_lines["away"]]
     if money_lines.get("draw"):
         odds_raw.append(money_lines["draw"])
-    no_vig_odds = odds.compute_no_vig_odds(odds_raw)
+    no_vig_odds = odds.compute_no_vig_odds_additive(odds_raw)
     outcomes = [
         utils.clean_name(meta_data.home_team, meta_data.sport),
         utils.clean_name(meta_data.away_team, meta_data.sport),
@@ -229,7 +232,7 @@ def _parse_spreads(
             market_name = const.Market.SET_SPREAD
     for row in spreads.values():
         # For each row, add a home line and away line.
-        no_vig = odds.compute_no_vig_odds([row["home"], row["away"]])
+        no_vig = odds.compute_no_vig_odds_additive([row["home"], row["away"]])
         points = row["hdp"]
         # Home Spread
         output.append(
@@ -302,7 +305,7 @@ def _parse_totals(
             market_name = const.Market.SET_TOTAL
     for row in totals.values():
         # For each row, add an over and under line.
-        no_vig = odds.compute_no_vig_odds([row["over"], row["under"]])
+        no_vig = odds.compute_no_vig_odds_additive([row["over"], row["under"]])
         points = row["points"]
         # Over Total
         output.append(
@@ -372,7 +375,7 @@ def _parse_team_totals(
         if not row:
             continue
         # For each row, add an over and under line.
-        no_vig = odds.compute_no_vig_odds([row["over"], row["under"]])
+        no_vig = odds.compute_no_vig_odds_additive([row["over"], row["under"]])
         points = row["points"]
         team_name = meta_data.home_team if team == "home" else meta_data.away_team
         team_market_name = f"{market_name} - {utils.clean_name(team_name, meta_data.sport)}"

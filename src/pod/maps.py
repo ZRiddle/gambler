@@ -53,12 +53,22 @@ BET_FCN_BY_BOOK = {
     nitro.SITE_NAME.lower(): nitro_bet.place_bet,
 }
 
+BET_FCN_BY_BOOK_ID = {
+    1: BET_FCN_BY_BOOK[bovada.SITE_NAME.lower()],
+    2: BET_FCN_BY_BOOK[betus.SITE_NAME.lower()],
+    3: BET_FCN_BY_BOOK[betonline.SITE_NAME.lower()],
+    4: BET_FCN_BY_BOOK[everygame.SITE_NAME.lower()],
+    5: BET_FCN_BY_BOOK[nitro.SITE_NAME.lower()],
+    6: BET_FCN_BY_BOOK[betwhale.SITE_NAME.lower()],
+    7: BET_FCN_BY_BOOK[sbetting.SITE_NAME.lower()],
+}
+
 FIND_LINES_FCN_BY_BOOK = {
-    sbetting.SITE_NAME.lower(): src.book.sbetting.scrape.find_event_lines,
     bovada.SITE_NAME.lower(): src.book.bovada.scrape.find_event_lines,
     betonline.SITE_NAME.lower(): src.book.betonline.scrape.find_event_lines,
-    betwhale.SITE_NAME.lower(): src.book.betwhale.scrape.find_event_lines,
+    sbetting.SITE_NAME.lower(): src.book.sbetting.scrape.find_event_lines,
     everygame.SITE_NAME.lower(): src.book.everygame.scrape.find_event_lines,
+    betwhale.SITE_NAME.lower(): src.book.betwhale.scrape.find_event_lines,
     # betus.SITE_NAME.lower(): betus.scrape.find_event_lines,
     # nitro.SITE_NAME.lower(): nitro.scrape.find_event_lines,
 }

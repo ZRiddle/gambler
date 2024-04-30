@@ -7,7 +7,7 @@ from sklearn.linear_model import LogisticRegression
 from src.db import *
 from src.utils import odds
 
-TARGET_COL = "is_winner"
+TARGET_COL = "y"
 
 
 def get_data() -> pd.DataFrame:
@@ -15,34 +15,47 @@ def get_data() -> pd.DataFrame:
     with get_session() as session:
         bets = (
             session.query(Bet)
+            .join(PodAlert, PodAlert.id == Bet.alert_id)
             .filter(
                 Bet.is_winner.is_not(None),
                 Bet.to_win > 0,
-                Bet.odds < 300,
+                Bet.odds < 450,
                 Bet.alert_id.is_not(None),
                 Bet.alert_id > 0,
+                PodAlert.bet_limit > 0,
             )
             .all()
         )
         data = []
         for bet in bets:
             data.append({
-                "is_winner": bet.is_winner,  # Target col
                 "sport": bet.event.sport.name,
                 "league": bet.event.league,
                 "time_to_game": bet.alert.time_to_game_seconds/60/60,
-                "perc_change": bet.alert.perc_change,
+                # "perc_change": bet.alert.perc_change,
                 "period": bet.alert.period,
                 "market": bet.alert.market,
+                "bet_odds": bet.line.last_odds,
                 "no_vig_price": bet.alert.no_vig_price,
+                "book_id": bet.book_id,
+                "bet_limit": bet.alert.bet_limit,
+                "bet_amount": bet.bet_amount,
+                "win_amount": bet.win_amount,
             })
     return pd.DataFrame(data)
+
+
+def set_target_col(df: pd.DataFrame) -> pd.DataFrame:
+    """Set target column."""
+    df[TARGET_COL] = (df["win_amount"] >= df["bet_amount"] * 0.99).astype(int)
+    return df.drop(["win_amount", "bet_amount"], axis=1)
 
 
 def prep_data(df: pd.DataFrame) -> pd.DataFrame:
     """Prepare data."""
     # One hot encode the categorical columns
     lb = [LabelBinarizer() for _ in range(2)]
+    df = set_target_col(df)
     df = pd.concat([
         df,
         pd.DataFrame(lb[0].fit_transform(
@@ -50,14 +63,14 @@ def prep_data(df: pd.DataFrame) -> pd.DataFrame:
             columns=[f"sport_{m}" for m in lb[0].classes_],
             index=df.index,
         ),
-        pd.DataFrame(lb[1].fit_transform(
-            df["market"]),
-            columns=[f"market_{m}" for m in lb[1].classes_],
-            index=df.index,
-        ),
     ], axis=1)
-    df["period_1H"] = df["period"].apply(lambda x: 1 if x == "1H" else 0)
+    df["market_spread"] = df["market"].apply(lambda x: 1 if x == "Spread" else 0)
+    df["market_ml"] = df["market"].apply(lambda x: 1 if x == "MoneyLine" else 0)
+    df["market_total"] = df["market"].apply(lambda x: 1 if x == "Total" else 0)
+    df["period_game"] = df["period"].apply(lambda x: 1 if x in ["Reg", "Game"] else 0)
+    df["period_1h"] = df["period"].apply(lambda x: 1 if x == "1H" else 0)
     df["implied_proba"] = df["no_vig_price"].apply(lambda x: np.log(odds.american_to_perc(x)))
+    df["bet_proba"] = df["bet_odds"].apply(lambda x: np.log(odds.american_to_perc(x)))
     df.drop(["sport", "league", "period", "market", "no_vig_price"], axis=1, inplace=True)
     # Drop columns for convergence
     # df.drop(["market_MoneyLine", "sport_Soccer"], axis=1, inplace=True)

@@ -7,23 +7,26 @@ DEFAULT_BET_AMOUNT = 85
 GOOD_LEAGUE_MULTIPLIER = 1.3
 BET_MULT_BY_SPORT_ID = {
     1: 1.0,  # Soccer
-    2: 0.6,  # Tennis
+    2: 1.0,  # Tennis
     3: 1.1,  # Basketball
-    4: 0.9,  # Hockey
+    4: 0.5,  # Hockey
     5: 0.9,  # Volleyball
+    9: 1.4,  # Baseball
 }
 BOOK_MULTIPLIER = {
     1: 0.7,  # Bovada
-    3: 2.0,  # BetOnline
+    3: 2.1,  # BetOnline
     4: 1.4,  # Everygame - soft-banned :(
-    6: 0.9,  # BetWhale
-    7: 1.7,  # SBetting
+    6: 0.8,  # BetWhale
+    7: 1.3,  # SBetting
 }
 
 MIN_BET_LIMIT_BY_BOOK = {
-    1: 999,  # Bovada
-    4: 500,  # Everygame
-    6: 999,  # BetWhale
+    1: 1750,  # Bovada
+    3: 750,  # BetOnline
+    4: 999,  # Everygame
+    6: 1250,  # BetWhale
+    7: 750,  # BetOnline
 }
 
 GOOD_LEAGUES = [
@@ -102,16 +105,14 @@ def get_bet_amount(line: Line, alert: PodAlert) -> float:
 
     if line.last_odds > 500:
         # Assume this is bad scraping
-        if line.book_id == 6:
-            return 0
         return 1.0
 
     ev = odds.compute_ev_profit(int(line.last_odds), int(alert.no_vig_price))
     amount = BET_MULT_BY_SPORT_ID.get(alert.sport_id, 1.0) * DEFAULT_BET_AMOUNT
 
-    if line.market == Market.SPREAD and line.event.sport_id == 1:
-        # Soccer spreads have sucked
-        amount = amount * 0.4
+    if line.event.sport_id == 1 and (line.market == Market.SPREAD or line.market == Market.MONEYLINE):
+        # Soccer spreads/MoneyLines have sucked
+        amount = amount * 0.25
 
     if line.event.league not in GOOD_LEAGUES:
         amount *= GOOD_LEAGUE_MULTIPLIER
@@ -121,11 +122,11 @@ def get_bet_amount(line: Line, alert: PodAlert) -> float:
         if MIN_BET_LIMIT_BY_BOOK.get(line.book_id, 0) > alert.bet_limit:
             return 0
         if alert.bet_limit >= 10000:
-            amount *= 4.6
+            amount *= 4.9
         elif alert.bet_limit >= 5000:
-            amount *= 3.5
+            amount *= 3.7
         elif alert.bet_limit >= 3000:
-            amount *= 2.5
+            amount *= 2.6
         elif alert.bet_limit > 2500:
             amount *= 2.0
         elif alert.bet_limit >= 2000:

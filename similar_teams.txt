@@ -1,1 +1,7 @@
-
+    "Detroit Tigers Game": "Detroit Tigers",
+    "Detroit Tigers Game": "Detroit Tigers",
+    "Los Angeles Dodgers": "Los Angeles Angels",
+    "Oklahoma St": "Oklahoma",
+    "Rochester Red Wings": "Worcester Red Sox",
+    "St Louis Cardinals Game": "St Louis Cardinals",
+    "St Louis Cardinals Game": "St Louis Cardinals",

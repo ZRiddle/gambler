@@ -324,12 +324,14 @@ def parse_lines(
             continue
         period = utils.clean_period_name(market_data.get("period", {}).get("description"))
         for line in market_data["outcomes"]:
-            line_stataus = line.get("status", "O")
-            if line_stataus != "O":
-                # logger.debug(f"Skipping market: {market_data['description']} - '{line_stataus}'")
+            line_status = line.get("status", "O")
+            if line_status != "O":
+                # logger.debug(f"Skipping market: {market_data['description']} - '{line_status}'")
                 continue
             try:
                 if market_name == const.Market.DOUBLE_CHANCE:
+                    if sport == leagues.Sport.MMA:
+                        continue
                     # DoubleChance has 2 moneyline outcomes split by "/"
                     names = (
                         line["description"]
@@ -343,7 +345,10 @@ def parse_lines(
                         f"{utils.clean_name(names[0].strip(), sport)} or {utils.clean_name(names[1].strip(), sport)}"
                     )
                 else:
-                    line_name = utils.clean_name(line["description"].strip(), sport)
+                    if sport == leagues.Sport.MMA:
+                        line_name = utils.clean_name(line["description"].split(" by ")[0].strip(), sport)
+                    else:
+                        line_name = utils.clean_name(line["description"].strip(), sport)
             except Exception as e:
                 logger.error(f"Bad line data: {line} - {e}")
                 continue
@@ -351,7 +356,7 @@ def parse_lines(
             if handicap2:
                 handicap = str((float(line["price"].get("handicap", "")) + float(handicap2)) / 2)
             else:
-                handicap = line["price"].get("handicap", "0")
+                handicap = float(line["price"].get("handicap", 0.0))
             odds_american = odds.guess_odds_type_to_american(line["price"]["american"])
             if commit:
                 new_line = Line.get_or_create(
@@ -413,7 +418,7 @@ def find_event_lines(
     commit: bool = False,
 ) -> List[Line]:
     output = []
-    if not conf.Bovada.IS_ACTIVE:
+    if not conf.Bovada.IS_ACTIVE or not conf.Bovada.IS_BETTING_ACTIVE:
         return output
     lines = get_event_lines(session, event, commit=commit)
     # if check all lines

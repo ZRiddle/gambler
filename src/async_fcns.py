@@ -1,7 +1,7 @@
 
 import sys
 from subprocess import Popen
-from typing import Optional
+from typing import Optional, List
 
 from src.book.betonline import core as bo
 from src.book.sbetting import core as sb
@@ -25,6 +25,16 @@ def auth(sitename: Optional[str] = None):
     return Popen([sys.executable, "cli.py", "auth"])
 
 
-def sync(sitename: str):
+def sync(sitename: str, n_pages: int = 3):
     """Sync the bets in a subprocess."""
-    return Popen([sys.executable, "cli.py", "sync", "-s", sitename.lower()])
+    return Popen([sys.executable, "cli.py", "sync", "-s", sitename.lower(), "-n", str(n_pages)])
+
+
+def place_bets(line_ids: List[int], alert_ids: List[int]):
+    """Place bets async."""
+    return Popen([
+        sys.executable, "cli.py", "bet",
+        "-l", ",".join(map(str, line_ids)),
+        "-a", ",".join(map(str, alert_ids))
+    ])
+

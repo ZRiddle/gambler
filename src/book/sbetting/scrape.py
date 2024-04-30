@@ -334,6 +334,8 @@ def find_event_lines(
     commit: bool = False,
     only_return_profitable: bool = False,
 ):
+    if not conf.SBetting.IS_ACTIVE:
+        return []
     output = []
     lines = get_event_lines(session, event, commit=commit)
     # if check all lines
@@ -616,7 +618,7 @@ def parse_event_lines(
                     price_id=0,
                 )
             new_line.last_odds = row[3]
-            new_line.value = row[2] or "0"
+            new_line.value = row[2] or 0.0
             if commit:
                 session.commit()
             else:
@@ -714,7 +716,7 @@ def _parse_market_line_odds(game_data: dict) -> List[tuple]:
         (
             const.Market.MONEYLINE,
             game_data["AwayTeam"],
-            "0",
+            0.0,
             game_data["AwayLine"]["MoneyLine"]["Line"],
             game_data["AwayRotation"],
             game_data.get("DrawRotation", game_data.get("DrawRotaion")) not in [None, 0],
@@ -722,7 +724,7 @@ def _parse_market_line_odds(game_data: dict) -> List[tuple]:
         (
             const.Market.MONEYLINE,
             game_data["HomeTeam"],
-            "0",
+            0.0,
             game_data["HomeLine"]["MoneyLine"]["Line"],
             game_data["HomeRotation"],
             game_data.get("DrawRotation", game_data.get("DrawRotaion")) not in [None, 0],
@@ -730,7 +732,7 @@ def _parse_market_line_odds(game_data: dict) -> List[tuple]:
         (
             const.Market.MONEYLINE,
             "Draw",
-            "0",
+            0.0,
             game_data["DrawLine"]["MoneyLine"]["Line"],
             game_data.get("DrawRotation", game_data.get("DrawRotaion", -1)),
             game_data.get("DrawRotation", game_data.get("DrawRotaion")) not in [None, 0],
@@ -738,7 +740,7 @@ def _parse_market_line_odds(game_data: dict) -> List[tuple]:
         (
             const.Market.SPREAD,
             game_data["AwayTeam"],
-            game_data["AwayLine"]["SpreadLine"]["Point"],
+            float(game_data["AwayLine"]["SpreadLine"]["Point"]),
             game_data["AwayLine"]["SpreadLine"]["Line"],
             game_data["AwayRotation"],
             False,
@@ -746,7 +748,7 @@ def _parse_market_line_odds(game_data: dict) -> List[tuple]:
         (
             const.Market.SPREAD,
             game_data["HomeTeam"],
-            game_data["HomeLine"]["SpreadLine"]["Point"],
+            float(game_data["HomeLine"]["SpreadLine"]["Point"]),
             game_data["HomeLine"]["SpreadLine"]["Line"],
             game_data["HomeRotation"],
             False,
@@ -754,7 +756,7 @@ def _parse_market_line_odds(game_data: dict) -> List[tuple]:
         (
             const.Market.TOTAL,
             "Over",
-            game_data["TotalLine"]["TotalLine"]["Point"],
+            float(game_data["TotalLine"]["TotalLine"]["Point"]),
             game_data["TotalLine"]["TotalLine"]["Over"]["Line"],
             game_data["AwayRotation"],
             False,
@@ -762,7 +764,7 @@ def _parse_market_line_odds(game_data: dict) -> List[tuple]:
         (
             const.Market.TOTAL,
             "Under",
-            game_data["TotalLine"]["TotalLine"]["Point"],
+            float(game_data["TotalLine"]["TotalLine"]["Point"]),
             game_data["TotalLine"]["TotalLine"]["Under"]["Line"],
             game_data["HomeRotation"],
             False,
@@ -771,7 +773,7 @@ def _parse_market_line_odds(game_data: dict) -> List[tuple]:
         (
             "Total Points - " + game_data["AwayTeam"],
             "Over",
-            game_data["AwayLine"]["TeamTotalLine"]["Point"],
+            float(game_data["AwayLine"]["TeamTotalLine"]["Point"]),
             game_data["AwayLine"]["TeamTotalLine"]["Over"]["Line"],
             game_data["AwayRotation"],
             False,
@@ -779,7 +781,7 @@ def _parse_market_line_odds(game_data: dict) -> List[tuple]:
         (
             "Total Points - " + game_data["HomeTeam"],
             "Under",
-            game_data["HomeLine"]["TeamTotalLine"]["Point"],
+            float(game_data["HomeLine"]["TeamTotalLine"]["Point"]),
             game_data["HomeLine"]["TeamTotalLine"]["Under"]["Line"],
             game_data["HomeRotation"],
             False,

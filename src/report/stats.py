@@ -62,10 +62,13 @@ def dollar_str(value: float, n: int = 4) -> str:
     if not isinstance(value, (int, float)):
         return str(value)
     if value > 10000:
-        if value > 100000:
-            base = '${:' + str(n-1) + '.0f}'
+        if value > 1000000:
+            base = '${:' + str(n-1) + '.2f}'
+            return base.format(value/1000000) + "M"
+        if value < 100000:
+            base = '${:' + str(n-1) + '.1f}'
             return " " + base.format(value/1000) + "k"
-        base = '${:' + str(n-1) + '.1f}'
+        base = '${:' + str(n-1) + '.0f}'
         return " " + base.format(value/1000) + "k"
     base = '${:' + str(n) + '.0f}'
     if value >= 0:
@@ -90,7 +93,7 @@ def print_bet_stats():
         sep = "≡"*100
         header = (
             "Book        ‖ Bets    Risked    Profit    EV  "
-            "‖ Open  Risked ‖ RollOvr NetDep   Bal   Profit   ROI"
+            "‖ Open  Risked ‖ RollOvr NetDep   Bal    Free   Profit"#   ROI"
         )
         # TODO - change back to total_deposits
         #  and add on withdraws for profit calc
@@ -102,6 +105,7 @@ def print_bet_stats():
         )
         total_balance = 0
         total_rollover = 0
+        total_free = 0
 
         bets = Bet.get_scored_bets(session)
         open_bets = Bet.get_open_bets(session)
@@ -109,59 +113,88 @@ def print_bet_stats():
         logger.info(header)
         logger.info(sep)
         all_books = set(b.book_id for b in bets)
-        all_books.add(6)
-        all_books.add(7)
         for book_id in all_books:
             book_name = _BOOK_NAME_LOOKUP[book_id]
             all_book_bets = [b for b in bets if b.book_id == book_id]
             all_book_open_bets = [b for b in open_bets if b.book_id == book_id]
-            accounts = set(b.account_id for b in all_book_bets)
-            if book_id == 1:
-                accounts.add(1)
+            accounts = [0, conf.Bovada.ACCOUNT_ID]
             for account in accounts:
-                book_acc_name = book_name+'-'+str(account)
+                book_acc_name = book_name
                 book_bets = [b for b in all_book_bets if b.account_id == account]
                 book_open_bets = [b for b in all_book_open_bets if b.account_id == account]
-                n_bets = len(book_bets)
-                risked = sum(b.bet_amount for b in book_bets) + 0.001
-                won = sum(b.win_amount for b in book_bets) + 0.001
-                n_open_bets = len(book_open_bets)
-                open_risked = sum(b.bet_amount for b in book_open_bets)
-
-                initial_deposit = (
-                    conf.BOOK_BASE_DEPOSITS.get(book_acc_name.lower(), conf.BOOK_BASE_DEPOSITS.get(book_name.lower()))
+                free_balance = get_book_balance(book_name.lower(), account_id=account)
+                rollover_amount = get_book_balance(
+                    book_name.lower(), return_rollover_amount=True, account_id=account
                 )
+
                 deposits = sum(
                     conf.BOOK_DEPOSITS.get(book_acc_name.lower(), conf.BOOK_DEPOSITS.get(book_name.lower(), [0]))
                 )
                 withdraws = sum(
                     conf.BOOK_WITHDRAWS.get(book_acc_name.lower(), conf.BOOK_WITHDRAWS.get(book_name.lower(), [0]))
                 )
-                if book_acc_name in ["Bovada-0"]:
-                    free_balance = 0
-                    rollover_amount = 0
-                else:
-                    free_balance = get_book_balance(book_name.lower(), account_id=account)
-                    rollover_amount = get_book_balance(
-                        book_name.lower(), return_rollover_amount=True, account_id=account
-                    )
+
+                # Handle Bovada multi-account
+                if book_id == 1:
+                    if account == conf.Bovada.ACCOUNT_ID:
+                        book_acc_name = book_name + '-' + str(account)
+                        # initial_deposit = conf.BOOK_BASE_DEPOSITS.get(book_acc_name.lower())
+                        deposits = sum(
+                            conf.BOOK_DEPOSITS.get(book_acc_name.lower())
+                        )
+                        withdraws = sum(
+                            conf.BOOK_WITHDRAWS.get(book_acc_name.lower())
+                        )
+                    else:
+                        book_bets = [b for b in all_book_bets if b.account_id < conf.Bovada.ACCOUNT_ID]
+                        book_open_bets = [b for b in all_book_open_bets if b.account_id < conf.Bovada.ACCOUNT_ID]
+                        free_balance = 0
+                        rollover_amount = 0
+                        initial_deposit = deposits = withdraws = 0
+                        for ii in range(conf.Bovada.ACCOUNT_ID):
+                            initial_deposit += (
+                                conf.BOOK_BASE_DEPOSITS.get(
+                                    book_acc_name.lower(), conf.BOOK_BASE_DEPOSITS.get(book_name.lower() + f"-{ii}", 1)
+                                )
+                            )
+                            deposits += sum(
+                                conf.BOOK_DEPOSITS.get(
+                                    book_acc_name.lower(), conf.BOOK_DEPOSITS.get(book_name.lower() + f"-{ii}", [0])
+                                )
+                            )
+                            withdraws += sum(
+                                conf.BOOK_WITHDRAWS.get(
+                                    book_acc_name.lower(), conf.BOOK_WITHDRAWS.get(book_name.lower() + f"-{ii}", [0])
+                                )
+                            )
+
+                if not book_bets and not book_open_bets:
+                    continue
+                n_bets = len(book_bets)
+                risked = sum(b.bet_amount for b in book_bets) + 0.001
+                won = sum(b.win_amount for b in book_bets) + 0.001
+                n_open_bets = len(book_open_bets)
+                open_risked = sum(b.bet_amount for b in book_open_bets)
+
                 profit = free_balance + open_risked
                 total_balance += profit
                 total_rollover += rollover_amount
+                total_free += free_balance
 
                 logger.info(
                     f"{book_acc_name:<12}‖ "
                     f"{n_bets:5,.0f}  "
                     f"{dollar_str(risked, 5)}  "
                     f" {dollar_str(won - risked,5)} "
-                    f"{(won - risked) / risked:6.1%} ‖ "
+                    f"{(won - risked) / (risked+1):6.1%} ‖ "
                     f"{n_open_bets:3,.0f}  "
                     f"{dollar_str(open_risked, 5)} ‖"
                     f"{dollar_str(rollover_amount, 5)} "
                     f"{dollar_str(deposits - withdraws)} "
+                    f"{dollar_str(free_balance + open_risked, 5)} "
                     f"{dollar_str(free_balance, 5)} "
                     f"{dollar_str(profit - deposits + withdraws, 5)}  "
-                    f"{((profit + withdraws) / initial_deposit) - 1:6.1%}"
+                    # f"{((profit + withdraws) / initial_deposit) - 1:5.0%}"
                 )
         n_bets = len(bets)
         risked = sum(b.bet_amount for b in bets)
@@ -172,7 +205,7 @@ def print_bet_stats():
         logger.info(bold(green(
             f"{'Overall':<12}‖ "
             f"{n_bets:5,.0f}  "
-            f"{dollar_str(risked, 5)}  "
+            f"{dollar_str(risked, 5)}   "
             f"{dollar_str(won - risked, 5)} "  # Profit
             f"{(won - risked)/risked:6.1%} ‖ "
             f"{n_open_bets:3,.0f}  "  # Open count
@@ -180,8 +213,9 @@ def print_bet_stats():
             f"{dollar_str(total_rollover, 5)} "  # Rollover
             f"{dollar_str(net_deposit - net_withdraw)} "  # Deps
             f"{dollar_str(total_balance, 5)} "  # Bal
+            f"{dollar_str(total_free, 5)} "  # Free Bal
             f"{dollar_str(total_balance - net_deposit + net_withdraw, 5)}  "  # Profit
-            f"{((total_balance + net_withdraw) / conf.INITIAL_DEPOSIT) - 1:6.1%}"
+            #f"{((total_balance + net_withdraw) / conf.INITIAL_DEPOSIT) - 1:5.0%}"
         )))
         profit_history[dt.datetime.utcnow().isoformat()[:10]] = round(total_balance - net_deposit + net_withdraw, 2)
         save_profit_history(profit_history)

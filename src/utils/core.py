@@ -135,7 +135,8 @@ def clean_name(name: str, sport: leagues.Sport) -> str:
     # i.e. "Away Goals (5 Games)" -> "Away Goals"
     if name.endswith(" Games)"):
         name = name.split("(")[0].strip()
-    name = unidecode(name.replace(".", "").replace("1", ""))
+    name = name.replace(" Game 1", "").replace(" Game 2", "").replace(" - Game #1", "").replace(" - Game #2", "")
+    name = unidecode(name.replace(".", "").replace("1", "")).strip()
     special_name = SPECIAL_TEAM_MAP.get(name)
     if special_name:
         # Special cases where we need to map the name
@@ -321,7 +322,7 @@ def clean_market(market: str, sport: leagues.Sport, verbose: Union[bool, int] = 
         or "to record " in market.lower()
         or "Time of 1st Goal" in market
         or " specials" in market.lower()
-        or "Both teams to score " in market
+        or "both teams to score " in market.lower()
         or " and O/U " in market
         or "player to have " in market.lower()
         or "Total Number Of Wickets" in market
@@ -523,8 +524,10 @@ def clean_league_name(league: str) -> str:
 
         # Country names
         .replace("Arabian", "Arabia")
+        .replace("Argentinian", "Argentina")
         .replace("Australian", "Australia")
         .replace("Austrian", "Austria")
+        .replace("Bahraini", "Bahrain")
         .replace("Belgian", "Belgium")
         .replace("Brazilian", "Brazil")
         .replace("Bulgarian", "Bulgaria")
@@ -544,6 +547,7 @@ def clean_league_name(league: str) -> str:
         .replace("French", "France")
         .replace("Greek", "Greece")
         .replace("Hungarian", "Hungary")
+        .replace("Icelandic", "Iceland")
         .replace("Indian", "India")
         .replace("India India", "India")
         .replace("Indonesian", "Indonesia")
@@ -589,10 +593,19 @@ def clean_league_name(league: str) -> str:
         "Germany Oberliga",
         "Germany Regional Cup",
         "Guatemala Liga Nacional",
+        "Italy Primavera 2",
         "ITF",
+        "LFA",
+        "Mexico Liga de Expansion",
+        "Mexico Liga Premier",
+        "Mexico U23 League",
         "Oeiras",
         "Ostrava",
         "Paraguay Primera Division",
+        "Porto Alegre",
+        "Saint Malo",
+        "Shenzhen",
+        "UFC",
     ]
     for subname in league_subnames:
         if subname in league_fixed:

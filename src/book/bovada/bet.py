@@ -17,6 +17,7 @@ from src.book.bovada import core as bv
 
 _RETRY_ON_ODDS_UPDATE = True
 _LAST_BET_TIME: float = 0.0
+MAX_PERC = 1.0
 
 
 def place_bet(
@@ -157,19 +158,21 @@ def get_max_bet_amount(line: Line, scraper = None) -> float:
     if not scraper:
         scraper = bv.get_scraper(auth=True)
     current_balance = bv.get_balance(scraper=scraper)
+    if current_balance < 0.50:
+        return 0
     resp = scraper.post(
         bv.MAX_BET_URL,
         json=build_payload(line, 1),
     )
     if resp.status_code != 200:
         logger.error(f"Failed to get max bet amount: {resp.status_code} - {resp.text}")
-        return min(min(current_balance*0.5, 0), conf.Bovada.MAX_BET)
+        return min(min(current_balance*MAX_PERC, 0), conf.Bovada.MAX_BET)
     try:
         max_bet = float(resp.json().get("maxStake"))
-        return min(min(max_bet, current_balance*0.5), conf.Bovada.MAX_BET)
+        return min(min(max_bet, current_balance*MAX_PERC), conf.Bovada.MAX_BET)
     except Exception as e:
         logger.error(f"Failed to parse max bet amount: {e}. Response: {resp.json()}")
-        return min(min(current_balance*0.5, 0), conf.Bovada.MAX_BET)
+        return min(min(current_balance*MAX_PERC, 0), conf.Bovada.MAX_BET)
 
 
 def get_new_price_id(outcome_id: str) -> Optional[str]:
@@ -238,23 +241,22 @@ def _get_bet_status_update(bet_id: str, scraper = None) -> (str, str, int, str):
         if status == "FAIL":
             fail_reason = None
             try:
-                fail_reason = resp_json.get("bets").get("bet").get("response").get("error")[0].get("message")
+                fail_reason = resp_json.get("bets").get("bet").get("response").get("error").get("message")
                 args = resp_json.get("bets").get("bet").get("response").get("error").get("args", {})
                 new_price_id = resp_json.get("selections", {}).get("selection", {}).get("priceId")
                 if "outcomeDescription" in args:
                     args.pop("outcomeDescription")
                     args.pop("eventDescription")
-                _new_odds = args.get("currentPrice")
+                _new_odds = [x["value"] for x in args["entry"] if x["key"] == "currentPrice"]
+                _new_odds = int(_new_odds[0]) if _new_odds else None
                 if _new_odds:
-                    # print(response.json())
-                    _new_odds = int(_new_odds)
                     new_odds = [_new_odds, new_price_id]
             except:
                 logger.error(resp_json)
                 fail_reason = fail_reason or "Unknown"
                 args = None
 
-            logger.error(f"Failed to place bet: {fail_reason} - {args}")
+            logger.error(red(f"Failed to place bet: {fail_reason}"))
         return status, betref, new_odds, fail_reason
     except Exception as e:
         logger.error(f"Failed to parse bet status: {e}. Response: {resp_json}")

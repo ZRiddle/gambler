@@ -1,12 +1,5 @@
 
-# data[0]["result"]["data"]["json"]["document"]["value"]
-# 'event_id': 1589069443, 'sport_id': 1, 'league_id': 2641, 'league_name': 'UEFA - EURO Women Qualifiers', 'starts': 1712682000000, 'last': 1712680986, 'home': 'Sweden', 'away': 'France', 'event_type': 'prematch', 'parent_id': None, 'resulting_unit': 'Regular', 'is_have_odds': True, 'periods': {}
-# periods = {"num_0": {
-#    'money_line': {},
-#    'spreads': {},
-#    'totals': {},
-#    'team_total': {},
-#    }}
+
 import json
 import os
 import re
@@ -205,3 +198,34 @@ if teams:
 
 for row in output:
     print(row)
+
+
+
+
+
+
+
+
+
+
+
+
+# BetWhale
+_ = {
+    "BetType": "single",
+    "AcceptBetterOdds": 1,
+    "IsInsured": False,
+    "Selections": [
+        {
+            "Items": [
+                {
+                    "ID": 365136796,
+                    "OddValue": 2.84,
+                    "IsBanker": False,
+                    "PitcherOption": 0
+                }
+            ],
+            "Stake": "2"
+        }
+    ]
+}

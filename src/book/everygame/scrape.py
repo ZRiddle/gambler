@@ -80,7 +80,7 @@ def _clean_mlb_team_name(team_name: str) -> str:
     # MLB has a special format and we need to map the acronyms
     # LAA (P Sandoval) -> Los Angeles Angels
     if team_name in ["Away Team Runs", "Home Team Runs"]:
-        return team_name
+        return team_name.replace("Team ", "")
     clean_team_name = re.sub(r"[^A-Za-z ]+", "", team_name).title().strip()
     if clean_team_name in MLB_ACCRONYM_MAP.values():
         return clean_team_name
@@ -227,6 +227,8 @@ def find_event_lines(
     only_return_profitable: bool = False,
     commit: bool = False,
 ) -> List[Line]:
+    if not conf.EveryGame.IS_ACTIVE:
+        return []
     output = []
     lines = get_event_lines(session, event, commit=commit)
     # if check all lines
@@ -418,7 +420,7 @@ def parse_lines(
                     )
                 new_line.last_odds = last_odds
                 new_line.price_id = dec_odds
-                new_line.value = value
+                new_line.value = float(value)
                 if commit:
                     session.commit()
                 else:
@@ -472,7 +474,7 @@ def _parse_special_lines(
             else:
                 line_name = _get_line_name(button["title"], market_name, sport)
             line_id = button.find(class_="bs")["data-o-id"]
-            value = button.find(class_="bs").get("data-o-pts", "0")
+            value = float(button.find(class_="bs").get("data-o-pts", 0.0))
             last_odds = int(button.find(class_="odds")["data-o-cnt"])
             if commit:
                 new_line = Line.get_or_create(

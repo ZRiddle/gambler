@@ -93,11 +93,11 @@ def place_bet(
         session.commit()
         return new_bet
 
-    new_bet.bet_id = _parse_bet_id_from_response(response)
+    new_bet.bet_id, errors = _parse_bet_id_from_response(response)
     if not new_bet.bet_id:
-        logger.error(red(f"Failed to parse bet id from response: {response.text}"))
+        logger.error(red(f"Failed to parse bet id from response: {errors}"))
         new_bet.status = "FAIL"
-        new_bet.fail_reason = response.text
+        new_bet.fail_reason = errors
     else:
         new_bet.status = "SUCCESS"
         logger.info(cyan(f"Bet placed: {new_bet}"))
@@ -178,7 +178,7 @@ def add_to_betslip(
     return True
 
 
-def _parse_bet_id_from_response(response: requests.Response) -> str:
+def _parse_bet_id_from_response(response: requests.Response) -> tuple[str, str]:
     """Parse bet id from response."""
     # TODO - catch errors
     """
@@ -191,7 +191,15 @@ def _parse_bet_id_from_response(response: requests.Response) -> str:
     "MaxWin":100000,"MaxSelections":14,"Balance":38.44,"HasNonCombinable":false,"PurchaseID":null}
     """
     try:
-        return response.json()["PurchaseID"]
+        resp_json = response.json()
+        purchase_id = resp_json["PurchaseID"]
+        if purchase_id:
+            return purchase_id, None
+        possible_errors = {
+            "LimitExceeded": resp_json["SingleBets"][0]["LimitExceeded"],
+            "Disabled": resp_json["SingleBets"][0]["Disabled"],
+        }
+        return purchase_id, possible_errors
     except Exception as e:
         logger.error(f"Failed to parse bet id from response: {e}")
-        return ""
+        return None, str(e)

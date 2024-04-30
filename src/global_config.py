@@ -19,10 +19,10 @@ CACHE_MAX_SIZE = 1024  # Max size of the cache
 # Min bet limit for Pinnacle lines
 MIN_PINNACLE_LIMIT = {
     leagues.Sport.SOCCER: 1000,
-    leagues.Sport.TENNIS: 500,
+    leagues.Sport.TENNIS: 1000,
     leagues.Sport.BASKETBALL: 500,
     leagues.Sport.HOCKEY: 500,
-    leagues.Sport.VOLLEYBALL: 300,
+    leagues.Sport.VOLLEYBALL: 500,
     leagues.Sport.HANDBALL: 300,
     leagues.Sport.FOOTBALL: 500,
     leagues.Sport.MMA: 750,
@@ -34,14 +34,15 @@ ALLOW_PARTIAL_VALUE_MATCH = False
 PRINT_ALL_LINES = False
 PRINT_ALL_EVENTS = False
 
+
 class Bovada:
-    ACCOUNT_ID = 1
+    ACCOUNT_ID = 3
     IS_ACTIVE = True
-    IS_BETTING_ACTIVE = True
+    IS_BETTING_ACTIVE = False
     USE_PROXY = True
     FETCH_BY_LEAGUE = False
-    # I'm pretty sure multiple bets in a short window is what gets the accounts banned
-    BET_TIMEOUT = 19  # Seconds between bets
+    # I'm pretty sure multiple bets in a short window is what gets Bovada accounts banned
+    BET_TIMEOUT = 30  # Seconds between bets
     MAX_BET = GLOBAL_MAX_BET
 
 class BetOnline:
@@ -56,7 +57,7 @@ class SBetting:
     IS_BETTING_ACTIVE = True
     USE_PROXY = False
     USE_FREE_PLAY = False
-    MAX_BET = 950
+    MAX_BET = 750
 
 class BetWhale:
     IS_ACTIVE = True
@@ -98,6 +99,8 @@ INITIAL_DEPOSIT = 7423.0
 BOOK_BASE_DEPOSITS = {
     "bovada-0": 3300,
     "bovada-1": 875,
+    "bovada-2": 647,
+    "bovada-3": 0.01,
     "betonline": 1950.20,
     "betus": 1,
     "everygame": 6507,
@@ -125,6 +128,13 @@ BOOK_DEPOSITS = {
         775,  # 4/17/24 ETH-Tax2
         191.6,  # 4/17/24 ETH-Tax2
     ],
+    "bovada-2": [
+        977.0,  # 4/27/24 ETH-Fox-Deployer
+        647.5,  # 4/27/24 ETH-Fox-Deployer
+    ],
+    "bovada-3": [
+
+    ],
     "betonline": [
         5019.0,  # 4/23/24 ETH-Desktop
         1000.0,  # 4/9/24 LTC
@@ -150,6 +160,7 @@ BOOK_DEPOSITS = {
         1000.53,  # 3/17/24 LTC w/ $1250 bonus
     ],
     "sbetting": [
+        1001.0,  # 4/24/24 ETH-Tax-2
         4861.0,  # 4/24/24 ETH-Desktop
         1005.0,  # 4/22/24 ETH-Desktop
         1002.0,  # 4/20/24 ETH-Desktop
@@ -166,17 +177,21 @@ BOOK_WITHDRAWS = {
     "bovada-0": [
         130, 400, 4000, 3000, 1000, 1500, 1000.0,
     ],
-    "bovada-1": [1200],
+    "bovada-1": [1300, 1200],
+    "bovada-2": [681.15],
+    "bovada-3": [],
     "betus": [],
     "betonline": [
-        4000, 1500.0, 2000.0,
+        2000, 4000, 1500.0, 2000.0,
     ],
     "everygame": [
         1000, 2500, 3000,
     ],
     "nitro": [],
     "betwhale": [
-        2500, 750, 1111,
+        2500, 500, 750, 1111,
     ],
-    "sbetting": [],
+    "sbetting": [
+        2010,
+    ],
 }
