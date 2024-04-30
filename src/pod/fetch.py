@@ -7,7 +7,7 @@ from sqlalchemy import or_, and_
 from sqlalchemy.orm import Session
 
 from src.bet.utils import red, green, yellow
-from src.db import Event, PodAlert, get_session, Team, Line
+from src.db import Event, PodAlert, get_session, Team, Line, Bet
 from src import pod, bet_amount, async_fcns
 from src.pod import maps
 from src import global_config as conf
@@ -54,7 +54,10 @@ def _async_place_bets(session: Session, lines: List[Union[Line, tuple[Line, PodA
         line_alert = alert
         if isinstance(line, tuple):
             line, line_alert = line
-            session.add(line_alert)
+        if Bet.get_by_line_id(session, line, include_outcome_id=True):
+            pod.logger.info(f"Bet already exists for line {line}")
+            continue
+        session.add(line_alert)
         session.add(line)
         session.commit()
 
@@ -116,7 +119,10 @@ def _parse_alerts(new_alerts: Union[List[dict], List[PodAlert]], session: Sessio
                             line_alert = new_alert
                             if isinstance(line, tuple):
                                 line, line_alert = line
-                                session.add(line_alert)
+                            if Bet.get_by_line_id(session, line, include_outcome_id=True):
+                                pod.logger.info(f"Bet already exists for line {line}")
+                                continue
+                            session.add(line_alert)
                             session.add(line)
                             session.commit()
                             bet_fcn = maps.BET_FCN_BY_BOOK.get(line.book.name.lower())

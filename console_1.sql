@@ -1,0 +1,527 @@
+
+-- Inspect open bets
+select
+    e.name, round(max(t.total_bet_amount), 2) bet_amt, round(sum(b.bet_amount), 2) amt,
+    round(sum(b.to_win), 2) w,
+    l.market market, l.name name, l.period p, l.value val, max(b.odds) odds,
+    count(1) num_bets, max(e.start_date) start_date, max(e.league), max(b.book_id) book_id
+from bet b
+    left join (
+        select bet.event_id, sum(bet.bet_amount) total_bet_amount
+        from bet where status = 'SUCCESS' and is_winner is null and alert_id > 0 group by event_id
+    ) t on b.event_id = t.event_id
+    left join event e on b.event_id = e.id
+    left join sport s on e.sport_id = s.id
+    left join main.line l on b.line_id = l.id
+    left join pod_alert p on b.alert_id = p.id
+where status = 'SUCCESS' and b.is_winner is null
+    and alert_id > 0 and bet_amount > 5
+group by
+    e.name, l.market, l.name, l.value, l.period
+order by total_bet_amount desc, e.name, l.period desc,
+    l.market, l.name, val
+;
+
+
+
+
+-- Check on profit
+select
+    s.name,
+    p.market,
+    CASE
+        WHEN p.bet_limit < 1000 THEN '0'
+        WHEN p.bet_limit < 2000 THEN '1'
+        WHEN p.bet_limit < 3000 THEN '2'
+        WHEN p.bet_limit < 4000 THEN '3'
+        ELSE '4' END limit_group,
+--     event_name like outcome||'%' is_home_team,
+    round(sum(b.win_amount - b.bet_amount), 2) net_profit,
+    cast(round(sum(b.win_amount)/sum(b.bet_amount)*100 - 100, 2) as text) || '%' ROI,
+    count(1) num_bets,
+    sum(case when b.is_winner then 1 else 0 end) num_wins,
+    round(sum(b.bet_amount), 2) total_bet_amount
+from bet b
+    left join line l on b.line_id = l.id
+    left join event e on b.event_id = e.id
+    left join sport s on e.sport_id = s.id
+    left join book on b.book_id = book.id
+    left join pod_alert p on b.alert_id = p.id
+
+where b.status = 'SUCCESS'
+  and p.bet_limit > 1
+  and b.is_winner is not null
+  and b.alert_id > 0
+  and e.sport_id = 1
+group by
+--     book.name,
+    s.name,
+    limit_group,
+    p.market
+--     ,is_home_team
+having
+    count(1) > 0
+order by
+    1,2,3, 4
+    --sum(b.win_amount)/sum(b.bet_amount) desc
+;
+
+
+
+
+-- Check on profit
+select
+--     book.name,
+    s.name,
+    p.market,
+    count(1) num_bets,
+    sum(case when b.is_winner then 1 else 0 end) num_wins,
+    cast(round(sum(b.win_amount)/sum(b.bet_amount)*100 - 100, 2) as text) || '%' ROI,
+    round(sum(b.bet_amount), 2) bet_amt,
+    round(sum(b.win_amount - b.bet_amount), 2) net_profit
+from bet b
+    left join line l on b.line_id = l.id
+    left join event e on b.event_id = e.id
+    left join sport s on e.sport_id = s.id
+    left join book on b.book_id = book.id
+    left join pod_alert p on b.alert_id = p.id
+
+where b.status = 'SUCCESS'
+  and b.is_winner is not null
+  --and p.market is not null
+  --and b.odds < 450
+--   and cast(p.points as float) = cast(l.value as float)
+  and b.alert_id > 0
+--   and b.book_id = 6
+--   and l.last_odds*1.0/p.no_vig_price - 1 < 0.10
+  and b.created_at > '2024-04-05'
+  and s.name in ('Hockey')
+group by
+--     book.name
+    s.name
+    ,p.market
+having
+    count(1) > 0
+order by
+    sum(b.win_amount)/sum(b.bet_amount) desc;
+
+
+
+
+-----------------------------------------
+-----------------------------------------
+-- Check leagues
+select
+    s.name,
+    e.league,
+--     p.market,
+    count(1) num_bets,
+    sum(case when b.is_winner then 1 else 0 end) num_wins,
+    cast(round(sum(b.win_amount)/sum(b.bet_amount)*100 - 100, 2) as text) || '%' ROI,
+    round(sum(b.bet_amount), 2) total_bet_amount,
+    round(sum(b.win_amount - b.bet_amount), 2) net_profit
+from bet b
+    left join line l on b.line_id = l.id
+    left join event e on b.event_id = e.id
+    left join sport s on e.sport_id = s.id
+    left join book on b.book_id = book.id
+    left join pod_alert p on b.alert_id = p.id
+
+where b.status = 'SUCCESS'
+  and b.is_winner is not null
+  and p.market is not null
+--   and b.odds < 450
+--   and cast(p.points as float) = cast(l.value as float)
+  and b.alert_id > 0
+  and p.bet_limit > 0
+--   and b.book_id = 1
+--   and l.last_odds*1.0/p.no_vig_price - 1 < 0.10
+  and b.created_at > '2024-04-05'
+  --and s.name in ('Soccer', 'Basketball')
+group by
+    s.name,
+    e.league
+--     ,p.market
+having
+    count(1) > 5
+order by
+    sum(b.win_amount - b.bet_amount) desc;
+-----------------------------------------
+-----------------------------------------
+
+----------------------------------
+-- delete future games to re-import
+delete from event where id in (
+select e.id
+from event e left join bet b on e.id = b.event_id
+where b.id is null -- keep events linked to bets
+    and e.start_date > datetime('now', '+0 hour')
+)
+;
+----------------------------------
+
+
+-- Check on arbs
+select sum(win_amount - bet_amount) profit,
+       sum(bet_amount) total_bet_amount,
+       sum(win_amount - bet_amount) / sum(bet_amount) avg_arb_rate
+from bet
+    where alert_id = 0
+      and is_winner is not null
+    and id not in (17115, 17114, 17111, 17110, 15495)
+;
+
+-- All arbs by date
+select e.name, b.book_id book, is_winner win, b.status,
+       bet_amount amt, win_amount, *
+ from bet b
+     left join event e on b.event_id = e.id
+     left join line l on b.line_id = l.id
+ where
+     alert_id = 0
+    --and e.name = 'Farjestad vs Frolunda'
+ order by amt desc --b.created_at desc
+;
+
+
+/*
+ Clear out old events
+
+select count(1) from bet;
+
+delete from bet
+where
+ (status in ('FAIL', 'REQUEST_FAILED'))
+ AND is_winner is null
+ AND created_at < datetime('now', '-3 day')
+ ;
+ select count(1) from bet;
+
+-- Clear out old or bad events
+select count(1) from event;
+
+delete from event where name is null;
+delete from event where id in (
+select e.id
+from event e left join bet b on e.id = b.event_id
+where b.id is null -- keep events linked to bets
+    and e.start_date < datetime('now', '-1 day')
+)
+ select count(1) from event;
+;
+
+
+ */
+
+ /*
+select count(1) from line;
+
+delete from line where id in (
+select l.id
+from line l
+    left join bet b on l.id = b.line_id
+    left join main.event e on e.id = l.event_id
+where b.id is null -- keep events linked to bets
+and (
+    e.start_date < datetime('now', '-1 hour')
+    OR e.start_date is null -- delete if event is already deleted
+))
+;
+ select count(1) from line;
+
+
+-- Clear out old alerts
+select count(1) from pod_alert;
+
+delete from pod_alert where id in (
+select p.id
+from pod_alert p
+    left join bet b on p.id = b.alert_id
+where
+   b.id is null
+   and p.created_at < datetime('now', '-1 day')
+)
+select count(1) from pod_alert;
+
+ */
+
+select
+    book.name,
+    s.name,
+    p.market,
+    l.last_odds,
+    p.no_vig_price,
+    l.last_odds*1.0/p.no_vig_price - 1 lift
+from bet b
+    left join line l on b.line_id = l.id
+    left join event e on b.event_id = e.id
+    left join sport s on e.sport_id = s.id
+    left join book on b.book_id = book.id
+    left join pod_alert p on b.alert_id = p.id
+
+where b.status = 'SUCCESS'
+  and b.is_winner is not null
+  and p.market is not null
+  and b.odds < 350
+  and b.book_id = 4
+--   and b.created_at > datetime('now', '-1 day')
+order by lift desc
+;
+
+
+
+-- Inspect failed bets
+select *
+from bet
+where status = 'FAIL'
+order by created_at desc
+;
+
+
+-- delete from pod_alert
+-- where id = (select max(id) from pod_alert where pod_id is not null)
+-- ;
+
+
+-- INSERT INTO bet
+--     (book_id, event_id, line_id, alert_id, bet_amount,
+--      to_win, odds, status, bet_id, ref_id, win_amount, created_at)
+-- VALUES
+--     (3,  -- book_id
+--      147814, -- event_id
+--      874221, -- line_id - lookup?
+--      0,
+--      500, -- amount
+--      454.44, -- to_win - can compute from odds and amount
+--      -110, -- odds
+--      'SUCCESS',
+--      '770268814', -- ref id
+--      '770268814', -- ref id
+--      0, -- win_amount
+--      datetime('now')
+--     );
+
+
+select
+    e.start_date, p.event_name, e.name,
+       l.period, l.market, p.points, l.value,
+      p.no_vig_price, l.last_odds,
+      1.0*l.last_odds/p.no_vig_price lift,
+      b.win_amount - b.bet_amount profit,
+       *
+from bet b
+    left join event e on e.id = b.event_id
+    left join line l on l.id = b.line_id
+left join pod_alert p on p.id = b.alert_id
+where
+    b.status = 'SUCCESS'
+    and b.book_id = 1
+  and e.sport_id = 1
+    and b.created_at > datetime('now', '-1 day')
+    and b.bet_amount > 100
+order by
+    1.0*l.last_odds/p.no_vig_price desc
+    --by e.start_date desc
+;
+
+-- Inspect event lines
+select *
+from line l left join event e on l.event_id = e.id
+where l.book_id = 4
+and e.name like '%Leksands%'
+;
+
+
+-- Inspect bets lines
+select e.name, b.status, b.is_winner, l.period, e.league, *
+from bet b
+    left join line l on b.line_id = l.id
+    left join event e on b.event_id = e.id
+where b.is_winner is not null
+    --and b.book_id = 1
+--     and e.name like '%wales%'
+order by b.id desc
+;
+
+
+
+select *
+from bet
+order by 1 desc
+;
+
+
+-- Search for event name mismatches
+select datetime('now'), *
+from event
+-- where name like '%newcastle%'
+where event.sport_id = 3
+    and start_date > datetime('now')  --, '-1 day')
+--     and name like '%phila%'
+    and league not like '%nba%'
+order by sport_id, start_date, name
+;
+
+
+
+select *
+from pod_alert
+where event_name like '%tenn%'
+order by 1 desc
+;
+
+
+
+select *
+from event
+where nitro_link is not null
+order by 1
+;
+
+select *
+from event
+where team2_id = 25574 or team1_id = 25574
+order by 1 desc
+;
+
+select * from bet where book_id = 6
+order by 1 desc
+;
+
+select *
+from team where id = 25574
+;
+-- delete
+-- from event
+-- where team2_id = 25574 or team1_id = 25574
+
+
+select count(1) from bet;
+
+select count(1) from line;
+-- 68585
+
+select *
+from event
+where betus_link is not null
+order by 1 desc
+;
+
+
+select e.name, b.*
+from bet b left join event e on b.event_id = e.id
+where bet_id is not null
+ and status = 'SUCCESS'
+and is_winner is null
+and book_id = 1
+order by 1 desc
+;
+
+
+select *, event_name like outcome||'%' is_home_team
+from pod_alert
+where event_name like '%alva%'
+and market = 'Spread'
+order by 1 desc
+;
+
+
+
+-- Check on profit
+select
+    book.name,
+    s.name,
+    p.market,
+    event_name like outcome||'%' is_home_team,
+    count(1) num_bets,
+    sum(case when b.is_winner then 1 else 0 end) num_wins,
+    cast(round(sum(b.win_amount)/sum(b.bet_amount)*100 - 100, 2) as text) || '%' ROI,
+    round(sum(b.bet_amount), 2) total_bet_amount,
+    round(sum(b.win_amount - b.bet_amount), 2) net_profit
+from bet b
+    left join line l on b.line_id = l.id
+    left join event e on b.event_id = e.id
+    left join sport s on e.sport_id = s.id
+    left join book on b.book_id = book.id
+    left join pod_alert p on b.alert_id = p.id
+
+where b.status = 'SUCCESS'
+  and b.is_winner is not null
+  --and p.market is not null
+  --and b.odds < 450
+--   and cast(p.points as float) = cast(l.value as float)
+  and b.alert_id > 0
+  and p.bet_limit > 0
+--   and p.market like '%spread%'
+--   and s.name = 'Soccer'
+--   and b.book_id = 6
+--   and l.last_odds*1.0/p.no_vig_price - 1 < 0.10
+  and b.created_at > datetime('now', '-30 day')
+group by
+--     book.name,
+    s.name
+    ,p.market
+--     ,is_home_team
+having
+    count(1) > 0
+order by
+    --1,2,3, 4
+    sum(b.win_amount)/sum(b.bet_amount) desc;
+
+
+
+
+
+select *
+from event
+where event.name like '%san francisco%'
+order by 1 desc
+;
+
+
+select *
+from pod_alert
+where event_name like '%Akhdoud%'
+order by 1 desc
+;
+-- 425644
+
+select *
+from event
+where name like '%crystal%'
+-- where league like '%Tottenham%'
+order by 1 desc
+;
+
+
+select *
+from bet b
+    left join line l on b.line_id = l.id
+    left join event e on b.event_id = e.id
+where b.book_id = 6
+order by 1 desc
+;
+
+
+select *
+from bet b left join pod_alert p on b.alert_id = p.id
+order by 1 desc
+;
+
+
+select *
+from event
+where name like '%Cordon%'
+order by 1 desc
+;
+
+
+
+/*
+ TODO
+   BetOnline/SBetting
+    1. On failed bet with changing odds, check new odds
+   Bovada
+    1. Fix error messages - parse them better
+
+ */
