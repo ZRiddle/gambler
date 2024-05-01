@@ -34,7 +34,7 @@ from typing import List
 from sqlalchemy import Column, DateTime, Integer, String, Float, ForeignKey, text
 from sqlalchemy.orm import relationship, backref
 
-from src.bet.utils import red
+from src.bet.utils import red, yellow
 from src.db import Base, BaseMixin, Sport
 from src import leagues, utils, const
 from src.utils import odds
@@ -135,26 +135,26 @@ class PodAlert(Base, BaseMixin):
             elif alert["lineType"] == "spread":
                 market_name = const.Market.CORNERS_SPREAD
             else:
-                print(f"Unknown market type: {alert['home']} - {alert['lineType']}")
+                print(yellow(f"Unknown market type: {alert['home']} - {alert['lineType']}"))
         if "(Shots On Goal)" in alert['home']:
             if alert["lineType"] == "total":
                 market_name = const.Market.TOTAL_SHOTS_ON_GOAL
             elif alert["lineType"] == "spread":
                 market_name = const.Market.SPREAD_SHOTS_ON_GOAL
             else:
-                print(f"Unknown market type: {alert['home']} - {alert['lineType']}")
+                print(yellow(f"Unknown market type: {alert['home']} - {alert['lineType']}"))
         if "(Bookings)" in alert['home']:
             if alert["lineType"] == "total":
                 market_name = const.Market.BOOKINGS_TOTAL
             elif alert["lineType"] == "spread":
                 market_name = const.Market.BOOKINGS_SPREAD
             else:
-                print(f"Unknown market type: {alert['home']} - {alert['lineType']}")
+                print(yellow(f"Unknown market type: {alert['home']} - {alert['lineType']}"))
         if "(Hits+Runs+Errors)" in alert['home']:
             if alert["lineType"] == "total":
                 market_name = const.Market.TOTAL_HRE
             else:
-                print(f"Unknown market type: {alert['home']} - {alert['lineType']}")
+                print(yellow(f"Unknown market type: {alert['home']} - {alert['lineType']}"))
         if sport == leagues.Sport.VOLLEYBALL:
             if "(Points)" not in alert['home']:
                 # Default for VolleyBall is Set spread and total.

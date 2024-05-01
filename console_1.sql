@@ -511,7 +511,7 @@ order by 1 desc
 
 select *
 from event
-where name like '%Cordon%'
+where name like '%cruz%'
 order by 1 desc
 ;
 

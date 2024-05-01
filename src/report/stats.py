@@ -150,13 +150,14 @@ def print_bet_stats():
                         book_open_bets = [b for b in all_book_open_bets if b.account_id < conf.Bovada.ACCOUNT_ID]
                         free_balance = 0
                         rollover_amount = 0
-                        initial_deposit = deposits = withdraws = 0
+                        # initial_deposit = 0
+                        deposits = withdraws = 0
                         for ii in range(conf.Bovada.ACCOUNT_ID):
-                            initial_deposit += (
-                                conf.BOOK_BASE_DEPOSITS.get(
-                                    book_acc_name.lower(), conf.BOOK_BASE_DEPOSITS.get(book_name.lower() + f"-{ii}", 1)
-                                )
-                            )
+                            # initial_deposit += (
+                            #     conf.BOOK_BASE_DEPOSITS.get(
+                            #         book_acc_name.lower(), conf.BOOK_BASE_DEPOSITS.get(book_name.lower() + f"-{ii}", 1)
+                            #     )
+                            # )
                             deposits += sum(
                                 conf.BOOK_DEPOSITS.get(
                                     book_acc_name.lower(), conf.BOOK_DEPOSITS.get(book_name.lower() + f"-{ii}", [0])

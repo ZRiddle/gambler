@@ -16,16 +16,16 @@ BET_MULT_BY_SPORT_ID = {
 BOOK_MULTIPLIER = {
     1: 0.7,  # Bovada
     3: 2.1,  # BetOnline
-    4: 1.4,  # Everygame - soft-banned :(
-    6: 0.8,  # BetWhale
-    7: 1.3,  # SBetting
+    4: 1.5,  # Everygame - soft-banned :(
+    6: 0.85, # BetWhale
+    7: 1.5,  # SBetting
 }
 
 MIN_BET_LIMIT_BY_BOOK = {
-    1: 1750,  # Bovada
+    1: 1500,  # Bovada
     3: 750,  # BetOnline
     4: 999,  # Everygame
-    6: 1250,  # BetWhale
+    6: 1500,  # BetWhale
     7: 750,  # BetOnline
 }
 

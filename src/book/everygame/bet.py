@@ -1,3 +1,4 @@
+import json
 import time
 
 import requests
@@ -97,7 +98,7 @@ def place_bet(
     if not new_bet.bet_id:
         logger.error(red(f"Failed to parse bet id from response: {errors}"))
         new_bet.status = "FAIL"
-        new_bet.fail_reason = errors
+        new_bet.fail_reason = json.dumps(errors)
     else:
         new_bet.status = "SUCCESS"
         logger.info(cyan(f"Bet placed: {new_bet}"))

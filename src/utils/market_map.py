@@ -349,6 +349,7 @@ MARKET_MAP: Dict[str, str] = {
     "which team wins race to 3 runs?" :"",
     "which team wins race to 5 runs?" :"",
     "which team wins race to 7 runs?" :"",
+    "will a special teams or defensive td be scored?": "",
     "winner in extra time": "",  # TODO
     "player to be shown a red card": "",
     "combined player fouls committed ": "",
@@ -381,6 +382,14 @@ MARKET_MAP: Dict[str, str] = {
     "total breaks of serve": "",  # TODO
     "who will serve the 1st double fault?": "",  # TODO
     "double faults handicap": "",  # TODO
+    "to win 2 or more quarters": "",
+    "to win 3 or more quarters": "",
+    "to win all 4 quarters": "",
+    "exactly 0 quarters won": "",
+    "exactly 1 quarters won": "",
+    "exactly 2 quarters won": "",
+    "exactly 3 quarters won": "",
+    "exactly 4 quarters won": "",
 
     # bad markets to ignore
     "inning correct score": "",
@@ -430,6 +439,7 @@ MARKET_MAP: Dict[str, str] = {
     "player sent off": "",
     "first quarter winner / match winner parlay": "",
     "caitlin clark specials": "",
+    "first touchdown scorer": "",
     "lift the trophy": "",
     "which team will win the final": "",
     "player specials": "",
@@ -494,6 +504,7 @@ MARKET_MAP: Dict[str, str] = {
     "goals in first 10 minutes (00:00 - 09:59)": "",
     "first scoring play": "",
     "moneyline - 3 inning line": "",
+    " combined player fouls": "",
     "moneyline - 7 inning line": "",
     "most hits": "",
     "will there be a run scored in the 1st inning": "",
@@ -728,8 +739,11 @@ MARKET_MAP: Dict[str, str] = {
     "fight to complete 1 full round": "",
     "fight to complete 2 full rounds": "",
     "fight to complete 3 full rounds": "",
+    "odd/even total games": "",
     "fight to complete 4 full rounds": "",
     "fight to complete 5 full rounds": "",
+    "winning quarters margin": "",
+    "winning halves margin": "",
     "fight to complete 6 full rounds": "",
     "fight winner - inside the distance only": "",
     "when will the fight end": "",

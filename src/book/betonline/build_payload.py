@@ -1,4 +1,5 @@
 from src import const
+from src.bet.utils import yellow
 from src.db import Line
 from src import global_config as conf
 
@@ -133,7 +134,7 @@ def _get_market_id(market_name) -> int:
     if "Total - " in market_name:
         # Team Total
         return 4
-    logger.info(f"Unknown market name: {market_name}")
+    logger.info(yellow(f"Unknown market name: {market_name}"))
     return 2
 
 
@@ -155,7 +156,7 @@ def _get_period_id(period_name: str, sport_id: int) -> int:
             return 5
         if period_name in ["Q4"]:
             return 6
-        raise ValueError(f"Unknown period name: {period_name}")
+        raise ValueError(yellow(f"Unknown period name: {period_name}"))
     # Otherwise it's periods and sets
     if period_name == "Q1":
         return 1
@@ -163,5 +164,5 @@ def _get_period_id(period_name: str, sport_id: int) -> int:
         return 2
     if period_name == "Q3":
         return 3
-    raise ValueError(f"Unknown period name: {period_name}")
+    raise ValueError(yellow(f"Unknown period name: {period_name}"))
 

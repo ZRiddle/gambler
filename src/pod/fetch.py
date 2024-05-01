@@ -7,6 +7,7 @@ from sqlalchemy import or_, and_
 from sqlalchemy.orm import Session
 
 from src.bet.utils import red, green, yellow
+from src.book import BOOK_ID_LOGGER_MAP
 from src.db import Event, PodAlert, get_session, Team, Line, Bet
 from src import pod, bet_amount, async_fcns
 from src.pod import maps
@@ -17,7 +18,8 @@ import src.book.bovada.scrape
 import src.book.everygame.scrape
 import src.book.sbetting.scrape
 
-_MIN_BET_LIMIT_FOR_RERUN = 1500
+_MIN_BET_LIMIT_FOR_RERUN = 1250
+# Run async bet placement for these books
 _ASYNC_BET_BOOKS = ["betonline", "everygame", "sbetting"]
 
 
@@ -55,7 +57,7 @@ def _async_place_bets(session: Session, lines: List[Union[Line, tuple[Line, PodA
         if isinstance(line, tuple):
             line, line_alert = line
         if Bet.get_by_line_id(session, line, include_outcome_id=True):
-            pod.logger.info(f"Bet already exists for line {line}")
+            BOOK_ID_LOGGER_MAP[line.book_id].info(f"Bet already exists for line {line.id} / {line.outcome_id}")
             continue
         session.add(line_alert)
         session.add(line)
@@ -120,7 +122,9 @@ def _parse_alerts(new_alerts: Union[List[dict], List[PodAlert]], session: Sessio
                             if isinstance(line, tuple):
                                 line, line_alert = line
                             if Bet.get_by_line_id(session, line, include_outcome_id=True):
-                                pod.logger.info(f"Bet already exists for line {line}")
+                                BOOK_ID_LOGGER_MAP[line.book_id].info(
+                                    f"Bet already exists for line {line.id} / {line.outcome_id}"
+                                )
                                 continue
                             session.add(line_alert)
                             session.add(line)

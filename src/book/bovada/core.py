@@ -162,8 +162,8 @@ def get_cookies_with_auth(account_id: int = conf.Bovada.ACCOUNT_ID) -> dict:
     """Get cookies for Bovada API."""
     return {
         "sid": get_auth_token(account_id=account_id),
-        "JSESSIONID": "7C9CB0E87776E309FCF462B227DB64B5",
-        "TS018b8cb2": "014b5d5d07b815a8a2d3bf4c7854721e17d70c861a4caf31195415b461888c8fa3e1ab4a1fe71243684b1bdc21511bf2a0f9f7596358c7f31709f44451c9ea6bd7c05d93bb",
+        "JSESSIONID": "0DB2FD610E34AF3A320EDED394664230",
+        "TS018b8cb2": "014b5d5d07b4c885d75e9992a69a6763e4a781f7d3e84b2b6c95b07216a322fbc06153d3fcd64266247828f5cc1257f4475bec9a4f150fb07f2c75978915e7c45ea9c1e8dd",
     }
 
 

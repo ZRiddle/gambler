@@ -8,6 +8,7 @@ from unidecode import unidecode
 from src import leagues
 from src import const
 from src.bet import logger
+from src.bet.utils import yellow
 from src.utils import MARKET_MAP, MATCHES_TO_REMOVE, NAME_MAP, SPECIAL_TEAM_MAP, LEAGUE_NAME_MAP
 
 _HOME = os.path.expanduser("~")
@@ -135,7 +136,14 @@ def clean_name(name: str, sport: leagues.Sport) -> str:
     # i.e. "Away Goals (5 Games)" -> "Away Goals"
     if name.endswith(" Games)"):
         name = name.split("(")[0].strip()
-    name = name.replace(" Game 1", "").replace(" Game 2", "").replace(" - Game #1", "").replace(" - Game #2", "")
+    name = (
+        name
+        .replace(" 1st Quarter", "")
+        .replace(" Game 1", "")
+        .replace(" Game 2", "")
+        .replace(" - Game #1", "")
+        .replace(" - Game #2", "")
+    )
     name = unidecode(name.replace(".", "").replace("1", "")).strip()
     special_name = SPECIAL_TEAM_MAP.get(name)
     if special_name:
@@ -209,6 +217,7 @@ def clean_period_name(period: str, verbose: bool = True) -> str:
         or "frame 1" in period.lower()
         or "first 5 innings" in period.lower()
         or "1st 5 innings" in period.lower()
+        or "5 inning line" in period.lower()
     ):
         return "1H"
     if (
@@ -231,7 +240,8 @@ def clean_period_name(period: str, verbose: bool = True) -> str:
         return "Q1"
     if (
         period.lower() in [
-            "q2", "2nd quarter", "second quarter", "second set", "s2", "second period", "p2", "2nd period", "2nd inning", "2nd",
+            "q2", "2nd quarter", "second quarter", "second set", "s2", "second period",
+        "p2", "2nd period", "2nd inning", "2nd",
         ]
         or "2nd quarter" in period.lower()
         or "2nd period" in period.lower()
@@ -240,7 +250,10 @@ def clean_period_name(period: str, verbose: bool = True) -> str:
     ):
         return "Q2"
     if (
-        period.lower() in ["q3", "3rd quarter", "third quarter", "third set", "s3", "third period", "p3", "3rd period", "3rd"]
+        period.lower() in [
+            "q3", "3rd quarter", "third quarter", "third set", "s3", "third period", "p3", "3rd period", "3rd",
+            "3rd inning",
+    ]
         or "3rd quarter" in period.lower()
         or "3rd period" in period.lower()
         or "third quarter" in period.lower()
@@ -248,16 +261,18 @@ def clean_period_name(period: str, verbose: bool = True) -> str:
     ):
         return "Q3"
     if (
-        period.lower() in ["q4", "4th quarter", "fourth quarter"]
+        period.lower() in ["q4", "4th quarter", "fourth quarter", "4th inning"]
         or "4th quarter" in period.lower()
         or "fourth quarter" in period.lower()
         or "4th set" in period.lower()
     ):
         return "Q4"
-    if "5th set" in period.lower() or "5th period" in period.lower():
+    if "5th set" in period.lower() or "5th period" in period.lower() or period.lower() in [
+        "5th inning",
+    ]:
         return "Q5"
     if verbose:
-        logger.info(f"Warning: Couldn't match period: '{period}'")
+        logger.info(yellow(f"Warning: Couldn't match period: '{period}'"))
     return "Game"
 
 
@@ -292,6 +307,10 @@ def clean_market(market: str, sport: leagues.Sport, verbose: Union[bool, int] = 
         or "1st Service Game" in market
         or "Highest Individual Score" in market
         or " in Over 1?" in market
+        or " to win all periods" in market.lower()
+        or "to score in all periods" in market.lower()
+        or "highest scoring period" in market.lower()
+        or "all periods " in market.lower()
         or "Exact Total Goals" in market
         or "Total Turnovers" in market
         or "Total Steals" in market
@@ -324,6 +343,10 @@ def clean_market(market: str, sport: leagues.Sport, verbose: Union[bool, int] = 
         or " specials" in market.lower()
         or "both teams to score " in market.lower()
         or " and O/U " in market
+        or "Score In The First " in market
+        or "Total Receiving Yards -" in market
+        or "Total Rushing Yards -" in market
+        or "Total Passing Yards -" in market
         or "player to have " in market.lower()
         or "Total Number Of Wickets" in market
         or "Odd/Even Runs in Over" in market
@@ -464,7 +487,7 @@ def clean_market(market: str, sport: leagues.Sport, verbose: Union[bool, int] = 
         return output
 
     if verbose > 1:
-        logger.warn(f"Warning: Couldn't match market: '{market}'")
+        logger.warn(yellow(f"Warning: Couldn't match market: '{market}'"))
 
     if market.lower() in _MONEYLINE_MATCHES or "3-way" in market.lower() or "money line" in market.lower():
         # logger.info(f"Mapping market: '{market.lower()}': 'MoneyLine'")
@@ -479,7 +502,7 @@ def clean_market(market: str, sport: leagues.Sport, verbose: Union[bool, int] = 
         # logger.info(f"Mapping market: '{market.lower()}': 'Total'")
         return const.Market.TOTAL
     if verbose:
-        logger.warn(f"Warning: Couldn't match market: '{market}'")
+        logger.warn(yellow(f"Warning: Couldn't match market: '{market}'"))
     return ""
 
 
@@ -518,8 +541,9 @@ def clean_league_name(league: str) -> str:
         .replace("Femenina", "Women")
         .replace("Feminine Division 1", "Division 1 Women")
         .replace(" Copa", " Cup")
-        .replace(" Kupasi", " Cup")
+        .replace(" Coupe", "Cup")
         .replace(" Kupa", " Cup")
+        .replace(" Kupasi", " Cup")
         .replace("Professional", "Pro")
 
         # Country names
@@ -551,6 +575,7 @@ def clean_league_name(league: str) -> str:
         .replace("Indian", "India")
         .replace("India India", "India")
         .replace("Indonesian", "Indonesia")
+        .replace("Iranian", "Iran")
         .replace("Irish", "Ireland")
         .replace("Italian", "Italy")
         .replace("Japanese", "Japan")

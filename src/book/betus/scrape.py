@@ -14,7 +14,7 @@ from sqlalchemy.orm import Session
 
 from src import leagues, utils
 from src import global_config as conf
-from src.bet.utils import red
+from src.bet.utils import red, yellow
 from src.book.betus import logger
 from src.book.betus import core as bu
 from src.book.betus.parse_lines import parse_lines
@@ -406,7 +406,7 @@ def parse_event_lines_for_event_url(
                 line_name, value = text.replace("pk", "0").split(" ", 1)
                 value = _get_value(value)
             else:
-                logger.error(f"Unknown market: {market_name}")
+                logger.error(yellow(f"Unknown market: {market_name}"))
                 continue
 
             new_line = Line.get_or_create(

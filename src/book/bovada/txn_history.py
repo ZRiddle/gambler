@@ -312,7 +312,7 @@ def search_for_failed_bet_match(txn: dict, failed_bets: List[Bet]) -> Optional[B
             and abs(bet.bet_amount - txn["risk"]) <= 0.02
             and int(bet.odds) == int(txn["price"])
         ):
-            if bet.line.name == txn["line_name"] and float(bet.line.value or 0) == txn["value"]:
+            if bet.line.name == txn["line_name"] and float(bet.line.value or 0) == float(txn["value"]):
                 logger.info(green(f"Match found: {bet}"))
                 return bet
 

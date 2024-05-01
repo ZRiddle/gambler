@@ -38,10 +38,10 @@ PRINT_ALL_EVENTS = False
 class Bovada:
     ACCOUNT_ID = 3
     IS_ACTIVE = True
-    IS_BETTING_ACTIVE = False
+    IS_BETTING_ACTIVE = True
     USE_PROXY = True
     FETCH_BY_LEAGUE = False
-    # I'm pretty sure multiple bets in a short window is what gets Bovada accounts banned
+    # Multiple bets in a short window gets Bovada accounts banned
     BET_TIMEOUT = 30  # Seconds between bets
     MAX_BET = GLOBAL_MAX_BET
 
@@ -57,14 +57,14 @@ class SBetting:
     IS_BETTING_ACTIVE = True
     USE_PROXY = False
     USE_FREE_PLAY = False
-    MAX_BET = 750
+    MAX_BET = 800
 
 class BetWhale:
     IS_ACTIVE = True
     IS_BETTING_ACTIVE = True
     USE_PROXY = True
     FRAC_MAX = 1.0
-    MAX_BET = 550
+    MAX_BET = 600
 
 class EveryGame:
     IS_ACTIVE = True
@@ -94,20 +94,20 @@ class Nitro:
 
 
 # Deposit/Withdraw info for stats
-INITIAL_DEPOSIT = 7423.0
+# INITIAL_DEPOSIT = 7423.0
 
-BOOK_BASE_DEPOSITS = {
-    "bovada-0": 3300,
-    "bovada-1": 875,
-    "bovada-2": 647,
-    "bovada-3": 0.01,
-    "betonline": 1950.20,
-    "betus": 1,
-    "everygame": 6507,
-    "nitro": 1,
-    "betwhale": 2000.53,
-    "sbetting": 2008,
-}
+# BOOK_BASE_DEPOSITS = {
+#     "bovada-0": 3300,
+#     "bovada-1": 875,
+#     "bovada-2": 647,
+#     "bovada-3": 1000,
+#     "betonline": 1950.20,
+#     "betus": 1,
+#     "everygame": 6507,
+#     "nitro": 1,
+#     "betwhale": 2000.53,
+#     "sbetting": 2008,
+# }
 
 # Newest first
 BOOK_DEPOSITS = {
@@ -133,7 +133,7 @@ BOOK_DEPOSITS = {
         647.5,  # 4/27/24 ETH-Fox-Deployer
     ],
     "bovada-3": [
-
+        1002.63,  # 4/30/24 ETH-Fox-Dev
     ],
     "betonline": [
         5019.0,  # 4/23/24 ETH-Desktop
