@@ -46,6 +46,9 @@ class Market:
     TOTAL_OFFSIDES = "Total Offsides"
     TOTAL_PASSES = "Total Passes"
 
+    TOTAL_TAKEDOWNS = "Total TakeDowns"
+    TOTAL_STRIKES = "Total Strikes"
+
     GOES_THE_DISTANCE = "Goes The Distance"
 
     # Baseball

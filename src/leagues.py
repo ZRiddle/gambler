@@ -18,6 +18,7 @@ class Sport(Enum):
     GOLF = "GOLF"
     HANDBALL = "HANDBALL"
     HOCKEY = "HOCKEY"
+    HORSE_RACING = "HORSE RACING"
     MMA = "MMA"
     NASCAR = "NASCAR"
     POLITICS = "POLITICS"

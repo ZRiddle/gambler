@@ -111,6 +111,7 @@ def place_bet(
         new_bet.status = "FAIL"
         new_bet.fail_reason = f"{response.status_code} - {response.text}"
         session.commit()
+        _LAST_BET_TIME -= 10
         return new_bet
 
     bet_id = _parse_bet_id_from_response(response)
@@ -128,6 +129,8 @@ def place_bet(
         new_bet.status = status
         new_bet.ref_id = ref_id
         new_bet.fail_reason = fail_reason
+        if status != "SUCCESS":
+            _LAST_BET_TIME -= 10
         session.commit()
         if _RETRY_ON_ODDS_UPDATE and new_odds and min_odds and new_odds[0] > min_odds and new_odds[1] is not None:
             # Retry with new odds
@@ -166,7 +169,7 @@ def get_max_bet_amount(line: Line, scraper = None) -> float:
     )
     if resp.status_code != 200:
         logger.error(f"Failed to get max bet amount: {resp.status_code} - {resp.text}")
-        return min(min(current_balance*MAX_PERC, 0), conf.Bovada.MAX_BET)
+        return min(min(current_balance*MAX_PERC, 1), conf.Bovada.MAX_BET)
     try:
         max_bet = float(resp.json().get("maxStake"))
         return min(min(max_bet, current_balance*MAX_PERC), conf.Bovada.MAX_BET)

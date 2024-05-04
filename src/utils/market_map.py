@@ -3,6 +3,7 @@ from typing import Dict
 from src.const import Market
 
 # Capture 2-way arb opportunities
+
 MARKET_MAP: Dict[str, str] = {
     # Bovada MoneyLines
     "to win the bout": Market.MONEYLINE,
@@ -101,6 +102,10 @@ MARKET_MAP: Dict[str, str] = {
     "1st half - asian total": Market.TOTAL,
     "1st inning - total runs": Market.TOTAL,
     "2nd inning - total runs": Market.TOTAL,
+    "over / under 1.5 goals": Market.TOTAL,
+    "over / under 2.5 goals": Market.TOTAL,
+    "over / under 3.5 goals": Market.TOTAL,
+    "over / under 4.5 goals": Market.TOTAL,
 
     # BetOnline Other
     "clean sheet": Market.CLEAN_SHEET,
@@ -123,6 +128,7 @@ MARKET_MAP: Dict[str, str] = {
     # MMA
     "goes the distance": Market.GOES_THE_DISTANCE,
     "will the fight go the distance": Market.GOES_THE_DISTANCE,
+    "fight to go the distance ": Market.GOES_THE_DISTANCE,
 
     # EveryGame MoneyLines
     "money line": Market.MONEYLINE,
@@ -391,6 +397,14 @@ MARKET_MAP: Dict[str, str] = {
     "exactly 3 quarters won": "",
     "exactly 4 quarters won": "",
 
+    # NBA Playoffs
+    "series correct score after 3 games": "",
+    "series correct score after 5 games": "",
+    "series hcp (best of 7)": "",
+    "series total games (best of 7)": "",
+    "series correct score (best of 7)": "",
+    "number of games in series (best of 7)": "",
+
     # bad markets to ignore
     "inning correct score": "",
     "both teams to score x runs": "",
@@ -420,6 +434,7 @@ MARKET_MAP: Dict[str, str] = {
     "most double faults": "",
     "player to hit a home run": "",
     "1st half correct score": "",
+    "match result / total goals": "",
     "combined rebounds, assists & threes specials": "",
     "method of first basket": "",
     "to score or assist": "",
@@ -507,6 +522,10 @@ MARKET_MAP: Dict[str, str] = {
     " combined player fouls": "",
     "moneyline - 7 inning line": "",
     "most hits": "",
+    "match centuries": "",
+    "final score range": "",
+    "match to go to a deciding frame": "",
+    "1st session winner (frames 1-4)": "",
     "will there be a run scored in the 1st inning": "",
     "winning margin range": "",
     "winning margin 5 inning": "",
@@ -656,6 +675,8 @@ MARKET_MAP: Dict[str, str] = {
     "to score 30+ points": "",
     "to score 40+ points": "",
     "to score 45+ points": "",
+    "to score 50+ points": "",
+    "to score 55+ points": "",
     "to record 4+ rebounds": "",
     "to record 6+ rebounds": "",
     "to record 8+ rebounds": "",
@@ -693,6 +714,12 @@ MARKET_MAP: Dict[str, str] = {
     "match specials": "",
     "match parlays": "",
     "man of the match": "",
+    "team to take 2nd corner": "",
+    "team to take 3rd corner": "",
+    "team to take 4th corner": "",
+    "player fouls": "",
+    "alternate round and method of victory": "",
+    "how will fight end": "",
     "to assist 2 or more goals": "",
     "round group betting - (10 rounds)": "",
     "when will the fight end - (10 rounds)": "",
@@ -746,10 +773,19 @@ MARKET_MAP: Dict[str, str] = {
     "winning halves margin": "",
     "fight to complete 6 full rounds": "",
     "fight winner - inside the distance only": "",
+    "fighter wins inside distance": "",
+    "decision method of victory": "",
+    "round 1 scorecard winner or finish": "",
+    "round 2 scorecard winner or finish": "",
+    "round 3 scorecard winner or finish": "",
+    "method + round": "",
+    "win inside distance - goes distance = no action": "",
     "when will the fight end": "",
     "winning minute": "",
     "most significant strikes landed": "",
     "most takedowns landed": "",
+    "fight goes to split decision": "",
+    "race to 3 runs": "",
     "squares game (ko/tko/submission)": "",
     "correct score (set)": "",
 

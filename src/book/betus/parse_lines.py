@@ -23,7 +23,7 @@ def parse_lines(bet_text: List[str]):
             "Spread": _parse_point_spread(bet_text[2], bet_text[1]),
             "MoneyLine": {
                 "line": bet_text[1],
-                "odds": int(bet_text[3]),
+                "odds": int(bet_text[3]) if bet_text[3] else 0,
                 "value": 0,
             },
             "Total": _parse_total(bet_text[4])
@@ -34,7 +34,7 @@ def parse_lines(bet_text: List[str]):
             "Spread": _parse_point_spread(bet_text[8], bet_text[7]),
             "MoneyLine": {
                 "line": bet_text[7],
-                "odds": int(bet_text[9]),
+                "odds": int(bet_text[9]) if bet_text[9] else 0,
                 "value": 0,
             },
             "Total": _parse_total(bet_text[10])
@@ -44,7 +44,7 @@ def parse_lines(bet_text: List[str]):
         output.append({
             "MoneyLine": {
                 "line": "Draw",
-                "odds": int(bet_text[-2]),
+                "odds": int(bet_text[-2]) if bet_text[-2] else 0,
                 "value": 0,
             },
             "Spread": {},
@@ -64,7 +64,7 @@ def _parse_point_spread(txt: str, team: str) -> dict:
         "odds": -110,
     }
     """
-    parsed_txt = txt.replace("½", ".5").replace(",", "").strip().split(" ")
+    parsed_txt = txt.replace("½", ".5").replace(",", "").replace("Ev", "100").strip().split(" ")
 
     if len(parsed_txt) < 2:
         return {
@@ -72,12 +72,12 @@ def _parse_point_spread(txt: str, team: str) -> dict:
             "odds": "",
             "value": "",
         }
-    last_odds = parsed_txt[-1]
+    last_odds = parsed_txt[-1].strip()
     values = parsed_txt[:-1]
     value = sum([float(v.strip()) for v in values])/len(values)
     return {
         "line": team.strip(),
-        "odds": int(last_odds.strip()),
+        "odds": int(last_odds) if last_odds else 0,
         "value": float(value),
     }
 
@@ -92,7 +92,7 @@ def _parse_total(txt: str) -> dict:
         "odds": -110,
     }
     """
-    parsed_txt = txt.strip().replace(",", "").replace("½", ".5").split("\xa0")
+    parsed_txt = txt.strip().replace(",", "").replace("Ev", "100").replace("½", ".5").split("\xa0")
     if len(parsed_txt) < 3:
         # print(f"Bad Total: '{txt}'")
         return {

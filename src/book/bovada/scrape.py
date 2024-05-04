@@ -281,6 +281,8 @@ def _parse_json_data(
             # Update the teams and event name in case of updates to the mapping
             new_event.team1 = team1
             new_event.team2 = team2
+            if new_event.name is not None and new_event.name != event_name:
+                logger.info(f"Updating event: '{new_event.name}' -> '{event_name}'")
             new_event.name = event_name
             session.add(new_event)
             session.commit()

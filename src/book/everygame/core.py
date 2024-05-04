@@ -66,7 +66,7 @@ _BAD_LEAGUE_MATCHES = [
     "props", "divisions", "conferences",
     "specials", "outrights", "mlb series",
     "series betting", "series prices", "nfl futures",
-    "draft", "player awards",
+    "draft", "player awards", "wager and win",
 ]
 
 EVERYGAME_USERNAME = "EVERYGAME_USERNAME"
@@ -111,6 +111,13 @@ def refresh_auth_if_bad(force: bool = False):
         return
     logger.info("✅  Auth token is good")
 
+
+def update_auth_token(auth_token: str):
+    """Overwrite auth token file."""
+    clear_auth_token()
+    with open(_AUTH_TOKEN_FILEPATH, "w") as f:
+        f.write(auth_token)
+    logger.info(f"Updated {_AUTH_TOKEN_FILEPATH}")
 
 
 def get_auth_token() -> str:

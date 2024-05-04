@@ -1,6 +1,7 @@
 SHELL := /bin/bash
 export PAYTHONPATH = .
-WORKDIR := .
+DIR := ${CURDIR}
+
 
 export LANG=en_US.UTF-8
 export LC_ALL=en_US.UTF-8
@@ -9,9 +10,11 @@ export LC_CTYPE=en_US.UTF-8
 .PHONY: setup
 setup:
 	@echo "Creating venv..."
-	python -m venv venv
-	echo "alias gm='python $(WORKDIR)/cli.py'" >> venv/bin/activate
-	@source venv/bin/activate
+	@python -m venv venv
+	@echo "alias gm='python cli.py'" >> "$(DIR)/venv/bin/activate"
+	@cd $(DIR)/venv/bin  & source activate
+	@cd $(DIR)
 	@echo "Installing requirements..."
 	@pip install --upgrade pip
-	@pip install -r requirements.txt
+	@pip install -r $(DIR)/requirements.txt
+	@echo "Done..."

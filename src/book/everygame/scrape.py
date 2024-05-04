@@ -210,7 +210,8 @@ def _parse_data(
                     team1_id=team1.id,
                     team2_id=team2.id,
                 )
-                new_event.name = event_name
+                if not new_event.name:
+                    new_event.name = event_name
                 if not new_event.league:
                     new_event.league = _clean_league(league)
                 new_event.everygame_link = eg.BASE_URL + href

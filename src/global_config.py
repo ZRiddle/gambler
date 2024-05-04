@@ -16,17 +16,19 @@ MAX_EVENT_START_OFFSET_HOURS = 72  # Max hours in the future to scrape events
 CACHE_TTL = 20  # Refresh cache every X seconds
 CACHE_TTL_SHORT = 10  # Refresh cache every X seconds
 CACHE_MAX_SIZE = 1024  # Max size of the cache
+
 # Min bet limit for Pinnacle lines
+# Pinnacle alerts come with bet limits, higher limits mean more certainty
 MIN_PINNACLE_LIMIT = {
     leagues.Sport.SOCCER: 1000,
     leagues.Sport.TENNIS: 1000,
-    leagues.Sport.BASKETBALL: 500,
+    leagues.Sport.BASKETBALL: 750,
     leagues.Sport.HOCKEY: 500,
     leagues.Sport.VOLLEYBALL: 500,
     leagues.Sport.HANDBALL: 300,
-    leagues.Sport.FOOTBALL: 500,
+    leagues.Sport.FOOTBALL: 750,
     leagues.Sport.MMA: 750,
-    leagues.Sport.BASEBALL: 500,
+    leagues.Sport.BASEBALL: 750,
 }
 PROXY_IS_ACTIVE = False
 
@@ -42,7 +44,7 @@ class Bovada:
     USE_PROXY = True
     FETCH_BY_LEAGUE = False
     # Multiple bets in a short window gets Bovada accounts banned
-    BET_TIMEOUT = 30  # Seconds between bets
+    BET_TIMEOUT = 20  # Seconds between bets
     MAX_BET = GLOBAL_MAX_BET
 
 class BetOnline:
@@ -50,21 +52,21 @@ class BetOnline:
     IS_BETTING_ACTIVE = True
     USE_PROXY = False
     USE_FREE_PLAY = False
-    MAX_BET = 1000
+    MAX_BET = 800
 
 class SBetting:
     IS_ACTIVE = True
     IS_BETTING_ACTIVE = True
     USE_PROXY = False
     USE_FREE_PLAY = False
-    MAX_BET = 800
+    MAX_BET = 700
 
 class BetWhale:
     IS_ACTIVE = True
     IS_BETTING_ACTIVE = True
     USE_PROXY = True
     FRAC_MAX = 1.0
-    MAX_BET = 600
+    MAX_BET = 450
 
 class EveryGame:
     IS_ACTIVE = True
@@ -134,6 +136,7 @@ BOOK_DEPOSITS = {
     ],
     "bovada-3": [
         1002.63,  # 4/30/24 ETH-Fox-Dev
+        1000.20,  # 5/01/24 ETH-Fox-Dev
     ],
     "betonline": [
         5019.0,  # 4/23/24 ETH-Desktop
@@ -182,16 +185,16 @@ BOOK_WITHDRAWS = {
     "bovada-3": [],
     "betus": [],
     "betonline": [
-        2000, 4000, 1500.0, 2000.0,
+        3000, 2000, 4000, 1500.0, 2000.0,
     ],
     "everygame": [
-        1000, 2500, 3000,
+        532, 1000, 2500, 3000,
     ],
     "nitro": [],
     "betwhale": [
-        2500, 500, 750, 1111,
+        2500, 500, 500, 750, 1111,
     ],
     "sbetting": [
-        2010,
+        3000, 2010,
     ],
 }

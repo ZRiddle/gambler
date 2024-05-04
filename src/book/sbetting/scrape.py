@@ -646,7 +646,7 @@ def parse_prop_lines(
     for period_data in prop_data:
         # Assume all props only have 1 contest??
         period = utils.clean_period_name(period_data["Description"], verbose=False)
-        market_name = utils.clean_market(period_data["Description"], sport, verbose=False)
+        market_name = utils.clean_market(period_data["Description"], sport, verbose=2)
         if not market_name:
             # logger.info(f"Skipping market: {period_data['Description']}")
             continue
@@ -696,9 +696,12 @@ def parse_prop_lines(
             new_line.last_odds = line_odds
             if "Over/Under" in period_data["Description"] and "Goals" in period_data["Description"]:
                 # Parse out line - "Over/Under 1.5 Goals"
-                new_line.value = period_data["Description"].split(" ")[1]
+                new_line.value = float(period_data["Description"].split()[1])
+            elif "Over / Under" in period_data["Description"] and "Goals" in period_data["Description"]:
+                # Parse out line - "Over / Under 1.5 Goals"
+                new_line.value = float(period_data["Description"].split()[3])
             else:
-                new_line.value = row.get("ThresholdLine", "0")
+                new_line.value = float(row.get("ThresholdLine", 0))
             if commit:
                 session.commit()
             else:

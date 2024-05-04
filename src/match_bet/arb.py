@@ -26,7 +26,8 @@ _BATCH_SIZE = 1000
 _SLEEP_TIME = 0.03
 _PLACE_BETS = False
 _IGNORE_TEAM_TO_SCORE_ARBS = True
-MIN_PROFIT = -0.015
+MIN_PROFIT = -0.0123
+
 
 def handle_arb_pair(session: Session, match_pair: MatchPair, max_bet: bool = False) -> bool:
     match_pair.log()
@@ -113,7 +114,7 @@ def search_event(session: Session, event: Event, max_bet: bool = False, verbose:
             session, event, commit=False, ignore_time_filter=True, all_lines=True,
         ))
     for i in range(len(line_list)):
-        for j in range(i+1, len(line_list)):
+        for j in range(4, len(line_list)):
             if i == j:
                 continue
             matches, no_matches = get_matches(line_list[i], line_list[j])
@@ -135,19 +136,20 @@ def search_event(session: Session, event: Event, max_bet: bool = False, verbose:
 
 
 def run_once(
-    n_hour_offset: int = 0,
+    n_hour_offset: int = 5,
     match_string: Optional[str] = None,
     max_bet: bool = False,
     print_matches: bool = True,
     verbose: bool = False,
 ):
+    conf.BetWhale.MAX_BET = 250
     offset = 0
     with get_session() as session:
         qry = (
             session.query(Event)
             .join(Sport, Event.sport_id == Sport.id)
             .filter(
-                Event.start_date > dt.datetime.utcnow() + dt.timedelta(hours=n_hour_offset),
+                Event.start_date > dt.datetime.utcnow() - dt.timedelta(minutes=n_hour_offset),
                 or_(
                     and_(Event.bovada_link.is_not(None), Event.everygame_link.is_not(None)),
                     and_(Event.bovada_link.is_not(None), Event.betonline_link.is_not(None)),

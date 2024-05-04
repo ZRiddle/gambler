@@ -1,4 +1,5 @@
 import datetime as dt
+import json
 import logging
 import os
 
@@ -117,6 +118,7 @@ def refresh_auth_if_bad(account_id: int = conf.Bovada.ACCOUNT_ID, force: bool = 
     logger.info("✅  Auth token is good")
     return
 
+
 def refresh_auth_token(account_id: int = conf.Bovada.ACCOUNT_ID):
     """Refresh Bovada auth token file."""
     logger.debug("Refreshing Bovada auth token")
@@ -130,11 +132,15 @@ def refresh_auth_token(account_id: int = conf.Bovada.ACCOUNT_ID):
     driver = authb.authenticate_agent(driver)
     driver.quit()
     global _AUTH_TOKEN
-    _AUTH_TOKEN[account_id] = get_auth_token(account_id=account_id)
+    _AUTH_TOKEN[account_id] = get_auth_data(account_id=account_id)
     logger.debug("Auth token refreshed")
 
 
 def get_auth_token(account_id: int = conf.Bovada.ACCOUNT_ID) -> str:
+    return get_auth_data(account_id)["sid"]
+
+
+def get_auth_data(account_id: int = conf.Bovada.ACCOUNT_ID) -> dict:
     """Get Bovada auth token."""
     global _AUTH_TOKEN
     if _AUTH_TOKEN.get(account_id) is None:
@@ -144,7 +150,7 @@ def get_auth_token(account_id: int = conf.Bovada.ACCOUNT_ID) -> str:
         if not os.path.exists(filepath):
             refresh_auth_token(account_id=account_id)
         with open(filepath, "r") as f:
-            _AUTH_TOKEN[account_id] = f.read().strip()
+            _AUTH_TOKEN[account_id] = json.load(f)
     return _AUTH_TOKEN[account_id]
 
 
@@ -160,11 +166,7 @@ def get_headers_with_auth(account_id: int = conf.Bovada.ACCOUNT_ID) -> dict:
 
 def get_cookies_with_auth(account_id: int = conf.Bovada.ACCOUNT_ID) -> dict:
     """Get cookies for Bovada API."""
-    return {
-        "sid": get_auth_token(account_id=account_id),
-        "JSESSIONID": "0DB2FD610E34AF3A320EDED394664230",
-        "TS018b8cb2": "014b5d5d07b4c885d75e9992a69a6763e4a781f7d3e84b2b6c95b07216a322fbc06153d3fcd64266247828f5cc1257f4475bec9a4f150fb07f2c75978915e7c45ea9c1e8dd",
-    }
+    return get_auth_data(account_id)
 
 
 def get_balance(

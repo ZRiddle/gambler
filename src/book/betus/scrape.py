@@ -1,4 +1,4 @@
-"""Scrape data from Bovada's website."""
+"""Scrape data from BetUS's website."""
 import dataclasses as dc
 import datetime as dt
 import functools
@@ -27,15 +27,15 @@ _LEAGUE_MENU_IDX = 0
 
 _SPORTS_TO_SCRAPE = [
     # POD sports
+    leagues.Sport.BASKETBALL,
+    leagues.Sport.HOCKEY,
+    leagues.Sport.SOCCER,
+    leagues.Sport.BASEBALL,
     leagues.Sport.FOOTBALL,
     leagues.Sport.VOLLEYBALL,
     leagues.Sport.HANDBALL,
     leagues.Sport.TENNIS,
     leagues.Sport.MMA,
-    leagues.Sport.BASKETBALL,
-    leagues.Sport.HOCKEY,
-    leagues.Sport.SOCCER,
-    leagues.Sport.BASEBALL,
 ]
 
 
@@ -44,21 +44,6 @@ class MenuLeague:
     name: str
     href: str
     sport: leagues.Sport
-
-
-# def _async_fetch_urls(url_list: List[str]) -> List[requests.Response]:
-#     MAX_CONNECTIONS = 1
-#     results = []
-#     while url_list:
-#         time.sleep(0.5)
-#         sublist = url_list[:MAX_CONNECTIONS]
-#         del url_list[:MAX_CONNECTIONS]
-#         if _USE_PROXY:
-#             rs = (grequests.get(u, headers=bu.HEADERS, proxies=get_smart_proxy_dict(), timeout=8) for u in sublist)
-#         else:
-#             rs = (grequests.get(u, headers=bu.HEADERS, timeout=8) for u in sublist)
-#         results.extend(grequests.map(rs))
-#     return results
 
 
 @functools.lru_cache
@@ -102,7 +87,7 @@ def fetch_leagues() -> List[MenuLeague]:
     return output
 
 
-def scrape_lines(commit: bool = True):
+def scrape_lines(commit: bool = True, all_sports: bool = False, **kwargs):
     """Scrape lines from BetUS's website."""
     with get_session() as session:
         _scrape_lines(session)
@@ -120,7 +105,7 @@ def _scrape_lines(session: Session):
     league_list = fetch_leagues()
     i = 0
     while _LEAGUE_MENU_IDX < len(league_list):
-        i+= 1
+        i += 1
         # if i > 30:
         #     # Only do 30 each time to avoid getting blocked
         #     return
@@ -203,7 +188,7 @@ def _parse_data(
                 continue
             num_events += 1
             game_link = game.find(class_="link-markets")["href"]
-            bet_text = [r.text.strip() for r in game.find_all(class_="g-ln")]
+            bet_text = [r.text.strip().replace("Ev", "100").replace("pk", "0") for r in game.find_all(class_="g-ln")]
             game_lines = parse_lines(bet_text)
             # Check for bad team names to skip
             if _is_bad_team_name(game_lines[0]['Team']):

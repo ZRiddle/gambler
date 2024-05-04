@@ -8,18 +8,18 @@ select
 from bet b
     left join (
         select bet.event_id, sum(bet.bet_amount) total_bet_amount
-        from bet where status = 'SUCCESS' and is_winner is null and alert_id > 0 group by event_id
+        from bet where status = 'SUCCESS' and is_winner is null and alert_id > 0
+                 group by event_id
     ) t on b.event_id = t.event_id
     left join event e on b.event_id = e.id
     left join sport s on e.sport_id = s.id
     left join main.line l on b.line_id = l.id
     left join pod_alert p on b.alert_id = p.id
-where status = 'SUCCESS' and b.is_winner is null
-    and alert_id > 0 and bet_amount > 5
+where status = 'SUCCESS' and b.is_winner is null and bet_amount > 5
+    and alert_id > 0
 group by
     e.name, l.market, l.name, l.value, l.period
-order by total_bet_amount desc, e.name, l.period desc,
-    l.market, l.name, val
+order by total_bet_amount desc, e.name, l.period, l.market, l.name, val
 ;
 
 
@@ -488,9 +488,9 @@ order by 1 desc
 
 select *
 from event
-where name like '%crystal%'
--- where league like '%Tottenham%'
-order by 1 desc
+-- where name like '%Veracruz%'
+where league like '%Mexico League%' or league like '%mexico lmb%'
+order by start_date desc
 ;
 
 
@@ -511,7 +511,7 @@ order by 1 desc
 
 select *
 from event
-where name like '%cruz%'
+where name like '%nuggets%'
 order by 1 desc
 ;
 
@@ -525,3 +525,9 @@ order by 1 desc
     1. Fix error messages - parse them better
 
  */
+
+
+select *
+from bet
+where book_id = 1
+order by created_at desc

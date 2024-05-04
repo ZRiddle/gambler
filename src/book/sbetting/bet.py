@@ -1,6 +1,7 @@
 import time
 
 import requests
+import re
 
 from sqlalchemy.orm import Session
 
@@ -12,6 +13,7 @@ from src.book.sbetting import logger
 from src.book.sbetting.build_payload import build_payload, build_addline_payload
 from src.book.sbetting import core as bo
 
+_RETRY_ON_ODDS_UPDATE = True
 
 def place_bet(
     session: Session,
@@ -104,6 +106,15 @@ def place_bet(
             red(f"Failure to place bet: {resp_json.get('errors')[0]['description']} - {line.event.betonline_link}")
         )
         logger.error(cyan(f"Bet failed: {new_bet}"))
+
+        if _RETRY_ON_ODDS_UPDATE and "Odds change from" in new_bet.fail_reason:
+            # Parse new odds from text "Odds change from +117 to +113"
+            numbers = re.findall(r'[+-]?\d+', new_bet.fail_reason)
+            new_odds = int(numbers[-1]) if numbers else None
+            if new_odds > alert.no_vig_price + 2:
+                logger.info(f"New Odds {new_odds} > {alert.no_vig_price} No-Vig. Retrying.")
+                line.last_odds = new_odds
+                return place_bet(session, line, alert, amount)
         return new_bet
 
     new_bet.bet_id = _parse_bet_id_from_response(resp)

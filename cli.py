@@ -1,5 +1,5 @@
 """Cli entry point for everything."""
-import time
+import datetime as dt
 
 import caffeine
 import click
@@ -9,6 +9,7 @@ from src.bet.utils import green, red
 from src.book.bovada import txn_history
 from src.book.betonline import core as bo
 from src.book.betwhale import core as bw
+from src.book.everygame import core as eg
 from src.book.sbetting import core as sb
 from src.db.cleanup import find_similar_teams
 from src.match_bet import arb
@@ -50,6 +51,20 @@ def run(no_bet: bool = False):
         pod.run(place_bets=not no_bet)
     except KeyboardInterrupt:
         caffeine.off()
+
+
+@main.command("rub")
+@click.option(
+    "-b",
+    "--no-bet",
+    default=False,
+    is_flag=True,
+    help="Whether to place bets.",
+)
+def rub(no_bet: bool = False):
+    """Run the main loop."""
+    print("Wow, you can't spell 'run'?")
+    run(no_bet=no_bet)
 
 
 @main.command("sync")
@@ -202,13 +217,6 @@ def clean(sport_id: int):
     find_similar_teams(sport_id=sport_id)
 
 
-@main.command("bw")
-@click.argument("auth_token", type=str)
-def bw_auth(auth_token: str):
-    """Update BetWhale auth token easily"""
-    bw.update_auth_token(auth_token)
-
-
 @main.command("bet")
 @click.option("--line-ids", "-l", type=str, help="Comma separated line ids.")
 @click.option("--alert-ids", "-a", type=str, help="Comma separated alert ids.")
@@ -248,12 +256,33 @@ def inspect_bets():
     """Inspect recent bets."""
     with db.get_session() as session:
         # Get last 10 bets and print
-        bets = session.query(db.Bet).order_by(db.Bet.created_at.desc()).limit(10).all()
+        bets = session.query(
+            db.Bet
+        ).filter(
+            db.Bet.alert_id > 0
+        ).order_by(
+            db.Bet.created_at.desc()
+        ).limit(10).all()
         for bet in bets[::-1]:
             color = green if bet.status == "SUCCESS" else red
             print(color(
                 f"[{bet.created_at}] {bet.__repr__()} - {bet.fail_reason[:50] if bet.fail_reason else ''}"
             ))
+        print(f"[{dt.datetime.utcnow()}] <-- Current Time")
+
+
+@main.command("bw")
+@click.argument("auth_token", type=str)
+def bw_auth(auth_token: str):
+    """Update BetWhale auth token easily"""
+    bw.update_auth_token(auth_token)
+
+
+@main.command("eg")
+@click.argument("auth_token", type=str)
+def eg_auth(auth_token: str):
+    """Update EveryGame auth token easily"""
+    eg.update_auth_token(auth_token)
 
 
 @main.group("db")

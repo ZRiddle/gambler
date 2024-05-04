@@ -5,6 +5,7 @@ from sklearn.preprocessing import LabelBinarizer
 from sklearn.linear_model import LogisticRegression
 
 from src.db import *
+from src import utils
 from src.utils import odds
 
 TARGET_COL = "y"
@@ -54,6 +55,7 @@ def set_target_col(df: pd.DataFrame) -> pd.DataFrame:
 def prep_data(df: pd.DataFrame) -> pd.DataFrame:
     """Prepare data."""
     # One hot encode the categorical columns
+    df["league"] = df["league"].apply(utils.clean_league_name)
     lb = [LabelBinarizer() for _ in range(2)]
     df = set_target_col(df)
     df = pd.concat([
@@ -69,13 +71,31 @@ def prep_data(df: pd.DataFrame) -> pd.DataFrame:
     df["market_total"] = df["market"].apply(lambda x: 1 if x == "Total" else 0)
     df["period_game"] = df["period"].apply(lambda x: 1 if x in ["Reg", "Game"] else 0)
     df["period_1h"] = df["period"].apply(lambda x: 1 if x == "1H" else 0)
-    df["implied_proba"] = df["no_vig_price"].apply(lambda x: np.log(odds.american_to_perc(x)))
-    df["bet_proba"] = df["bet_odds"].apply(lambda x: np.log(odds.american_to_perc(x)))
-    df.drop(["sport", "league", "period", "market", "no_vig_price"], axis=1, inplace=True)
+    df["implied_proba"] = df["no_vig_price"].apply(lambda x: odds.american_to_perc(x))
+    df["log_implied_proba"] = df["no_vig_price"].apply(lambda x: np.log(odds.american_to_perc(x)))
+    df["bet_proba"] = df["bet_odds"].apply(lambda x: odds.american_to_perc(x))
+    df["log_bet_proba"] = df["bet_odds"].apply(lambda x: np.log(odds.american_to_perc(x)))
+    # Map SBetting to BetOnline
+    df["book_id"] = df["book_id"].apply(lambda x: 3 if x == 7 else x)
+    # Map Nitro to BetWhale
+    df["book_id"] = df["book_id"].apply(lambda x: 6 if x == 5 else x)
+    # df.drop(["sport", "league", "period", "market", "no_vig_price"], axis=1, inplace=True)
     # Drop columns for convergence
     # df.drop(["market_MoneyLine", "sport_Soccer"], axis=1, inplace=True)
     return df
 
+
+df = get_data()
+df = prep_data(df)
+df["bet_limit_grp"] = (df.bet_limit/500 + 0.5).astype(int)*500
+
+grp = df.groupby("bet_limit_grp")[["y", "implied_proba", "bet_proba", "ct"]].sum()#.sort_values("ct", ascending=False).head(30)
+grp["y"] = grp.y/grp.ct
+grp["implied_proba"] = grp.implied_proba/grp.ct
+grp["bet_proba"] = grp.bet_proba/grp.ct
+
+grp["bet_lift"] = grp.y - grp.bet_proba
+grp.loc[grp.ct > 5]
 
 if __name__ == "__main__":
     df = prep_data(get_data())

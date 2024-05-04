@@ -57,7 +57,7 @@ def _async_place_bets(session: Session, lines: List[Union[Line, tuple[Line, PodA
         if isinstance(line, tuple):
             line, line_alert = line
         if Bet.get_by_line_id(session, line, include_outcome_id=True):
-            BOOK_ID_LOGGER_MAP[line.book_id].info(f"Bet already exists for line {line.id} / {line.outcome_id}")
+            BOOK_ID_LOGGER_MAP[line.book_id].info(f"Bet already exists for line {line.outcome_id}")
             continue
         session.add(line_alert)
         session.add(line)
@@ -67,7 +67,7 @@ def _async_place_bets(session: Session, lines: List[Union[Line, tuple[Line, PodA
         alert_ids.append(line_alert.id)
     if len(line_ids) == 0:
         return
-    pod.logger.info(f"Placing {len(line_ids)} bets async for book={line.book_id}: {line_ids}")
+    pod.logger.info(f"Placing {len(line_ids)} bets async for book={line.book_id}: {line_ids}, {alert_ids}")
     async_fcns.place_bets(line_ids, alert_ids)
 
 
@@ -123,7 +123,7 @@ def _parse_alerts(new_alerts: Union[List[dict], List[PodAlert]], session: Sessio
                                 line, line_alert = line
                             if Bet.get_by_line_id(session, line, include_outcome_id=True):
                                 BOOK_ID_LOGGER_MAP[line.book_id].info(
-                                    f"Bet already exists for line {line.id} / {line.outcome_id}"
+                                    f"Bet already exists for line {line.outcome_id}"
                                 )
                                 continue
                             session.add(line_alert)
@@ -137,7 +137,12 @@ def _parse_alerts(new_alerts: Union[List[dict], List[PodAlert]], session: Sessio
                             if len(lines) > 3:
                                 if line_alert.bet_limit <= 10000:
                                     # Reduce bet amount for multiple lines
-                                    new_amount = round(amount / (len(lines) - 2) * 1.5, 2)
+                                    count_market = len([
+                                        l[0] for l in lines
+                                        if l[0].market == line.market
+                                           and l[0].period == line.period
+                                    ])
+                                    new_amount = round(amount / max(count_market-1, 1) * 1.2, 2)
                                     pod.logger.info(
                                         f"      Multiple lines. Reducing bet amount from ${amount} -> ${new_amount}"
                                     )
@@ -243,7 +248,7 @@ def run(place_bets: bool = False, sleep_time: int = conf.CHECK_ALERT_SECONDS):
     time_since_auth = time.time()
     time_since_scrape = time.time()   # - conf.RE_SCRAPE_MINUTES*60
     time_since_sync = time.time()
-    time_since_log = time.time()
+    time_since_log = time.time() - 120
     while True:
         if time.time() - time_since_auth >= conf.RE_AUTH_MINUTES*60:
             time_since_auth = time.time()
@@ -259,19 +264,23 @@ def run(place_bets: bool = False, sleep_time: int = conf.CHECK_ALERT_SECONDS):
             # Which happens A LOT in Tennis.
             if conf.Bovada.IS_ACTIVE:
                 async_fcns.scrape(src.book.bovada.SITE_NAME.lower(), all_sports=False)
-            try:
-                src.book.bovada.txn_history.validate(n_pages=1, verbose=False)
-            except:
-                pass
+                try:
+                    src.book.bovada.txn_history.validate(n_pages=1, verbose=False)
+                except:
+                    pass
             # Sync transactions for active books
             for site, auth_fcn in maps.SITE_SCRAPE_FCN.items():
                 async_fcns.sync(site.lower())
         if time.time() - time_since_scrape >= conf.RE_SCRAPE_MINUTES*60:
             time_since_scrape = time.time()
-            async_fcns.scrape(src.book.betwhale.SITE_NAME.lower(), all_sports=True)
-            async_fcns.scrape(src.book.everygame.SITE_NAME.lower(), all_sports=True)
-            async_fcns.scrape(src.book.betonline.SITE_NAME.lower(), all_sports=True)
-            async_fcns.scrape(src.book.sbetting.SITE_NAME.lower(), all_sports=True)
+            if conf.BetWhale.IS_ACTIVE:
+                async_fcns.scrape(src.book.betwhale.SITE_NAME.lower(), all_sports=True)
+            if conf.EveryGame.IS_ACTIVE:
+                async_fcns.scrape(src.book.everygame.SITE_NAME.lower(), all_sports=True)
+            if conf.BetOnline.IS_ACTIVE:
+                async_fcns.scrape(src.book.betonline.SITE_NAME.lower(), all_sports=True)
+            if conf.SBetting.IS_ACTIVE:
+                async_fcns.scrape(src.book.sbetting.SITE_NAME.lower(), all_sports=True)
             if conf.Bovada.IS_ACTIVE:
                 async_fcns.scrape(src.book.bovada.SITE_NAME.lower(), all_sports=True)
         try:

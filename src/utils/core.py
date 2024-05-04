@@ -284,6 +284,9 @@ def clean_market(market: str, sport: leagues.Sport, verbose: Union[bool, int] = 
         or ("Race To" in market and "Corners" in market)
         or "Top Batsman -" in market
         or "Top Bowler -" in market
+        or " Hits+Runs+RBIs" in market
+        or "Total Outs Recorded " in market
+        or "Result of First Pitch -" in market
         or "Round Group Betting" in market
         or "1st Plate Appearance" in market
         or "When Will the Fight End" in market
@@ -298,6 +301,9 @@ def clean_market(market: str, sport: leagues.Sport, verbose: Union[bool, int] = 
         or "Runs At Fall of 1st Wicket" in market
         or "Any batsman to score" in market
         or "Scorecast" in market
+        or "break in match" in market.lower()
+        or "player centuries " in market.lower()
+        or "next 10 minutes - " in market.lower()
         or "Total Aces - " in market
         or " Total Breaks of Serve" in market
         or "Total Double Faults - " in market
@@ -339,6 +345,7 @@ def clean_market(market: str, sport: leagues.Sport, verbose: Union[bool, int] = 
         or " Record a Win?" in market
         or "Player to Record " in market
         or "to record " in market.lower()
+        or "top points scorer " in market.lower()
         or "Time of 1st Goal" in market
         or " specials" in market.lower()
         or "both teams to score " in market.lower()
@@ -376,6 +383,14 @@ def clean_market(market: str, sport: leagues.Sport, verbose: Union[bool, int] = 
     if " 1st Period Total" in market:
         parts = market.split("1st Period Total")
         output = f"Total - {clean_name(parts[0].strip(), sport)}"
+        return output
+    if " Total Significant Strikes" in market:
+        parts = market.split(" Total Significant Strikes")[0]
+        output = f"{const.Market.TOTAL_STRIKES} - {clean_name(parts.strip(), sport)}"
+        return output
+    if " Total Takedowns" in market:
+        parts = market.split(" Total Takedowns")[0]
+        output = f"{const.Market.TOTAL_TAKEDOWNS} - {clean_name(parts.strip(), sport)}"
         return output
     if "Total Shots On Goal -" in market:
         parts = market.split(" - ")[1]
@@ -517,6 +532,8 @@ def clean_league_name(league: str) -> str:
         .replace("South West", "Southwest")
         .replace("SuperLiga", "Superliga")
         .replace("- Women", "")
+        .replace(" Singles", "")
+        .replace(" Doubles", "")
         .replace(",", "")
         .replace(" - ", " ")
 
@@ -541,7 +558,7 @@ def clean_league_name(league: str) -> str:
         .replace("Femenina", "Women")
         .replace("Feminine Division 1", "Division 1 Women")
         .replace(" Copa", " Cup")
-        .replace(" Coupe", "Cup")
+        .replace(" Coupe", " Cup")
         .replace(" Kupa", " Cup")
         .replace(" Kupasi", " Cup")
         .replace("Professional", "Pro")
@@ -611,7 +628,9 @@ def clean_league_name(league: str) -> str:
     league_subnames = [
         "Argentina Liga Nacional",
         "Austria Regionalliga",
+        "Brazil Cup",
         "Cage Warriors",
+        "CPBL",
         "Egypt 2nd Division",
         "El Salvador Primera Division",
         "France LNB",
@@ -624,6 +643,7 @@ def clean_league_name(league: str) -> str:
         "Mexico Liga de Expansion",
         "Mexico Liga Premier",
         "Mexico U23 League",
+        "NPB",
         "Oeiras",
         "Ostrava",
         "Paraguay Primera Division",
@@ -631,6 +651,7 @@ def clean_league_name(league: str) -> str:
         "Saint Malo",
         "Shenzhen",
         "UFC",
+        "USL League 1",
     ]
     for subname in league_subnames:
         if subname in league_fixed:

@@ -1,4 +1,5 @@
 import time
+import re
 
 import requests
 
@@ -11,6 +12,8 @@ from src.db import Line, Bet, PodAlert, Book
 from src.book.betonline import logger
 from src.book.betonline.build_payload import build_payload, build_addline_payload
 from src.book.betonline import core as bo
+
+_RETRY_ON_ODDS_UPDATE = True
 
 
 def place_bet(
@@ -102,9 +105,18 @@ def place_bet(
         new_bet.fail_reason = resp_json.get("errors", [{}])[0].get("description")
         session.commit()
         logger.error(
-            red(f"Failure to place bet: {resp_json.get('errors')[0]['description']} - {line.event.betonline_link}")
+            red(f"Failure to place bet: {new_bet.fail_reason} - {line.event.betonline_link}")
         )
         logger.error(cyan(f"Bet failed: {new_bet}"))
+
+        if _RETRY_ON_ODDS_UPDATE and "Odds change from" in new_bet.fail_reason:
+            # Parse new odds from text "Odds change from +117 to +113"
+            numbers = re.findall(r'[+-]?\d+', new_bet.fail_reason)
+            new_odds = int(numbers[-1]) if numbers else None
+            if new_odds > alert.no_vig_price + 2:
+                logger.info(f"New Odds {new_odds} > {alert.no_vig_price} No-Vig. Retrying.")
+                line.last_odds = new_odds
+                return place_bet(session, line, alert, amount)
         return new_bet
 
     new_bet.bet_id = _parse_bet_id_from_response(resp)

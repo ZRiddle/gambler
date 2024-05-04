@@ -1,4 +1,6 @@
 import datetime as dt
+import json
+import os
 from typing import List
 
 from src.utils import odds
@@ -53,7 +55,35 @@ ALL_SPORTS = [
     "Futsal",
     "Floorball",
     "Nascar",
+    "Horse Racing",
 ]
+
+
+_AUTH_DATA_INIT = {
+    "Bovada": {"sid": "", "JSESSIONID": "", "TS018b8cb2": ""},
+    "BetOnline": {
+        "access_token": "","expires_in": 300,
+        "refresh_expires_in": 259200,
+        "refresh_token": "",
+        "token_type": "Bearer",
+        "id_token": "",
+        "not-before-policy": 0,
+        "session_state": "",
+        "scope": "openid email profile",
+    },
+    "SBetting": {
+        "access_token": "","expires_in": 300,
+        "refresh_expires_in": 259200,
+        "refresh_token": "",
+        "token_type": "Bearer",
+        "id_token": "",
+        "not-before-policy": 0,
+        "session_state": "",
+        "scope": "openid email profile",
+    },
+    "BetWhale": {".ASPXAUTH": "", "ASP.NET_SessionId": "", "ClientId": 0, "PartnerId": 7, "Token": ""},
+    "Nitro": {".ASPXAUTH": "", "ASP.NET_SessionId": "", "ClientId": 0, "PartnerId": 7, "Token": ""},
+}
 
 
 def is_value_match(line: Line, alert: PodAlert) -> bool:
@@ -174,6 +204,19 @@ def get_matching_lines(
     return matching_lines
 
 
+def _init_auth_token_files():
+    """Init token files if they don't exist."""
+    for sitename in _ALL_BOOKS:
+        filename = f".{sitename.lower()}_auth_token"
+        if not os.path.exists(filename):
+            logger.info(f"Initializing auth token file for {sitename}")
+            with open(filename, "w") as f:
+                if sitename in _AUTH_DATA_INIT:
+                    json.dump(_AUTH_DATA_INIT[sitename], f)
+                else:
+                    f.write("")
+
+
 def init_db():
     Base.metadata.create_all(bind=get_engine())
     with get_session() as session:
@@ -187,4 +230,5 @@ def init_db():
                 session.add(Book(name=bk))
 
         session.commit()
+    _init_auth_token_files()
     logger.info("Initialized db")

@@ -16,12 +16,13 @@ alerts on value bets and then placing the bets on the sportsbooks that are suppo
 ## Links
 
 Please use my referral links to sign up for these services and sportsbooks:
-- [PinnacleOddsDropper](https://www.pinnacleoddsdropper.com/?via=zach) - This is required for this repo to work
+- [PinnacleOddsDropper](https://www.pinnacleoddsdropper.com/?via=zach) (Required) - 
+This is required for this repo to work.
 - VPN (Optional) - I use [SurfShark](https://surfshark.club/friend/UwT5GPxU)
 - [SmartProxy](dashboard.smartproxy.com/register?referral_code=87139e0b38563e72b7b4f6b990ea6d6fbc37039e) (Optional)
 I use this to scrape lines from sportsbooks from a different location to avoid suspicion. Use the residential proxies.
 - Supported SportsBooks
-    - [Bovada](https://www.bovada.lv/welcome/P4BH7DD/join?extcmpid=rafcopy)
+    - [Bovada](https://www.bovada.lv/welcome/P4DSZZN/join?extcmpid=rafcopy)
     - [EveryGame](https://link.everygame.eu/c/420004)
     - [BetOnline](https://www.betonline.ag/?RAF=BB5F17DF&product=SPO)
     - [SportsBetting](https://www.sportsbetting.ag/?RAF=FB99BF6B&product=SPO)
@@ -46,8 +47,12 @@ I use this to scrape lines from sportsbooks from a different location to avoid s
 
 
 # TODO
-- [ ] SportsBetting/BetOnline FreePlay - Set this up to automatically use FreePlay balance when available.
-- [ ] Support multiple account logins for each sportsbook
+- [X] SportsBetting/BetOnline FreePlay - Set this up to automatically use FreePlay balance when available.
+- [X] Support multiple account logins for each sportsbook
+- [X] Setup async bets
+- [ ] Create model to evaluate how good an alert is when it comes in and then use model to decide how much to bet.
+- [ ] Setup a simulator to run strategies on historical bets.
+- [ ] Setup live alerts and scraping
 - [ ] BetUS betting - There's no coherent api so this will require
 setting up a selenium bot to place bets which is a bit more complicated
 

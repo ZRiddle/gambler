@@ -170,7 +170,7 @@ def _get_everygame_login_page(driver, site):
 def _save_auth_cookie(site: str, auth_cookie: dict):
     """Save the auth cookie to a file."""
     filename = f".{site.lower()}_auth_token"
-    if site == "betwhale":
+    if site in ["betwhale", "bovada"]:
         with open(filename, "r") as file:
             auth_data = json.load(file)
             auth_data[auth_cookie["name"]] = auth_cookie["value"]

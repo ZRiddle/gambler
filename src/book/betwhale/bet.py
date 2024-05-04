@@ -104,6 +104,8 @@ def build_bet_payload(line: Line, amount: float) -> dict:
     pitcher_option = 0
     if line.event.league in ["MLB", "NPB", "Japan NPB Reserve League"] and line.market == "MoneyLine" and line.period == "Game":
         pitcher_option = 4
+    if line.event.league == "NPB":
+        pitcher_option = 2
     return {
         "BetType": "single",
         "AcceptBetterOdds": 1,
@@ -129,7 +131,7 @@ def get_max_bet_amount(line: Line, scraper=None) -> float:
     if scraper is None:
         scraper = bw.get_scraper()
     current_balance = bw.get_balance(scraper=scraper)
-    if current_balance < 10/conf.BetWhale.FRAC_MAX:
+    if current_balance < MIN_BET_AMOUNT/conf.BetWhale.FRAC_MAX:
         return 0.0
     resp = scraper.post(
         bw.MAX_BET_URL,
