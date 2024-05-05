@@ -198,34 +198,3 @@ if teams:
 
 for row in output:
     print(row)
-
-
-
-
-
-
-
-
-
-
-
-
-# BetWhale
-_ = {
-    "BetType": "single",
-    "AcceptBetterOdds": 1,
-    "IsInsured": False,
-    "Selections": [
-        {
-            "Items": [
-                {
-                    "ID": 365136796,
-                    "OddValue": 2.84,
-                    "IsBanker": False,
-                    "PitcherOption": 0
-                }
-            ],
-            "Stake": "2"
-        }
-    ]
-}

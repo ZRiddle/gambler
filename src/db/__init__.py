@@ -1,6 +1,7 @@
 import datetime as dt
 import json
 import os
+import shutil
 from typing import List
 
 from src.utils import odds
@@ -58,7 +59,6 @@ ALL_SPORTS = [
     "Horse Racing",
 ]
 
-
 _AUTH_DATA_INIT = {
     "Bovada": {"sid": "", "JSESSIONID": "", "TS018b8cb2": ""},
     "BetOnline": {
@@ -83,6 +83,13 @@ _AUTH_DATA_INIT = {
     },
     "BetWhale": {".ASPXAUTH": "", "ASP.NET_SessionId": "", "ClientId": 0, "PartnerId": 7, "Token": ""},
     "Nitro": {".ASPXAUTH": "", "ASP.NET_SessionId": "", "ClientId": 0, "PartnerId": 7, "Token": ""},
+}
+
+_POD_AUTH_DATA_INIT = {
+    "sess_id": "",
+    "__client_uat": "",
+    "__client": "",
+    "__session": "",
 }
 
 
@@ -217,6 +224,19 @@ def _init_auth_token_files():
                     f.write("")
 
 
+def _init_payment_file():
+    if not os.path.exists("payments.json"):
+        print("Creating 'payments.json' from template.")
+        shutil.copy("payments.template.json", "payments.json")
+
+
+def _init_pod_auth_file():
+    if not os.path.exists(".pod_auth_token"):
+        print("Creating '.pod_auth_token'")
+        with open(".pod_auth_token", "w") as f:
+            json.dump(_POD_AUTH_DATA_INIT, f)
+
+
 def init_db():
     Base.metadata.create_all(bind=get_engine())
     with get_session() as session:
@@ -230,5 +250,11 @@ def init_db():
                 session.add(Book(name=bk))
 
         session.commit()
-    _init_auth_token_files()
     logger.info("Initialized db")
+    _init_auth_token_files()
+    _init_pod_auth_file()
+    _init_payment_file()
+
+
+if __name__ == "__main__":
+    _init_payment_file()

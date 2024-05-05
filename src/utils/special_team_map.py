@@ -318,6 +318,7 @@ SPECIAL_TEAM_MAP = {
     "Cavenago Fanfulla": "Fanfulla",
     "Caxias Sul": "Caxias",
     "Cayirova Belediyesi": "Cayirova",
+    "Cdp Junior": "Junior",
     "Ceara Sc Fortaleza": "Ceara",
     "Central Coast Mariners Academy": "Central Coast Mariners",
     "Central Cordoba Santiago": "Central Cordoba",

@@ -108,6 +108,8 @@ MARKET_MAP: Dict[str, str] = {
     "over / under 4.5 goals": Market.TOTAL,
 
     # BetOnline Other
+    "total takedowns landed o/u": Market.TOTAL_TAKEDOWNS,
+    "total significant strikes landed o/u": Market.TOTAL_STRIKES,
     "clean sheet": Market.CLEAN_SHEET,
     "most corners": Market.MOST_CORNERS,
     "team scoring first to win game": "Team Scoring First Wins Game",
@@ -425,6 +427,7 @@ MARKET_MAP: Dict[str, str] = {
     "1st half spread (0:0)": "",
     "both teams to score 3 runs": "",
     "both teams to score 4 runs": "",
+    "race to 3 goals during regulation": "",
     "both teams to score 5 runs": "",
     "total fouls committed  27.5 27.5": "",
     "set 1 - game 2 - correct score": "",

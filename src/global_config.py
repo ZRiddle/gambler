@@ -1,3 +1,4 @@
+import json
 from src import leagues
 
 # Pod run config
@@ -96,105 +97,7 @@ class Nitro:
 
 
 # Deposit/Withdraw info for stats
-# INITIAL_DEPOSIT = 7423.0
-
-# BOOK_BASE_DEPOSITS = {
-#     "bovada-0": 3300,
-#     "bovada-1": 875,
-#     "bovada-2": 647,
-#     "bovada-3": 1000,
-#     "betonline": 1950.20,
-#     "betus": 1,
-#     "everygame": 6507,
-#     "nitro": 1,
-#     "betwhale": 2000.53,
-#     "sbetting": 2008,
-# }
-
-# Newest first
-BOOK_DEPOSITS = {
-    "bovada-0": [
-        1002.0, # 4/1/24 LTC w/ $500 bonus
-        508.67,
-        501.95,
-        411.87,
-        236.06,
-        145.05,
-        310.03,
-        50.81,
-        1543.59,
-    ],
-    "bovada-1": [
-        #1000,  # 4/15/24 ETH-Desktop
-        100,  # 4/17/24 ETH-Tax2
-        775,  # 4/17/24 ETH-Tax2
-        191.6,  # 4/17/24 ETH-Tax2
-    ],
-    "bovada-2": [
-        977.0,  # 4/27/24 ETH-Fox-Deployer
-        647.5,  # 4/27/24 ETH-Fox-Deployer
-    ],
-    "bovada-3": [
-        1002.63,  # 4/30/24 ETH-Fox-Dev
-        1000.20,  # 5/01/24 ETH-Fox-Dev
-    ],
-    "betonline": [
-        5019.0,  # 4/23/24 ETH-Desktop
-        1000.0,  # 4/9/24 LTC
-        200.04,
-        252.22,
-        499,
-        1001.80,
-    ],
-    "betus": [],
-    "everygame": [
-        1001.38,
-        2000.63,
-        1805.39,
-        614.73,
-        597.52,
-        1239.03 - 375,
-        148.01,
-    ],
-    "nitro": [],
-    "betwhale": [
-        1500,  # 3/29/24 LTC w/ $1500 bonus
-        437.1,  # 3/27/24 LTC
-        1000.53,  # 3/17/24 LTC w/ $1250 bonus
-    ],
-    "sbetting": [
-        1001.0,  # 4/24/24 ETH-Tax-2
-        4861.0,  # 4/24/24 ETH-Desktop
-        1005.0,  # 4/22/24 ETH-Desktop
-        1002.0,  # 4/20/24 ETH-Desktop
-        100.0,   # 4/18/24 LTC
-        1000.0,  # 4/09/24 LTC
-        497.0,   # 3/30/24 LTC
-        1008.0,  # 3/24/24 ETH
-    ],
-    "betnow": [],
-}
-
-# Newest first
-BOOK_WITHDRAWS = {
-    "bovada-0": [
-        130, 400, 4000, 3000, 1000, 1500, 1000.0,
-    ],
-    "bovada-1": [1300, 1200],
-    "bovada-2": [681.15],
-    "bovada-3": [],
-    "betus": [],
-    "betonline": [
-        3000, 2000, 4000, 1500.0, 2000.0,
-    ],
-    "everygame": [
-        532, 1000, 2500, 3000,
-    ],
-    "nitro": [],
-    "betwhale": [
-        2500, 500, 500, 750, 1111,
-    ],
-    "sbetting": [
-        3000, 2010,
-    ],
-}
+with open("payments.json", "r") as f:
+    payment_data = json.load(f)
+    BOOK_DEPOSITS = payment_data["BOOK_DEPOSITS"]
+    BOOK_WITHDRAWS = payment_data["BOOK_WITHDRAWS"]

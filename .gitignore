@@ -166,3 +166,4 @@ bet.db-journal
 *.db_backup
 .*_auth_token
 *.*_auth_token
+payments.json

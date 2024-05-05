@@ -341,6 +341,8 @@ def clean_market(market: str, sport: leagues.Sport, verbose: Union[bool, int] = 
         or "Odd/Even Total Runs " in market
         or "Total Hits, Runs and RBI" in market
         or "Fantasy Points" in market
+        or "UFC Booster " in market
+        or "to Score in First" in market
         or "Exact Total Runs" in market
         or " Record a Win?" in market
         or "Player to Record " in market
@@ -630,6 +632,8 @@ def clean_league_name(league: str) -> str:
         "Austria Regionalliga",
         "Brazil Cup",
         "Cage Warriors",
+        "Chile Primera Division",
+        "Chile Segunda Division",
         "CPBL",
         "Egypt 2nd Division",
         "El Salvador Primera Division",

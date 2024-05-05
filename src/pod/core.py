@@ -14,6 +14,7 @@ import requests
 
 from src import global_config as conf
 from src import leagues, const, utils
+from src.bet.utils import red
 from src.utils import odds
 
 from src.db.pod_alert import PodAlert, get_period
@@ -23,6 +24,8 @@ EVENT_URL = 'https://www.pinnacleoddsdropper.com/api/trpc/events.getEvent?batch=
 TOKEN_URL = "https://clerk.pinnacleoddsdropper.com/v1/client/sessions/{sess_id}/tokens?_clerk_js_version=4.72.1"
 
 _USER_ID = os.environ.get("POD_USER_ID")
+if not _USER_ID:
+    print(red(f"env variable 'POD_USER_ID' not found. Please export it."))
 _AUTH_TOKEN_FILEPATH = ".pod_auth_token"
 
 SPORT_ID_LOOKUP = {
