@@ -22,10 +22,10 @@ BOOK_MULTIPLIER = {
 }
 
 MIN_BET_LIMIT_BY_BOOK = {
-    1: 750,  # Bovada
+    1: 999,  # Bovada
     3: 450,  # BetOnline
     4: 450,  # Everygame
-    6: 1500,  # BetWhale
+    6: 1250,  # BetWhale
     7: 450,  # BetOnline
 }
 

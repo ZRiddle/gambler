@@ -408,6 +408,7 @@ MARKET_MAP: Dict[str, str] = {
     "number of games in series (best of 7)": "",
 
     # bad markets to ignore
+    "nba - sgp - orl @ cle": "",
     "inning correct score": "",
     "both teams to score x runs": "",
     "squares game (starting pitcher strikes)": "",
@@ -416,6 +417,8 @@ MARKET_MAP: Dict[str, str] = {
     "player to hit the first home run in the game": "",
     "both teams to score 2 runs": "",
     "total match tie breaks": "",
+    "red card given": "",
+    "penalty kick awarded": "",
     "method of first goal": "",
     "who scores 1st run?": "",
     "who scores 2nd run?": "",

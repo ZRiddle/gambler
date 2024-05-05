@@ -8,10 +8,55 @@ alerts on value bets and then placing the bets on the sportsbooks that are suppo
 
 1. Copy this repo locally
 2. Run `make setup` to install the required packages
-3. Run `gm db init` to setup the DB
+3. Run `gm db init` to set up the DB
 4. Open `src/global_config.py` to turn on/off the sportsbooks you want to use
 5. Run `gm scrape -a --async` to scrape events from the active sportsbooks
 
+## POD Setup
+
+#### Export your user id
+After signing up and logging into the [terminal](https://www.pinnacleoddsdropper.com/terminal),
+open the browser dev tools and you can find your user id. It will start with `user_`.
+![img](img/pod-setup-1.png)
+
+Export this as the env variable `POD_USER_ID`.
+
+#### Getting session
+
+You will need to save 4 other variables to the `.pod_auth_token` file.
+
+You will need to find a `tokens` api call in the network tab of dev tools.
+It's easier to find if you sort the calls (step 3 below).
+![](img/pod-setup-2.png)
+
+The `sess_id` can be found in the url for the call.  
+The other 3 variables `__client_uat`, `__client`, and `__session` can
+be found in the request cookies for this api call.
+
+#### Setting up POD Alerts
+
+For every sport, create a "Dropping Odds" alert with a similar setup as below.
+Make sure the "Nickname" has the sport name.
+
+![img](img/pod-alerts-setup.png)
+
+
+## BetOnline / SportsBetting Auth Setup
+
+With dev tools open, click on your profile and go to "Bet History".
+Then go to the network tab and find a `token` api call.
+Go to the `Response` tab. Copy everything and paste it into `.betonline_auth_token`
+![img](img/betonline-setup.png)
+
+## EveryGame setup
+
+For everygame, all we need is the `.ASPXFORMSAUTH` cookie value.
+Follow the steps below to find it.
+
+After copying that. Simply run `gm eg XXXX` where XXXX is the token and it will save the 
+cookie value to `.everygame_auth_token`.
+
+![img](img/evergame-setup.png)
 
 ## Links
 
@@ -31,6 +76,7 @@ I use this to scrape lines from sportsbooks from a different location to avoid s
     - [BetUS](https://www.betus.com.pa/)
     - [BetNow](https://www.betnow.eu/)
     - [NitroBetting](https://play.nitrobetting.eu/)
+
 
 ## Cli Commands
 

@@ -533,6 +533,7 @@ LEAGUE_NAME_MAP = {
     "Estonia Esiliiga A": "Estonia Esiliiga",
     "Estonia Meistriliiga": "Estonia Premium Liiga",
     "Europe Champions League": "Champions League",
+    "Europe Champions League Women": "Champions League Women",
     "Europe Euroleague": "Euroleague",
     "Europe BNXT League": "BNXT League",
 
@@ -569,6 +570,7 @@ LEAGUE_NAME_MAP = {
     "International U23 AFC Asian Cup": "AFC U23 Cup",
     "International Adriatic League": "ABA League",
     "International European Champions League": "Champions League",
+    "International Club Champions League Women": "Champions League Women",
     "Iranian Pro League": "Iran Pro League",
     "Ireland LOI Premier Division": "Ireland Premier",
     "Ireland LOI 1st Division": "Ireland Division 1",
