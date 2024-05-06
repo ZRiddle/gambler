@@ -7,13 +7,35 @@ alerts on value bets and then placing the bets on the sportsbooks that are suppo
 See [this](https://www.pinnacleoddsdropper.com/guides/why-are-pinnacles-odds-so-sharp) 
 article for a more in-depth explanation
 
+
+## Links
+
+Please use my referral links to sign up for these services and sportsbooks:
+- [PinnacleOddsDropper](https://www.pinnacleoddsdropper.com/?via=zach) (Required) - 
+This is required for this repo to work.
+- VPN (Optional) - I use [SurfShark](https://surfshark.club/friend/UwT5GPxU)
+- [SmartProxy](dashboard.smartproxy.com/register?referral_code=87139e0b38563e72b7b4f6b990ea6d6fbc37039e) (Optional)
+I use this to scrape lines from sportsbooks from a different location to avoid suspicion. Use the residential proxies.
+- Supported SportsBooks
+    - [Bovada](https://www.bovada.lv/welcome/P4DSZZN/join?extcmpid=rafcopy)
+    - [EveryGame](https://link.everygame.eu/c/420004)
+    - [BetOnline](https://www.betonline.ag/?RAF=BB5F17DF&product=SPO)
+    - [SportsBetting](https://www.sportsbetting.ag/?RAF=FB99BF6B&product=SPO)
+    - [BetWhale](https://betwhale.ag/)
+- In progress SportsBooks
+    - [BetUS](https://www.betus.com.pa/)
+    - [BetNow](https://www.betnow.eu/)
+    - [NitroBetting](https://play.nitrobetting.eu/)
+
+
 ## Setup
 
-1. Copy this repo locally
+1. Clone this repo locally
 2. Run `make setup` to install the required packages
 3. Run `gm db init` to set up the DB
 4. Open `src/global_config.py` to turn on/off the sportsbooks you want to use
-5. Run `gm scrape -a --async` to scrape events from the active sportsbooks
+5. Follow the setup guides (below) for POD and any sportsbooks you are using.
+6. Run `gm scrape -a --async` to scrape events from the active sportsbooks
 
 ## POD Setup
 
@@ -60,25 +82,6 @@ After copying that. Simply run `gm eg XXXX` where XXXX is the token and it will 
 cookie value to `.everygame_auth_token`.
 
 ![img](img/evergame-setup.png)
-
-## Links
-
-Please use my referral links to sign up for these services and sportsbooks:
-- [PinnacleOddsDropper](https://www.pinnacleoddsdropper.com/?via=zach) (Required) - 
-This is required for this repo to work.
-- VPN (Optional) - I use [SurfShark](https://surfshark.club/friend/UwT5GPxU)
-- [SmartProxy](dashboard.smartproxy.com/register?referral_code=87139e0b38563e72b7b4f6b990ea6d6fbc37039e) (Optional)
-I use this to scrape lines from sportsbooks from a different location to avoid suspicion. Use the residential proxies.
-- Supported SportsBooks
-    - [Bovada](https://www.bovada.lv/welcome/P4DSZZN/join?extcmpid=rafcopy)
-    - [EveryGame](https://link.everygame.eu/c/420004)
-    - [BetOnline](https://www.betonline.ag/?RAF=BB5F17DF&product=SPO)
-    - [SportsBetting](https://www.sportsbetting.ag/?RAF=FB99BF6B&product=SPO)
-    - [BetWhale](https://betwhale.ag/)
-- In progress SportsBooks
-    - [BetUS](https://www.betus.com.pa/)
-    - [BetNow](https://www.betnow.eu/)
-    - [NitroBetting](https://play.nitrobetting.eu/)
 
 
 ## Cli Commands
