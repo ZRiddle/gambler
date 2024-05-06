@@ -35,7 +35,7 @@ I use this to scrape lines from sportsbooks from a different location to avoid s
 3. Run `gm db init` to set up the DB
 4. Open `src/global_config.py` to turn on/off the sportsbooks you want to use
 5. Follow the setup guides (below) for POD and any sportsbooks you are using.
-6. Run `gm scrape -a --async` to scrape events from the active sportsbooks
+6. Run `gm scrape --async` to scrape events from the active sportsbooks
 
 ## POD Setup
 
@@ -73,7 +73,7 @@ Then go to the network tab and find a `token` api call.
 Go to the `Response` tab. Copy everything and paste it into `.betonline_auth_token`
 ![img](img/betonline-setup.png)
 
-## EveryGame setup
+## EveryGame Auth setup
 
 For everygame, all we need is the `.ASPXFORMSAUTH` cookie value.
 Follow the steps below to find it.
@@ -83,6 +83,9 @@ cookie value to `.everygame_auth_token`.
 
 ![img](img/evergame-setup.png)
 
+## Bovada Auth setup
+
+## BetWhale Auth setup
 
 ## Cli Commands
 

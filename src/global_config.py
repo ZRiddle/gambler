@@ -11,6 +11,7 @@ MIN_EVENT_MATCH_SCORE = 3.2  # Min score for an alert to be considered a match
 MIN_PROFIT_PERCENT = 0.0085  # Min profit percent to place a bet
 
 GLOBAL_MAX_BET = 555  # Max bet amount
+BETONLINE_MAX_BET = 800  # Max bet for BetOnline and SportsBetting
 
 # Scraping
 MAX_EVENT_START_OFFSET_HOURS = 72  # Max hours in the future to scrape events
@@ -53,21 +54,21 @@ class BetOnline:
     IS_BETTING_ACTIVE = True
     USE_PROXY = False
     USE_FREE_PLAY = False
-    MAX_BET = 800
+    MAX_BET = BETONLINE_MAX_BET
 
 class SBetting:
     IS_ACTIVE = True
     IS_BETTING_ACTIVE = True
     USE_PROXY = False
     USE_FREE_PLAY = False
-    MAX_BET = 700
+    MAX_BET = BETONLINE_MAX_BET
 
 class BetWhale:
     IS_ACTIVE = True
     IS_BETTING_ACTIVE = True
     USE_PROXY = True
     FRAC_MAX = 1.0
-    MAX_BET = 450
+    MAX_BET = GLOBAL_MAX_BET
 
 class EveryGame:
     IS_ACTIVE = True
