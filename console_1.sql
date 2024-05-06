@@ -528,7 +528,24 @@ order by 1 desc
  */
 
 
-select *
-from bet
-where book_id = 1
-order by created_at desc
+
+-- Find most profitable games
+select
+    e.league,
+    max(s.name) sport,
+    count(1) num_bets,
+    round(sum(win_amount) - sum(b.bet_amount), 0) profit,
+    round(sum(b.bet_amount), 0) total_bet_amount,
+    round(sum(win_amount), 0) win_amount
+    from bet b
+    left join event e on b.event_id = e.id
+    left join sport s on e.sport_id = s.id
+    left join main.line l on b.line_id = l.id
+    left join pod_alert p on b.alert_id = p.id
+where status = 'SUCCESS' and b.is_winner is not null and bet_amount > 0
+    --and alert_id > 0
+group by
+    e.league
+having num_bets > 10
+order by profit desc--, l.period, l.market, l.name, val
+;

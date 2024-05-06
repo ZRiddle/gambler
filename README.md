@@ -4,6 +4,9 @@ The goal of this project is to create a tool that can automatically place bets o
 based on the expected value of the bet. This is done by using the PinnacleOddsDropper API to get 
 alerts on value bets and then placing the bets on the sportsbooks that are supported by this tool.
 
+See [this](https://www.pinnacleoddsdropper.com/guides/why-are-pinnacles-odds-so-sharp) 
+article for a more in-depth explanation
+
 ## Setup
 
 1. Copy this repo locally
