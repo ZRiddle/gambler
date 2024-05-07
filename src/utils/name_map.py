@@ -132,6 +132,7 @@ MATCHES_TO_REMOVE = [
     "hendbold",
     "hapoel",
     "hockey",
+    "irony",
     "ishockey",
     "ishockeyklubb",
     "kfum",
