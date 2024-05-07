@@ -10,8 +10,8 @@ CHECK_ALERT_SECONDS = 3  # Check for new alerts every X seconds
 MIN_EVENT_MATCH_SCORE = 3.2  # Min score for an alert to be considered a match
 MIN_PROFIT_PERCENT = 0.0085  # Min profit percent to place a bet
 
-GLOBAL_MAX_BET = 555  # Max bet amount
-BETONLINE_MAX_BET = 800  # Max bet for BetOnline and SportsBetting
+GLOBAL_MAX_BET = 38  # Max bet amount
+BETONLINE_MAX_BET = 38  # Max bet for BetOnline and SportsBetting
 
 # Scraping
 MAX_EVENT_START_OFFSET_HOURS = 72  # Max hours in the future to scrape events
@@ -32,6 +32,8 @@ MIN_PINNACLE_LIMIT = {
     leagues.Sport.MMA: 750,
     leagues.Sport.BASEBALL: 750,
 }
+
+
 PROXY_IS_ACTIVE = False
 
 ALLOW_PARTIAL_VALUE_MATCH = False
@@ -41,7 +43,7 @@ PRINT_ALL_EVENTS = False
 
 class Bovada:
     ACCOUNT_ID = 3
-    IS_ACTIVE = True
+    IS_ACTIVE = False
     IS_BETTING_ACTIVE = True
     USE_PROXY = True
     FETCH_BY_LEAGUE = False
@@ -57,21 +59,21 @@ class BetOnline:
     MAX_BET = BETONLINE_MAX_BET
 
 class SBetting:
-    IS_ACTIVE = True
+    IS_ACTIVE = False
     IS_BETTING_ACTIVE = True
     USE_PROXY = False
     USE_FREE_PLAY = False
     MAX_BET = BETONLINE_MAX_BET
 
 class BetWhale:
-    IS_ACTIVE = True
+    IS_ACTIVE = False
     IS_BETTING_ACTIVE = True
     USE_PROXY = True
     FRAC_MAX = 1.0
     MAX_BET = GLOBAL_MAX_BET
 
 class EveryGame:
-    IS_ACTIVE = True
+    IS_ACTIVE = False
     IS_BETTING_ACTIVE = True
     USE_PROXY = True
     MAX_BET = GLOBAL_MAX_BET

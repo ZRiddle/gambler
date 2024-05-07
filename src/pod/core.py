@@ -425,7 +425,7 @@ def get_alerts(alert_id: str = None):
     url = ALERT_URL.format(user_id=_USER_ID)
     if alert_id:
         url += f"?dropNotificationsCursor={alert_id}"
-    url += "&openingLineNotificationsCursor=1713283308922-1"
+    # url += "&openingLineNotificationsCursor=1713283308922-1"
     resp = requests.get(url)
 
     if not resp.ok:

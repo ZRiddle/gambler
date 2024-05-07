@@ -20,7 +20,7 @@ import src.book.sbetting.scrape
 
 _MIN_BET_LIMIT_FOR_RERUN = 1250
 # Run async bet placement for these books
-_ASYNC_BET_BOOKS = ["betonline", "everygame", "sbetting"]
+_ASYNC_BET_BOOKS = ["everygame", "sbetting"]
 
 
 def get_alerts(place_bets: bool = False) -> bool:
