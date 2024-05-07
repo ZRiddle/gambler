@@ -18,6 +18,79 @@ from src.pod import fetch as pod
 from src.pod import logger as pod_logger
 from src.pod import maps
 
+# TODO: 
+# - Add a `--help` option to each command.
+# - Use `click.argument` instead of `click.option` where appropriate.
+# - Consider using `typer` instead of click. Typer uses click but is easier to use and compile to an actual CLI binary.
+# - Break these out into separate files within a new folder, similarly mapped to the `src` directory. 
+# - Change `src` direrctory name to `tools` and `cli` or `commands` or something like that.
+# - Use FastAPI to create an API for these commands. This will allow you to use the same codebase for both CLI and API since
+#   we won't have to write the logic twice. This will also allow you to create a web interface for these commands if you want,
+#   which I'm much better at making now.
+
+# TODO: Here's an example of how you could structure the directories for the cli, tooling, API & database models:
+# cli/
+# ├── __init__.py
+# ├── commands
+# │   ├── __init__.py
+# │   ├── auth.py
+# │   ├── bet.py
+# │   ├── clean.py
+# │   ├── db.py
+# │   ├── main.py
+# │   ├── run.py
+# │   ├── scrape.py
+# │   └── stats.py
+
+
+# api/
+# ├── __init__.py
+# ├── main.py
+# ├── routes
+# │   ├── __init__.py
+# │   ├── auth.py
+# │   ├── bet.py
+# │   ├── clean.py
+# │   ├── db.py
+# │   ├── main.py
+# │   ├── run.py
+# │   ├── scrape.py
+# │   └── stats.py
+
+
+# tools/
+# ├── __init__.py
+# ├── bet_amount.py
+# ├── bet.py
+# ├── cli.py
+# ├── commands
+# │   ├── __init__.py
+# │   ├── auth.py
+# │   ├── bet.py
+# │   ├── clean.py
+# │   ├── db.py
+# │   ├── main.py
+# │   ├── run.py
+# │   ├── scrape.py
+# │   └── stats.py
+
+# models/
+# ├── __init__.py
+# ├── bet.py
+# ├── line.py
+# ├── pod.py
+# ├── sport.py
+# ├── team.py
+# ├── user.py
+# ├── utils.py
+# ├── wallet.py
+
+# This way, you can keep the CLI commands separate from the database models and other utility functions.
+# This will make it easier to maintain and test the codebase as it grows. It will also make it easier to add new features
+# and refactor existing code. It doesn't have to be exactly like this, but this is a good starting point for organizing the codebase.
+
+# I'll help implement this structure if you're good with it. Let me know if you have any questions or concerns.
+
 
 @click.group("main")
 def main():
