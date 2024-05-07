@@ -305,6 +305,10 @@ def clean_market(market: str, sport: leagues.Sport, verbose: Union[bool, int] = 
         or "player centuries " in market.lower()
         or "next 10 minutes - " in market.lower()
         or "Total Aces - " in market
+        or "margin of victory" in market.lower()
+        or "race to " in market.lower()
+        or "Team to be Leading " in market
+        or "series correct score after" in market.lower()
         or " Total Breaks of Serve" in market
         or "Total Double Faults - " in market
         or "Time of first goal -" in market

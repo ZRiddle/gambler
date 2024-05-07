@@ -2,6 +2,7 @@ import time
 from typing import Dict
 
 from sqlalchemy import and_
+from src import global_config as conf
 from src.book.betonline import logger
 from src.book.betonline import core as bo
 from src.db import get_session, Book, Bet
@@ -34,6 +35,8 @@ def _parse_txn_response(json_data: dict) -> Dict[str, dict]:
 
 def update_bets_from_txns(n_pages=2, date_filter: int = 7):
     """Get bet status update."""
+    if not conf.BetOnline.IS_ACTIVE:
+        return
     for page_num in range(n_pages):
         _update_bets_from_txn_page(page_num, date_filter)
         time.sleep(1)

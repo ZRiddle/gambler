@@ -413,6 +413,8 @@ MARKET_MAP: Dict[str, str] = {
     "both teams to score x runs": "",
     "squares game (starting pitcher strikes)": "",
     "to record a run": "",
+    "stat leader parlays": "",
+    "total points range": "",
     "player to hit a home run in the game": "",
     "player to hit the first home run in the game": "",
     "both teams to score 2 runs": "",

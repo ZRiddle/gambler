@@ -7,6 +7,7 @@ import grequests
 import requests
 
 from src import utils, leagues, const
+from src import global_config as conf
 from src.bet.utils import yellow, green
 from src.book.bovada import logger
 from src.book.bovada import core as bv
@@ -77,6 +78,8 @@ def _update_bet_from_txn(bet: Bet, txn: dict) -> Bet:
 
 def update_bets_from_txns(n_pages: int = 3, update_all: bool = False):
     """Validate lines."""
+    if not conf.Bovada.IS_ACTIVE:
+        return
     date_filter = (dt.datetime.utcnow() - dt.timedelta(days=30)).strftime("%Y-%m-%dT%H:%M:%S.000Z")
     with get_session() as session:
         book = Book.get_by_name(session, name=bv.SITE_NAME)

@@ -7,6 +7,7 @@ import bs4
 import requests
 
 from sqlalchemy import and_
+from src import global_config as conf
 from src.book.everygame import logger
 from src.book.everygame import core as eg
 from src.db import get_session, Book, Bet
@@ -73,6 +74,8 @@ def _update_bets_from_txns(txns: dict, page_num: Optional[int] = None):
 
 
 def update_bets_from_txns(n_pages: int = 3, **kwargs):
+    if not conf.EveryGame.IS_ACTIVE:
+        return
     start_date = (dt.datetime.utcnow() - dt.timedelta(days=30)).strftime("%Y-%m-%dT%H:%M:%S")
     end_date = dt.datetime.utcnow().strftime("%Y-%m-%dT%H:%M:%S")
 

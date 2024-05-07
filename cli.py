@@ -4,7 +4,7 @@ import datetime as dt
 import caffeine
 import click
 
-from src import db, async_fcns, bet_amount
+from src import db, async_fcns, bet_amount, global_config as conf
 from src.bet.utils import green, red
 from src.book.bovada import txn_history
 from src.book.betonline import core as bo
@@ -191,9 +191,12 @@ def bet_stats(
 ):
     """Get stats on bets."""
     if not no_sync and not daily:
-        bo.refresh_auth_token()
-        sb.refresh_auth_token()
-        txn_history.validate(n_pages=1, verbose=False)
+        if conf.BetOnline.IS_ACTIVE:
+            bo.refresh_auth_token()
+        if conf.SBetting.IS_ACTIVE:
+            sb.refresh_auth_token()
+        if conf.Bovada.IS_ACTIVE:
+            txn_history.validate(n_pages=1, verbose=False)
         for site, sync_fcn in maps.SITE_SYNC_FCN.items():
             # async_fcns.sync(site.lower(), n_pages=n_pages)
             try:

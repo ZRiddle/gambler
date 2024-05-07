@@ -17,7 +17,7 @@ BOOK_MULTIPLIER = {
     1: 1.0,  # Bovada
     3: 2.1,  # BetOnline
     4: 1.5,  # Everygame - soft-banned :(
-    6: 0.7, # BetWhale
+    6: 1.0, # BetWhale
     7: 2.1,  # SBetting
 }
 
@@ -25,7 +25,7 @@ MIN_BET_LIMIT_BY_BOOK = {
     1: 999,  # Bovada
     3: 450,  # BetOnline
     4: 450,  # Everygame
-    6: 1250,  # BetWhale
+    6: 999,  # BetWhale
     7: 450,  # BetOnline
 }
 
