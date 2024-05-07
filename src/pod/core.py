@@ -79,7 +79,10 @@ class EventMetaData:
 class PodScraper:
     def __init__(self):
         self.scraper = get_scraper()
-        self.cookies = _load_cookies()
+        try:
+            self.cookies = _load_cookies()
+        except:
+            print(f"PodScraper broke loading cookies.")
         try:
             self.refresh_session()
         except ValueError as e:
