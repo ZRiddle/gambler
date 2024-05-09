@@ -99,7 +99,6 @@ def refresh_auth_if_bad(force: bool = False):
     return
 
 
-
 def get_auth_data() -> dict:
     """Get auth token."""
     global _AUTH_DATA

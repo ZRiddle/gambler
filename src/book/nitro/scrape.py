@@ -5,10 +5,10 @@ import re
 import time
 from typing import List, Dict, Set
 
-import requests
 from sqlalchemy.orm import Session
 
 from src import leagues, utils, const
+from src.pod import pod_scraper
 from src.utils import odds
 from src import global_config as conf
 from src.bet.utils import red
@@ -19,8 +19,6 @@ from src.utils.proxy import get_smart_proxy_dict
 
 _USE_PROXY = conf.Nitro.USE_PROXY
 _BATCH_SIZE = 500
-
-
 def _create_url(
     sport: leagues.Sport,
     category: str,
@@ -47,18 +45,19 @@ def _create_url(
 
 def _fetch_events() -> List[dict]:
     """Fetch all events."""
+    scraper = nb.get_scraper()
     if _USE_PROXY:
-        resp = requests.get(nb.EVENTS_URL, headers=nb.HEADERS, proxies=get_smart_proxy_dict(), verify=False)
+        resp = scraper.get(nb.EVENTS_URL, proxies=get_smart_proxy_dict())
     else:
-        resp = requests.get(nb.EVENTS_URL, headers=nb.HEADERS, verify=False)
+        resp = scraper.get(nb.EVENTS_URL)
     if resp.status_code != 200:
-        logger.error(f"Failed to get events: {resp.status_code} - {resp.text}")
+        logger.error(f"Failed to get events: {resp.status_code} - {resp.text[:50]}")
         # raise error to avoid caching bad data
-        raise ValueError(f"Failed to get events: {resp.status_code} - {resp.text}")
+        raise ValueError(f"Failed to get events: {resp.status_code} - {resp.text[:50]}")
     return resp.json()
 
 
-@cachetools.func.ttl_cache(maxsize=conf.CACHE_MAX_SIZE, ttl=30*60)
+@cachetools.func.ttl_cache(maxsize=conf.CACHE_MAX_SIZE, ttl=5*60)
 def parse_events() -> tuple[Dict[int, dict], Dict[int, int]]:
     """Returns a list of event dicts and a set of tournament ids.
 
@@ -111,6 +110,13 @@ def parse_events() -> tuple[Dict[int, dict], Dict[int, int]]:
             away_team=event["AwayTeamName"],
             event_id=event["ID"],
         )
+        league_prefix = event.get("Category", {}).get("Name", "")
+        # print(f"{league_prefix} - {event['Tournament']['Name']}")
+        if league_prefix in ["USA", "NBA", "UFC", "Canada", "NHL", "NFL", "MLB"]:
+            league_prefix = ""
+        if league_prefix:
+            league_prefix += " "
+
         output[event["ID"]] = {
             "id": event["ID"],
             # "category_id": event["Category"]["ID"],
@@ -119,7 +125,7 @@ def parse_events() -> tuple[Dict[int, dict], Dict[int, int]]:
             # "tournament_name": event["Tournament"]["Name"],
             "date": dt.datetime.strptime(event["DateOfMatch"], "%Y-%m-%dT%H:%M:%S"),
             "sport": sport,
-            "league": utils.clean_league_name(event["Tournament"]["Name"]),
+            "league": utils.clean_league_name(league_prefix + event["Tournament"]["Name"]),
             "home_team": utils.clean_name(event["HomeTeamName"], sport),
             "away_team": utils.clean_name(event["AwayTeamName"], sport),
             "home_team_raw": event["HomeTeamName"],
@@ -160,8 +166,11 @@ def _parse_events(
         num_events = 0
         sport_id = Sport.get_or_create(session, name=sport.capitalize(), commit=True, verbose=True).id
         for row in event_list:
+            if "series prices" in row["league"].lower():
+                # print(f"Skipping {row['league']}")
+                continue
             game_datetime = row["date"]
-            if dt.datetime.utcnow() + dt.timedelta(days=10) < game_datetime:
+            if dt.datetime.utcnow() + dt.timedelta(hours=conf.MAX_EVENT_START_OFFSET_HOURS) < game_datetime:
                 continue
             num_events += 1
             team1 = Team.get_or_create(session, commit=True, verbose=True, name=row["home_team"], sport_id=sport_id)
@@ -177,7 +186,12 @@ def _parse_events(
                 global_id=row["id"],
             )
             if not new_event.name:
-                new_event.name = f"{team1.name} vs {team2.name}"
+                if sport in [
+                    leagues.Sport.SOCCER, leagues.Sport.VOLLEYBALL,
+                ]:
+                    new_event.name = f"{team1.name} vs {team2.name}"
+                else:
+                    new_event.name = f"{team2.name} vs {team1.name}"
             if not new_event.league:
                 new_event.league = row["league"]
             new_event.nitro_link = row["url"]
@@ -196,16 +210,32 @@ def find_event_lines(
     event: Event,
     alert: PodAlert,
     only_return_profitable: bool = False,
-    commit: bool = True,
+    commit: bool = False,
 ) -> List[Line]:
+    if not conf.Nitro.IS_ACTIVE:
+        return []
+    output = []
     lines = get_event_lines(session, event, commit=commit)
-    return get_matching_lines(lines, alert, logger, only_return_profitable)
+    # if check all lines
+    all_alerts = pod_scraper.get_event_data(alert.pod_event_id)
+    for alt_alert in all_alerts:
+        matches = get_matching_lines(lines, alt_alert, logger, only_return_profitable, print_alert=False)
+        output.extend([(match, alt_alert) for match in matches])
+    #output.extend(get_matching_lines(lines, alert, logger, only_return_profitable))
+    # Sort by EV
+    if output:
+        # print([odds.compute_ev_profit(int(x[0].last_odds), int(x[1].no_vig_price)) for x in output])
+        output = sorted(
+            output, key=lambda x: odds.compute_ev_profit(int(x[0].last_odds), int(x[1].no_vig_price)), reverse=True
+        )
+        # print([odds.compute_ev_profit(int(x[0].last_odds), int(x[1].no_vig_price)) for x in output])
+    return output
 
 
 def get_event_lines(
     session: Session,
     event: Event,
-    commit: bool = True,
+    commit: bool = False,
     **kwargs,
 ) -> List[Line]:
     """Get lines for an event.
@@ -224,6 +254,9 @@ def get_event_lines(
         # This will be cached, so fine to call a bunch
         events, tournament_id_lookup = parse_events()
         event_metadata = events[event.global_id]
+    except KeyError as e:
+        logger.error(f"Failed to find event id in events: {e} - likely too close to game time.")
+        return []
     except Exception as e:
         logger.error(red(f"Failed to get events: {e}"))
         return []
@@ -262,20 +295,19 @@ def get_event_lines(
 def get_data_by_tournament_id(tournament_id: int) -> Dict[int, dict]:
     """Get data by tournament id."""
     # Need to get
+    scraper = nb.get_scraper()
     if _USE_PROXY:
         proxies = get_smart_proxy_dict()
     else:
         proxies = None
-    resp = requests.get(
+    resp = scraper.get(
         nb.TOURNAMENT_URL.format(tournament_id),
-        headers = nb.HEADERS,
         proxies = proxies,
-        verify = False,
     )
 
     if resp.status_code != 200:
-        logger.error(f"Failed to get event: {tournament_id} - {resp.status_code} - {resp.text}")
-        raise ValueError(f"Failed to get event: {tournament_id} - {resp.status_code} - {resp.text}")
+        logger.error(f"Failed to get event: {tournament_id} - {resp.status_code} - {resp.text[:30]}")
+        raise ValueError(f"Failed to get event: {tournament_id} - {resp.status_code} - {resp.text[:30]} - {resp.url}")
     data = resp.json()  # List of dicts of games
     return {game["ID"]: game for game in data}
 
@@ -284,19 +316,22 @@ def get_data_by_tournament_id(tournament_id: int) -> Dict[int, dict]:
 def get_data_by_game(game_id: int) -> dict:
     """Get data by global id."""
     proxies = None
+    scraper = nb.get_scraper()
     # if _USE_PROXY:
     #     proxies = get_smart_proxy_dict()
 
-    resp = requests.get(
+    resp = scraper.get(
         nb.GAME_URL.format(game_id),
-        headers = nb.HEADERS,
         proxies = proxies,
-        verify = False,
     )
+    if resp.status_code == 429:
+        logger.error(f"Rate limited: {resp.status_code} - {resp.text[:50]}")
+        time.sleep(3)
+        raise ValueError(f"Rate limited: {resp.status_code} - {resp.text[:50]}")
 
     if resp.status_code != 200:
-        # logger.error(f"Failed to get game data: {game_id} - {resp.status_code} - {resp.text}")
-        raise ValueError(f"Failed to get game data: {game_id} - {resp.status_code} - {resp.text}")
+        # logger.error(f"Failed to get game data: {game_id} - {resp.status_code} - {resp.text[:50]}")
+        raise ValueError(f"Failed to get game data: {game_id} - {resp.status_code} - {resp.text[:50]}")
     return resp.json()[0]
 
 
@@ -306,7 +341,7 @@ def parse_lines(
     event_data: dict,
     match_event: Event,
     book: Book,
-    commit: bool = True,
+    commit: bool = False,
     verbose: bool = True,
     **kwargs,
 ) -> List[Line]:
@@ -352,11 +387,11 @@ def parse_lines(
     # Get unique names for each marketid
     market_line_names: Dict[int, Set[str]] = {x["ID"]: set() for x in event_data["ActiveMarkets"]}
     for line in event_data["ActiveOdds"]:
-        market = markets_map[line["MarketID"]]
+        # market = markets_map[line["MarketID"]]
         market_line_names[line["MarketID"]].add(line["Title"].strip())
 
     for line in event_data["ActiveOdds"]:
-        if line.get("Value", 0) <= 1.01:
+        if line.get("Value", 0) <= 1.01 or line.get("BettingAvailability", 0) == 0:
             # Skip lines with no value
             continue
         market = markets_map[line["MarketID"]]
@@ -364,9 +399,18 @@ def parse_lines(
         if not market_name:
             # logger.debug(f"Skipping market: '{market['Name']}'")
             continue
-        has_draw_line = "Draw" in market_line_names[line["MarketID"]]
+        has_draw_line = (
+            "Draw" in market_line_names[line["MarketID"]]
+            # or "No Goal" in market_line_names[line["MarketID"]]
+        )
         odds_american = odds.decimal_to_american(line["Value"])
         period = utils.clean_period_name(market["Name"], verbose=False)
+        # All soccer games are "Reg" period
+        if (
+            sport in [leagues.Sport.SOCCER]
+            and period == "Game"
+        ):
+            period = "Reg"
         # print(f"Period: {market['Name']} --> {period}")
         try:
             if market_name == const.Market.DOUBLE_CHANCE:
@@ -382,7 +426,11 @@ def parse_lines(
                     logger.error(red(f"Bad double chance line: {line}"))
                     line_name = "Unknown"
             else:
-                line_name = utils.clean_name(line["Title"].strip(), sport)
+                if sport == leagues.Sport.BASEBALL:
+                    # Fix lines like: 'Los Angeles Angels (Patrick Sandoval)'
+                    line_name = utils.clean_name(line["Title"].split("(")[0].strip(), sport)
+                else:
+                    line_name = utils.clean_name(line["Title"].strip(), sport)
         except Exception as e:
             logger.error(f"Bad line data: {line} - {e}")
             continue
@@ -440,6 +488,7 @@ def _get_market(market_name: str, event_metadata: dict, sport: leagues.Sport) ->
             f"{team_name} Totals" in market_name or
             f"{team_name} Total Goals" in market_name or
             f"{team_name} Total Points" in market_name or
+            f"{team_name} Total Games" in market_name or
             f"{team_name} Total Runs" in market_name or
             f"{team_name} Points" in market_name
         ):
@@ -450,16 +499,32 @@ def _get_market(market_name: str, event_metadata: dict, sport: leagues.Sport) ->
             f"{team_name} Number Of Goals" in market_name or
             f"{team_name} Highest Scoring Half" in market_name or
             "[Away Team]" in market_name or
-            "[Home Team]" in market_name
+            "[Home Team]" in market_name or
+            "Total Sixes " in market_name or
+            f"Player To Score Most" in market_name or
+            f"{team_name} To Score" in market_name or
+            f"{team_name} To Win At Least One Half" in market_name or
+            f"{team_name} Goals Odd/Even" in market_name or
+            "European Handicap" in market_name or
+            "Goal After " in market_name or
+            "Goal Before " in market_name or
+            "Total Bases - " in market_name or
+            "Total Pitcher Outs -" in market_name or
+            "Total Pitcher Walks -" in market_name or
+            "Total Hits Allowed -" in market_name or
+            "Total Earned Runs -" in market_name or
+            "Total Strikeouts -" in market_name
         ):
             return ""
+        if f"{team_name} Total Corner" in market_name:
+            return f"{utils.clean_name(team_name, sport)} Total Corners"
         if f"{team_name} No Bet" in market_name:
             return f"{utils.clean_name(team_name, sport)} No Bet"
         if f"{team_name} To Win Either Half" in market_name:
             return f"{utils.clean_name(team_name, sport)} To Win Either Half"
         if f"{team_name} To Score In Both Halves" in market_name:
             return f"{utils.clean_name(team_name, sport)} To Score In Both Halves"
-    return utils.clean_market(market_name, sport)
+    return utils.clean_market(market_name, sport, verbose=2)
 
 
 if __name__ == "__main__":

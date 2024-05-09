@@ -1,7 +1,7 @@
 import dataclasses as dc
 from src.db import *
 from src.utils.special_team_map import SPECIAL_TEAM_MAP
-from src.utils import SPORTS_WITHOUT_TEAM_NAMES
+from src.utils import SPORTS_WITHOUT_TEAM_NAMES, clean_league_name
 
 
 
@@ -105,7 +105,76 @@ class PossibleMatch:
         logger.info(self.ev_str)
 
 
+def clean_db_event_leagues(batch_size: int = 5000):
+    """Clean up league names in the database."""
+    with get_session() as session:
+        # query events starting oldest first
+        # Run the league name through utils.clean_league_name
+        # Update the league name in the db for any that change
+        offset = 0
+        leagues_cleaned = 0
+        total_count = 0
+        while True:
+            new_cleaned = 0
+            offset += batch_size
+            events = (
+                session.query(Event)
+                .filter(Event.league != None)
+                .order_by(Event.start_date)
+                .limit(batch_size)
+                .offset(offset)
+                .all()
+            )
+            if not events:
+                break
+            for event in events:
+                league_cleaned = clean_league_name(event.league)
+                if league_cleaned != event.league:
+                    logger.info(f"Updating league name: '{event.league}' -> '{league_cleaned}'")
+                    event.league = league_cleaned
+                    leagues_cleaned += 1
+                    new_cleaned += 1
+                    session.add(event)
+            session.commit()
+            total_count += len(events)
+            logger.info(f"Updated {new_cleaned}/{len(events)} events.")
+        logger.info(f"Finished. Updated league for {leagues_cleaned}/{total_count} events.")
 
+
+def clean_db_alert_leagues(batch_size: int = 5000):
+    """Clean up league names in the alert table."""
+    with get_session() as session:
+        # query alerts starting oldest first
+        # Run the league name through utils.clean_league_name
+        # Update the league name in the db for any that change
+        offset = 0
+        leagues_cleaned = 0
+        total_count = 0
+        while True:
+            new_cleaned = 0
+            offset += batch_size
+            alerts = (
+                session.query(PodAlert)
+                .filter(PodAlert.league != None)
+                .order_by(PodAlert.id)
+                .limit(batch_size)
+                .offset(offset)
+                .all()
+            )
+            if not alerts:
+                break
+            for alert in alerts:
+                league_cleaned = clean_league_name(alert.league)
+                if league_cleaned != alert.league:
+                    logger.info(f"Updating league name: '{alert.league}' -> '{league_cleaned}'")
+                    alert.league = league_cleaned
+                    leagues_cleaned += 1
+                    new_cleaned += 1
+                    session.add(alert)
+            session.commit()
+            total_count += len(alerts)
+            logger.info(f"Updated {new_cleaned}/{len(alerts)} alerts.")
+        logger.info(f"Finished. Updated league for {leagues_cleaned}/{total_count} alerts.")
 
 
 # Clean up similar team names in the database
@@ -208,7 +277,5 @@ def find_similar_teams(sport_id: int):
                 f.write(f"{match.match_str}\n")
 
 if __name__ == "__main__":
-    import sys
-    sport_id = int(sys.argv[1])
-    find_similar_teams(sport_id)
-    logger.info("Done.")
+    clean_db_event_leagues()
+    clean_db_alert_leagues()

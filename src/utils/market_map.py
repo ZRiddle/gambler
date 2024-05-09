@@ -414,6 +414,7 @@ MARKET_MAP: Dict[str, str] = {
     "squares game (starting pitcher strikes)": "",
     "to record a run": "",
     "stat leader parlays": "",
+    "odds to win 2023/24 uefa conference league": "",
     "total points range": "",
     "player to hit a home run in the game": "",
     "player to hit the first home run in the game": "",

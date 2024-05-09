@@ -1,7 +1,11 @@
 """Module to compute bet amount."""
-from src.utils import odds
+from src import global_config as conf
 from src.const import Market
 from src.db import Line, PodAlert
+from src.ml import predict as ml_predict
+from src.ml.core import logger as ml_logger
+from src.utils import odds
+
 
 DEFAULT_BET_AMOUNT = 75
 GOOD_LEAGUE_MULTIPLIER = 1.3
@@ -17,7 +21,8 @@ BOOK_MULTIPLIER = {
     1: 1.0,  # Bovada
     3: 2.1,  # BetOnline
     4: 1.5,  # Everygame - soft-banned :(
-    6: 1.0, # BetWhale
+    5: 0.3,  # Nitro
+    6: 1.0,  # BetWhale
     7: 2.1,  # SBetting
 }
 
@@ -25,6 +30,7 @@ MIN_BET_LIMIT_BY_BOOK = {
     1: 999,  # Bovada
     3: 450,  # BetOnline
     4: 450,  # Everygame
+    5: 999,  # Nitro
     6: 999,  # BetWhale
     7: 450,  # BetOnline
 }
@@ -56,35 +62,40 @@ GOOD_LEAGUES = [
     "NHL",
 
     # Soccer
-    "1. Bundesliga",
-    "2. Bundesliga Women",
-    "3. Liga",
-    "A-League",
-    "CFL",
-    "Copa Argentina",
-    "Club Friendlies",
-    "Copa do Brasil",
-    "Copa de la Liga Profesional",
-    "CONCACAF Champions Cup",
-    "Division Profesional",
+    "Italy Serie A",
+    "Italy Serie B",
+    "Dutch Eredivisie",
+    "Austria Superliga",
+    "England League 1",
+    "Ecuador Liga Pro",
+    "Switzerland Challenge League",
+    "South Korea K-League 1",
+    "France Ligue 2",
+    "Qatar Stars League",
+    "South Africa PSL",
+    "Denmark Superliga",
+    "Sweden Allsvenskan",
     "England FA Cup",
-    "Eredivisie",
-    "FA Cup",
-    "FNL",
-    "Indian Super League",
-    "LOI Premier Division",
-    "National League",
-    "NSW NPL",
-    "Philippines PBA Cup",
-    "Premier League 2 U21",
+    "Eerste Divisie",
+    "Belgium Pro League",
+    "UEFA Europa Conference League",
+    "Peru Liga 1",
+    "Slovenia Prva Liga",
+    "Germany Bundesliga 2",
+    "India Super League",
+    "Portugal Primeira Liga",
+    "Paraguay Primera Division",
+    "Argentina Cup de la Liga Profesional",
+    "Colombia Primera A",
+    "Slovakia Superliga",
+    "Russia Premier League",
+    "Northern Ireland Premiership",
+    "A Lyga",
+    "CONCACAF Champions Cup",
+    "Portugal Liga Pro",
+    "Scotland Championship",
+    "Finland Ykkonen",
     "Primera Division",
-    "Queensland NPL Women",
-    "Superliga",
-    "Super Lig",
-    "Stars League",
-    "Segunda Division",
-    "Tercera Division RFEF",
-    "UEFA Europa League",
 ]
 
 def is_exact_value_match(line: Line, alert: PodAlert) -> bool:
@@ -99,27 +110,44 @@ def is_exact_value_match(line: Line, alert: PodAlert) -> bool:
 
 def get_bet_amount(line: Line, alert: PodAlert) -> float:
     """Get bet amount."""
-    if not is_exact_value_match(line, alert):
-        return 0
-
     if line.last_odds > 500:
         # Assume this is bad scraping
         return 1.0
+
+    if conf.USE_ML_MODEL:
+        pred_proba, pred_odds = ml_predict.predict(line, alert)
+        if pred_odds > line.last_odds:
+            ml_logger.info(f"Skipping bet. Predicted odds {pred_odds} > {line.last_odds}")
+            return 1.0
+
 
     ev = odds.compute_ev_profit(int(line.last_odds), int(alert.no_vig_price))
     amount = BET_MULT_BY_SPORT_ID.get(alert.sport_id, 1.0) * DEFAULT_BET_AMOUNT
 
     if line.event.sport_id == 1 and (line.market == Market.SPREAD or line.market == Market.MONEYLINE):
         # Soccer spreads/MoneyLines have sucked
-        amount = amount * 0.20
+        amount = amount * 0.10
 
     if line.event.league not in GOOD_LEAGUES:
         amount *= GOOD_LEAGUE_MULTIPLIER
 
     # Add multiplier based on limit. Higher limits mean more certainty
     if alert is not None and alert.bet_limit is not None and alert.bet_limit > 0:
+        # Filter out low lift/limits
+        # Keep bet at $1 to collect data on outcomes.
         if MIN_BET_LIMIT_BY_BOOK.get(line.book_id, 0) > alert.bet_limit:
-            return 0
+            return 1.0
+        if alert.bet_limit <= 750 and ev < 0.05:
+            return 1.0
+        elif alert.bet_limit <= 1000 and ev < 0.029:
+            return 1.0
+        elif alert.bet_limit <= 1250 and ev < 0.025:
+            return 1.0
+        elif alert.bet_limit < 2000 and ev < 0.015:
+            return 1.0
+        elif alert.bet_limit <= 3500 and ev < 0.01:
+            return 1.0
+
         if alert.bet_limit >= 10000:
             amount *= 9.2
         elif alert.bet_limit >= 5000:

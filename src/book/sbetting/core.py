@@ -5,9 +5,9 @@ import logging
 import os
 
 import cloudscraper
-import requests
 import time
 
+from src import global_config as conf
 
 GMT_OFFSET = 0
 
@@ -124,6 +124,8 @@ def clear_auth_data():
 
 def refresh_auth_if_bad(force: bool = False):
     """Refresh sportsbetting auth token if bad."""
+    if not conf.SBetting.IS_ACTIVE:
+        return
     clear_auth_data()
     if force:
         return refresh_auth_token()

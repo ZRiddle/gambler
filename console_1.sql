@@ -74,12 +74,25 @@ order by
 select
 --     book.name,
     s.name,
-    p.market,
+    CASE
+        WHEN p.market in ('Total', 'Spread', 'MoneyLine') THEN p.market
+        WHEN p.market like '%Total -%' THEN 'Team Total'
+        ELSE p.market END market_grp,
+    l.period,
+--     e.league,
+--     CASE
+--         WHEN p.bet_limit < 1000 THEN '0'
+--         WHEN p.bet_limit < 2000 THEN '1'
+--         WHEN p.bet_limit < 3000 THEN '2'
+--         WHEN p.bet_limit < 4000 THEN '3'
+--         WHEN p.bet_limit < 5000 THEN '4'
+--         WHEN p.bet_limit < 6000 THEN '5'
+--         ELSE '9' END limit_group,
+    cast(round(sum(b.win_amount)/sum(b.bet_amount)*100 - 100, 2) as text) || '%' ROI,
+    round(sum(b.win_amount - b.bet_amount), 2) net_profit,
     count(1) num_bets,
     sum(case when b.is_winner then 1 else 0 end) num_wins,
-    cast(round(sum(b.win_amount)/sum(b.bet_amount)*100 - 100, 2) as text) || '%' ROI,
-    round(sum(b.bet_amount), 2) bet_amt,
-    round(sum(b.win_amount - b.bet_amount), 2) net_profit
+    round(sum(b.bet_amount), 2) bet_amt
 from bet b
     left join line l on b.line_id = l.id
     left join event e on b.event_id = e.id
@@ -95,15 +108,19 @@ where b.status = 'SUCCESS'
   and b.alert_id > 0
 --   and b.book_id = 6
 --   and l.last_odds*1.0/p.no_vig_price - 1 < 0.10
-  and b.created_at > '2024-04-05'
-  and s.name in ('Hockey')
+  and p.bet_limit > 0
+  and s.name in ('Soccer')
+--   and p.market in ('MoneyLine', 'Spread')
 group by
---     book.name
+--     book.name,
+    l.period,
     s.name
-    ,p.market
+    ,market_grp
+--     ,e.league
+--     ,limit_group
 having
-    count(1) > 0
-order by
+    count(1) > 10
+order by 1,2,3,  net_profit desc,
     sum(b.win_amount)/sum(b.bet_amount) desc;
 
 
@@ -211,10 +228,6 @@ where b.id is null -- keep events linked to bets
  select count(1) from event;
 ;
 
-
- */
-
- /*
 select count(1) from line;
 
 delete from line where id in (
@@ -512,7 +525,8 @@ order by 1 desc
 
 select *
 from event
-where name like '%kansas%'
+where name like '%colo %'
+-- where league like '%nba%'
 order by 1 desc
 ;
 
@@ -549,3 +563,5 @@ group by
 having num_bets > 10
 order by profit desc--, l.period, l.market, l.name, val
 ;
+
+

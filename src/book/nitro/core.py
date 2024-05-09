@@ -57,12 +57,10 @@ _AUTH_TOKEN_FILEPATH = ".nitro_auth_token"
 _AUTH_DATA = None
 
 
-class RequestManager:
-    """Requests manager for Nitro.
-
-    This will handle the requests and auth token.
-    After some requests, we need to check if the auth token has been updated.
-    """
+def clear_auth_token():
+    """Clear auth token."""
+    global _AUTH_DATA
+    _AUTH_DATA = None
 
 
 def refresh_auth_if_bad(force: bool = False) -> bool:
@@ -82,10 +80,25 @@ def refresh_auth_if_bad(force: bool = False) -> bool:
         logger.error(red(f"❌  Failed to refresh auth token: {data}"))
         return False
     auth_good_until = data.get("expiration")  # timestamp like: 1710720523000 and is UTC time
+    # Update `nano_player` header from response
+    nano_player = resp.headers.get("set-cookie").split("nano_player=")[1].split(";")[0]
+    update_auth_token("nano_player", nano_player)
+
     logger.info(
         f"✅  Auth token refreshed - good until {dt.datetime.fromtimestamp(auth_good_until / 1000, dt.timezone.utc)}"
     )
     return True
+
+
+def update_auth_token(name: str, value: str):
+    """Read auth data and update a value."""
+    clear_auth_token()
+    with open(_AUTH_TOKEN_FILEPATH, "r") as f:
+        auth_data = json.load(f)
+    auth_data[name] = value
+    with open(_AUTH_TOKEN_FILEPATH, "w") as f:
+        json.dump(auth_data, f, indent=2)
+    logger.info(f"Updated {name}")
 
 
 def get_auth_data() -> dict:
@@ -102,9 +115,15 @@ def get_auth_data() -> dict:
 def get_cookies_with_auth() -> dict:
     """Get cookies for Nitro API."""
     data = {k: v for k, v in get_auth_data().items()}
-    data["_device_type"] = "mobile"
+    data["_device_type"] = "desktop"
     data["activeLocale"] = "en"
     data["SERVERID"] = "N1"
+    data["activeAccountRole"] = "MAIN"
+    data["language"] = "en-US"
+    data["viewformat"] = "american"
+    data["oddformat"] = "american"
+    data["search"] = ""
+    data["oddschangepolicy"] = "1"
     return data
 
 
@@ -133,14 +152,28 @@ def get_mbtc_price() -> float:
         return 60  # Default BTC price, 60k
 
 
-def get_balance(scraper=None, log: bool = False, in_dollars: bool = True) -> float:
+def get_balance(
+    scraper=None,
+    return_rollover_amount: bool = False,
+    log: bool = False,
+    in_dollars: bool = True,
+    account_id: int = 0,
+) -> float:
     """Get the balance.
 
     resp: {
-        "RealBalance": 0.432,
-        "SportBonusBalance": 0.0,
-        "CasinoBonusBalance": 0.0,
-        "TotalBalance": 0.432
+        "activeOfferList": [],
+        "activeBonusList": [],
+        "accountBalanceList": [
+            {
+                "role": "MAIN",
+                "balance": {
+                    "currencyCode": "mBTC",
+                    "fractionalDigits": 5,
+                    "amount": 0.37613
+                }
+            }
+        ]
     }
     """
     if scraper is None:
@@ -148,6 +181,13 @@ def get_balance(scraper=None, log: bool = False, in_dollars: bool = True) -> flo
     resp = scraper.get(BALANCE_AND_BONUS_URL)
     if resp.status_code != 200:
         logger.error(f"Bad Request: {resp.status_code} - {resp.text[:1000]} - {resp.reason}")
+        return 0
+    if return_rollover_amount:
+        if resp.json().get("activeBonusList"):
+            return (
+                float(resp.json()["activeBonusList"][0]["rolloverAmount"])
+                - float(resp.json()["activeBonusList"][0]["rolloverReached"])
+            )
         return 0
     try:
         mbtc_amount = float(resp.json()["accountBalanceList"][0]["balance"]["amount"])
@@ -173,6 +213,7 @@ def get_scraper(
         **kwargs
     )
     scraper.headers["Dnt"] = "1"
+    scraper.headers["Gsetting"] = "bolnasite"
     if auth:
         auth_data = get_cookies_with_auth()
         # Add cookies to cloudscraper
@@ -183,4 +224,4 @@ def get_scraper(
 
 if __name__ == "__main__":
     print(get_balance())
-    print(refresh_auth_if_bad())
+    # print(refresh_auth_if_bad())

@@ -17,7 +17,7 @@ This is required for this repo to work.
 - [SmartProxy](dashboard.smartproxy.com/register?referral_code=87139e0b38563e72b7b4f6b990ea6d6fbc37039e) (Optional)
 I use this to scrape lines from sportsbooks from a different location to avoid suspicion. Use the residential proxies.
 - Supported SportsBooks
-    - [Bovada](https://www.bovada.lv/welcome/P4DSZZN/join?extcmpid=rafcopy)
+    - [Bovada](https://www.bovada.lv/)
     - [EveryGame](https://link.everygame.eu/c/420004)
     - [BetOnline](https://www.betonline.ag/?RAF=BB5F17DF&product=SPO)
     - [SportsBetting](https://www.sportsbetting.ag/?RAF=FB99BF6B&product=SPO)

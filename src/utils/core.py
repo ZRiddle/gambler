@@ -606,6 +606,7 @@ def clean_league_name(league: str) -> str:
         .replace("Italian", "Italy")
         .replace("Japanese", "Japan")
         .replace("Korean", "Korea")
+        .replace("Kuwaiti", "Kuwait")
         .replace("Latvian", "Latvia")
         .replace("Lithuanian", "Lithuania")
         .replace("Mexican", "Mexico")
@@ -645,9 +646,11 @@ def clean_league_name(league: str) -> str:
         "Egypt 2nd Division",
         "El Salvador Primera Division",
         "France LNB",
+        "Francavilla",
         "Germany Oberliga",
         "Germany Regional Cup",
         "Guatemala Liga Nacional",
+        "Italy Serie C",
         "Italy Primavera 2",
         "ITF",
         "LFA",

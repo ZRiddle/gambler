@@ -15,7 +15,7 @@ from src.db.line import Line
 from src.db.sport import Sport
 from src.db.team import Team
 from src.db.pod_alert import PodAlert
-from src import global_config as conf, bet_amount
+from src import global_config as conf
 
 _LINE_NAME_LEN = 15
 
@@ -145,7 +145,7 @@ def get_matching_lines(
     if price > 0:
         price = f"+{price}"
     alert_log = magenta(
-        f"[{alert.market}]  \t{value_txt}\t"
+        f"[{alert.market[:15]}]  \t{value_txt}\t"
         f"{price} "
         f"| {alert.period.rjust(4)} "
         f"| {alert.outcome.rjust(_LINE_NAME_LEN)} | Starts in {mins_until_game:.1f}m | ${alert.bet_limit:,.0f}"
@@ -180,26 +180,12 @@ def get_matching_lines(
             if print_alert or ev > 0:
                 logger.info(
                     green(
-                        f"[{line.market}]  {value_txt}\t{odds_text} "
+                        f"[{line.market[:15]}]  {value_txt}\t{odds_text} "
                         f"| {line.period.rjust(4)} | {line.name.rjust(_LINE_NAME_LEN)} | {ev*100:.1f}%"
                     )
                 )
             if only_return_profitable and ev < conf.MIN_PROFIT_PERCENT:
                 continue
-            if only_return_profitable:
-                if bet_amount.MIN_BET_LIMIT_BY_BOOK.get(line.book_id, 0) > alert.bet_limit:
-                    continue
-                # Filter out low lift/limits
-                if alert.bet_limit <= 750 and ev < 0.05:
-                    continue
-                elif alert.bet_limit <= 1000 and ev < 0.033:
-                    continue
-                elif alert.bet_limit <= 1250 and ev < 0.025:
-                    continue
-                elif alert.bet_limit < 2000 and ev < 0.015:
-                    continue
-                elif alert.bet_limit <= 3500 and ev < 0.01:
-                    continue
             matching_lines.append(line)
         elif (
             not only_show_good_matches
@@ -207,7 +193,9 @@ def get_matching_lines(
             and line.period == alert.period
             and is_name_match(line.name, alert.outcome)
         ):
-            logger.info(yellow(f"[{line.market}]  {value_txt}\t{odds_text} | {line.period.rjust(4)} | {line.name}"))
+            logger.info(
+                yellow(f"[{line.market[:15]}]  {value_txt}\t{odds_text} | {line.period.rjust(4)} | {line.name}")
+            )
     return matching_lines
 
 

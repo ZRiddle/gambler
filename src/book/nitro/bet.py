@@ -6,7 +6,7 @@ from sqlalchemy.orm import Session
 
 from src import global_config as conf
 from src.utils import odds
-from src.bet.utils import red
+from src.bet.utils import red, cyan
 from src.db import Line, Bet, PodAlert, Book
 from src.book.nitro import core as nb
 from src.book.nitro.core import logger
@@ -34,6 +34,7 @@ def place_bet(
     if not conf.Nitro.IS_BETTING_ACTIVE:
         logger.info("Nitro bet is not active. Skipping.")
         return
+    logger.info(f"Starting bet for line {line.id}")
     # First check if bet exists
     if not force and Bet.get_by_line_id(session, line, include_outcome_id=True):
         logger.info(f"Bet already exists for line {line.id}")
@@ -47,6 +48,9 @@ def place_bet(
     if amount > max_amount:
         logger.info(f"Bet amount (${amount}) too high. Betting max: ${max_amount}")
         amount = max_amount
+
+    if amount < MIN_BET_AMOUNT:
+        return
 
     amount_mbtc = nb.dollar_to_mbtc(amount)
     book_id = Book.get_id_by_name(session, nb.SITE_NAME)
@@ -70,7 +74,7 @@ def place_bet(
     logger.info(f"Placing bet {new_bet} with amount {amount}")
 
     if response.status_code != 200:
-        logger.error(f"Failed to place bet: {response.status_code} - {response.text}")
+        logger.error(red(f"Failed to place bet: {response.status_code} - {response.text}"))
         new_bet.status = "FAIL"
         new_bet.fail_reason = f"{response.status_code} - {response.text}"
         session.commit()
@@ -85,11 +89,16 @@ def place_bet(
     new_bet.status = "SUCCESS"
     session.commit()
 
-    logger.info(f"Bet placed: {new_bet}")
+    logger.info(cyan(f"Bet placed: {new_bet}"))
     return new_bet
 
 
 def build_bet_payload(line: Line, amount: float) -> dict:
+    pitcher_option = 0
+    if line.event.league in ["MLB", "NPB", "Japan NPB Reserve League"] and line.market == "MoneyLine" and line.period == "Game":
+        pitcher_option = 4
+    if line.event.league == "NPB":
+        pitcher_option = 1
     return {
         "BetType": "single",
         "AcceptBetterOdds": 1,
@@ -101,7 +110,7 @@ def build_bet_payload(line: Line, amount: float) -> dict:
                         "ID": int(line.outcome_id),
                         "OddValue": float(line.price_id),
                         "IsBanker": False,
-                        "PitcherOption": 0
+                        "PitcherOption": pitcher_option
                     }
                 ],
                 "Stake": str(amount)
@@ -116,10 +125,12 @@ def get_max_bet_amount(line: Line, scraper=None) -> float:
     Not clear how to get this.
     For now, just return 10% of balance.
     """
+    if nb.get_balance(scraper=scraper) < MIN_BET_AMOUNT:
+        return 0.0
     if scraper is None:
         scraper = nb.get_scraper(auth=True)
     current_balance = nb.get_balance(scraper=scraper)
-    return round(min(current_balance * 0.2, 250), 2)
+    return round(min(current_balance * 0.5, conf.Nitro.MAX_BET), 2)
 
 
 def _parse_bet_id_from_response(response: requests.Response) -> tuple[Optional[str], Optional[str]]:
@@ -146,18 +157,3 @@ def _parse_bet_id_from_response(response: requests.Response) -> tuple[Optional[s
     except Exception as e:
         logger.error(red(f"Failed to parse bet id: {e}. Response: {response.json()}"))
         return None, str(e)
-
-
-if __name__ == "__main__":
-    import sys
-    from src.db import get_session
-    # 812633 - odds are -294, so it should fail
-    # 812657 - odds are -196, so it should succeed
-
-    line_id = int(sys.argv[1])
-    # Place a test bet
-    conf.Nitro.IS_BETTING_ACTIVE = True
-    with get_session() as session:
-        line = session.query(Line).filter_by(id=line_id).first()
-        logger.info(f"Placing bet on line {line}")
-        place_bet(session, line, amount=2, force=True)

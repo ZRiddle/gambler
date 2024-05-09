@@ -11,7 +11,7 @@ from src.db import Line, Bet, PodAlert, Book
 from src.book.betwhale import core as bw
 from src.book.betwhale.core import logger
 
-MIN_BET_AMOUNT = 4.0
+MIN_BET_AMOUNT = 3.0
 
 
 def place_bet(

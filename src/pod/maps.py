@@ -4,6 +4,7 @@ from src import global_config as conf
 from src.book import bovada, everygame, betonline, betwhale, betus, sbetting, nitro
 import src.book.betonline.txn_history
 import src.book.betwhale.txn_history
+import src.book.nitro.txn_history
 import src.book.bovada.txn_history
 import src.book.sbetting.txn_history
 import src.book.betonline.scrape
@@ -18,7 +19,7 @@ from src.book.betwhale import bet as betwhale_bet
 from src.book.everygame import bet as everygame_bet
 from src.book.betus import bet as betus_bet
 from src.book.sbetting import bet as sbetting_bet
-from src.book.sbetting import bet as nitro_bet
+from src.book.nitro import bet as nitro_bet
 
 # This determines which sites will get run in the main loop
 SITE_SCRAPE_FCN: Dict[str, callable] = {}
@@ -28,8 +29,8 @@ for is_active, site_name, fcn in [
     (conf.Bovada.IS_ACTIVE, bovada.SITE_NAME.lower(), src.book.bovada.scrape.scrape_lines),
     (conf.EveryGame.IS_ACTIVE, everygame.SITE_NAME.lower(), src.book.everygame.scrape.scrape_lines),
     (conf.BetUS.IS_ACTIVE, betus.SITE_NAME.lower(), src.book.betus.scrape.scrape_lines),
-    (conf.Nitro.IS_ACTIVE, nitro.SITE_NAME.lower(), src.book.nitro.scrape.scrape_games),
     (conf.SBetting.IS_ACTIVE, sbetting.SITE_NAME.lower(), src.book.sbetting.scrape.scrape_lines),
+    (conf.Nitro.IS_ACTIVE, nitro.SITE_NAME.lower(), src.book.nitro.scrape.scrape_games),
 ]:
     if is_active:
         SITE_SCRAPE_FCN[site_name] = fcn
@@ -38,7 +39,7 @@ SITE_SYNC_FCN: Dict[str, callable] = {
     everygame.SITE_NAME.lower(): src.book.everygame.txn_history.update_bets_from_txns,
     betonline.SITE_NAME.lower(): src.book.betonline.txn_history.update_bets_from_txns,
     betwhale.SITE_NAME.lower(): src.book.betwhale.txn_history.update_bets_from_txns,
-    # nitro.SITE_NAME.lower(): nitro.txn_history.update_bets_from_txns,
+    nitro.SITE_NAME.lower(): nitro.txn_history.update_bets_from_txns,
     sbetting.SITE_NAME.lower(): src.book.sbetting.txn_history.update_bets_from_txns,
     bovada.SITE_NAME.lower(): src.book.bovada.txn_history.update_bets_from_txns,
 }
@@ -70,7 +71,7 @@ FIND_LINES_FCN_BY_BOOK = {
     everygame.SITE_NAME.lower(): src.book.everygame.scrape.find_event_lines,
     betwhale.SITE_NAME.lower(): src.book.betwhale.scrape.find_event_lines,
     # betus.SITE_NAME.lower(): betus.scrape.find_event_lines,
-    # nitro.SITE_NAME.lower(): nitro.scrape.find_event_lines,
+    nitro.SITE_NAME.lower(): nitro.scrape.find_event_lines,
 }
 
 MAX_BET_AMOUNT_FCN_BY_BOOK = {
@@ -79,7 +80,7 @@ MAX_BET_AMOUNT_FCN_BY_BOOK = {
     betonline.SITE_NAME.lower(): betonline_bet.get_max_bet_amount,
     betwhale.SITE_NAME.lower(): betwhale_bet.get_max_bet_amount,
     everygame.SITE_NAME.lower(): everygame_bet.get_max_bet_amount,
-    # nitro.SITE_NAME.lower(): nitro_bet.get_max_bet_amount,
+    nitro.SITE_NAME.lower(): nitro_bet.get_max_bet_amount,
 }
 
 SITE_AUTH_FCN = {
@@ -87,7 +88,7 @@ SITE_AUTH_FCN = {
     betonline.SITE_NAME.lower(): betonline.refresh_auth_if_bad,
     betwhale.SITE_NAME.lower(): betwhale.refresh_auth_if_bad,
     everygame.SITE_NAME.lower(): everygame.refresh_auth_if_bad,
-    # nitro.SITE_NAME.lower(): nitro.refresh_auth_if_bad,
+    nitro.SITE_NAME.lower(): nitro.refresh_auth_if_bad,
     sbetting.SITE_NAME.lower(): sbetting.refresh_auth_if_bad,
 }
 
@@ -96,6 +97,6 @@ BALANCE_FCN_BY_BOOK = {
     betonline.SITE_NAME.lower(): betonline.get_balance,
     betwhale.SITE_NAME.lower(): betwhale.get_balance,
     everygame.SITE_NAME.lower(): everygame.get_balance,
-    # nitro.SITE_NAME.lower(): nitro.get_balance,
+    nitro.SITE_NAME.lower(): nitro.get_balance,
     sbetting.SITE_NAME.lower(): sbetting.get_balance,
 }

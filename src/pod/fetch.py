@@ -81,7 +81,10 @@ def _parse_alerts(new_alerts: Union[List[dict], List[PodAlert]], session: Sessio
             new_alert = PodAlert.create_from_dict(session, alert)
             if not new_alert:
                 continue  # Skip test alerts
-            pod.logger.info(f"Saving new alert {new_alert}")
+            if conf.Nitro.IS_ACTIVE:
+                pod.logger.info(f"Saving new alert    {new_alert}")
+            else:
+                pod.logger.info(f"Saving new alert {new_alert}")
         else:
             new_alert = alert
 
@@ -97,9 +100,12 @@ def _parse_alerts(new_alerts: Union[List[dict], List[PodAlert]], session: Sessio
             bv_color = green if match.bovada_link else red
             bo_color = green if match.betonline_link else red
             eg_color = green if match.everygame_link else red
+            nb_color = green if match.nitro_link else red
             bw_color = green if match.betwhale_link else red
             sb_color = green if match.sbetting_link else red
             info_str = f"[{bv_color('BV')}|{bo_color('BO')}|{eg_color('EG')}|{bw_color('BW')}|{sb_color('SB')}]"
+            if conf.Nitro.IS_ACTIVE:
+                info_str = info_str[:-1] + f"|{nb_color('NB')}]"
             match_str = match.__repr__()
             if score < 5.1:
                 match_str = yellow(match_str)
@@ -258,6 +264,8 @@ def run(place_bets: bool = False, sleep_time: int = conf.CHECK_ALERT_SECONDS):
                 async_fcns.auth("betonline")
             if conf.SBetting.IS_ACTIVE:
                 async_fcns.auth("sbetting")
+            if conf.Nitro.IS_ACTIVE:
+                async_fcns.auth("nitro")
         if time.time() - time_since_sync >= conf.RE_SYNC_MINUTES*60:
             time_since_sync = time.time()
             # Refresh bovada because they change the URL if the game time changes.
@@ -275,6 +283,8 @@ def run(place_bets: bool = False, sleep_time: int = conf.CHECK_ALERT_SECONDS):
             time_since_scrape = time.time()
             if conf.BetWhale.IS_ACTIVE:
                 async_fcns.scrape(src.book.betwhale.SITE_NAME.lower(), all_sports=True)
+            if conf.Nitro.IS_ACTIVE:
+                async_fcns.scrape(src.book.nitro.SITE_NAME.lower(), all_sports=True)
             if conf.EveryGame.IS_ACTIVE:
                 async_fcns.scrape(src.book.everygame.SITE_NAME.lower(), all_sports=True)
             if conf.BetOnline.IS_ACTIVE:

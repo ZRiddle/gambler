@@ -4,6 +4,7 @@ import os
 import sqlalchemy as sqla
 
 from src import global_config as conf
+from src.book.nitro.core import get_mbtc_price
 from src.bet.utils import bold, green, red
 from src.db import get_session, Bet
 from src.pod import maps
@@ -113,6 +114,8 @@ def print_bet_stats():
         logger.info(header)
         logger.info(sep)
         all_books = set(b.book_id for b in bets)
+        if conf.Nitro.IS_ACTIVE:
+            all_books.add(5)
         for book_id in all_books:
             book_name = _BOOK_NAME_LOOKUP[book_id]
             all_book_bets = [b for b in bets if b.book_id == book_id]
@@ -176,6 +179,11 @@ def print_bet_stats():
                 won = sum(b.win_amount for b in book_bets) + 0.001
                 n_open_bets = len(book_open_bets)
                 open_risked = sum(b.bet_amount for b in book_open_bets)
+                if book_id == 5:
+                    # Multiply by BTC price
+                    risked = risked * get_mbtc_price()
+                    won = won * get_mbtc_price()
+                    open_risked = open_risked * get_mbtc_price()
 
                 profit = free_balance + open_risked
                 total_balance += profit
@@ -244,10 +252,12 @@ def print_daily_bet_stats(last_n_days: int = 10):
                 profit_hist = profit_history.get(row[0], "")
                 logger.info(
                     f"{row[0]}   ‖ " +
-                    color_fn(f"{row[1]:4,.0f}\t"
-                    f"{dollar_str(row[2], 5)}\t"
-                    f" {dollar_str(row[3])}\t"
-                    f" {row[4]:6.1%}\t") +" ‖ " +
+                    color_fn(
+                        f"{row[1]:5,.0f}\t"
+                        f"{dollar_str(row[2], 5)}\t"
+                        f" {dollar_str(row[3])}\t"
+                        f" {row[4]:6.1%}\t"
+                    ) + " ‖ " +
                     color_fn_cml(
                         f" {dollar_str(profit_cml, 5)}"
                         f"  {profit_cml/risked_cml:6.1%} "

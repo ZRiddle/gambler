@@ -2,10 +2,9 @@
 import datetime as dt
 from typing import Dict
 
-import requests
-
 from sqlalchemy import and_
 
+from src import global_config as conf
 from src.bet.utils import red
 from src.book.nitro import logger
 from src.book.nitro import core as nb
@@ -14,6 +13,8 @@ from src.db import get_session, Book, Bet
 
 def update_bets_from_txns(n_pages=1, date_filter: int = 7):
     """Get bet status update."""
+    if not conf.Nitro.IS_ACTIVE:
+        return
     # if not bw.refresh_auth():
     #     logger.error(red("Failed to refresh auth"))
     #     return
@@ -21,27 +22,16 @@ def update_bets_from_txns(n_pages=1, date_filter: int = 7):
     # Just add a day to now
     to_date = (dt.datetime.utcnow() + dt.timedelta(hours=24)).strftime("%Y-%m-%d")
     url = nb.TRANSACTION_HISTORY_URL.format(from_date=from_date, to_date=to_date)
-    # Give a date like: Sun, 17 Mar 2024 20:16:10 GMT, 1 hour ago
-    headers = {k: v for k, v in nb.HEADERS.items()}
-
-    # TODO - pull this out to core
-    req_session = requests.Session()
-    for name, value in nb.get_cookies_with_auth().items():
-        req_session.cookies.set_cookie(requests.cookies.create_cookie(name=name, value=str(value)))
-
-    # # I have no idea why but calling this first seems to make the next request work
-    # # It's probably setting some necessary headers or cookie
-    # _ = req_session.get(nb.BALANCE_URL, json=nb.get_balance_payload(), headers=nb.HEADERS)
-    # time.sleep(0.1)
-    # headers["If-Modified-Since"] = (dt.datetime.utcnow() - dt.timedelta(hours=1)).strftime("%a, %d %b %Y %H:%M:%S GMT")
-    resp = req_session.get(url, headers=headers)
+    scraper = nb.get_scraper(auth=True)
+    scraper.headers["If-Modified-Since"] = (dt.datetime.utcnow() - dt.timedelta(hours=1)).strftime(
+        "%a, %d %b %Y %H:%M:%S GMT"
+    )
+    resp = scraper.get(url)
     if resp.status_code != 200:
         logger.error(red(f"Failed to get transaction history: {resp.status_code} - {resp.reason} - {resp.text[:200]}"))
         return
 
     txns = _parse_txns(resp.json())
-    # for idx, txn in txns.items():
-    #     print(idx,txn)
 
     update_count = 0
     with get_session() as session:
@@ -60,16 +50,17 @@ def update_bets_from_txns(n_pages=1, date_filter: int = 7):
                 continue
 
             bet.status = "SUCCESS"
-            if txn["outcome"] in ["Win", "Lost"]:
+            if txn["outcome"] in ["Win", "Lost", "HalfWin"]:
+                graded_status = "LOSS" if txn["outcome"] == "Lost" else "WIN"
                 # logger.info(f"Updating bet {bet} with outcome {txn['outcome']}")
-                bet.is_winner = txn["outcome"] == "Win"
-                bet.graded_status = txn["outcome"].upper()
+                bet.is_winner = txn["outcome"] == "Lost"
+                bet.graded_status = graded_status
                 bet.win_amount = txn["win_amount"]
                 update_count += 1
-            elif txn["outcome"] in ["Cancelled", "Push"]:
+            elif txn["outcome"] in ["Cancelled", "Push", "Refund", "HalfLose"]:
                 logger.info(f"Updating bet {bet} with outcome {txn['outcome']}")
                 bet.is_winner = True
-                bet.graded_status = txn["outcome"].upper()
+                bet.graded_status = "PUSH"
                 bet.win_amount = txn["win_amount"]
                 update_count += 1
             else:
