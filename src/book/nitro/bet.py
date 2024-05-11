@@ -34,7 +34,6 @@ def place_bet(
     if not conf.Nitro.IS_BETTING_ACTIVE:
         logger.info("Nitro bet is not active. Skipping.")
         return
-    logger.info(f"Starting bet for line {line.id}")
     # First check if bet exists
     if not force and Bet.get_by_line_id(session, line, include_outcome_id=True):
         logger.info(f"Bet already exists for line {line.id}")
@@ -97,7 +96,7 @@ def build_bet_payload(line: Line, amount: float) -> dict:
     pitcher_option = 0
     if line.event.league in ["MLB", "NPB", "Japan NPB Reserve League"] and line.market == "MoneyLine" and line.period == "Game":
         pitcher_option = 4
-    if line.event.league == "NPB":
+    if line.event.league == "NPB" and line.market == "MoneyLine" and line.period == "Game":
         pitcher_option = 1
     return {
         "BetType": "single",
@@ -125,7 +124,7 @@ def get_max_bet_amount(line: Line, scraper=None) -> float:
     Not clear how to get this.
     For now, just return 10% of balance.
     """
-    if nb.get_balance(scraper=scraper) < MIN_BET_AMOUNT:
+    if nb.get_balance(scraper=scraper) < MIN_BET_AMOUNT*2:
         return 0.0
     if scraper is None:
         scraper = nb.get_scraper(auth=True)

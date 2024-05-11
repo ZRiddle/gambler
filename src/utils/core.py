@@ -569,6 +569,7 @@ def clean_league_name(league: str) -> str:
         .replace(" Coupe", " Cup")
         .replace(" Kupa", " Cup")
         .replace(" Kupasi", " Cup")
+        .replace(" Oro", " Gold")
         .replace("Professional", "Pro")
 
         # Country names
@@ -578,6 +579,7 @@ def clean_league_name(league: str) -> str:
         .replace("Austrian", "Austria")
         .replace("Bahraini", "Bahrain")
         .replace("Belgian", "Belgium")
+        .replace("Bolivian", "Bolivia")
         .replace("Brazilian", "Brazil")
         .replace("Bulgarian", "Bulgaria")
         .replace("Canadian", "Canada")

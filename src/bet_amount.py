@@ -21,7 +21,7 @@ BOOK_MULTIPLIER = {
     1: 1.0,  # Bovada
     3: 2.1,  # BetOnline
     4: 1.5,  # Everygame - soft-banned :(
-    5: 0.3,  # Nitro
+    5: 0.1,  # Nitro
     6: 1.0,  # BetWhale
     7: 2.1,  # SBetting
 }

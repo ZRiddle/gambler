@@ -23,6 +23,30 @@ _MIN_BET_LIMIT_FOR_RERUN = 1250
 _ASYNC_BET_BOOKS = ["betonline", "everygame", "sbetting"]
 
 
+# Cache event names to avoid duplicate bets from async bet placement
+EVENT_NAME_CACHE = {}
+EVENT_NAME_CACHE_TIME = 5
+
+
+def is_event_name_cached(event_name: str) -> bool:
+    """Check if event name is cached within the last 5s.
+
+    Clear out old cache entries.
+    """
+    global EVENT_NAME_CACHE
+    now = dt.datetime.utcnow()
+    to_delete = []
+    for name, timestamp in EVENT_NAME_CACHE.items():
+        if (now - timestamp).seconds > EVENT_NAME_CACHE_TIME:
+            to_delete.append(name)
+    for name in to_delete:
+        del EVENT_NAME_CACHE[name]
+    if event_name in EVENT_NAME_CACHE:
+        return True
+    EVENT_NAME_CACHE[event_name] = now
+    return False
+
+
 def get_alerts(place_bets: bool = False) -> bool:
     """Get recent alerts and save them to db."""
     with get_session() as session:
@@ -93,6 +117,11 @@ def _parse_alerts(new_alerts: Union[List[dict], List[PodAlert]], session: Sessio
             < (dt.datetime.utcnow() - dt.timedelta(minutes=15))
         ):
             pod.logger.info(f"Game has already started. Skipping.")
+            continue
+
+        # If the alert.event_name has been run in the last 5s, skip it
+        if is_event_name_cached(new_alert.event_name):
+            pod.logger.info(f"Event already checked in the last 5s. Skipping.")
             continue
 
         matches = find_matching_events(session, new_alert)

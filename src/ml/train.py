@@ -15,6 +15,7 @@ TRAIN_PERC = 0.70
 TARGET_COL = "y"
 DROP_COLS = [
     "event_id",
+    "outcome_id",
     "sport",
     "league",
     "country",
@@ -48,6 +49,7 @@ def get_data() -> pd.DataFrame:
         for bet in bets:
             data.append({
                 "event_id": bet.event_id,
+                "outcome_id": bet.line.outcome_id,
                 "sport": bet.event.sport.name,
                 "league": bet.event.league,
                 "time_to_game": bet.alert.time_to_game_seconds/60/60,
@@ -82,6 +84,8 @@ def prep_data(
     num_countries: int = 20,
 ) -> pd.DataFrame:
     """Prepare data."""
+    df = _dedup_data(df)
+
     # Get country from league (usually the first word)
     df["country"] = df["league"].apply(
         lambda x: x.replace("1 ", "").replace("1st ", "").replace("A ", "").replace("2 ", "").strip().split(" ")[0]
@@ -132,6 +136,17 @@ def prep_data(
     # df.drop(["market_MoneyLine", "sport_Soccer"], axis=1, inplace=True)
     return df
 
+
+def _dedup_data(df: pd.DataFrame) -> pd.DataFrame:
+    """Dedup data on event_id, book_id, outcome_id, market, period, last_odds."""
+    df_len = len(df)
+    df = df.sort_values("bet_amount", ascending=False)
+    df = df.drop_duplicates(
+        subset=["event_id", "book_id", "outcome_id", "market", "period", "last_odds"],
+        keep="first",
+    )
+    print(f"Deduped {df_len - len(df)} of {df_len} rows.")
+    return df
 
 
 class DataPreprocessor(BaseEstimator, TransformerMixin):

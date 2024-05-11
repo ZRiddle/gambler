@@ -104,7 +104,7 @@ def build_bet_payload(line: Line, amount: float) -> dict:
     pitcher_option = 0
     if line.event.league in ["MLB", "NPB", "Japan NPB Reserve League"] and line.market == "MoneyLine" and line.period == "Game":
         pitcher_option = 4
-    if line.event.league == "NPB":
+    if line.event.league == "NPB" and line.market == "MoneyLine" and line.period == "Game":
         pitcher_option = 1
     return {
         "BetType": "single",
