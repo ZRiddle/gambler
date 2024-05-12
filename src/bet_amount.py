@@ -7,7 +7,7 @@ from src.ml.core import logger as ml_logger
 from src.utils import odds
 
 
-DEFAULT_BET_AMOUNT = 75
+DEFAULT_BET_AMOUNT = 21
 GOOD_LEAGUE_MULTIPLIER = 1.3
 BET_MULT_BY_SPORT_ID = {
     1: 1.0,  # Soccer
