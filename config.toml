@@ -1,0 +1,243 @@
+[pod_config]
+pod_user_id = "user_2g25IU9N1vMhoduO0KJq4Qc9IOz"
+re_scrape_minutes = 60
+re_auth_minutes = 4.5
+re_sync_minutes = 12
+cli_print_minutes = 2
+check_alert_seconds = 3
+min_event_match_score = 3.2
+min_profit_percent = 0.0085
+
+
+[bet_config]
+default_bet_amount = 21
+global_max_bet = 76
+betonline_max_bet = 76
+
+
+[scraping]
+max_event_start_offset_hours = 72
+cache_ttl = 20
+cache_ttl_short = 10
+cache_max_size = 1024
+
+[proxy]
+is_active = false
+
+
+[debug]
+allow_partial_value_match = false
+print_all_lines = false
+print_all_events = false
+
+[account_settings]
+account_id = 4
+is_active = false
+is_betting_active = true
+use_proxy = true
+fetch_by_league = false
+bet_timeout = 20
+max_bet = 76
+
+[books.bovada]
+id = 1
+account_id = 3
+is_active = false
+is_betting_active = true
+use_proxy = true
+fetch_by_league = false
+bet_timeout = 20
+max_bet = 76
+bet_limit = 999
+multiplier = 1.0
+
+[books.betus]
+id = 2
+is_active = false
+is_betting_active = false
+use_proxy = false
+max_bet = 76
+bet_limit = 450
+multiplier = 1.0
+
+
+[books.bovada.login]
+main_page = "https://www.betus.com.pa/"
+login_page = "https://www.betus.com.pa/authentication/login"
+txn_history_url = "https://www.betus.com.pa/myhistory/wager-history.aspx"
+title_contains = "BetUS"
+username_field = "loginAccount"
+password_field = "loginPassword"
+login_button = "login-submit"
+cookie_of_interest = "AuthSession"
+alert_user_if_failed = true
+
+[books.betonline]
+id = 3
+is_active = false
+is_betting_active = true
+use_proxy = true
+use_free_play = false
+max_bet = 76
+bet_limit = 999
+multiplier = 2.1
+
+[books.betonline.login]
+main_page = "https://www.betonline.eu/"
+login_page = "https://www.betonline.eu/"
+txn_history_url = "https://www.betonline.eu/"
+title_contains = "BetOnline"
+username_field = "username"
+password_field = "password"
+login_button = "login__form__submit-btn"
+cookie_of_interest = "KEYCLOAK_IDENTITY"
+
+[books.everygame]
+id = 4
+is_active = false
+is_betting_active = true
+use_proxy = true
+max_bet = 76
+bet_limit = 450
+multiplier = 1.5
+
+[books.everygame.login]
+main_page = "https://everygame.eu/"
+login_page = "https://everygame.eu/"
+title_contains = "e"
+username_field = "usernameInput"      # ID
+password_field = "passwordInput"      # ID
+login_button = "loginpostbutton"
+cookie_of_interest = ".ASPXFORMSAUTH"
+
+[books.nitro]
+id = 5
+is_active = false
+is_betting_active = false
+use_proxy = false
+max_bet = 76
+bet_limit = 450
+multiplier = 0.1
+
+[books.betwhale]
+id = 6
+is_active = false
+is_betting_active = true
+use_proxy = true
+frax_max = 1.0
+max_bet = 76
+bet_limit = 999
+multiplier = 1.0
+
+[books.betwhale.login]
+main_page = "https://betwhale.ag/"
+login_page = "https://betwhale.ag/"
+title_contains = "BetWhale"
+username_field = "//input[@qa-automation='UserName']" # ID
+password_field = "//input[@qa-automation='Password']" # ID
+login_button = "sign-in"
+cookie_of_interest = ".ASPXAUTH"
+
+[books.sbetting]
+id = 7
+is_active = false
+is_betting_active = true
+use_proxy = true
+use_free_play = false
+max_bet = 76
+bet_limit = 999
+multiplier = 2.1
+
+[books.betnow]
+id = 8
+is_active = false
+is_betting_active = false
+use_proxy = false
+max_bet = 76
+bet_limit = 450
+multiplier = 1.0
+
+
+[sports.min_bet_limit]
+soccer = 1000
+tennis = 1000
+basketball = 750
+hockey = 500
+volleyball = 500
+handball = 300
+football = 750
+mma = 750
+baseball = 750
+
+[sports.multipliers]
+soccer = 1.0
+tennis = 1.0
+basketball = 1.1
+hockey = 0.5
+volleyball = 0.9
+handball = 1.0
+football = 1.0
+mma = 1.0
+baseball = 1.4
+
+[sports.market]
+
+
+[sports.good_leagues]
+baseball = [
+  "MLB",
+  "MLB Spring Training",
+  "KBO",
+  "Japan Pro Baseball",
+  "South Korea KBO League",
+]
+basketball = [
+  "Japan B League",
+  "KBL",
+  "NBA",
+  "NBB",
+  "NBL",
+  "NCAA",
+  "NCAA - NIT",
+  "PBA Cup",
+  "PBA Philippine Cup",
+  "TBL2",
+]
+hockey = ["NHL"]
+tennis = ["Sarasota"]
+soccer = [
+  "Italy Serie A",
+  "Italy Serie B",
+  "Dutch Eredivisie",
+  "Austria Superliga",
+  "England League 1",
+  "Ecuador Liga Pro",
+  "Switzerland Challenge League",
+  "South Korea K-League 1",
+  "France Ligue 2",
+  "Qatar Stars League",
+  "South Africa PSL",
+  "Denmark Superliga",
+  "Sweden Allsvenskan",
+  "England FA Cup",
+  "Eerste Divisie",
+  "Belgium Pro League",
+  "UEFA Europa Conference League",
+  "Peru Liga 1",
+  "Slovenia Prva Liga",
+  "Germany Bundesliga 2",
+  "India Super League",
+  "Portugal Primeira Liga",
+  "Paraguay Primera Division",
+  "Argentina Cup de la Liga Profesional",
+  "Colombia Primera A",
+  "Slovakia Superliga",
+  "Russia Premier League",
+  "Northern Ireland Premiership",
+  "A Lyga",
+  "CONCACAF Champions Cup",
+  "Portugal Liga Pro",
+  "Scotland Championship",
+  "Finland Ykkonen",
+  "Primera Division",
+]

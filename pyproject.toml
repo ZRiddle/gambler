@@ -35,6 +35,9 @@ blinker = "1.7.0"
 caffeine = "^0.5"
 grequests = "^0.7.0"
 toml = "^0.10.2"
+typer-config = "^1.4.0"
+rich = "^13.7.1"
+pathlib = "^1.0.1"
 
 
 [build-system]

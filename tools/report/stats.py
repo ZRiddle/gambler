@@ -10,13 +10,18 @@ from src.db import get_session, Bet
 from src.pod import maps
 from src.report import logger
 
+from rich import logging
+from rich.table import Table, Column, Row
+from rich.console import Console
+
 
 PROFIT_HISTORY_FILE = "profit_history.json"
 
 
 DAILY_QUERY = """
-select date(created_at) as 'date',
-       count(1) num_bets,
+select 
+    date(created_at) as 'date',
+    count(1) num_bets,
     --sum(case when is_winner then 1 else 0 end) num_wins,
     sum(bet_amount) total_bet_amount,
     sum(win_amount - bet_amount) net_profit,
@@ -86,9 +91,22 @@ def get_book_balance(
     fcn = maps.BALANCE_FCN_BY_BOOK[book_name.lower()]
     return fcn(return_rollover_amount=return_rollover_amount, account_id=account_id)
 
+def bet_table() -> Table:
+    tbl = Table(
+        title=
+        show_header=True,
+        header_style="bold magenta"
+    )
+    cols = Columns(
+        "Book", "Bets", "Risked", "Profit", "EV", "Open", "Risked",
+        "RollOver", "NetDep", "Balance", "Free", "Profit"
+    )
+
 
 def print_bet_stats():
-    """"""
+    """ 
+    Print the bet stats. 
+    """
     profit_history = load_profit_history()
     with get_session() as session:
         sep = "≡"*100

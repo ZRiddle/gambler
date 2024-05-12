@@ -1,0 +1,64 @@
+# Auto-Better Default Configuation File
+
+headless = true
+quit_on_end = true
+
+implicit_wait = 3
+explicit_wait = 60
+
+[betus]
+main_page = "https://www.betus.com.pa/"
+login_page = "https://www.betus.com.pa/authentication/login"
+title_contains = "BetUS"
+
+[betus.login]
+username_field = "loginAccount"    # ID
+password_field = "loginPassword"   # ID
+login_button = "login-submit"      # CLASS_NAME
+cookie_of_interest = "AuthSession" # cookie to check if login was successful
+
+alert_user_if_failed = true # sends an alert and waits instead of failing
+
+[betonline]
+main_page = "https://www.betonline.eu/"
+login_page = "https://www.betonline.eu/"
+title_contains = "BetOnline"
+
+[betonline.login]
+username_field = "username"              # ID
+password_field = "password"              # ID
+login_button = "login__form__submit-btn" # CLASS_NAME
+cookie_of_interest = "KEYCLOAK_IDENTITY" # cookie to check if login was successful
+
+[bovada]
+main_page = "https://www.bovada.lv/"
+login_page = "https://www.bovada.lv/?overlay=login"
+title_contains = "Bovada"
+
+[bovada.login]
+username_field = "email"          # ID
+password_field = "login-password" # ID
+login_button = "login-submit"
+cookie_of_interest = "sid"        # cookie to check if login was successful
+
+[betwhale]
+main_page = "https://betwhale.ag/"
+login_page = "https://betwhale.ag/"
+title_contains = "BetWhale"
+
+[betwhale.login]
+username_field = "//input[@qa-automation='UserName']" # ID
+password_field = "//input[@qa-automation='Password']" # ID
+login_button = "sign-in"
+cookie_of_interest = ".ASPXAUTH"                      # cookie to check if login was successful
+
+[everygame]
+main_page = "https://everygame.eu/"
+login_page = "https://everygame.eu/"
+title_contains = "e"
+
+[everygame.login]
+username_field = "usernameInput"      # ID
+password_field = "passwordInput"      # ID
+login_button = "loginpostbutton"
+cookie_of_interest = ".ASPXFORMSAUTH" # cookie to check if login was successful
