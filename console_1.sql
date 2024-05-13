@@ -25,17 +25,31 @@ order by total_bet_amount desc, e.name, l.period, l.market, l.name, val
 
 
 
+select *
+from bet
+where book_id = 5
+and bet_id is not null
+and created_at > datetime('now', '-7 day')
+order by 1 desc
+;
+
 
 -- Check on profit
 select
     s.name,
-    p.market,
+--     p.market,
+--     CASE
+--         WHEN p.bet_limit < 1000 THEN '0'
+--         WHEN p.bet_limit < 2000 THEN '1'
+--         WHEN p.bet_limit < 3000 THEN '2'
+--         WHEN p.bet_limit < 4000 THEN '3'
+--         ELSE '4' END limit_group,
     CASE
-        WHEN p.bet_limit < 1000 THEN '0'
-        WHEN p.bet_limit < 2000 THEN '1'
-        WHEN p.bet_limit < 3000 THEN '2'
-        WHEN p.bet_limit < 4000 THEN '3'
-        ELSE '4' END limit_group,
+        WHEN l.last_odds < 0 THEN '0'
+        WHEN l.last_odds < 150 THEN '100-150'
+        WHEN l.last_odds < 150-200 THEN '150-200'
+        WHEN l.last_odds < 300 THEN '200-300'
+        ELSE '300+' END limit_group,
 --     event_name like outcome||'%' is_home_team,
     round(sum(b.win_amount - b.bet_amount), 2) net_profit,
     cast(round(sum(b.win_amount)/sum(b.bet_amount)*100 - 100, 2) as text) || '%' ROI,
@@ -53,12 +67,12 @@ where b.status = 'SUCCESS'
   and p.bet_limit > 1
   and b.is_winner is not null
   and b.alert_id > 0
-  and e.sport_id = 1
+--   and e.sport_id = 1
 group by
 --     book.name,
     s.name,
-    limit_group,
-    p.market
+    limit_group
+--     p.market
 --     ,is_home_team
 having
     count(1) > 0
@@ -525,7 +539,7 @@ order by 1 desc
 
 select *
 from event
-where name like '%colo %'
+where name like '%Minas%'
 -- where league like '%nba%'
 order by 1 desc
 ;

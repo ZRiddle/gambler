@@ -9,6 +9,7 @@ from utils.config import Config
 
 config = Config("../config.toml").get_config()
 bets = config.get("bet_config", {})
+books = config.get("books", {})
 sports = config.get("sports", {})
 
 DEFAULT_BET_AMOUNT = bets.get("global_min_bet", 12)
@@ -22,21 +23,21 @@ BET_MULT_BY_SPORT_ID = {
     9: sports['baseball'].get('multiplier',1.4),  # Baseball
 }
 BOOK_MULTIPLIER = {
-    1: 1.0,  # Bovada
-    3: 2.1,  # BetOnline
-    4: 1.5,  # Everygame - soft-banned :(
-    5: 0.1,  # Nitro
-    6: 1.0,  # BetWhale
-    7: 2.1,  # SBetting
+    1: books['bovada'].get('multiplier', 1.0),  # Bovada
+    3: books['betonline'].get('multiplier', 2.1),  # BetOnline
+    4: books['everygame'].get('multiplier', 1.5),  # Everygame
+    5: books['nitro'].get('multiplier', 0.3),  # Nitro
+    6: books['betwhale'].get('multiplier', 1.0),  # BetWhale
+    7: books['betonline'].get('multiplier', 2.1),  # BetOnline
 }
 
 MIN_BET_LIMIT_BY_BOOK = {
-    1: 999,  # Bovada
-    3: 450,  # BetOnline
-    4: 450,  # Everygame
-    5: 999,  # Nitro
-    6: 999,  # BetWhale
-    7: 450,  # BetOnline
+    1: books['bovada'].get('min_bet_limit', 100),  # Bovada
+    3: books['betonline'].get('min_bet_limit', 450),  # BetOnline
+    4: books['everygame'].get('min_bet_limit', 450),  # Everygame
+    5: books['nitro'].get('min_bet_limit', 999),  # Nitro
+    6: books['betwhale'].get('min_bet_limit', 999),  # BetWhale
+    7: books['betonline'].get('min_bet_limit', 450),  # BetOnline
 }
 
 GOOD_LEAGUES = [
@@ -139,6 +140,8 @@ def get_bet_amount(line: Line, alert: PodAlert) -> float:
     if alert is not None and alert.bet_limit is not None and alert.bet_limit > 0:
         # Filter out low lift/limits
         # Keep bet at $1 to collect data on outcomes.
+        if alert.bet_limit < 499:
+            return 0.0
         if MIN_BET_LIMIT_BY_BOOK.get(line.book_id, 0) > alert.bet_limit:
             return 1.0
         if alert.bet_limit <= 750 and ev < 0.05:

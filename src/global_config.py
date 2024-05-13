@@ -3,6 +3,15 @@ from utils.config import Config
 from tools import leagues
 
 config = Config("config.toml").get_config()
+# Pod run config
+RE_SCRAPE_MINUTES = 60  # Re-scrape lines every X minutes
+RE_AUTH_MINUTES = 4.5  # Refresh auths every X minutes
+RE_SYNC_MINUTES = 12  # Sync Txns every X minutes
+CLI_PRINT_MINUTES = 2  # Print CLI every X minutes if no new alerts
+CHECK_ALERT_SECONDS = 3  # Check for new alerts every X seconds
+MIN_EVENT_MATCH_SCORE = 3.2  # Min score for an alert to be considered a match
+MIN_PROFIT_PERCENT = 0.0085  # Min profit percent to place a bet
+USE_ML_MODEL = False  # Use the ML model to predict outcomes
 
 
 accounts = config.get("account_config", {})
@@ -64,7 +73,6 @@ class Bovada:
     FETCH_BY_LEAGUE = books['bovada'].get('fetch_by_league', False)
     BET_TIMEOUT = books['bovada'].get('bet_timeout', 20)
     MAX_BET = books['bovada'].get('max_bet', GLOBAL_MAX_BET)
-
 
 class BetOnline:
     SITE_NAME = books['betonline'].get('site_name', 'BetOnline')

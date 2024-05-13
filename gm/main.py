@@ -132,6 +132,8 @@ def bet_stats(
                 print(f"Failed to sync {site}: {e}")
 
     if daily:
+        if n_pages == 1:
+            n_pages = 10
         return stats.print_daily_bet_stats(n_pages)
     return stats.print_bet_stats()
 

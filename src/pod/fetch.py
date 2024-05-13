@@ -19,7 +19,7 @@ import tools.book.everygame.scrape
 import tools.book.sbetting.scrape
 
 _MIN_BET_LIMIT_FOR_RERUN = 1250
-# Run async bet placement for these books
+# TODO: Add config variable here for async bet books
 _ASYNC_BET_BOOKS = ["everygame"]
 
 

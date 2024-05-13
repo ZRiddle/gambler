@@ -11,7 +11,7 @@ from src.db import Line, Bet, PodAlert, Book
 from src.book.nitro import core as nb
 from src.book.nitro.core import logger
 
-MIN_BET_AMOUNT = 2
+MIN_BET_AMOUNT = 3
 
 
 def place_bet(
