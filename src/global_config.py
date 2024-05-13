@@ -9,7 +9,7 @@ CLI_PRINT_MINUTES = 2  # Print CLI every X minutes if no new alerts
 CHECK_ALERT_SECONDS = 3  # Check for new alerts every X seconds
 MIN_EVENT_MATCH_SCORE = 3.2  # Min score for an alert to be considered a match
 MIN_PROFIT_PERCENT = 0.0085  # Min profit percent to place a bet
-USE_ML_MODEL = True  # Use the ML model to predict outcomes
+USE_ML_MODEL = False  # Use the ML model to predict outcomes
 
 GLOBAL_MAX_BET = 555  # Max bet amount
 BETONLINE_MAX_BET = 800  # Max bet for BetOnline and SportsBetting
@@ -43,7 +43,7 @@ PRINT_ALL_EVENTS = False
 class Bovada:
     ACCOUNT_ID = 4
     IS_ACTIVE = True
-    IS_BETTING_ACTIVE = False
+    IS_BETTING_ACTIVE = True
     USE_PROXY = True
     FETCH_BY_LEAGUE = False
     # Multiple bets in a short window gets Bovada accounts banned

@@ -21,13 +21,13 @@ BOOK_MULTIPLIER = {
     1: 1.0,  # Bovada
     3: 2.1,  # BetOnline
     4: 1.5,  # Everygame - soft-banned :(
-    5: 0.1,  # Nitro
+    5: 0.3,  # Nitro
     6: 1.0,  # BetWhale
     7: 2.1,  # SBetting
 }
 
 MIN_BET_LIMIT_BY_BOOK = {
-    1: 999,  # Bovada
+    1: 100,  # Bovada
     3: 450,  # BetOnline
     4: 450,  # Everygame
     5: 999,  # Nitro
@@ -135,6 +135,8 @@ def get_bet_amount(line: Line, alert: PodAlert) -> float:
     if alert is not None and alert.bet_limit is not None and alert.bet_limit > 0:
         # Filter out low lift/limits
         # Keep bet at $1 to collect data on outcomes.
+        if alert.bet_limit < 499:
+            return 0.0
         if MIN_BET_LIMIT_BY_BOOK.get(line.book_id, 0) > alert.bet_limit:
             return 1.0
         if alert.bet_limit <= 750 and ev < 0.05:

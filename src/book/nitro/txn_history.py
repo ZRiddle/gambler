@@ -5,7 +5,7 @@ from typing import Dict
 from sqlalchemy import and_
 
 from src import global_config as conf
-from src.bet.utils import red
+from src.bet.utils import red, yellow
 from src.book.nitro import logger
 from src.book.nitro import core as nb
 from src.db import get_session, Book, Bet
@@ -32,6 +32,7 @@ def update_bets_from_txns(n_pages=1, date_filter: int = 7):
         return
 
     txns = _parse_txns(resp.json())
+    declined_txns = get_declined_txns(date_filter)
 
     update_count = 0
     with get_session() as session:
@@ -44,13 +45,18 @@ def update_bets_from_txns(n_pages=1, date_filter: int = 7):
             )
         ).all()
         for bet in bets_to_update:
-            txn = txns.get(bet.bet_id)
+            txn = txns.get(str(bet.bet_id))
             if not txn:
-                # logger.info(f"Bet {bet.bet_id} not found in txns")
+                txn = declined_txns.get(str(bet.bet_id))
+                if txn:
+                    bet.status = "FAIL"
+                    bet.fail_reason = "Declined"
+                else:
+                    # logger.info(f"Bet {bet.bet_id} not found in txns")
+                    pass
                 continue
-
-            bet.status = "SUCCESS"
             if txn["outcome"] in ["Win", "Lost", "HalfWin"]:
+                bet.status = "SUCCESS"
                 graded_status = "LOSS" if txn["outcome"] == "Lost" else "WIN"
                 # logger.info(f"Updating bet {bet} with outcome {txn['outcome']}")
                 bet.is_winner = txn["outcome"] == "Lost"
@@ -58,15 +64,34 @@ def update_bets_from_txns(n_pages=1, date_filter: int = 7):
                 bet.win_amount = txn["win_amount"]
                 update_count += 1
             elif txn["outcome"] in ["Cancelled", "Push", "Refund", "HalfLose"]:
+                bet.status = "SUCCESS"
                 logger.info(f"Updating bet {bet} with outcome {txn['outcome']}")
                 bet.is_winner = True
                 bet.graded_status = "PUSH"
                 bet.win_amount = txn["win_amount"]
                 update_count += 1
             else:
-                logger.info(f"Bet {bet.bet_id} has unknown outcome: {txn['outcome']}")
+                bet.status = "SUCCESS"
+                logger.info(yellow(f"Bet {bet.bet_id} has unknown outcome: {txn['outcome']}"))
         session.commit()
     logger.info(f"Page  1: {update_count} rows updated")
+
+
+def get_declined_txns(date_filter: int = 7) -> dict:
+    """Get declined transactions."""
+    from_date = (dt.datetime.utcnow() - dt.timedelta(days=date_filter)).strftime("%Y-%m-%d")
+    to_date = (dt.datetime.utcnow() + dt.timedelta(hours=24)).strftime("%Y-%m-%d")
+    url = nb.DECLINED_BETS_URL.format(from_date=from_date, to_date=to_date)
+    scraper = nb.get_scraper(auth=True)
+    scraper.headers["If-Modified-Since"] = (dt.datetime.utcnow() - dt.timedelta(hours=1)).strftime(
+        "%a, %d %b %Y %H:%M:%S GMT"
+    )
+    resp = scraper.get(url)
+    if resp.status_code != 200:
+        logger.error(red(f"Failed to get transaction history: {resp.status_code} - {resp.reason} - {resp.text[:200]}"))
+        return {}
+
+    return _parse_txns(resp.json())
 
 
 def _parse_txns(txns: list) -> Dict[str, dict]:
