@@ -34,7 +34,7 @@ I use this to scrape lines from sportsbooks from a different location to avoid s
 2. Ensure you have Python 3.8+ installed
 3. Copy and update `.env.example` to `.env` file and update configuration values
 4. Install [poetry](https://python-poetry.org/docs/#installation)
-5. Run `poetry install` to install required dependencies. `poertry` will create a virtual environment automatically
+5. Run `poetry install` to install required dependencies. `poetry` will create a virtual environment automatically
 6. To find the binary for `gmbl` run `poetry run which gmbl` and add this to your $PATH variable. 
 7. To see your config for poetry, run `poetry config --list`
 8. Run `gmbl db init` to set up the DB
