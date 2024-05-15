@@ -15,11 +15,11 @@ from selenium.webdriver.support import expected_conditions as EC
 from selenium.webdriver.common.keys import Keys
 from selenium.common.exceptions import ElementClickInterceptedException, TimeoutException
 
-from src.bet.browsers import get_browser
-from src.bet.auth import AuthBackend
-from src.bet import config, logger
-from src.bet.utils import bold, green, red
-from src.bet.proxy_auth_extension.proxy_auth_extension import proxy_is_working
+from tools.bet.browsers import get_browser
+from tools.bet.auth import AuthBackend
+from tools.bet import config, logger
+from tools.bet.utils import bold, green, red
+from tools.bet.proxy_auth_extension.proxy_auth_extension import proxy_is_working
 
 
 def upload_video(filename=None, description='', cookies='', schedule: datetime.datetime = None, username='',

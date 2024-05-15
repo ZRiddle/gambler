@@ -7,13 +7,13 @@ import xmltodict
 
 from sqlalchemy.orm import Session
 
-from src import global_config as conf
-from src.bet.utils import red, cyan
-from src.utils import odds
-from src.db import Line, Bet, PodAlert, Book
-from src.book.bovada import logger
-from src.book.bovada.build_payload import build_payload
-from src.book.bovada import core as bv
+from tools import global_config as conf
+from tools.bet.utils import red, cyan
+from tools.utils import odds
+from tools.db import Line, Bet, PodAlert, Book
+from tools.book.bovada import logger
+from tools.book.bovada.build_payload import build_payload
+from tools.book.bovada import core as bv
 
 _RETRY_ON_ODDS_UPDATE = True
 _LAST_BET_TIME: float = 0.0

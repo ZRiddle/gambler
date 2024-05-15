@@ -1,5 +1,5 @@
 import typer
-from src.report import stats
+from tools.report.stats import print_bet_stats, print_daily_bet_stats
 
 app = typer.Typer()
 
@@ -8,5 +8,5 @@ def stats(daily: bool = typer.Option(False, "--daily", "-d", is_flag=True),
               n_pages: int = typer.Option(1, "--n-pages", "-n")):
     """Generate betting statistics."""
     if daily:
-        return stats.print_daily_bet_stats(n_pages)
-    return stats.print_bet_stats()
+        return print_daily_bet_stats(n_pages)
+    return print_bet_stats()

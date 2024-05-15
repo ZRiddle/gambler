@@ -1,5 +1,5 @@
 import typer
-from src.db.cleanup import find_similar_teams
+from tools.db.cleanup import find_similar_teams
 
 app = typer.Typer()
 

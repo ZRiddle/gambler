@@ -15,8 +15,8 @@ from selenium.webdriver.support.ui import WebDriverWait
 from selenium.webdriver.support import expected_conditions as ec
 from selenium.webdriver.common.by import By
 
-from src.bet import browsers, auth, logger
-from src.bet.utils import red, green, bold
+from tools.bet import browsers, auth, logger
+from tools.bet.utils import red, green, bold
 
 
 txn_history_url = "https://www.betus.com.pa/myhistory/wager-history.aspx"

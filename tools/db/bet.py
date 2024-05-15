@@ -2,8 +2,8 @@ import datetime as dt
 from sqlalchemy import Boolean, Column, DateTime, Integer, Float, ForeignKey, String, and_, or_
 from sqlalchemy.orm import relationship, backref
 
-from src.db import Base, BaseMixin
-from src.db.line import Line
+from tools.db import Base, BaseMixin
+from tools.db.line import Line
 
 
 class Bet(Base, BaseMixin):

@@ -10,16 +10,16 @@ from typing import List, Optional, Dict
 
 from sqlalchemy.orm import Session
 
-from src import leagues, utils, const
-from src import global_config as conf
-from src.bet.utils import red
-from src.book.betonline import logger
-from src.book.betonline import core as bo
-from src.db import get_session, Book, Sport, Event, Line, Team, PodAlert, get_matching_lines
-from src.pod import pod_scraper
-from src.utils import odds
-from src.utils.proxy import get_smart_proxy_dict
-from src.bet.browsers import get_browser, shutdown
+from tools import leagues, utils, const
+from tools import global_config as conf
+from tools.bet.utils import red
+from tools.book.betonline import logger
+from tools.book.betonline import core as bo
+from tools.db import get_session, Book, Sport, Event, Line, Team, PodAlert, get_matching_lines
+from tools.pod import pod_scraper
+from tools.utils import odds
+from tools.utils.proxy import get_smart_proxy_dict
+from tools.bet.browsers import get_browser, shutdown
 
 _USE_PROXY = conf.BetOnline.USE_PROXY
 _USE_BROWSER_PROXY = conf.BetOnline.USE_PROXY

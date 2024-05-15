@@ -8,18 +8,18 @@ from sqlalchemy import exc as sa_exc
 from sqlalchemy import and_, or_
 from sqlalchemy.orm import Session
 
-from src import global_config as conf
-from src.bet.utils import red
-from src.db import get_session, Event, PodAlert, Sport
-from src.pod import maps, fetch
-from src.book.bovada import scrape as bv
-from src.book.betonline import scrape as bo
-from src.book.nitro import scrape as nb
-from src.book.betwhale import scrape as bw
-from src.book.everygame import scrape as eg
-from src.book.sbetting import scrape as sb
+from tools import global_config as conf
+from tools.bet.utils import red
+from tools.db import get_session, Event, PodAlert, Sport
+from tools.pod import maps, fetch
+from tools.book.bovada import scrape as bv
+from tools.book.betonline import scrape as bo
+from tools.book.nitro import scrape as nb
+from tools.book.betwhale import scrape as bw
+from tools.book.everygame import scrape as eg
+from tools.book.sbetting import scrape as sb
 
-from src.match_bet.core import *
+from tools.match_bet.core import *
 
 warnings.simplefilter("ignore", category=sa_exc.SAWarning)
 

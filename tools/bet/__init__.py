@@ -3,23 +3,23 @@ Betting Initialization
 """
 from os.path import abspath, join, dirname
 import logging
+from rich.logging import RichHandler
 
 import toml
 
+FORMAT = '%(asctime)s %(message)s'
+
+
 # Load Config
-src_dir = abspath(dirname(__file__))
-config = toml.load(join(src_dir, 'config.toml'))
+tools_dir = abspath(dirname(__file__))
+config = toml.load(join(tools_dir, 'config.toml'))
 
 # Setup Logging
-logger = logging.getLogger(__name__)
-logger.setLevel(logging.DEBUG)
-
-formatter = logging.Formatter(
-    '%(asctime)s %(message)s',
-    datefmt='[%H:%M:%S]'
+logging.basicConfig(
+    level=logging.DEBUG,
+    format=FORMAT,
+    datefmt='[%H:%M:%S]',
+    handlers=[RichHandler(rich_tracebacks=True), logging.StreamHandler()]
 )
+logger = logging.getLogger(__name__)
 
-stream_handler = logging.StreamHandler()
-stream_handler.setLevel(logging.DEBUG)
-stream_handler.setFormatter(formatter)
-logger.addHandler(stream_handler)

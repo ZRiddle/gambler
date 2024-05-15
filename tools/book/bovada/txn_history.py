@@ -6,12 +6,12 @@ from typing import Optional, Dict, List
 import grequests
 import requests
 
-from src import utils, leagues, const
-from src import global_config as conf
-from src.bet.utils import yellow, green
-from src.book.bovada import logger
-from src.book.bovada import core as bv
-from src.db import get_session, Book, Bet
+from tools import utils, leagues, const
+from tools import global_config as conf
+from tools.bet.utils import yellow, green
+from tools.book.bovada import logger
+from tools.book.bovada import core as bv
+from tools.db import get_session, Book, Bet
 
 _ALLOW_PARTIAL_MATCH = False
 _ADD_MISSING_BETS = False  # Add missing bets to db

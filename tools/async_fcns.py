@@ -3,8 +3,8 @@ import sys
 from subprocess import Popen
 from typing import Optional, List
 
-from src.book.betonline import core as bo
-from src.book.sbetting import core as sb
+from tools.book.betonline import core as bo
+from tools.book.sbetting import core as sb
 
 
 def scrape(sitename: str, all_sports: bool = False):

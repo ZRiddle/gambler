@@ -2,7 +2,7 @@ import datetime as dt
 from sqlalchemy import Boolean, DateTime, Column, Integer, String, ForeignKey
 from sqlalchemy.orm import relationship, backref
 
-from src.db import Base, BaseMixin
+from tools.db import Base, BaseMixin
 
 
 class Line(Base, BaseMixin):

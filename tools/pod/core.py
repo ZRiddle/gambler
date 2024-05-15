@@ -1,4 +1,5 @@
-"""Module for using Pinnacle Odds Dropper.
+"""
+Module for using Pinnacle Odds Dropper.
 
 pinnacleoddsdropper.com/terminal
 """
@@ -12,11 +13,11 @@ import grequests
 import cloudscraper
 import requests
 
-from src import global_config as conf
-from src import leagues, const, utils
-from src.bet.utils import red
-from src.utils import odds
-from src.db.pod_alert import PodAlert, get_period
+from tools import global_config as conf
+from tools import leagues, const, utils
+from tools.bet.utils import red
+from tools.utils import odds
+from tools.db.pod_alert import PodAlert, get_period
 
 USER_ID = os.environ.get("POD_USER_ID")
 ALERT_URL = "https://pod-dolphin.fly.dev/alerts/{user_id}"
@@ -442,7 +443,7 @@ pod_scraper = PodScraper()
 
 
 if __name__ == "__main__":
-    from src.db import get_session
+    from tools.db import get_session
     scraper = PodScraper()
     # Get most recent alert and lookup event data
     with get_session() as session:

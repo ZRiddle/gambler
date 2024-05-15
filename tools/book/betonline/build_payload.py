@@ -1,9 +1,9 @@
-from src import const
-from src.bet.utils import yellow
-from src.db import Line
-from src import global_config as conf
+from tools import const
+from tools.bet.utils import yellow
+from tools.db import Line
+from tools import global_config as conf
 
-from src.book.betonline import logger
+from tools.book.betonline import logger
 
 """
 Goes the distance

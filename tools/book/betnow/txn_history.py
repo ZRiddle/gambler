@@ -7,9 +7,9 @@ import bs4
 import requests
 
 from sqlalchemy import and_
-from src.book.betnow import logger
-from src.book.betnow import core as bn
-from src.db import get_session, Book, Bet
+from tools.book.betnow import logger
+from tools.book.betnow import core as bn
+from tools.db import get_session, Book, Bet
 
 
 TXN_HISTORY_URL = "https://sports.everygame.eu/en/History/SportsBets?page={page_num}&loadPartial=true&from={start_date}&to={end_date}&pending=false&url=%2Fen%2FHistory%2FSportsBets"

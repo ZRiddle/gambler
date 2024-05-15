@@ -1,6 +1,6 @@
 """Proxy."""
 import os
-from src import global_config as conf
+from tools import global_config as conf
 
 _SMART_PROXY_URL = 'https://ip.smartproxy.com/json'
 _USERNAME = os.environ.get('SMART_PROXY_USERNAME')

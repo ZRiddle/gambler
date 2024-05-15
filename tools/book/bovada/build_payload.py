@@ -1,4 +1,4 @@
-from src.db import Line
+from tools.db import Line
 
 
 def build_payload(line: Line, amount: float) -> dict:

@@ -1,5 +1,5 @@
 import typer
-from src import db
+from tools import db
 
 app = typer.Typer()
 

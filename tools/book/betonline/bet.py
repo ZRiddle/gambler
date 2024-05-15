@@ -5,13 +5,13 @@ import requests
 
 from sqlalchemy.orm import Session
 
-from src import global_config as conf
-from src.bet.utils import red, cyan
-from src.utils import odds
-from src.db import Line, Bet, PodAlert, Book
-from src.book.betonline import logger
-from src.book.betonline.build_payload import build_payload, build_addline_payload
-from src.book.betonline import core as bo
+from tools import global_config as conf
+from tools.bet.utils import red, cyan
+from tools.utils import odds
+from tools.db import Line, Bet, PodAlert, Book
+from tools.book.betonline import logger
+from tools.book.betonline.build_payload import build_payload, build_addline_payload
+from tools.book.betonline import core as bo
 
 _RETRY_ON_ODDS_UPDATE = True
 

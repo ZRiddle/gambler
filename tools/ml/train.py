@@ -7,8 +7,8 @@ from sklearn.pipeline import Pipeline
 from joblib import dump
 import xgboost as xgb
 
-from src.db import *
-from src.utils import odds
+from tools.db import *
+from tools.utils import odds
 
 
 TRAIN_PERC = 0.70
@@ -386,7 +386,7 @@ def main():
 
     pipeline.fit(df_raw.drop([TARGET_COL], axis=1), df_raw[TARGET_COL])
 
-    dump(pipeline, 'src/ml/model.joblib')
+    dump(pipeline, 'tools/ml/model.joblib')
     print(f"Model saved to model.joblib")
 
 

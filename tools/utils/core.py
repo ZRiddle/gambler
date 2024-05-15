@@ -2,14 +2,14 @@ import json
 import os
 import re
 from typing import Union
-
+import requests
 from unidecode import unidecode
 
-from src import leagues
-from src import const
-from src.bet import logger
-from src.bet.utils import yellow
-from src.utils import MARKET_MAP, MATCHES_TO_REMOVE, NAME_MAP, SPECIAL_TEAM_MAP, LEAGUE_NAME_MAP
+from tools import leagues
+from tools import const
+from tools.bet import logger
+from tools.bet.utils import yellow
+from tools.utils import MARKET_MAP, MATCHES_TO_REMOVE, NAME_MAP, SPECIAL_TEAM_MAP, LEAGUE_NAME_MAP
 
 _HOME = os.path.expanduser("~")
 _DOWNLOADS = os.path.join(_HOME, "Downloads/")
@@ -695,3 +695,8 @@ def build_js_request(url, headers: dict, payload: dict) -> str:
     jsrequest += f"xhr.send('{param_str}');\n"
     jsrequest += "return xhr.response;"
     return jsrequest
+
+
+def send_post_request(url, headers: dict, payload: dict) -> str:
+    response = requests.post(url, headers=headers, json=payload)
+    return response.text

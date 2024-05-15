@@ -8,8 +8,8 @@ import cloudscraper
 import requests
 import cachetools.func
 
-from src import global_config as conf
-from src.bet.utils import red
+from tools import global_config as conf
+from tools.bet.utils import red
 
 # Setup Logging
 logger = logging.getLogger(__name__)

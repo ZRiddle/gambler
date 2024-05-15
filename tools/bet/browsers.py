@@ -4,8 +4,8 @@ from selenium_profiles.webdriver import Chrome
 from selenium_profiles.profiles import profiles
 from seleniumwire.webdriver import ChromeOptions
 
-from src.bet import config
-from src.utils.proxy import get_smart_proxy_url
+from tools.bet import config
+from tools.utils.proxy import get_smart_proxy_url
 
 _DRIVER: Chrome = None
 

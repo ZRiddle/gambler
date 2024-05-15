@@ -3,19 +3,19 @@ import json
 import os
 import sqlalchemy as sqla
 
-from src import global_config as conf
-from src.book.nitro.core import get_mbtc_price
-from src.bet.utils import bold, green, red
-from src.db import get_session, Bet
-from src.pod import maps
-from src.report import logger
+from tools import global_config as conf
+from tools.book.nitro.core import get_mbtc_price
+from tools.bet.utils import bold, green, red
+from tools.db import get_session, Bet
+from tools.pod import maps
+from tools.report import logger
 
 from rich import logging
-from rich.table import Table, Column, Row
+from rich.table import Table
 from rich.console import Console
 
 
-PROFIT_HISTORY_FILE = "profit_history.json"
+PROFIT_HISTORY_FILE = "../../data/profit_history.json"
 
 
 DAILY_QUERY = """
@@ -92,15 +92,26 @@ def get_book_balance(
     return fcn(return_rollover_amount=return_rollover_amount, account_id=account_id)
 
 def bet_table() -> Table:
-    tbl = Table(
-        title=
+    table = Table(
+        title="Bet Stats",
         show_header=True,
         header_style="bold magenta"
     )
-    cols = Columns(
-        "Book", "Bets", "Risked", "Profit", "EV", "Open", "Risked",
-        "RollOver", "NetDep", "Balance", "Free", "Profit"
-    )
+    table.add_column("Book", style="dim", width=12)
+    table.add_column("Bets", style="dim", width=5)
+    table.add_column("Risked", style="dim", width=10)
+    table.add_column("Profit", style="dim", width=10)
+    table.add_column("EV", style="dim", width=10)
+    table.add_column("Open", style="dim", width=5)
+    table.add_column("Risked", style="dim", width=10)
+    table.add_column("RollOver", style="dim", width=10)
+    table.add_column("NetDep", style="dim", width=10)
+    table.add_column("Balance", style="dim", width=10)
+    table.add_column("Free", style="dim", width=10)
+    table.add_column("Profit", style="dim", width=10)
+
+    table.add_row("BetNow", "12", "$1,000", "$100", "10%", "2", "$200", "$100", "$1,000", "$100", "$100")
+    return table
 
 
 def print_bet_stats():
@@ -110,10 +121,23 @@ def print_bet_stats():
     profit_history = load_profit_history()
     with get_session() as session:
         sep = "≡"*100
-        header = (
-            "Book        ‖ Bets    Risked    Profit    EV  "
-            "‖ Open  Risked ‖ RollOvr NetDep   Bal    Free   Profit"#   ROI"
+        table = Table(
+            title="Bet Stats",
+            show_header=True,
+            header_style="bold magenta"
         )
+        table.add_column("Book", style="dim", width=12)
+        table.add_column("Bets", style="dim", width=5)
+        table.add_column("Risked", style="dim", width=10)
+        table.add_column("Profit", style="dim", width=10)
+        table.add_column("EV", style="dim", width=10)
+        table.add_column("Open", style="dim", width=5)
+        table.add_column("Risked", style="dim", width=10)
+        table.add_column("RollOver", style="dim", width=10)
+        table.add_column("NetDep", style="dim", width=10)
+        table.add_column("Balance", style="dim", width=10)
+        table.add_column("Free", style="dim", width=10)
+        table.add_column("Profit", style="dim", width=10)
         # TODO - change back to total_deposits
         #  and add on withdraws for profit calc
         net_deposit = (
@@ -128,9 +152,7 @@ def print_bet_stats():
 
         bets = Bet.get_scored_bets(session)
         open_bets = Bet.get_open_bets(session)
-        logger.info(sep)
-        logger.info(header)
-        logger.info(sep)
+
         all_books = set(b.book_id for b in bets)
         if conf.Nitro.IS_ACTIVE:
             all_books.add(5)
@@ -208,46 +230,24 @@ def print_bet_stats():
                 total_rollover += rollover_amount
                 total_free += free_balance
 
-                logger.info(
-                    f"{book_acc_name:<12}‖ "
-                    f"{n_bets:5,.0f}  "
-                    f"{dollar_str(risked, 5)}  "
-                    f" {dollar_str(won - risked,5)} "
-                    f"{(won - risked) / (risked+1):6.1%} ‖ "
-                    f"{n_open_bets:3,.0f}  "
-                    f"{dollar_str(open_risked, 5)} ‖"
-                    f"{dollar_str(rollover_amount, 5)} "
-                    f"{dollar_str(deposits - withdraws)} "
-                    f"{dollar_str(free_balance + open_risked, 5)} "
-                    f"{dollar_str(free_balance, 5)} "
-                    f"{dollar_str(profit - deposits + withdraws, 5)}  "
-                    # f"{((profit + withdraws) / initial_deposit) - 1:5.0%}"
-                )
+                table.add_row(f"{book_acc_name:<12}", f"{n_bets:5,.0f}", dollar_str(risked, 5), dollar_str(won - risked,5), 
+                                f"{(won - risked) / (risked+1):6.1%}", f"{n_open_bets:3,.0f}", dollar_str(open_risked, 5),
+                                dollar_str(rollover_amount, 5), dollar_str(deposits - withdraws), dollar_str(free_balance + open_risked, 5),
+                                dollar_str(free_balance, 5), dollar_str(profit - deposits + withdraws, 5))
         n_bets = len(bets)
         risked = sum(b.bet_amount for b in bets)
         won = sum(b.win_amount for b in bets)
         n_open_bets = len(open_bets)
         open_risked = sum(b.bet_amount for b in open_bets)
-        logger.info(sep)
-        logger.info(bold(green(
-            f"{'Overall':<12}‖ "
-            f"{n_bets:5,.0f}  "
-            f"{dollar_str(risked, 5)}   "
-            f"{dollar_str(won - risked, 5)} "  # Profit
-            f"{(won - risked)/risked:6.1%} ‖ "
-            f"{n_open_bets:3,.0f}  "  # Open count
-            f"{dollar_str(open_risked, 5)} ‖"  # Open Risked
-            f"{dollar_str(total_rollover, 5)} "  # Rollover
-            f"{dollar_str(net_deposit - net_withdraw)} "  # Deps
-            f"{dollar_str(total_balance, 5)} "  # Bal
-            f"{dollar_str(total_free, 5)} "  # Free Bal
-            f"{dollar_str(total_balance - net_deposit + net_withdraw, 5)}  "  # Profit
-            #f"{((total_balance + net_withdraw) / conf.INITIAL_DEPOSIT) - 1:5.0%}"
-        )))
+        table.add_row("Overall", f"{n_bets:5,.0f}", dollar_str(risked, 5), dollar_str(won - risked, 5),
+                        f"{(won - risked) / (risked+1):6.1%}", f"{n_open_bets:3,.0f}", dollar_str(open_risked, 5),
+                        dollar_str(total_rollover, 5), dollar_str(net_deposit - net_withdraw),
+                        dollar_str(total_balance, 5), dollar_str(total_free, 5), dollar_str(total_balance - net_deposit + net_withdraw, 5))
+        console = Console()
+        console.print(table, markup=True)
         profit_history[dt.datetime.utcnow().isoformat()[:10]] = round(total_balance - net_deposit + net_withdraw, 2)
         save_profit_history(profit_history)
-        logger.info(sep)
-
+        
 
 def print_daily_bet_stats(last_n_days: int = 10):
     sep = "≡"*78

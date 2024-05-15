@@ -8,39 +8,40 @@ check_alert_seconds = 3
 min_event_match_score = 3.2
 min_profit_percent = 0.0085
 
-
 [bet_config]
-default_bet_amount = 21
-global_max_bet = 76
-betonline_max_bet = 76
+global_min_bet = 12
+global_max_bet = 64
+good_league_multiplier = 1.3
 
-
-[scraping]
+[scrape_config]
 max_event_start_offset_hours = 72
 cache_ttl = 20
 cache_ttl_short = 10
 cache_max_size = 1024
-
-[proxy]
-is_active = false
-
 
 [debug]
 allow_partial_value_match = false
 print_all_lines = false
 print_all_events = false
 
-[account_settings]
+[account_config]
 account_id = 4
 is_active = false
 is_betting_active = true
 use_proxy = true
+proxy_is_active = true
 fetch_by_league = false
 bet_timeout = 20
 max_bet = 76
 
+[books]
+async_bet_books = ["everygame"]
+payments_path = "data/payments.json"
+profit_history_path = "data/profit_history.json"
+
 [books.bovada]
 id = 1
+site_name = "Bovada"
 account_id = 3
 is_active = false
 is_betting_active = true
@@ -50,15 +51,50 @@ bet_timeout = 20
 max_bet = 76
 bet_limit = 999
 multiplier = 1.0
+bad_league_matches = []
 
 [books.betus]
 id = 2
+site_name = "BetUS"
 is_active = false
 is_betting_active = false
 use_proxy = false
 max_bet = 76
 bet_limit = 450
 multiplier = 1.0
+bad_league_matches = [
+  "awards",
+  "conferences",
+  "divisions",
+  "draft",
+  "props",
+  "stanley cup",
+  "futures",
+  "series prices",
+  "playoff series",
+  "conferences",
+  "championship",
+  "heisman trophy",
+  "nba championship",
+  "nba play in tournament",
+  "ncaaf championship",
+  "ncaam championship",
+  "ncaaw championship",
+  "outrights",
+  "props",
+  "season points",
+  "specials",
+  "stanley cup",
+  "mlb odds",
+  "world series",
+  "super bowl",
+  "regular season wins",
+  "grey cup",
+  "pennants",
+  "alternatives",
+  "series",
+  "heisman trophy",
+]
 
 
 [books.bovada.login]
@@ -74,6 +110,7 @@ alert_user_if_failed = true
 
 [books.betonline]
 id = 3
+site_name = "BetOnline"
 is_active = false
 is_betting_active = true
 use_proxy = true
@@ -81,6 +118,22 @@ use_free_play = false
 max_bet = 76
 bet_limit = 999
 multiplier = 2.1
+bad_league_matches = [
+  "props",
+  "divisions",
+  "conferences",
+  "draft",
+  "specials",
+  "outrights",
+  "futures",
+  "mlb series",
+  "nhl 3 way",
+  "adj run line",
+  "alt run line",
+  "r+h+e",
+  "nhl series",
+  "nba series",
+]
 
 [books.betonline.login]
 main_page = "https://www.betonline.eu/"
@@ -94,33 +147,51 @@ cookie_of_interest = "KEYCLOAK_IDENTITY"
 
 [books.everygame]
 id = 4
+site_name = "EveryGame"
 is_active = false
 is_betting_active = true
 use_proxy = true
 max_bet = 76
 bet_limit = 450
 multiplier = 1.5
+bad_league_matches = [
+  "props",
+  "divisions",
+  "conferences",
+  "specials",
+  "outrights",
+  "mlb series",
+  "series betting",
+  "series prices",
+  "nfl futures",
+  "draft",
+  "player awards",
+  "wager and win",
+]
 
 [books.everygame.login]
 main_page = "https://everygame.eu/"
 login_page = "https://everygame.eu/"
 title_contains = "e"
-username_field = "usernameInput"      # ID
-password_field = "passwordInput"      # ID
+username_field = "usernameInput"
+password_field = "passwordInput"
 login_button = "loginpostbutton"
 cookie_of_interest = ".ASPXFORMSAUTH"
 
 [books.nitro]
 id = 5
+site_name = "Nitro"
 is_active = false
 is_betting_active = false
 use_proxy = false
 max_bet = 76
 bet_limit = 450
 multiplier = 0.1
+bad_league_matches = []
 
 [books.betwhale]
 id = 6
+site_name = "BetWhale"
 is_active = false
 is_betting_active = true
 use_proxy = true
@@ -128,6 +199,7 @@ frax_max = 1.0
 max_bet = 76
 bet_limit = 999
 multiplier = 1.0
+bad_league_matches = []
 
 [books.betwhale.login]
 main_page = "https://betwhale.ag/"
@@ -140,6 +212,7 @@ cookie_of_interest = ".ASPXAUTH"
 
 [books.sbetting]
 id = 7
+site_name = "SBetting"
 is_active = false
 is_betting_active = true
 use_proxy = true
@@ -147,51 +220,92 @@ use_free_play = false
 max_bet = 76
 bet_limit = 999
 multiplier = 2.1
+bad_league_matches = [
+  "props",
+  "divisions",
+  "conferences",
+  "draft",
+  "specials",
+  "outrights",
+  "futures",
+  "mlb series",
+  "nhl 3 way",
+  "adj run line",
+  "alt run line",
+  "r+h+e",
+  "nhl series",
+  "nba series",
+]
+
 
 [books.betnow]
 id = 8
+site_name = "BetNow"
 is_active = false
 is_betting_active = false
 use_proxy = false
 max_bet = 76
 bet_limit = 450
 multiplier = 1.0
+bad_league_matches = [
+  "props",
+  "divisions",
+  "conferences",
+  "team totals",
+  "us politics",
+  "nascar",
+  "specials",
+  "outrights",
+  "mlb series",
+  "mlb winning margin",
+]
 
+[sports]
+AUSSIE_RULES = "AUSSIE RULES"
+BADMINTON = "BADMINTON"
+BASEBALL = "BASEBALL"
+BASKETBALL = "BASKETBALL"
+BOXING = "BOXING"
+BOWLING = "BOWLING"
+CRICKET = "CRICKET"
+DARTS = "DARTS"
+ESPORTS = "ESPORTS"
+FLOORBALL = "FLOORBALL"
+FOOTBALL = "FOOTBALL"
+FUTSAL = "FUTSAL"
+GOLF = "GOLF"
+HANDBALL = "HANDBALL"
+HOCKEY = "HOCKEY"
+HORSE_RACING = "HORSE RACING"
+MMA = "MMA"
+NASCAR = "NASCAR"
+POLITICS = "POLITICS"
+RUGBY_UNION = "RUGBY UNION"
+SOCCER = "SOCCER"
+SNOOKER = "SNOOKER"
+SUMO = "SUMO"
+TENNIS = "TENNIS"
+TABLE_TENNIS = "TABLE TENNIS"
+VOLLEYBALL = "VOLLEYBALL"
+OTHER = "OTHER"
 
-[sports.min_bet_limit]
-soccer = 1000
-tennis = 1000
-basketball = 750
-hockey = 500
-volleyball = 500
-handball = 300
-football = 750
-mma = 750
-baseball = 750
-
-[sports.multipliers]
-soccer = 1.0
-tennis = 1.0
-basketball = 1.1
-hockey = 0.5
-volleyball = 0.9
-handball = 1.0
-football = 1.0
-mma = 1.0
-baseball = 1.4
-
-[sports.market]
-
-
-[sports.good_leagues]
-baseball = [
+[sports.baseball]
+sport = "BASEBALL"
+min_bet_limit = 750
+multiplier = 1.4
+good_leagues = [
   "MLB",
   "MLB Spring Training",
   "KBO",
   "Japan Pro Baseball",
   "South Korea KBO League",
 ]
-basketball = [
+
+[sports.basketball]
+sport = "BASKETBALL"
+min_bet_limit = 750
+multiplier = 1.1
+good_leagues = [
   "Japan B League",
   "KBL",
   "NBA",
@@ -203,9 +317,48 @@ basketball = [
   "PBA Philippine Cup",
   "TBL2",
 ]
-hockey = ["NHL"]
-tennis = ["Sarasota"]
-soccer = [
+
+[sports.tennis]
+sport = "TENNIS"
+min_bet_limit = 1000
+multiplier = 1.0
+good_leagues = ["Sarasota"]
+
+[sports.hockey]
+sport = "HOCKEY"
+min_bet_limit = 500
+multiplier = 0.5
+good_leagues = ["NHL"]
+
+[sports.volleyball]
+sport = "VOLLEYBALL"
+min_bet_limit = 500
+multiplier = 0.9
+good_leagues = []
+
+[sports.handball]
+sport = "HANDBALL"
+min_bet_limit = 300
+multiplier = 1.0
+good_leagues = []
+
+[sports.football]
+sport = "FOOTBALL"
+min_bet_limit = 750
+multiplier = 1.0
+good_leagues = []
+
+[sports.mma]
+sport = "MMA"
+min_bet_limit = 750
+multiplier = 1.0
+good_leagues = []
+
+[sports.soccer]
+sport = "SOCCER"
+min_bet_limit = 1000
+multiplier = 1.0
+good_leagues = [
   "Italy Serie A",
   "Italy Serie B",
   "Dutch Eredivisie",

@@ -34,10 +34,10 @@ from typing import List
 from sqlalchemy import Column, DateTime, Integer, String, Float, ForeignKey, text
 from sqlalchemy.orm import relationship, backref
 
-from src.bet.utils import red, yellow
-from src.db import Base, BaseMixin, Sport
-from src import leagues, utils, const
-from src.utils import odds
+from tools.bet.utils import red, yellow
+from tools.db import Base, BaseMixin, Sport
+from tools import leagues, utils, const
+from tools.utils import odds
 
 _BET_LIMIT_QRY = """
 with t1 as (

@@ -2,9 +2,9 @@ import os
 import logging
 import requests
 
-from src.bet import auth, browsers
-from src import leagues
-from src.bet.utils import red
+from tools.bet import auth, browsers
+from tools import leagues
+from tools.bet.utils import red
 
 # Setup Logging
 logger = logging.getLogger(__name__)

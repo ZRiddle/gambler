@@ -7,9 +7,9 @@ import bs4
 import requests
 
 from sqlalchemy import and_
-from src.book.betus import logger
-from src.book.betus import core as bu
-from src.db import get_session, Book, Bet
+from tools.book.betus import logger
+from tools.book.betus import core as bu
+from tools.db import get_session, Book, Bet
 
 
 TXN_HISTORY_URL = ""

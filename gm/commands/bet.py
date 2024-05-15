@@ -1,5 +1,7 @@
 import typer
-from src.pod import fetch as pod
+from logging import getLogger
+
+from tools.pod import fetch as pod
 
 app = typer.Typer()
 

@@ -1,5 +1,5 @@
 import pandas as pd
-from src.ml.train import _dedup_data
+from tools.ml.train import _dedup_data
 
 
 def test_dedup_data():

@@ -1,16 +1,16 @@
 """Module to compute bet amount."""
-from src import global_config as conf
-from src.const import Market
-from src.db import Line, PodAlert
-from src.ml import predict as ml_predict
-from src.ml.core import logger as ml_logger
-from src.utils import odds
+from tools import global_config as conf
+from tools.const import Market
+from tools.db import Line, PodAlert
+from tools.ml import predict as ml_predict
+from tools.ml.core import logger as ml_logger
+from tools.utils import odds
+from utils.load_config import bets, sports
 
-
-DEFAULT_BET_AMOUNT = 21
-GOOD_LEAGUE_MULTIPLIER = 1.3
+DEFAULT_BET_AMOUNT = bets.get("global_min_bet", 12)
+GOOD_LEAGUE_MULTIPLIER = bets.get("good_league_multiplier", 1.3)
 BET_MULT_BY_SPORT_ID = {
-    1: 1.0,  # Soccer
+    1: sports['soccer'].get('multiplier'),  # Soccer
     2: 1.0,  # Tennis
     3: 1.1,  # Basketball
     4: 0.5,  # Hockey

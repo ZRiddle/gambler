@@ -4,18 +4,18 @@ import os
 import shutil
 from typing import List
 
-from src.utils import odds
-from src.bet.utils import green, yellow, magenta
-from src.db.core import *
+from tools.utils import odds
+from tools.bet.utils import green, yellow, magenta
+from tools.db.core import *
 
-from src.db.bet import Bet
-from src.db.book import Book
-from src.db.event import Event
-from src.db.line import Line
-from src.db.sport import Sport
-from src.db.team import Team
-from src.db.pod_alert import PodAlert
-from src import global_config as conf
+from tools.db.bet import Bet
+from tools.db.book import Book
+from tools.db.event import Event
+from tools.db.line import Line
+from tools.db.sport import Sport
+from tools.db.team import Team
+from tools.db.pod_alert import PodAlert
+from tools import global_config as conf
 
 _LINE_NAME_LEN = 15
 

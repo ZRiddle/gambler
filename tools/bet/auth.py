@@ -8,9 +8,9 @@ from selenium.webdriver.common.by import By
 from selenium.webdriver.support.ui import WebDriverWait
 from selenium.webdriver.support import expected_conditions as EC
 
-from src.bet import config, logger
-from src.bet.browsers import get_browser
-from src.bet.utils import green, red
+from tools.bet import config, logger
+from tools.bet.browsers import get_browser
+from tools.bet.utils import green, red
 
 
 class AuthBackend:
