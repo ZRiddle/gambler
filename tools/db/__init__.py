@@ -213,9 +213,9 @@ def _init_auth_token_files():
 
 
 def _init_payment_file():
-    if not os.path.exists("payments.json"):
+    if not os.path.exists("data/payments.json"):
         print("Creating 'payments.json' from template.")
-        shutil.copy("payments.template.json", "payments.json")
+        shutil.copy("payments.template.json", "data/payments.json")
 
 
 def _init_pod_auth_file():

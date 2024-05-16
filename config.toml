@@ -36,8 +36,8 @@ max_bet = 76
 
 [books]
 async_bet_books = ["everygame"]
-payments_path = "data/payments.json"
-profit_history_path = "data/profit_history.json"
+payments_path = "/data/payments.json"
+profit_history_path = "/data/profit_history.json"
 
 [books.bovada]
 id = 1
