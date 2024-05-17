@@ -18,6 +18,10 @@ from src.pod import fetch as pod
 from src.pod import logger as pod_logger
 from src.pod import maps
 
+if conf.USE_ML_MODEL:
+    # TODO - Fix this so I don't need to import it...
+    from src.ml.train import DataPreprocessor, custom_objective_top_perc_bets
+
 
 @click.group("main")
 def main():
@@ -205,6 +209,8 @@ def bet_stats(
                 print(f"Failed to sync {site}: {e}")
 
     if daily:
+        if n_pages == 1:
+            n_pages = 10
         return stats.print_daily_bet_stats(n_pages)
     return stats.print_bet_stats()
 

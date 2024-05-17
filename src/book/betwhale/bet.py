@@ -72,8 +72,6 @@ def place_bet(
     response = scraper.post(
         bw.BETSLIP_URL,
         json=build_bet_payload(line, amount),
-        cookies=bw.get_cookies_with_auth(),
-        headers=bw.HEADERS,
     )
 
     session.add(new_bet)
@@ -81,9 +79,9 @@ def place_bet(
     logger.info(f"Placing bet {new_bet} with amount {amount}")
 
     if response.status_code != 200:
-        logger.error(red(f"Failed to place bet: {response.status_code} - {response.text}"))
+        logger.error(red(f"Failed to place bet: {response.status_code} - {response.text[:30]}"))
         new_bet.status = "FAIL"
-        new_bet.fail_reason = f"{response.status_code} - {response.text}"
+        new_bet.fail_reason = f"{response.status_code} - {response.text[:30]}"
         session.commit()
         return new_bet
 
@@ -136,8 +134,6 @@ def get_max_bet_amount(line: Line, scraper=None) -> float:
     resp = scraper.post(
         bw.MAX_BET_URL,
         json=build_bet_payload(line, 0),
-        cookies=bw.get_cookies_with_auth(),
-        # headers=bw.HEADERS,
     )
     if resp.status_code != 200:
         logger.error(f"Failed to get max bet amount: {resp.status_code} - {resp.text}")

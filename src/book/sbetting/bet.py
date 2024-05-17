@@ -172,7 +172,7 @@ def get_max_bet_amount(line: Line) -> float:
     }
     """
     default_max_bet = 100.0
-    current_balance = bo.get_balance()
+    current_balance = bo.get_balance() * 0.8
     payload = build_payload(line, 0)
     scraper = bo.get_scraper(auth=True)
     resp = scraper.post(bo.BETSLIP_MAX_URL, json=payload)

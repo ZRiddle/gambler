@@ -496,6 +496,8 @@ MARKET_MAP: Dict[str, str] = {
     "to record 5+ assists": "",
     "bowler milestones": "",
     "player of the match": "",
+    "top points scorer": "",
+    "player fouls ": "",
     "1st wicket - method of dismissal": "",
     "highest opening partnership": "",
     "highest 1st over total": "",

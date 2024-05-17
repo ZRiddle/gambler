@@ -11,7 +11,7 @@ from src.db import Line, Bet, PodAlert, Book
 from src.book.nitro import core as nb
 from src.book.nitro.core import logger
 
-MIN_BET_AMOUNT = 2
+MIN_BET_AMOUNT = 3
 
 
 def place_bet(
@@ -73,9 +73,9 @@ def place_bet(
     logger.info(f"Placing bet {new_bet} with amount {amount}")
 
     if response.status_code != 200:
-        logger.error(red(f"Failed to place bet: {response.status_code} - {response.text}"))
+        logger.error(red(f"Failed to place bet: {response.status_code} - {response.text[:30]}"))
         new_bet.status = "FAIL"
-        new_bet.fail_reason = f"{response.status_code} - {response.text}"
+        new_bet.fail_reason = f"{response.status_code} - {response.text[:30]}"
         session.commit()
         return new_bet
 

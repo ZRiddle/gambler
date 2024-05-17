@@ -43,7 +43,7 @@ PRINT_ALL_EVENTS = False
 class Bovada:
     ACCOUNT_ID = 4
     IS_ACTIVE = True
-    IS_BETTING_ACTIVE = False
+    IS_BETTING_ACTIVE = True
     USE_PROXY = True
     FETCH_BY_LEAGUE = False
     # Multiple bets in a short window gets Bovada accounts banned
@@ -64,24 +64,24 @@ class SBetting:
     USE_FREE_PLAY = False
     MAX_BET = BETONLINE_MAX_BET
 
-class BetWhale:
-    IS_ACTIVE = True
-    IS_BETTING_ACTIVE = True
-    USE_PROXY = True
-    FRAC_MAX = 1.0
-    MAX_BET = GLOBAL_MAX_BET
-
 class EveryGame:
     IS_ACTIVE = True
     IS_BETTING_ACTIVE = True
     USE_PROXY = True
     MAX_BET = GLOBAL_MAX_BET
 
+class BetWhale:
+    IS_ACTIVE = True
+    IS_BETTING_ACTIVE = True
+    USE_PROXY = True
+    FRAC_MAX = 1.0
+    MAX_BET = 400
+
 class Nitro:
     IS_ACTIVE = True
     IS_BETTING_ACTIVE = True
     USE_PROXY = False
-    MAX_BET = GLOBAL_MAX_BET
+    MAX_BET = 50
 
 
 # --------- Not Implemented ---------

@@ -112,13 +112,18 @@ def get_auth_data() -> dict:
 
 def get_cookies_with_auth() -> dict:
     """Get cookies for API."""
-    data = get_auth_data()
-    return {
-        ".ASPXAUTH": data[".ASPXAUTH"],
-        "ASP.NET_SessionId": data["ASP.NET_SessionId"],
-        "_device_type": "mobile",
-        # "twk_uuid_64df480594cf5d49dc6b2352": data["twk_uuid_64df480594cf5d49dc6b2352"],
-    }
+    data = {k: v for k, v in get_auth_data().items()}
+    data["_device_type"] = "mobile"
+    data["activeLocale"] = "en"
+    data["SERVERID"] = "N1"
+    data["activeAccountRole"] = "MAIN"
+    data["language"] = "en-US"
+    data["viewformat"] = "american"
+    data["oddformat"] = "american"
+    data["search"] = ""
+    data["oddschangepolicy"] = "1"
+    data["timezone"] = "-6"
+    return data
 
 
 def get_balance(
