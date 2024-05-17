@@ -33,6 +33,7 @@ GAME_URL = "https://ultraplay.nitrobetting.eu/api/bettingfeed/alternative/market
 SINGLE_EVENT_URL = "https://ultraplay.nitrobetting.eu/sport/{sport_name}/{tournament_name}-{tournament_id}/match/{home_team}-{away_team}-{event_id}"
 TRANSACTION_HISTORY_URL = "https://ultraplay.nitrobetting.eu/api/betplacementhistory/settledbets?from={from_date}&to={to_date}&sportId=&%20%20%20%20%20%20%20%20%20%20%20%20languageCode=en-US"
 DECLINED_BETS_URL = "https://ultraplay.nitrobetting.eu/api/profile/history/getdeclinedbetshistory?from={from_date}&to={to_date}"
+PENDING_BETS_URL = "https://ultraplay.nitrobetting.eu/api/betplacementhistory/pendingbets?languageCode=en-US"
 BALANCE_URL = "https://ultraplay.nitrobetting.eu/api/account/getcurrentbalance"
 BALANCE_AND_BONUS_URL = "https://play.nitrobetting.eu/rest/user/account-balances-and-bonuses"
 REFRESH_AUTH_URL = "https://play.nitrobetting.eu/rest/user/refresh-authentication"

@@ -427,8 +427,8 @@ MLB_ACCRONYM_MAP = {
     "DET": "Detroit Tigers",
     "FLA": "Florida Marlins",
     "HOU": "Houston Astros",
-    "KAN": "Kansas City Royals",
-    "KC": "Kansas City Royals",
+    "KAN": "Kansas Royals",
+    "KC": "Kansas Royals",
     "LAA": "Los Angeles Angels",
     "LAD": "Los Angeles Dodgers",
     "LOS": "Los Angeles Dodgers",
@@ -530,6 +530,7 @@ LEAGUE_NAME_MAP = {
     "Denmark Denmark Series": "Denmark Series",
     "Denmark Superligaen": "Denmark Superliga",
     "Dutch Women Eredivisie": "Dutch Eredivisie Women",
+    "Dutch Eerste Divisie": "Dutch Eredivisie",
 
     "England BBL Championship": "England BBL",
     "England League One": "England League 1",
@@ -577,11 +578,13 @@ LEAGUE_NAME_MAP = {
 
     "Iceland Urvalsdeild": "Iceland Premier League",
     "IIHF World Championship 2024": "World Championships",
-    "International U23 AFC Asian Cup": "AFC U23 Cup",
     "International Adriatic League": "ABA League",
-    "International European Champions League": "Champions League",
+    "International CEV Golden European League": "European Golden League",
     "International Club Champions League Women": "Champions League Women",
+    "International European Champions League": "Champions League",
     "International Friendly International Women": "World International Friendlies Women",
+    "International U23 AFC Asian Cup": "AFC U23 Cup",
+
     "Iranian Pro League": "Iran Pro League",
     "Ireland LOI Premier Division": "Ireland Premier",
     "Ireland LOI 1st Division": "Ireland Division 1",
@@ -663,6 +666,7 @@ LEAGUE_NAME_MAP = {
     "Qatar Emir Cup": "Qatar Amir Cup",
 
     "Romania Liga I": "Romania Liga 1",
+    "Rome SF": "Rome",
     "Russia Division 1": "Russia 1st League",
     "Russia Kontinental Hockey League": "Russia KHL",
 
@@ -711,6 +715,5 @@ LEAGUE_NAME_MAP = {
     "World Championship Division IA": "World Championships Division 1",
     "WTA Rouen": "Rouen",
     "WTA Stuttgart": "Stuttgart",
-
 }
 

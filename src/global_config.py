@@ -9,7 +9,7 @@ CLI_PRINT_MINUTES = 2  # Print CLI every X minutes if no new alerts
 CHECK_ALERT_SECONDS = 3  # Check for new alerts every X seconds
 MIN_EVENT_MATCH_SCORE = 3.2  # Min score for an alert to be considered a match
 MIN_PROFIT_PERCENT = 0.0085  # Min profit percent to place a bet
-USE_ML_MODEL = False  # Use the ML model to predict outcomes
+USE_ML_MODEL = True  # Use the ML model to predict outcomes
 
 GLOBAL_MAX_BET = 555  # Max bet amount
 BETONLINE_MAX_BET = 800  # Max bet for BetOnline and SportsBetting
@@ -64,24 +64,24 @@ class SBetting:
     USE_FREE_PLAY = False
     MAX_BET = BETONLINE_MAX_BET
 
-class BetWhale:
-    IS_ACTIVE = True
-    IS_BETTING_ACTIVE = True
-    USE_PROXY = True
-    FRAC_MAX = 1.0
-    MAX_BET = GLOBAL_MAX_BET
-
 class EveryGame:
     IS_ACTIVE = True
     IS_BETTING_ACTIVE = True
     USE_PROXY = True
     MAX_BET = GLOBAL_MAX_BET
 
+class BetWhale:
+    IS_ACTIVE = True
+    IS_BETTING_ACTIVE = True
+    USE_PROXY = True
+    FRAC_MAX = 1.0
+    MAX_BET = 400
+
 class Nitro:
     IS_ACTIVE = True
     IS_BETTING_ACTIVE = True
     USE_PROXY = False
-    MAX_BET = GLOBAL_MAX_BET
+    MAX_BET = 50
 
 
 # --------- Not Implemented ---------

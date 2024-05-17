@@ -579,3 +579,25 @@ order by profit desc--, l.period, l.market, l.name, val
 ;
 
 
+select
+    e.league,
+    max(s.name) sport,
+    count(1) num_bets,
+    round(sum(win_amount) - sum(b.bet_amount), 0) profit,
+    round(sum(b.bet_amount), 0) total_bet_amount,
+    round(sum(win_amount), 0) win_amount
+from bet b
+    left join event e on b.event_id = e.id
+    left join sport s on e.sport_id = s.id
+    left join line l on b.line_id = l.id
+where status = 'SUCCESS'
+  and is_winner is not null
+  and b.book_id = 6
+  and b.created_at > datetime('now', '-4 day')
+group by
+    e.league
+order by profit
+;
+
+
+
