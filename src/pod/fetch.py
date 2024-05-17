@@ -170,18 +170,17 @@ def _parse_alerts(new_alerts: Union[List[dict], List[PodAlert]], session: Sessio
                                 pod.logger.info(f"      $0 bet amount for {line.book.name}. Skipping.")
                                 continue
                             if len(lines) > 3:
-                                if line_alert.bet_limit <= 10000:
-                                    # Reduce bet amount for multiple lines
-                                    count_market = len([
-                                        l[0] for l in lines
-                                        if l[0].market == line.market
-                                           and l[0].period == line.period
-                                    ])
-                                    new_amount = round(amount / max(count_market-1, 1) * 1.2, 2)
-                                    pod.logger.info(
-                                        f"      Multiple lines. Reducing bet amount from ${amount} -> ${new_amount}"
-                                    )
-                                    amount = new_amount
+                                # Reduce bet amount for multiple lines
+                                count_market = len([
+                                    l[0] for l in lines
+                                    if l[0].market == line.market
+                                       and l[0].period == line.period
+                                ])
+                                new_amount = round(amount / max(count_market-1, 1) * 1.2, 2)
+                                pod.logger.info(
+                                    f"      Multiple lines. Reducing bet amount from ${amount} -> ${new_amount}"
+                                )
+                                amount = new_amount
 
                             if bet_fcn:
                                 bet_fcn(

@@ -11,7 +11,7 @@ CLI_PRINT_MINUTES = 2  # Print CLI every X minutes if no new alerts
 CHECK_ALERT_SECONDS = 3  # Check for new alerts every X seconds
 MIN_EVENT_MATCH_SCORE = 3.2  # Min score for an alert to be considered a match
 MIN_PROFIT_PERCENT = 0.0085  # Min profit percent to place a bet
-USE_ML_MODEL = False  # Use the ML model to predict outcomes
+USE_ML_MODEL = True  # Use the ML model to predict outcomes
 
 
 accounts = config.get("account_config", {})
@@ -47,15 +47,15 @@ CACHE_MAX_SIZE = config['scrape_config'].get('cache_max_size', 1024)
 # Min bet limit for Pinnacle lines
 # Pinnacle alerts come with bet limits, higher limits mean more certainty
 MIN_PINNACLE_LIMIT = {
-    leagues.Sport.SOCCER:     sports['soccer'].get('min_bet_limit', 1000),
-    leagues.Sport.TENNIS:     sports['tennis'].get('min_bet_limit', 1000),
+    leagues.Sport.SOCCER: sports['soccer'].get('min_bet_limit', 1000),
+    leagues.Sport.TENNIS: sports['tennis'].get('min_bet_limit', 1000),
     leagues.Sport.BASKETBALL: sports['basketball'].get('min_bet_limit', 750),
-    leagues.Sport.HOCKEY:     sports['hockey'].get('min_bet_limit', 750),
+    leagues.Sport.HOCKEY: sports['hockey'].get('min_bet_limit', 750),
     leagues.Sport.VOLLEYBALL: sports['volleyball'].get('min_bet_limit', 750),
-    leagues.Sport.HANDBALL:   sports['handball'].get('min_bet_limit', 300),
-    leagues.Sport.FOOTBALL:   sports['football'].get('min_bet_limit', 750),
-    leagues.Sport.MMA:        sports['mma'].get('min_bet_limit', 750),
-    leagues.Sport.BASEBALL:   sports['baseball'].get('min_bet_limit', 750),
+    leagues.Sport.HANDBALL: sports['handball'].get('min_bet_limit', 300),
+    leagues.Sport.FOOTBALL: sports['football'].get('min_bet_limit', 750),
+    leagues.Sport.MMA: sports['mma'].get('min_bet_limit', 750),
+    leagues.Sport.BASEBALL: sports['baseball'].get('min_bet_limit', 750),
 }
 
 PROXY_IS_ACTIVE = config['account_config'].get('is_active', False)
@@ -91,16 +91,6 @@ class SBetting:
     USE_FREE_PLAY = books['sbetting'].get('use_free_play', False)
     MAX_BET = books['sbetting'].get('max_bet', GLOBAL_MAX_BET)
 
-
-class BetWhale:
-    SITE_NAME = books['betwhale'].get('site_name', 'BetWhale')
-    IS_ACTIVE = books['betwhale'].get('is_active', False)
-    IS_BETTING_ACTIVE = books['betwhale'].get('is_betting_active', False)
-    USE_PROXY = books['betwhale'].get('use_proxy', False)
-    FRAC_MAX = books['betwhale'].get('frac_max', 1.0)
-    MAX_BET = books['betwhale'].get('max_bet', GLOBAL_MAX_BET)
-
-
 class EveryGame:
     SITE_NAME = books['everygame'].get('site_name', 'EveryGame')
     IS_ACTIVE = books['everygame'].get('is_active', False)
@@ -109,13 +99,19 @@ class EveryGame:
     MAX_BET = books['everygame'].get('max_bet', GLOBAL_MAX_BET)
 
 
+class BetWhale:
+    IS_ACTIVE = True
+    IS_BETTING_ACTIVE = True
+    USE_PROXY = True
+    FRAC_MAX = 1.0
+    MAX_BET = 400
+
 class Nitro:
-    SITE_NAME = books['nitro'].get('site_name', 'Nitrogen')
+    SITE_NAME = books['nitro'].get('site_name', 'Nitro')
     IS_ACTIVE = books['nitro'].get('is_active', False)
     IS_BETTING_ACTIVE = books['nitro'].get('is_betting_active', False)
     USE_PROXY = books['nitro'].get('use_proxy', False)
-    MAX_BET = books['nitro'].get('max_bet', GLOBAL_MAX_BET)
-
+    MAX_BET = books['nitro'].get('max_bet', 50)
 
 # --------- Not Implemented ---------
 class BetUS:

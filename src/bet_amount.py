@@ -40,6 +40,7 @@ MIN_BET_LIMIT_BY_BOOK = {
     7: books['betonline'].get('min_bet_limit', 450),  # BetOnline
 }
 
+
 GOOD_LEAGUES = [
     # Basketball
     "Japan B League",
@@ -115,14 +116,14 @@ def is_exact_value_match(line: Line, alert: PodAlert) -> bool:
 
 def get_bet_amount(line: Line, alert: PodAlert) -> float:
     """Get bet amount."""
-    if line.last_odds > 500:
+    if line.last_odds > 450:
         # Assume this is bad scraping
         return 1.0
 
     if conf.USE_ML_MODEL:
-        pred_proba, pred_odds = ml_predict.predict(line, alert)
-        if pred_odds > line.last_odds:
-            ml_logger.info(f"Skipping bet. Predicted odds {pred_odds} > {line.last_odds}")
+        pred_proba, pred_odds, is_good_bet = ml_predict.predict(line, alert)
+        if not is_good_bet:
+            ml_logger.info(f"Bad Bet. Predicted odds {pred_odds} vs {line.last_odds}")
             return 1.0
 
 
@@ -131,7 +132,7 @@ def get_bet_amount(line: Line, alert: PodAlert) -> float:
 
     if line.event.sport_id == 1 and (line.market == Market.SPREAD or line.market == Market.MONEYLINE):
         # Soccer spreads/MoneyLines have sucked
-        amount = amount * 0.10
+        amount = amount * 0.30
 
     if line.event.league not in GOOD_LEAGUES:
         amount *= GOOD_LEAGUE_MULTIPLIER
@@ -143,7 +144,7 @@ def get_bet_amount(line: Line, alert: PodAlert) -> float:
         if alert.bet_limit < 499:
             return 0.0
         if MIN_BET_LIMIT_BY_BOOK.get(line.book_id, 0) > alert.bet_limit:
-            return 1.0
+            return 0.0
         if alert.bet_limit <= 750 and ev < 0.05:
             return 1.0
         elif alert.bet_limit <= 1000 and ev < 0.029:

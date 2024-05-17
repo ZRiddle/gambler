@@ -2,7 +2,8 @@
 import pandas as pd
 
 from src.db import *
-from src.ml.predict import predict
+from src.ml.predict import predict, get_threshold
+from src.ml.train import DataPreprocessor, custom_objective_top_perc_bets
 from src.ml.train import print_stats, print_bin_stats, get_target_col, TARGET_COL
 
 
@@ -11,8 +12,8 @@ def evaluate_model(last_n_days: int = 7):
     df = get_bet_and_preds(last_n_days)
     df[TARGET_COL] = get_target_col(df)
     print(f"Got {len(df)} bets.")
-    print_stats(df.proba, df.proba, df, df)
-    print_stats(df.proba, df.proba, df, df, True)
+    print_stats(df.proba, df.proba, df, df, threshold=get_threshold())
+    print_stats(df.proba, df.proba, df, df, True, threshold=get_threshold())
     print_bin_stats(df, df.proba)
 
 
@@ -32,7 +33,7 @@ def get_bet_and_preds(last_n_days: int = 7) -> pd.DataFrame:
         )
         data = []
         for bet in bets:
-            proba, pred = predict(bet.line, bet.alert)
+            proba, pred, is_good_bet = predict(bet.line, bet.alert)
             data.append({
                 "event_id": bet.event_id,
                 "outcome_id": bet.line.outcome_id,
@@ -49,6 +50,7 @@ def get_bet_and_preds(last_n_days: int = 7) -> pd.DataFrame:
                 "win_amount": bet.win_amount,
                 "proba": proba,
                 "pred": pred,
+                "is_good_bet": is_good_bet,
                 "bet_proba": odds.american_to_perc(bet.line.last_odds),
                 "implied_proba": odds.american_to_perc(bet.alert.no_vig_price),
             })

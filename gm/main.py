@@ -25,6 +25,10 @@ from src.pod import logger as pod_logger
 from src.pod import maps
 
 from typing_extensions import Annotated
+if conf.USE_ML_MODEL:
+    # TODO - Fix this so I don't need to import it...
+    from src.ml.train import DataPreprocessor, custom_objective_top_perc_bets
+
 
 config = Config("../config.toml").get_config()
 logger = setup_logging()

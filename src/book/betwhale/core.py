@@ -113,7 +113,7 @@ def get_auth_data() -> dict:
 def get_cookies_with_auth() -> dict:
     """Get cookies for API."""
     data = {k: v for k, v in get_auth_data().items()}
-    data["_device_type"] = "desktop"
+    data["_device_type"] = "mobile"
     data["activeLocale"] = "en"
     data["SERVERID"] = "N1"
     data["activeAccountRole"] = "MAIN"
@@ -122,6 +122,7 @@ def get_cookies_with_auth() -> dict:
     data["oddformat"] = "american"
     data["search"] = ""
     data["oddschangepolicy"] = "1"
+    data["timezone"] = "-6"
     return data
 
 

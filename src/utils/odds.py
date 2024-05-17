@@ -41,6 +41,8 @@ def perc_to_american(perc: float) -> int:
 
 
 def decimal_to_american(decimal_odds: float) -> int:
+    if decimal_odds <= 1:
+        return 0
     if decimal_odds < 2:
         return int(-100 / (decimal_odds - 1))
     return int((decimal_odds - 1) * 100)
