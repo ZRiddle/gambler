@@ -3,6 +3,7 @@ Betting Initialization
 """
 from os.path import abspath, join, dirname
 import logging
+from utils.logging import setup_logging
 from rich.logging import RichHandler
 
 import toml
@@ -15,11 +16,5 @@ tools_dir = abspath(dirname(__file__))
 config = toml.load(join(tools_dir, 'config.toml'))
 
 # Setup Logging
-logging.basicConfig(
-    level=logging.DEBUG,
-    format=FORMAT,
-    datefmt='[%H:%M:%S]',
-    handlers=[RichHandler(rich_tracebacks=True), logging.StreamHandler()]
-)
-logger = logging.getLogger(__name__)
+logger = setup_logging(name=__name__, log_level=logging.INFO)
 

@@ -3,7 +3,9 @@ import datetime as dt
 
 import caffeine
 import typer
-
+from rich import pretty
+from utils.logging import setup_logging
+from utils.config import Config
 from tools import db, async_fcns, bet_amount, global_config as conf
 from tools.bet.utils import green, red
 from tools.book.bovada import txn_history
@@ -18,17 +20,19 @@ from tools.pod import fetch as pod
 from tools.pod import logger as pod_logger
 from tools.pod import maps
 
-app = typer.Typer()
-config_cmd = typer.Typer()
-db_cmd = typer.Typer()
+logger = setup_logging()
 
-app.add_typer(config_cmd, name="config")
-app.add_typer(db_cmd, name="db")
+app = typer.Typer(rich_markup_mode="rich", no_args_is_help=True)
+config_cmd = typer.Typer(rich_markup_mode="rich", no_args_is_help=True)
+db_cmd = typer.Typer(rich_markup_mode="rich", no_args_is_help=True)
+
+app.add_typer(config_cmd, name="config", help="Configure settings in the config file.", rich_help_panel="Utils and Configs")
+app.add_typer(db_cmd, name="db", help="Database commands.", rich_help_panel="Utils and Configs")
 
 
-@app.command("auth")
+@app.command("auth", rich_help_panel="Utils and Configs")
 def auth(site: str = typer.Option(None, help="The site to sync.")):
-    """Authenticate the site."""
+    """Authenticate to various sites."""
     if site:
         auth_fcn = maps.SITE_AUTH_FCN[site.strip().lower()]
         auth_fcn(force=True)
@@ -36,7 +40,7 @@ def auth(site: str = typer.Option(None, help="The site to sync.")):
         for site, auth_fcn in maps.SITE_AUTH_FCN.items():
             auth_fcn()
 
-@app.command("run")
+@app.command("run", rich_help_panel="Main Commands")
 def run(no_bet: bool = typer.Option(False, "--no-bet", "-b", help="Whether to place bets.")):
     """Run the main loop."""
     try:
@@ -45,7 +49,7 @@ def run(no_bet: bool = typer.Option(False, "--no-bet", "-b", help="Whether to pl
     except KeyboardInterrupt:
         caffeine.off()
 
-@app.command("sync")
+@app.command("sync", rich_help_panel="Main Commands")
 def sync(
     site: str = typer.Option(None, "--site", "-s", help="The site to scrape."),
     number: int = typer.Option(3, "--number", "-n", help="Number of pages to search through.")
@@ -58,13 +62,13 @@ def sync(
         for site, sync_fcn in maps.SITE_SYNC_FCN.items():
             sync_fcn(n_pages=number)
 
-@app.command("bal")
+@app.command("bal", rich_help_panel="Metrics and Stats")
 def balance():
     """Get the balance."""
     for site, balance_fcn in maps.BALANCE_FCN_BY_BOOK.items():
         _ = balance_fcn(log=True)
 
-@app.command("scrape")
+@app.command("scrape", rich_help_panel="Main Commands")
 def scrape(
     site: str = typer.Option(None, "--site", "-s", help="The site to scrape."),
     all_sports: bool = typer.Option(False, "--all-sports", "-a", help="Scrape all sports?."),
@@ -81,7 +85,7 @@ def scrape(
             else:
                 fcn(all_sports=all_sports)
 
-@app.command("arb")
+@app.command("arb", rich_help_panel="Main Commands")
 def run_arb(
     all_events: bool = typer.Option(True, "--all-events", "-a", help="Run on all events."),
     forever: bool = typer.Option(False, "--forever", "-f", help="Run forever."),
@@ -99,7 +103,7 @@ def run_arb(
         if not forever:
             break
 
-@app.command("stats")
+@app.command("stats", rich_help_panel="Metrics and Stats")
 def bet_stats(
     daily: bool = typer.Option(False, "--daily", "-d", help="Whether to run daily stats."),
     n_pages: int = typer.Option(1, "--n-pages", "-n", help="The number of pages to scrape."),
@@ -123,11 +127,11 @@ def bet_stats(
         return stats.print_daily_bet_stats(n_pages)
     return stats.print_bet_stats()
 
-@app.command("clean")
+@app.command("clean", rich_help_panel="Utils and Configs")
 def clean(sport_id: int = typer.Option(1, "--sport-id", "-s", help="Sport ID to look for similar names.")):
     find_similar_teams(sport_id=sport_id)
 
-@app.command("bet")
+@app.command("bet", rich_help_panel="Main Commands")
 def bet_fcn(
     line_ids: str = typer.Option(..., "--line-ids", "-l", help="Comma separated line ids."),
     alert_ids: str = typer.Option(..., "--alert-ids", "-a", help="Comma separated alert ids.")
@@ -158,7 +162,7 @@ def bet_fcn(
             bet_fcn = maps.BET_FCN_BY_BOOK_ID[line.book_id]
             bet_fcn(session, line, alert, amount=amount)
 
-@app.command("bets")
+@app.command("inspect", rich_help_panel="Metrics and Stats")
 def inspect_bets():
     """Inspect recent bets."""
     with db.get_session() as session:
@@ -176,16 +180,6 @@ def inspect_bets():
             ))
         print(f"[{dt.datetime.utcnow()}] <-- Current Time")
 
-@app.command("bw")
-def bw_auth(auth_token: str = typer.Argument(..., help="Auth token for BetWhale")):
-    """Update BetWhale auth token easily"""
-    bw.update_auth_token(auth_token)
-
-@app.command("eg")
-def eg_auth(auth_token: str = typer.Argument(..., help="Auth token for EveryGame")):
-    """Update EveryGame auth token easily"""
-    eg.update_auth_token(auth_token)
-
 
 @db_cmd.command("init")
 def db_init():
@@ -193,44 +187,11 @@ def db_init():
     db.init_db()
 
 
-@config_cmd.command("create")
-def create_config(key: str, value: str):
-    """Create a new configuration setting."""
-    if CONFIG_FILE.exists():
-        config = tomllib.load(CONFIG_FILE)
-    else:
-        config = {}
+@config_cmd.command("list")
+def list_config():
+    config = Config("config.toml")
+    pretty.pprint(config.get_config())
 
-    keys = key.split('.')
-    d = config
-    for k in keys[:-1]:
-        if k not in d:
-            d[k] = {}
-        d = d[k]
-    d[keys[-1]] = value
-
-    with CONFIG_FILE.open("w") as f:
-        toml.dump(config, f)
-    typer.echo(f"Created config setting {key}={value}")
-
-@config_cmd.command("read")
-def read_config(key: str):
-    """Read a configuration setting."""
-    if CONFIG_FILE.exists():
-        config = toml.load(CONFIG_FILE)
-    else:
-        typer.echo("Config file not found.")
-        raise typer.Exit()
-
-    keys = key.split('.')
-    d = config
-    try:
-        for k in keys:
-            d = d[k]
-        typer.echo(f"{key}={d}")
-    except KeyError:
-        typer.echo(f"Key {key} not found in config.")
-        raise typer.Exit()
 
 @config_cmd.command("update")
 def update_config(key: str, value: str):
@@ -253,25 +214,3 @@ def update_config(key: str, value: str):
         toml.dump(config, f)
     typer.echo(f"Updated config setting {key}={value}")
 
-@config_cmd.command("delete")
-def delete_config(key: str):
-    """Delete a configuration setting."""
-    if CONFIG_FILE.exists():
-        config = toml.load(CONFIG_FILE)
-    else:
-        typer.echo("Config file not found.")
-        raise typer.Exit()
-
-    keys = key.split('.')
-    d = config
-    try:
-        for k in keys[:-1]:
-            d = d[k]
-        del d[keys[-1]]
-
-        with CONFIG_FILE.open("w") as f:
-            toml.dump(config, f)
-        typer.echo(f"Deleted config setting {key}")
-    except KeyError:
-        typer.echo(f"Key {key} not found in config.")
-        raise typer.Exit()

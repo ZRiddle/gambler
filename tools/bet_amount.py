@@ -5,17 +5,21 @@ from tools.db import Line, PodAlert
 from tools.ml import predict as ml_predict
 from tools.ml.core import logger as ml_logger
 from tools.utils import odds
-from utils.load_config import bets, sports
+from utils.config import Config
+
+config = Config("../config.toml").get_config()
+bets = config.get("bet_config", {})
+sports = config.get("sports", {})
 
 DEFAULT_BET_AMOUNT = bets.get("global_min_bet", 12)
 GOOD_LEAGUE_MULTIPLIER = bets.get("good_league_multiplier", 1.3)
 BET_MULT_BY_SPORT_ID = {
     1: sports['soccer'].get('multiplier'),  # Soccer
-    2: 1.0,  # Tennis
-    3: 1.1,  # Basketball
-    4: 0.5,  # Hockey
-    5: 0.9,  # Volleyball
-    9: 1.4,  # Baseball
+    2: sports['tennis'].get('multiplier',1.0),  # Tennis
+    3: sports['basketball'].get('multiplier',1.1),  # Basketball
+    4: sports['hockey'].get('multiplier',0.5),  # Hockey
+    5: sports['volleyball'].get('multiplier',0.9),  # Volleyball
+    9: sports['baseball'].get('multiplier',1.4),  # Baseball
 }
 BOOK_MULTIPLIER = {
     1: 1.0,  # Bovada

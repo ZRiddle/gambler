@@ -4,12 +4,13 @@ from typing import Union
 from rich.console import Console
 from rich.logging import RichHandler
 
+LOG_LEVELS = Union[logging.INFO, logging.DEBUG, logging.WARNING, logging.ERROR, logging.CRITICAL, logging.NOTSET, logging.FATAL]
 
-def setup_logging(terminal_width: Union[int, None] = None, name: str = __name__, log_level=logging.INFO) -> logging.Logger:
+def setup_logging(name: str=__name__, log_level: LOG_LEVELS=logging.INFO) -> logging.Logger:
     logger = logging.getLogger(name)
-    console = Console(width=terminal_width) if terminal_width else None
+    console = Console()
     rich_handler = RichHandler(
-      datefmt="[%H:%M:%S]",
+      log_time_format="[%H:%M:%S]",
       rich_tracebacks=True,
       tracebacks_show_locals=True,
       markup=True,

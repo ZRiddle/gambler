@@ -1,8 +1,8 @@
 import json
-from utils.load_config import load_config
+from utils.config import Config
 from tools import leagues
 
-config = load_config()
+config = Config("config.toml").get_config()
 
 accounts = config.get("account_config", {})
 bets = config.get("bet_config", {})
