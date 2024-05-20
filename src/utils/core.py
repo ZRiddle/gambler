@@ -554,6 +554,7 @@ def clean_league_name(league: str) -> str:
 
         # Bad suffixes
         .replace(" Qualifiers", "")
+        .replace(" Qualifying", "")
         .replace("QF", "")
         .replace(" Clausura", "")
         .replace(" Corners", "")
@@ -611,6 +612,7 @@ def clean_league_name(league: str) -> str:
         .replace("Kuwaiti", "Kuwait")
         .replace("Latvian", "Latvia")
         .replace("Lithuanian", "Lithuania")
+        .replace("Malaysian", "Malaysia")
         .replace("Mexican", "Mexico")
         .replace("Moroccan", "Morocco")
         .replace("Netherlands", "Dutch")
@@ -637,6 +639,9 @@ def clean_league_name(league: str) -> str:
         .replace("Wales", "Welsh")
         .replace("  ", " ")
     ).strip()
+
+    # If one of these is in the league name, then that is the name.
+    # ex: 'Strasbourg France' -> 'Strasbourg'
     league_subnames = [
         "Argentina Liga Nacional",
         "Austria Regionalliga",
@@ -666,6 +671,7 @@ def clean_league_name(league: str) -> str:
         "Porto Alegre",
         "Saint Malo",
         "Shenzhen",
+        "Strasbourg",
         "UFC",
         "USL League 1",
     ]

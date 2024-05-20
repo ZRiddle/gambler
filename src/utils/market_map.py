@@ -498,6 +498,7 @@ MARKET_MAP: Dict[str, str] = {
     "player of the match": "",
     "top points scorer": "",
     "player fouls ": "",
+    "spread (0:0)": "",
     "1st wicket - method of dismissal": "",
     "highest opening partnership": "",
     "highest 1st over total": "",

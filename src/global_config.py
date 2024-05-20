@@ -12,7 +12,7 @@ MIN_PROFIT_PERCENT = 0.0085  # Min profit percent to place a bet
 USE_ML_MODEL = True  # Use the ML model to predict outcomes
 
 GLOBAL_MAX_BET = 555  # Max bet amount
-BETONLINE_MAX_BET = 800  # Max bet for BetOnline and SportsBetting
+BETONLINE_MAX_BET = 1000  # Max bet for BetOnline and SportsBetting
 
 # Scraping
 MAX_EVENT_START_OFFSET_HOURS = 72  # Max hours in the future to scrape events
@@ -75,7 +75,10 @@ class BetWhale:
     IS_BETTING_ACTIVE = True
     USE_PROXY = True
     FRAC_MAX = 1.0
-    MAX_BET = 400
+    MAX_BET = 300
+    # If you have a rollover the min is $10,
+    # otherwise $3 will work.
+    MIN_BET_AMOUNT = 10.0
 
 class Nitro:
     IS_ACTIVE = True
