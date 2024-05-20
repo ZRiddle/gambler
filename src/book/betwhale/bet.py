@@ -55,7 +55,7 @@ def place_bet(
         logger.info(f"Bet amount (${amount}) too high. Betting max allowed: ${max_amount}")
         amount = max_amount
 
-    if amount < MIN_BET_AMOUNT:
+    if amount < conf.BetWhale.MIN_BET_AMOUNT:
         logger.info(f"Bet amount too low: {amount}. skipping.")
         return
 
@@ -102,7 +102,7 @@ def build_bet_payload(line: Line, amount: float) -> dict:
     pitcher_option = 0
     if line.event.league in ["MLB", "NPB", "Japan NPB Reserve League"] and line.market == "MoneyLine" and line.period == "Game":
         pitcher_option = 4
-    if line.event.league == "NPB" and line.market == "MoneyLine" and line.period == "Game":
+    if line.event.league in ["NPB", "KBO"] and line.market == "MoneyLine" and line.period == "Game":
         pitcher_option = 1
     return {
         "BetType": "single",

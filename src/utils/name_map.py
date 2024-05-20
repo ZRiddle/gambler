@@ -562,6 +562,7 @@ LEAGUE_NAME_MAP = {
     "Germany 3 Liga": "Germany Bundesliga 3",
     "Germany BBL": "Germany Bundesliga",
     "Germany 1 Bundesliga": "Germany Bundesliga",
+    "Germany Bundesliga 1": "Germany Bundesliga",
     "Germany Oberliga Bayern Nord": "Germany Oberliga",
     "Germany Oberliga Niedersachsen": "Germany Oberliga",
     "Germany Oberliga Baden-Wurttemberg": "Germany Oberliga",
@@ -702,6 +703,7 @@ LEAGUE_NAME_MAP = {
 
     "UAE Arabia Gulf League": "UAE Pro League",
     "United Football League": "UFL",
+    "United States NISA": "USA NISA",
     "United States US Open Cup": "USA Open Cup",
     "United States USL League One": "USL League 1",
     "United States USL Championship": "USL Championship",

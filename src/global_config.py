@@ -104,7 +104,10 @@ class BetWhale:
     IS_BETTING_ACTIVE = True
     USE_PROXY = True
     FRAC_MAX = 1.0
-    MAX_BET = 400
+    MAX_BET = 300
+    # If you have a rollover the min is $10,
+    # otherwise $3 will work.
+    MIN_BET_AMOUNT = 10.0
 
 class Nitro:
     SITE_NAME = books['nitro'].get('site_name', 'Nitro')
