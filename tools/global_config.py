@@ -4,6 +4,7 @@ from tools import leagues
 
 config = Config("config.toml").get_config()
 
+
 accounts = config.get("account_config", {})
 bets = config.get("bet_config", {})
 books = config.get("books", {})

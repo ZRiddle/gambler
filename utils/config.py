@@ -22,12 +22,5 @@ class Config:
     def get_config(self):
         return self.config
     
-def inject_config(**defaults):
-    def decorator(func):
-        @wraps(func)
-        def wrapper(*args, **kwargs):
-            config = Config().get_config()
-            injected_args = {key: config.get(key, default) for key, default in defaults.items()}
-            return func(*args, **{**injected_args, **kwargs})
-        return wrapper
-    return decorator
+    def get_nested(self, section, key, default=None):
+        return self.config.get(section, {}).get(key, default)

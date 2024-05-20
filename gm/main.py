@@ -3,9 +3,13 @@ import datetime as dt
 
 import caffeine
 import typer
-from rich import pretty
+
+from rich import pretty, print
+from rich.panel import Panel
+
 from utils.logging import setup_logging
 from utils.config import Config
+
 from tools import db, async_fcns, bet_amount, global_config as conf
 from tools.bet.utils import green, red
 from tools.book.bovada import txn_history
@@ -19,6 +23,8 @@ from tools.report import stats
 from tools.pod import fetch as pod
 from tools.pod import logger as pod_logger
 from tools.pod import maps
+
+from typing_extensions import Annotated
 
 logger = setup_logging()
 
@@ -183,14 +189,26 @@ def inspect_bets():
 
 @db_cmd.command("init")
 def db_init():
-    """Init the db."""
+    """Initialize the database."""
     db.init_db()
 
 
-@config_cmd.command("list")
-def list_config():
-    config = Config("config.toml")
-    pretty.pprint(config.get_config())
+@config_cmd.command("show")
+def show_config(prefix: Annotated[str, typer.Option("--prefix", "-p", help="Config key prefix to display")] = ""):
+    """Show the current configuration."""
+    config = Config("config.toml").get_config()
+    def display_config(config, prefix=""):
+        for key, value in config.items():
+            if isinstance(value, dict):
+                display_config(value, f"{prefix}{key}.")
+            else:
+                print(f"[green bold]{prefix}{key}[/green bold]: {value}")
+                
+    display_config(config)
+
+
+    # config = Config("config.toml")
+    # pretty.pprint(config.get_config())
 
 
 @config_cmd.command("update")
