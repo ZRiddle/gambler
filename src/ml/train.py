@@ -641,7 +641,6 @@ def main(save_model: bool = False):
         ("classifier", final_model),
     ])
 
-
     if save_model:
         dump(pipeline, 'src/ml/model.joblib')
         print(f"Model saved to src/ml/model.joblib")
@@ -655,3 +654,4 @@ if __name__ == "__main__":
         save_model = False
     print(f"Save model: {save_model}")
     main(save_model)
+

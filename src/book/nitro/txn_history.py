@@ -5,8 +5,6 @@ from typing import Dict
 from sqlalchemy import and_
 
 from src import global_config as conf
-from src.bet.utils import red
-from src import global_config as conf
 from src.bet.utils import red, yellow
 from src.book.nitro import logger
 from src.book.nitro import core as nb

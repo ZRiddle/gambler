@@ -3,16 +3,6 @@ from utils.config import Config
 from tools import leagues
 
 config = Config("config.toml").get_config()
-# Pod run config
-RE_SCRAPE_MINUTES = 60  # Re-scrape lines every X minutes
-RE_AUTH_MINUTES = 4.5  # Refresh auths every X minutes
-RE_SYNC_MINUTES = 12  # Sync Txns every X minutes
-CLI_PRINT_MINUTES = 2  # Print CLI every X minutes if no new alerts
-CHECK_ALERT_SECONDS = 3  # Check for new alerts every X seconds
-MIN_EVENT_MATCH_SCORE = 3.2  # Min score for an alert to be considered a match
-MIN_PROFIT_PERCENT = 0.0085  # Min profit percent to place a bet
-USE_ML_MODEL = False  # Use the ML model to predict outcomes
-
 
 accounts = config.get("account_config", {})
 bets = config.get("bet_config", {})
@@ -47,8 +37,6 @@ CACHE_TTL = config['scrape_config'].get('cache_ttl', 20)
 CACHE_TTL_SHORT = config['scrape_config'].get('cache_ttl_short', 10)
 CACHE_MAX_SIZE = config['scrape_config'].get('cache_max_size', 1024)
 
-
-# Min bet limit for Pinnacle lines
 # Pinnacle alerts come with bet limits, higher limits mean more certainty
 MIN_PINNACLE_LIMIT = {
     leagues.Sport.SOCCER: sports['soccer'].get('min_bet_limit', 1000),
@@ -69,7 +57,7 @@ PRINT_ALL_EVENTS = config['debug'].get('print_all_events', False)
 
 
 class Bovada:
-    ACCOUNT_ID = 4
+    ACCOUNT_ID = accounts['bovada'].get('account_id', 4)
     SITE_NAME = books['bovada'].get('site_name', 'Bovada')
     IS_ACTIVE = books['bovada'].get('is_active', False)
     IS_BETTING_ACTIVE = books['bovada'].get('is_betting_active', False)
@@ -77,6 +65,7 @@ class Bovada:
     FETCH_BY_LEAGUE = books['bovada'].get('fetch_by_league', False)
     BET_TIMEOUT = books['bovada'].get('bet_timeout', 20)
     MAX_BET = books['bovada'].get('max_bet', GLOBAL_MAX_BET)
+
 
 class BetOnline:
     SITE_NAME = books['betonline'].get('site_name', 'BetOnline')
@@ -102,16 +91,15 @@ class EveryGame:
     USE_PROXY = books['everygame'].get('use_proxy', False)
     MAX_BET = books['everygame'].get('max_bet', GLOBAL_MAX_BET)
 
-
 class BetWhale:
-    IS_ACTIVE = True
-    IS_BETTING_ACTIVE = True
-    USE_PROXY = True
+    IS_ACTIVE = books['betwhale'].get('is_active', False)
+    IS_BETTING_ACTIVE = books['betwhale'].get('is_betting_active', False)
+    USE_PROXY = books['betwhale'].get('use_proxy', False)
     FRAC_MAX = 1.0
-    MAX_BET = 300
+    MAX_BET = books['betwhale'].get('max_bet', GLOBAL_MAX_BET)
     # If you have a rollover the min is $10,
     # otherwise $3 will work.
-    MIN_BET_AMOUNT = 10.0
+    MIN_BET_AMOUNT = bets.get('global_min_bet', 3.0)
 
 class Nitro:
     SITE_NAME = books['nitro'].get('site_name', 'Nitro')
@@ -119,6 +107,7 @@ class Nitro:
     IS_BETTING_ACTIVE = books['nitro'].get('is_betting_active', False)
     USE_PROXY = books['nitro'].get('use_proxy', False)
     MAX_BET = books['nitro'].get('max_bet', 25)
+
 
 # --------- Not Implemented ---------
 class BetUS:
