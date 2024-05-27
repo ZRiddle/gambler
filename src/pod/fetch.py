@@ -19,9 +19,6 @@ import src.book.everygame.scrape
 import src.book.sbetting.scrape
 
 _MIN_BET_LIMIT_FOR_RERUN = 1250
-# Run async bet placement for these books
-_ASYNC_BET_BOOKS = ["betonline", "everygame", "sbetting", "bovada"]
-
 
 # Cache event names to avoid duplicate bets from async bet placement
 EVENT_NAME_CACHE = {}
@@ -148,7 +145,7 @@ def _parse_alerts(new_alerts: Union[List[dict], List[PodAlert]], session: Sessio
                         continue
                     if place_bets and len(lines) > 0:
                         # Do Async bet placement
-                        if site_name in _ASYNC_BET_BOOKS:
+                        if site_name in conf.ASYNC_BET_BOOKS:
                             _async_place_bets(session, lines, new_alert)
                             continue
 
@@ -169,14 +166,14 @@ def _parse_alerts(new_alerts: Union[List[dict], List[PodAlert]], session: Sessio
                             if amount <= 0:
                                 pod.logger.info(f"      $0 bet amount for {line.book.name}. Skipping.")
                                 continue
-                            if len(lines) > 3:
+                            if len(lines) > 1:
                                 # Reduce bet amount for multiple lines
                                 count_market = len([
                                     l[0] for l in lines
                                     if l[0].market == line.market
                                        and l[0].period == line.period
                                 ])
-                                new_amount = round(amount / max(count_market-1, 1) * 1.2, 2)
+                                new_amount = round(amount / max(count_market, 1), 2)
                                 pod.logger.info(
                                     f"      Multiple lines. Reducing bet amount from ${amount} -> ${new_amount}"
                                 )
