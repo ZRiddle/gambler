@@ -7,7 +7,7 @@ from src.utils import odds
 from src.ml.core import logger
 from src.ml.train import DataPreprocessor, custom_objective_top_perc_bets
 
-_MODEL_FILENAME = 'src/ml/model.joblib'
+_MODEL_FILENAME = 'tools/ml/model.joblib'
 _MODEL_OBJECT = None
 
 

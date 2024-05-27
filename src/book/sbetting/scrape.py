@@ -10,8 +10,8 @@ from typing import List, Optional, Dict
 
 from sqlalchemy.orm import Session
 
-from src import leagues, utils, const
-from src import global_config as conf
+from tools import leagues, utils, const
+from tools import global_config as conf
 from src.bet.utils import red
 from src.book.sbetting import logger
 from src.book.sbetting import core as bo

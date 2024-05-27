@@ -2,9 +2,15 @@
 import datetime as dt
 
 import caffeine
-import click
+import typer
 
-from src import db, async_fcns, bet_amount, global_config as conf
+from rich import pretty, print
+from rich.panel import Panel
+
+from utils.logging import setup_logging
+from utils.config import Config
+
+from tools import db, async_fcns, bet_amount, global_config as conf
 from src.bet.utils import green, red
 from src.book.bovada import txn_history
 from src.book.betonline import core as bo
@@ -18,37 +24,36 @@ from src.pod import fetch as pod
 from src.pod import logger as pod_logger
 from src.pod import maps
 
+from typing_extensions import Annotated
 if conf.USE_ML_MODEL:
     # TODO - Fix this so I don't need to import it...
     from src.ml.train import DataPreprocessor, custom_objective_top_perc_bets
 
 
-@click.group("main")
-def main():
-    """Cli entry-point"""
+config = Config("../config.toml").get_config()
+logger = setup_logging()
+
+app = typer.Typer(rich_markup_mode="rich", no_args_is_help=True)
+config_cmd = typer.Typer(rich_markup_mode="rich", no_args_is_help=True)
+db_cmd = typer.Typer(rich_markup_mode="rich", no_args_is_help=True)
+
+app.add_typer(config_cmd, name="config", help="Configure settings in the config file.", rich_help_panel="Utils and Configs")
+app.add_typer(db_cmd, name="db", help="Database commands.", rich_help_panel="Utils and Configs")
 
 
-@main.command("auth")
-@click.option("-s", "--site", default=None, help="The site to sync.")
-def auth(site: str):
-    """Authenticate the site."""
+
+@app.command("auth", rich_help_panel="Utils and Configs")
+def auth(site: str = typer.Option(None, help="The site to sync.")):
+    """Authenticate to various sites."""
     if site:
         auth_fcn = maps.SITE_AUTH_FCN[site.strip().lower()]
         auth_fcn(force=True)
-        return
-    for site, auth_fcn in maps.SITE_AUTH_FCN.items():
-        auth_fcn()
+    else:
+        for site, auth_fcn in maps.SITE_AUTH_FCN.items():
+            auth_fcn()
 
-
-@main.command("run")
-@click.option(
-    "-b",
-    "--no-bet",
-    default=False,
-    is_flag=True,
-    help="Whether to place bets.",
-)
-def run(no_bet: bool = False):
+@app.command("run", rich_help_panel="Main Commands")
+def run(no_bet: bool = typer.Option(False, "--no-bet", "-b", help="Whether to place bets.")):
     """Run the main loop."""
     try:
         caffeine.on(display=False)
@@ -56,107 +61,50 @@ def run(no_bet: bool = False):
     except KeyboardInterrupt:
         caffeine.off()
 
-
-@main.command("rub")
-@click.option(
-    "-b",
-    "--no-bet",
-    default=False,
-    is_flag=True,
-    help="Whether to place bets.",
-)
-def rub(no_bet: bool = False):
-    """Run the main loop."""
-    print("Wow, you can't spell 'run'?")
-    run(no_bet=no_bet)
-
-
-@main.command("sync")
-@click.option("-s", "--site", default=None, help="The site to scrape.")
-@click.option("-n", "--number", default=3, help="Number of pages to search through.")
-def sync(site: str, number: int):
+@app.command("sync", rich_help_panel="Main Commands")
+def sync(
+    site: str = typer.Option(None, "--site", "-s", help="The site to scrape."),
+    number: int = typer.Option(3, "--number", "-n", help="Number of pages to search through.")
+):
     """Sync txns."""
     if site:
         sync_fcn = maps.SITE_SYNC_FCN[site.strip().lower()]
-        return sync_fcn(n_pages=number)
-    for site, sync_fcn in maps.SITE_SYNC_FCN.items():
         sync_fcn(n_pages=number)
+    else:
+        for site, sync_fcn in maps.SITE_SYNC_FCN.items():
+            sync_fcn(n_pages=number)
 
-
-@main.command("bal")
+@app.command("bal", rich_help_panel="Metrics and Stats")
 def balance():
     """Get the balance."""
     for site, balance_fcn in maps.BALANCE_FCN_BY_BOOK.items():
         _ = balance_fcn(log=True)
 
-
-@main.command("scrape")
-@click.option("-s", "--site", default=None, help="The site to scrape.")
-@click.option("-a", "--all-sports", default=False, is_flag=True, help="Scrape all sports?.")
-@click.option("--async", "async_", default=False, is_flag=True, help="Run async.")
-def scrape(site: str, all_sports: bool = False, async_: bool = False):
+@app.command("scrape", rich_help_panel="Main Commands")
+def scrape(
+    site: str = typer.Option(None, "--site", "-s", help="The site to scrape."),
+    all_sports: bool = typer.Option(False, "--all-sports", "-a", help="Scrape all sports?."),
+    async_: bool = typer.Option(False, "--async", help="Run async.")
+):
     """Scrape the site."""
     if site:
         scrape_fcn = maps.SITE_SCRAPE_FCN[site.strip().lower()]
         scrape_fcn(all_sports=all_sports)
-        return
-    for site, fcn in maps.SITE_SCRAPE_FCN.items():
-        if async_:
-            async_fcns.scrape(site, all_sports)
-        else:
-            fcn(all_sports=all_sports)
+    else:
+        for site, fcn in maps.SITE_SCRAPE_FCN.items():
+            if async_:
+                async_fcns.scrape(site, all_sports)
+            else:
+                fcn(all_sports=all_sports)
 
-
-@main.command("arb")
-@click.option(
-    "--all-events",
-    "-a",
-    default=True,
-    is_flag=True,
-    help="Run on all events."
-)
-@click.option(
-    "--forever",
-    "-f",
-    default=False,
-    is_flag=True,
-    help="Run forever."
-)
-@click.option(
-    "--limit-alerts",
-    "-l",
-    default=1000,
-    type=int,
-    help="# of previous alerts to search events for."
-)
-@click.option(
-    "--match-string",
-    "-m",
-    default=None,
-    type=str,
-    help="Run forever."
-)
-@click.option(
-    "--max-bet",
-    "-b",
-    default=False,
-    is_flag=True,
-    help="Bet the max amount possible."
-)
-@click.option(
-    "--verbose",
-    "-v",
-    default=False,
-    is_flag=True,
-    help="Print everything."
-)
+@app.command("arb", rich_help_panel="Main Commands")
 def run_arb(
-    all_events: bool = True,
-    forever: bool = False,
-    limit_alerts: int = 1000,
-    match_string: str = None,
-    max_bet: bool = False,
-    verbose: bool = False,
+    all_events: bool = typer.Option(True, "--all-events", "-a", help="Run on all events."),
+    forever: bool = typer.Option(False, "--forever", "-f", help="Run forever."),
+    limit_alerts: int = typer.Option(1000, "--limit-alerts", "-l", help="# of previous alerts to search events for."),
+    match_string: str = typer.Option(None, "--match-string", "-m", help="Run forever."),
+    max_bet: bool = typer.Option(False, "--max-bet", "-b", help="Bet the max amount possible."),
+    verbose: bool = typer.Option(False, "--verbose", "-v", help="Print everything.")
 ):
     """Search events for arb opportunities."""
     while True:
@@ -167,31 +115,11 @@ def run_arb(
         if not forever:
             break
 
-
-@main.command("stats")
-@click.option(
-    "--daily",
-    "-d",
-    default=False,
-    is_flag=True,
-    help="Whether to run daily stats."
-)
-@click.option(
-    "--n-pages",
-    "-n",
-    default=1,
-    help="The number of pages to scrape.",
-)
-@click.option(
-    "--no-sync",
-    default=False,
-    is_flag=True,
-    help="Whether to run the sync.",
-)
+@app.command("stats", rich_help_panel="Metrics and Stats")
 def bet_stats(
-    daily: bool = False,
-    n_pages: int = 1,
-    no_sync: bool = False,
+    daily: bool = typer.Option(False, "--daily", "-d", help="Whether to run daily stats."),
+    n_pages: int = typer.Option(1, "--n-pages", "-n", help="The number of pages to scrape."),
+    no_sync: bool = typer.Option(False, "--no-sync", help="Whether to run the sync.")
 ):
     """Get stats on bets."""
     if not no_sync and not daily:
@@ -202,7 +130,6 @@ def bet_stats(
         if conf.Bovada.IS_ACTIVE:
             txn_history.validate(n_pages=1, verbose=False)
         for site, sync_fcn in maps.SITE_SYNC_FCN.items():
-            # async_fcns.sync(site.lower(), n_pages=n_pages)
             try:
                 sync_fcn(n_pages=n_pages)
             except Exception as e:
@@ -214,26 +141,18 @@ def bet_stats(
         return stats.print_daily_bet_stats(n_pages)
     return stats.print_bet_stats()
 
-
-@main.command("clean")
-@click.option(
-    "--sport-id",
-    "-s",
-    default=1,
-    help="Sport ID to look for similar names."
-)
-def clean(sport_id: int):
+@app.command("clean", rich_help_panel="Utils and Configs")
+def clean(sport_id: int = typer.Option(1, "--sport-id", "-s", help="Sport ID to look for similar names.")):
     find_similar_teams(sport_id=sport_id)
 
-
-@main.command("bet")
-@click.option("--line-ids", "-l", type=str, help="Comma separated line ids.")
-@click.option("--alert-ids", "-a", type=str, help="Comma separated alert ids.")
-def bet_fcn(line_ids: str, alert_ids: str):
+@app.command("bet", rich_help_panel="Main Commands")
+def bet_fcn(
+    line_ids: str = typer.Option(..., "--line-ids", "-l", help="Comma separated line ids."),
+    alert_ids: str = typer.Option(..., "--alert-ids", "-a", help="Comma separated alert ids.")
+):
     """Place bet on existing line."""
     lineids = [int(x) for x in line_ids.split(",")]
     alertids = [int(x) for x in alert_ids.split(",")]
-    # Validate lengths are the same
     assert len(lineids) == len(alertids), f"Lengths must be the same... Got {line_ids}, {alert_ids}"
     with db.get_session() as session:
         for line_id, alert_id in zip(lineids, alertids):
@@ -248,7 +167,6 @@ def bet_fcn(line_ids: str, alert_ids: str):
                 continue
             if len(lineids) > 3:
                 if alert.bet_limit <= 10000:
-                    # Reduce bet amount for multiple lines
                     new_amount = round(amount / (len(lineids) - 2) * 1.5, 2)
                     pod_logger.info(
                         f"      Multiple lines. Reducing bet amount from ${amount} -> ${new_amount}"
@@ -258,13 +176,10 @@ def bet_fcn(line_ids: str, alert_ids: str):
             bet_fcn = maps.BET_FCN_BY_BOOK_ID[line.book_id]
             bet_fcn(session, line, alert, amount=amount)
 
-
-
-@main.command("bets")
+@app.command("inspect", rich_help_panel="Metrics and Stats")
 def inspect_bets():
     """Inspect recent bets."""
     with db.get_session() as session:
-        # Get last 10 bets and print
         bets = session.query(
             db.Bet
         ).filter(
@@ -280,30 +195,21 @@ def inspect_bets():
         print(f"[{dt.datetime.utcnow()}] <-- Current Time")
 
 
-@main.command("bw")
-@click.argument("auth_token", type=str)
-def bw_auth(auth_token: str):
-    """Update BetWhale auth token easily"""
-    bw.update_auth_token(auth_token)
-
-
-@main.command("eg")
-@click.argument("auth_token", type=str)
-def eg_auth(auth_token: str):
-    """Update EveryGame auth token easily"""
-    eg.update_auth_token(auth_token)
-
-
-@main.group("db")
-def db_group():
-    """DB group"""
-
-
-@db_group.command("init")
+@db_cmd.command("init")
 def db_init():
-    """Init the db."""
+    """Initialize the database."""
     db.init_db()
 
 
-if __name__ == "__main__":
-    main()
+@config_cmd.command("show")
+def show_config(prefix: str = typer.Option(..., "--prefix", "-p", help="Config key prefix to display")):
+    """Show the current configuration."""
+    config = Config("config.toml").get_config()
+    def display_config(config, prefix=""):
+        for key, value in config.items():
+            if isinstance(value, dict):
+                display_config(value, f"{prefix}{key}.")
+            else:
+                print(f"[green bold]{prefix}{key}[/green bold]: {value}")
+                
+    display_config(config)

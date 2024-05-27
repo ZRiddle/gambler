@@ -1,18 +1,18 @@
 from typing import Dict
 
-from src import global_config as conf
+from tools import global_config as conf
 from src.book import bovada, everygame, betonline, betwhale, betus, sbetting, nitro
-import src.book.betonline.txn_history
-import src.book.betwhale.txn_history
-import src.book.nitro.txn_history
-import src.book.bovada.txn_history
-import src.book.sbetting.txn_history
-import src.book.betonline.scrape
-import src.book.betus.scrape
-import src.book.bovada.scrape
-import src.book.everygame.scrape
-import src.book.nitro.scrape
-import src.book.sbetting.scrape
+import tools.book.betonline.txn_history
+import tools.book.betwhale.txn_history
+import tools.book.nitro.txn_history
+import tools.book.bovada.txn_history
+import tools.book.sbetting.txn_history
+import tools.book.betonline.scrape
+import tools.book.betus.scrape
+import tools.book.bovada.scrape
+import tools.book.everygame.scrape
+import tools.book.nitro.scrape
+import tools.book.sbetting.scrape
 from src.book.bovada import bet as bovada_bet
 from src.book.betonline import bet as betonline_bet
 from src.book.betwhale import bet as betwhale_bet
@@ -24,24 +24,24 @@ from src.book.nitro import bet as nitro_bet
 # This determines which sites will get run in the main loop
 SITE_SCRAPE_FCN: Dict[str, callable] = {}
 for is_active, site_name, fcn in [
-    (conf.BetOnline.IS_ACTIVE, betonline.SITE_NAME.lower(), src.book.betonline.scrape.scrape_lines),
-    (conf.BetWhale.IS_ACTIVE, betwhale.SITE_NAME.lower(), src.book.betwhale.scrape.scrape_games),
-    (conf.Bovada.IS_ACTIVE, bovada.SITE_NAME.lower(), src.book.bovada.scrape.scrape_lines),
-    (conf.EveryGame.IS_ACTIVE, everygame.SITE_NAME.lower(), src.book.everygame.scrape.scrape_lines),
-    (conf.BetUS.IS_ACTIVE, betus.SITE_NAME.lower(), src.book.betus.scrape.scrape_lines),
-    (conf.SBetting.IS_ACTIVE, sbetting.SITE_NAME.lower(), src.book.sbetting.scrape.scrape_lines),
-    (conf.Nitro.IS_ACTIVE, nitro.SITE_NAME.lower(), src.book.nitro.scrape.scrape_games),
+    (conf.BetOnline.IS_ACTIVE, betonline.SITE_NAME.lower(), tools.book.betonline.scrape.scrape_lines),
+    (conf.BetWhale.IS_ACTIVE, betwhale.SITE_NAME.lower(), tools.book.betwhale.scrape.scrape_games),
+    (conf.Bovada.IS_ACTIVE, bovada.SITE_NAME.lower(), tools.book.bovada.scrape.scrape_lines),
+    (conf.EveryGame.IS_ACTIVE, everygame.SITE_NAME.lower(), tools.book.everygame.scrape.scrape_lines),
+    (conf.BetUS.IS_ACTIVE, betus.SITE_NAME.lower(), tools.book.betus.scrape.scrape_lines),
+    (conf.SBetting.IS_ACTIVE, sbetting.SITE_NAME.lower(), tools.book.sbetting.scrape.scrape_lines),
+    (conf.Nitro.IS_ACTIVE, nitro.SITE_NAME.lower(), tools.book.nitro.scrape.scrape_games),
 ]:
     if is_active:
         SITE_SCRAPE_FCN[site_name] = fcn
 
 SITE_SYNC_FCN: Dict[str, callable] = {
-    everygame.SITE_NAME.lower(): src.book.everygame.txn_history.update_bets_from_txns,
-    betonline.SITE_NAME.lower(): src.book.betonline.txn_history.update_bets_from_txns,
-    betwhale.SITE_NAME.lower(): src.book.betwhale.txn_history.update_bets_from_txns,
+    everygame.SITE_NAME.lower(): tools.book.everygame.txn_history.update_bets_from_txns,
+    betonline.SITE_NAME.lower(): tools.book.betonline.txn_history.update_bets_from_txns,
+    betwhale.SITE_NAME.lower(): tools.book.betwhale.txn_history.update_bets_from_txns,
     nitro.SITE_NAME.lower(): nitro.txn_history.update_bets_from_txns,
-    sbetting.SITE_NAME.lower(): src.book.sbetting.txn_history.update_bets_from_txns,
-    bovada.SITE_NAME.lower(): src.book.bovada.txn_history.update_bets_from_txns,
+    sbetting.SITE_NAME.lower(): tools.book.sbetting.txn_history.update_bets_from_txns,
+    bovada.SITE_NAME.lower(): tools.book.bovada.txn_history.update_bets_from_txns,
 }
 
 BET_FCN_BY_BOOK = {
@@ -65,11 +65,11 @@ BET_FCN_BY_BOOK_ID = {
 }
 
 FIND_LINES_FCN_BY_BOOK = {
-    bovada.SITE_NAME.lower(): src.book.bovada.scrape.find_event_lines,
-    betonline.SITE_NAME.lower(): src.book.betonline.scrape.find_event_lines,
-    sbetting.SITE_NAME.lower(): src.book.sbetting.scrape.find_event_lines,
-    everygame.SITE_NAME.lower(): src.book.everygame.scrape.find_event_lines,
-    betwhale.SITE_NAME.lower(): src.book.betwhale.scrape.find_event_lines,
+    bovada.SITE_NAME.lower(): tools.book.bovada.scrape.find_event_lines,
+    betonline.SITE_NAME.lower(): tools.book.betonline.scrape.find_event_lines,
+    sbetting.SITE_NAME.lower(): tools.book.sbetting.scrape.find_event_lines,
+    everygame.SITE_NAME.lower(): tools.book.everygame.scrape.find_event_lines,
+    betwhale.SITE_NAME.lower(): tools.book.betwhale.scrape.find_event_lines,
     # betus.SITE_NAME.lower(): betus.scrape.find_event_lines,
     nitro.SITE_NAME.lower(): nitro.scrape.find_event_lines,
 }

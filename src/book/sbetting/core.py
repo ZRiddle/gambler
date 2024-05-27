@@ -7,7 +7,7 @@ import os
 import cloudscraper
 import time
 
-from src import global_config as conf
+from tools import global_config as conf
 
 GMT_OFFSET = 0
 

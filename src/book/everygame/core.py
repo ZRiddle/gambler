@@ -3,7 +3,7 @@ import logging
 import requests
 
 from src.bet import auth, browsers
-from src import leagues
+from tools import leagues
 from src.bet.utils import red
 
 # Setup Logging

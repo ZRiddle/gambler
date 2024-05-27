@@ -7,10 +7,10 @@ from typing import List, Dict, Set
 
 from sqlalchemy.orm import Session
 
-from src import leagues, utils, const
+from tools import leagues, utils, const
 from src.pod import pod_scraper
 from src.utils import odds
-from src import global_config as conf
+from tools import global_config as conf
 from src.bet.utils import red
 from src.book.betwhale import logger
 from src.book.betwhale import core as bw

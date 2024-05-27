@@ -36,7 +36,7 @@ from sqlalchemy.orm import relationship, backref
 
 from src.bet.utils import red, yellow
 from src.db import Base, BaseMixin, Sport
-from src import leagues, utils, const
+from tools import leagues, utils, const
 from src.utils import odds
 
 _BET_LIMIT_QRY = """

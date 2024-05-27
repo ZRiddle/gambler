@@ -1,4 +1,4 @@
-from src import leagues
+from tools import leagues
 import logging
 
 # Setup Logging

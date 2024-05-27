@@ -5,7 +5,7 @@ import logging
 
 import cloudscraper
 import requests
-from src import leagues
+from tools import leagues
 from src.bet.utils import red
 
 # Setup Logging

@@ -5,7 +5,7 @@ import os
 import re
 import time
 from typing import Union
-
+from rich import print
 import grequests
 import click
 from selenium.webdriver.remote.webelement import WebElement
@@ -78,19 +78,11 @@ _validate_bet_box_value(bet_box, line_value)
 bet_box.click()
 
 
-
-
-
-
-
-
-
-
 from src.book.betnow.scrape import *
 import dataclasses as dc
 import datetime as dt
 from typing import List
-from src import leagues
+from tools import leagues
 
 
 @dc.dataclass

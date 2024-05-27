@@ -9,14 +9,14 @@ from sqlalchemy.orm import Session
 from src.bet.utils import red, green, yellow
 from src.book import BOOK_ID_LOGGER_MAP
 from src.db import Event, PodAlert, get_session, Team, Line, Bet
-from src import pod, bet_amount, async_fcns
+from tools import pod, bet_amount, async_fcns
 from src.pod import maps
-from src import global_config as conf
-import src.book.betonline.scrape
-import src.book.betwhale.scrape
-import src.book.bovada.scrape
-import src.book.everygame.scrape
-import src.book.sbetting.scrape
+from tools import global_config as conf
+import tools.book.betonline.scrape
+import tools.book.betwhale.scrape
+import tools.book.bovada.scrape
+import tools.book.everygame.scrape
+import tools.book.sbetting.scrape
 
 _MIN_BET_LIMIT_FOR_RERUN = 1250
 
@@ -296,9 +296,9 @@ def run(place_bets: bool = False, sleep_time: int = conf.CHECK_ALERT_SECONDS):
             # Refresh bovada because they change the URL if the game time changes.
             # Which happens A LOT in Tennis.
             if conf.Bovada.IS_ACTIVE:
-                async_fcns.scrape(src.book.bovada.SITE_NAME.lower(), all_sports=False)
+                async_fcns.scrape(tools.book.bovada.SITE_NAME.lower(), all_sports=False)
                 try:
-                    src.book.bovada.txn_history.validate(n_pages=1, verbose=False)
+                    tools.book.bovada.txn_history.validate(n_pages=1, verbose=False)
                 except:
                     pass
             # Sync transactions for active books
@@ -307,17 +307,17 @@ def run(place_bets: bool = False, sleep_time: int = conf.CHECK_ALERT_SECONDS):
         if time.time() - time_since_scrape >= conf.RE_SCRAPE_MINUTES*60:
             time_since_scrape = time.time()
             if conf.BetWhale.IS_ACTIVE:
-                async_fcns.scrape(src.book.betwhale.SITE_NAME.lower(), all_sports=True)
+                async_fcns.scrape(tools.book.betwhale.SITE_NAME.lower(), all_sports=True)
             if conf.Nitro.IS_ACTIVE:
-                async_fcns.scrape(src.book.nitro.SITE_NAME.lower(), all_sports=True)
+                async_fcns.scrape(tools.book.nitro.SITE_NAME.lower(), all_sports=True)
             if conf.EveryGame.IS_ACTIVE:
-                async_fcns.scrape(src.book.everygame.SITE_NAME.lower(), all_sports=True)
+                async_fcns.scrape(tools.book.everygame.SITE_NAME.lower(), all_sports=True)
             if conf.BetOnline.IS_ACTIVE:
-                async_fcns.scrape(src.book.betonline.SITE_NAME.lower(), all_sports=True)
+                async_fcns.scrape(tools.book.betonline.SITE_NAME.lower(), all_sports=True)
             if conf.SBetting.IS_ACTIVE:
-                async_fcns.scrape(src.book.sbetting.SITE_NAME.lower(), all_sports=True)
+                async_fcns.scrape(tools.book.sbetting.SITE_NAME.lower(), all_sports=True)
             if conf.Bovada.IS_ACTIVE:
-                async_fcns.scrape(src.book.bovada.SITE_NAME.lower(), all_sports=True)
+                async_fcns.scrape(tools.book.bovada.SITE_NAME.lower(), all_sports=True)
         try:
             if get_alerts(place_bets):
                 time_since_log = time.time()

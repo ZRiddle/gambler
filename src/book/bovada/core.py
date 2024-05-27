@@ -8,8 +8,8 @@ import cloudscraper
 import requests
 import time
 
-from src import global_config as conf
-from src import leagues
+from tools import global_config as conf
+from tools import leagues
 from src.bet import auth, browsers
 from src.bet.utils import red
 

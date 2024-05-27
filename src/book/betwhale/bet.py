@@ -4,7 +4,7 @@ import requests
 
 from sqlalchemy.orm import Session
 
-from src import global_config as conf
+from tools import global_config as conf
 from src.utils import odds
 from src.bet.utils import red, cyan
 from src.db import Line, Bet, PodAlert, Book

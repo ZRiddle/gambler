@@ -8,7 +8,7 @@ from sqlalchemy import exc as sa_exc
 from sqlalchemy import and_, or_
 from sqlalchemy.orm import Session
 
-from src import global_config as conf
+from tools import global_config as conf
 from src.bet.utils import red
 from src.db import get_session, Event, PodAlert, Sport
 from src.pod import maps, fetch

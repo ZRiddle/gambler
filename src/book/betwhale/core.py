@@ -7,7 +7,7 @@ import cloudscraper
 import grequests
 import requests
 
-from src import global_config as conf
+from tools import global_config as conf
 from src.bet import auth, browsers
 from src.bet.utils import red
 

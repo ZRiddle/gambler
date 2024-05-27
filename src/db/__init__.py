@@ -15,7 +15,7 @@ from src.db.line import Line
 from src.db.sport import Sport
 from src.db.team import Team
 from src.db.pod_alert import PodAlert
-from src import global_config as conf
+from tools import global_config as conf
 
 _LINE_NAME_LEN = 15
 
@@ -213,9 +213,9 @@ def _init_auth_token_files():
 
 
 def _init_payment_file():
-    if not os.path.exists("payments.json"):
+    if not os.path.exists("data/payments.json"):
         print("Creating 'payments.json' from template.")
-        shutil.copy("payments.template.json", "payments.json")
+        shutil.copy("payments.template.json", "data/payments.json")
 
 
 def _init_pod_auth_file():

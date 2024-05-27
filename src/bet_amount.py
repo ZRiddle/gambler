@@ -1,39 +1,46 @@
 """Module to compute bet amount."""
-from src import global_config as conf
+from tools import global_config as conf
 from src.const import Market
 from src.db import Line, PodAlert
 from src.ml import predict as ml_predict
 from src.ml.core import logger as ml_logger
 from src.utils import odds
+from utils.config import Config
 
+config = Config("../config.toml").get_config()
+bets = config.get("bet_config", {})
+books = config.get("books", {})
+sports = config.get("sports", {})
 
-DEFAULT_BET_AMOUNT = 75
-GOOD_LEAGUE_MULTIPLIER = 1.3
+DEFAULT_BET_AMOUNT = bets.get("global_min_bet", 12)
+GOOD_LEAGUE_MULTIPLIER = bets.get("good_league_multiplier", 1.3)
 BET_MULT_BY_SPORT_ID = {
-    1: 1.0,  # Soccer
-    2: 1.0,  # Tennis
-    3: 1.1,  # Basketball
-    4: 0.5,  # Hockey
-    5: 0.9,  # Volleyball
-    9: 1.4,  # Baseball
+    1: sports['soccer'].get('multiplier'),  # Soccer
+    2: sports['tennis'].get('multiplier',1.0),  # Tennis
+    3: sports['basketball'].get('multiplier',1.1),  # Basketball
+    4: sports['hockey'].get('multiplier',0.5),  # Hockey
+    5: sports['volleyball'].get('multiplier',0.9),  # Volleyball
+    9: sports['baseball'].get('multiplier',1.4),  # Baseball
 }
+
 BOOK_MULTIPLIER = {
-    1: 1.0,  # Bovada
-    3: 1.8,  # BetOnline
-    4: 1.5,  # Everygame - soft-banned :(
-    5: 0.3,  # Nitro
-    6: 0.9,  # BetWhale
-    7: 1.8,  # SBetting
+    1: books['bovada'].get('multiplier', 1.0),  # Bovada
+    3: books['betonline'].get('multiplier', 2.1),  # BetOnline
+    4: books['everygame'].get('multiplier', 1.5),  # Everygame
+    5: books['nitro'].get('multiplier', 0.3),  # Nitro
+    6: books['betwhale'].get('multiplier', 1.0),  # BetWhale
+    7: books['betonline'].get('multiplier', 2.1),  # BetOnline
 }
 
 MIN_BET_LIMIT_BY_BOOK = {
-    1: 100,  # Bovada
-    3: 450,  # BetOnline
-    4: 450,  # Everygame
-    5: 999,  # Nitro
-    6: 1500,  # BetWhale
-    7: 450,  # SBetting
+    1: books['bovada'].get('min_bet_limit', 100),  # Bovada
+    3: books['betonline'].get('min_bet_limit', 450),  # BetOnline
+    4: books['everygame'].get('min_bet_limit', 450),  # Everygame
+    5: books['nitro'].get('min_bet_limit', 999),  # Nitro
+    6: books['betwhale'].get('min_bet_limit', 999),  # BetWhale
+    7: books['betonline'].get('min_bet_limit', 450),  # BetOnline
 }
+
 
 GOOD_LEAGUES = [
     # Basketball
