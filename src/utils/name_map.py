@@ -562,6 +562,7 @@ LEAGUE_NAME_MAP = {
     "Germany 3 Liga": "Germany Bundesliga 3",
     "Germany BBL": "Germany Bundesliga",
     "Germany 1 Bundesliga": "Germany Bundesliga",
+    "Germany Bundesliga 1": "Germany Bundesliga",
     "Germany Oberliga Bayern Nord": "Germany Oberliga",
     "Germany Oberliga Niedersachsen": "Germany Oberliga",
     "Germany Oberliga Baden-Wurttemberg": "Germany Oberliga",
@@ -615,6 +616,7 @@ LEAGUE_NAME_MAP = {
     "LMB": "Mexico League",
     "Luxembourg Cup de Luxembourg": "Luxembourg Cup",
     "Luxembourg Coupe de Luxembourg": "Luxembourg Cup",
+    "Lyon France": "Lyon",
 
     "Madrid Spain": "Madrid",
     "Madrid SF": "Madrid",
@@ -694,6 +696,7 @@ LEAGUE_NAME_MAP = {
     "Taca de Portugal": "Portugal Cup",
     "Thailand Thai League 1": "Thailand League 1",
     "Triple A Minor League": "USA MiLB AAA",
+    "Tunisia Ligue 1": "Tunisia League 1",
     "Turkey 1 Lig": "Turkey 1st League",
     "Turkey Cupsi": "Turkey Cup",
     "Turkey Super Lig": "Turkey Super League",
@@ -702,6 +705,7 @@ LEAGUE_NAME_MAP = {
 
     "UAE Arabia Gulf League": "UAE Pro League",
     "United Football League": "UFL",
+    "United States NISA": "USA NISA",
     "United States US Open Cup": "USA Open Cup",
     "United States USL League One": "USL League 1",
     "United States USL Championship": "USL Championship",

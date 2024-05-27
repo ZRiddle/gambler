@@ -9,16 +9,20 @@ CLI_PRINT_MINUTES = 2  # Print CLI every X minutes if no new alerts
 CHECK_ALERT_SECONDS = 3  # Check for new alerts every X seconds
 MIN_EVENT_MATCH_SCORE = 3.2  # Min score for an alert to be considered a match
 MIN_PROFIT_PERCENT = 0.0085  # Min profit percent to place a bet
-USE_ML_MODEL = True  # Use the ML model to predict outcomes
+USE_ML_MODEL = False  # Use the ML model to predict outcomes
 
 GLOBAL_MAX_BET = 555  # Max bet amount
-BETONLINE_MAX_BET = 800  # Max bet for BetOnline and SportsBetting
+BETONLINE_MAX_BET = 850  # Max bet for BetOnline and SportsBetting
+
+# Run async bet placement for these books
+ASYNC_BET_BOOKS = ["betonline", "everygame", "sbetting", "bovada"]
 
 # Scraping
 MAX_EVENT_START_OFFSET_HOURS = 72  # Max hours in the future to scrape events
 CACHE_TTL = 20  # Refresh cache every X seconds
 CACHE_TTL_SHORT = 10  # Refresh cache every X seconds
 CACHE_MAX_SIZE = 1024  # Max size of the cache
+
 
 # Min bet limit for Pinnacle lines
 # Pinnacle alerts come with bet limits, higher limits mean more certainty
@@ -75,13 +79,16 @@ class BetWhale:
     IS_BETTING_ACTIVE = True
     USE_PROXY = True
     FRAC_MAX = 1.0
-    MAX_BET = 400
+    MAX_BET = 300
+    # If you have a rollover the min is $10,
+    # otherwise $3 will work.
+    MIN_BET_AMOUNT = 10.0
 
 class Nitro:
-    IS_ACTIVE = True
-    IS_BETTING_ACTIVE = True
+    IS_ACTIVE = False
+    IS_BETTING_ACTIVE = False
     USE_PROXY = False
-    MAX_BET = 50
+    MAX_BET = 25
 
 
 # --------- Not Implemented ---------

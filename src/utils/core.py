@@ -295,6 +295,7 @@ def clean_market(market: str, sport: leagues.Sport, verbose: Union[bool, int] = 
         or "To Score A Goal/Team To Win" in market
         or "Total Powerplay Goals" in market
         or "Who Will Score" in market
+        or "- SGP -" in market
         or "Anytime Goalscorer" in market
         or "To Score A Goal In Each Period" in market
         or "To Win All Periods" in market
@@ -554,6 +555,9 @@ def clean_league_name(league: str) -> str:
 
         # Bad suffixes
         .replace(" Qualifiers", "")
+        .replace(" Qualifications", "")
+        .replace(" Qualification", "")
+        .replace(" Qualifying", "")
         .replace("QF", "")
         .replace(" Clausura", "")
         .replace(" Corners", "")
@@ -611,6 +615,7 @@ def clean_league_name(league: str) -> str:
         .replace("Kuwaiti", "Kuwait")
         .replace("Latvian", "Latvia")
         .replace("Lithuanian", "Lithuania")
+        .replace("Malaysian", "Malaysia")
         .replace("Mexican", "Mexico")
         .replace("Moroccan", "Morocco")
         .replace("Netherlands", "Dutch")
@@ -637,6 +642,9 @@ def clean_league_name(league: str) -> str:
         .replace("Wales", "Welsh")
         .replace("  ", " ")
     ).strip()
+
+    # If one of these is in the league name, then that is the name.
+    # ex: 'Strasbourg France' -> 'Strasbourg'
     league_subnames = [
         "Argentina Liga Nacional",
         "Austria Regionalliga",
@@ -648,6 +656,7 @@ def clean_league_name(league: str) -> str:
         "Egypt 2nd Division",
         "El Salvador Primera Division",
         "France LNB",
+        "France Open",
         "Francavilla",
         "Germany Oberliga",
         "Germany Regional Cup",
@@ -659,6 +668,7 @@ def clean_league_name(league: str) -> str:
         "Mexico Liga de Expansion",
         "Mexico Liga Premier",
         "Mexico U23 League",
+        "Nations League",
         "NPB",
         "Oeiras",
         "Ostrava",
@@ -666,6 +676,7 @@ def clean_league_name(league: str) -> str:
         "Porto Alegre",
         "Saint Malo",
         "Shenzhen",
+        "Strasbourg",
         "UFC",
         "USL League 1",
     ]

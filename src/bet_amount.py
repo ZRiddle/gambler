@@ -19,11 +19,11 @@ BET_MULT_BY_SPORT_ID = {
 }
 BOOK_MULTIPLIER = {
     1: 1.0,  # Bovada
-    3: 2.1,  # BetOnline
+    3: 1.8,  # BetOnline
     4: 1.5,  # Everygame - soft-banned :(
     5: 0.3,  # Nitro
     6: 0.9,  # BetWhale
-    7: 2.1,  # SBetting
+    7: 1.8,  # SBetting
 }
 
 MIN_BET_LIMIT_BY_BOOK = {
@@ -31,7 +31,7 @@ MIN_BET_LIMIT_BY_BOOK = {
     3: 450,  # BetOnline
     4: 450,  # Everygame
     5: 999,  # Nitro
-    6: 999,  # BetWhale
+    6: 1500,  # BetWhale
     7: 450,  # SBetting
 }
 
@@ -126,7 +126,7 @@ def get_bet_amount(line: Line, alert: PodAlert) -> float:
 
     if line.event.sport_id == 1 and (line.market == Market.SPREAD or line.market == Market.MONEYLINE):
         # Soccer spreads/MoneyLines have sucked
-        amount = amount * 0.30
+        amount = amount * 0.10
 
     if line.event.league not in GOOD_LEAGUES:
         amount *= GOOD_LEAGUE_MULTIPLIER
