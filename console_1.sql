@@ -45,11 +45,11 @@ select
 --         WHEN p.bet_limit < 4000 THEN '3'
 --         ELSE '4' END limit_group,
     CASE
-        WHEN l.last_odds < 0 THEN '0'
+        WHEN l.last_odds < 0 THEN '0 (-100 below)'
         WHEN l.last_odds < 150 THEN '100-150'
         WHEN l.last_odds < 150-200 THEN '150-200'
         WHEN l.last_odds < 300 THEN '200-300'
-        ELSE '300+' END limit_group,
+        ELSE '300+' END odds_group,
 --     event_name like outcome||'%' is_home_team,
     round(sum(b.win_amount - b.bet_amount), 2) net_profit,
     cast(round(sum(b.win_amount)/sum(b.bet_amount)*100 - 100, 2) as text) || '%' ROI,
@@ -71,7 +71,8 @@ where b.status = 'SUCCESS'
 group by
 --     book.name,
     s.name,
-    limit_group
+    odds_group
+--     limit_group
 --     p.market
 --     ,is_home_team
 having

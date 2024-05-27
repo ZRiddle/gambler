@@ -94,6 +94,8 @@ def refresh_auth_if_bad(force: bool = False) -> bool:
 
 def update_auth_token(name: str, value: str):
     """Read auth data and update a value."""
+    if not conf.Nitro.IS_ACTIVE:
+        return
     clear_auth_token()
     with open(_AUTH_TOKEN_FILEPATH, "r") as f:
         auth_data = json.load(f)
@@ -178,6 +180,8 @@ def get_balance(
         ]
     }
     """
+    if not conf.Nitro.IS_ACTIVE:
+        return 0
     if scraper is None:
         scraper = get_scraper(auth=True)
     resp = scraper.get(BALANCE_AND_BONUS_URL)

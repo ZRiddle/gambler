@@ -22,6 +22,7 @@ BET_MULT_BY_SPORT_ID = {
     5: sports['volleyball'].get('multiplier',0.9),  # Volleyball
     9: sports['baseball'].get('multiplier',1.4),  # Baseball
 }
+
 BOOK_MULTIPLIER = {
     1: books['bovada'].get('multiplier', 1.0),  # Bovada
     3: books['betonline'].get('multiplier', 2.1),  # BetOnline
@@ -132,7 +133,7 @@ def get_bet_amount(line: Line, alert: PodAlert) -> float:
 
     if line.event.sport_id == 1 and (line.market == Market.SPREAD or line.market == Market.MONEYLINE):
         # Soccer spreads/MoneyLines have sucked
-        amount = amount * 0.30
+        amount = amount * 0.10
 
     if line.event.league not in GOOD_LEAGUES:
         amount *= GOOD_LEAGUE_MULTIPLIER

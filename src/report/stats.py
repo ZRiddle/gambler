@@ -1,9 +1,12 @@
 import datetime as dt
 import json
 import os
+import time
+
+import pandas as pd
 import sqlalchemy as sqla
 
-from rich import box, logging
+from rich import box
 from rich.table import Table
 from rich.console import Console
 
@@ -23,23 +26,30 @@ PROFIT_HISTORY_FILE = "../../data/profit_history.json"
 
 
 DAILY_QUERY = """
-select 
-    date(created_at) as 'date',
-    count(1) num_bets,
+
+select date(b.created_at) as 'date',
+       count(1) num_bets,
     --sum(case when is_winner then 1 else 0 end) num_wins,
     sum(bet_amount) total_bet_amount,
     sum(win_amount - bet_amount) net_profit,
-    sum(win_amount - bet.bet_amount)/sum(bet.bet_amount) roi
-from bet
+    sum(win_amount - b.bet_amount)/sum(b.bet_amount) roi
+from bet b left join book bk on b.book_id = bk.id
 where status = 'SUCCESS'
     and is_winner is not null
-    --and created_at > date('now', '-30 days')
-    --and created_at > '2024-02-14'
 group by 1
 order by 1
 ;
 
 """
+
+HOURLY_QUERY = DAILY_QUERY.replace(
+    "select date(b.created_at) as 'date',",
+    "select bk.name, strftime('%Y-%m-%dT%H:00:00', b.created_at) as 'date',"
+).replace(
+    "group by 1", "group by 1, 2"
+).replace(
+    "order by 1", "order by 1, 2"
+)
 
 _BOOK_NAME_LOOKUP = {
     1: "Bovada",
@@ -128,7 +138,7 @@ def print_bet_stats():
     profit_history = load_profit_history()
     with get_session() as session:
         table = Table(
-            title="Bet Stats",
+            title=f"Bet Stats {dt.datetime.now().isoformat()}",
             show_header=True,
             header_style="bold magenta",
             box=box.DOUBLE_EDGE,
@@ -222,11 +232,14 @@ def print_bet_stats():
 
                 if not book_bets and not book_open_bets:
                     continue
+
                 n_bets = len(book_bets)
                 risked = sum(b.bet_amount for b in book_bets) + 0.001
                 won = sum(b.win_amount for b in book_bets) + 0.001
                 n_open_bets = len(book_open_bets)
                 open_risked = sum(b.bet_amount for b in book_open_bets)
+                if open_risked == 0 and free_balance == 0:
+                    continue
                 if book_id == 5:
                     # Multiply by BTC price
                     risked = risked * get_mbtc_price()
@@ -443,6 +456,36 @@ def print_daily_bet_stats(last_n_days: int = 10):
                     )
                 )
         logger.info(sep)
+
+
+def plot_bet_stats(last_n_days: int = 3):
+    from uniplot import plot
+    with get_session() as session:
+        data = session.execute(sqla.text(HOURLY_QUERY)).all()
+    profit_history = load_profit_history()
+    df = pd.DataFrame(data)
+    df["profit_cml"] = df.net_profit.cumsum()
+
+    # There's a diff because of bonuses. Add this to the cml column
+    profit_diff = profit_history[max(profit_history.keys())] - df.profit_cml.iloc[-1]
+    df["profit_cml"] += profit_diff
+
+    date_timestamps = [
+        time.mktime(dt.datetime.strptime(x, "%Y-%m-%d").timetuple()) for x in df.date
+    ]
+    plot(
+        xs=df.tail(last_n_days).date,
+        ys=df.tail(last_n_days).profit_cml,
+        lines=True,
+        title="P/L Over Time",
+        y_unit="$",
+        y_max=df.tail(last_n_days).profit_cml.max()+2500,
+        y_gridlines=[x*5000 for x in range(20)],
+        color=True,
+        width=100,
+        height=8,
+        x_gridlines=date_timestamps[-last_n_days:]
+    )
 
 
 if __name__ == "__main__":

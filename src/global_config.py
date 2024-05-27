@@ -11,7 +11,7 @@ CLI_PRINT_MINUTES = 2  # Print CLI every X minutes if no new alerts
 CHECK_ALERT_SECONDS = 3  # Check for new alerts every X seconds
 MIN_EVENT_MATCH_SCORE = 3.2  # Min score for an alert to be considered a match
 MIN_PROFIT_PERCENT = 0.0085  # Min profit percent to place a bet
-USE_ML_MODEL = True  # Use the ML model to predict outcomes
+USE_ML_MODEL = False  # Use the ML model to predict outcomes
 
 
 accounts = config.get("account_config", {})
@@ -38,11 +38,15 @@ USE_ML_MODEL = pod.get('use_ml_model', False)
 GLOBAL_MAX_BET = config['bet_config'].get('global_max_bet', 64)
 GLOBAL_MIN_BET = config['bet_config'].get('global_min_bet', 12)
 
+# Run async bet placement for these books
+ASYNC_BET_BOOKS = config['books'].get('async_bet_books', ['everygame'])
+
 # Scraping
 MAX_EVENT_START_OFFSET_HOURS = config['scrape_config'].get('max_event_start_offset_hours', 72)
 CACHE_TTL = config['scrape_config'].get('cache_ttl', 20)
 CACHE_TTL_SHORT = config['scrape_config'].get('cache_ttl_short', 10)
 CACHE_MAX_SIZE = config['scrape_config'].get('cache_max_size', 1024)
+
 
 # Min bet limit for Pinnacle lines
 # Pinnacle alerts come with bet limits, higher limits mean more certainty
@@ -114,7 +118,7 @@ class Nitro:
     IS_ACTIVE = books['nitro'].get('is_active', False)
     IS_BETTING_ACTIVE = books['nitro'].get('is_betting_active', False)
     USE_PROXY = books['nitro'].get('use_proxy', False)
-    MAX_BET = books['nitro'].get('max_bet', 50)
+    MAX_BET = books['nitro'].get('max_bet', 25)
 
 # --------- Not Implemented ---------
 class BetUS:

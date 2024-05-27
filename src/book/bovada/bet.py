@@ -169,7 +169,7 @@ def get_max_bet_amount(line: Line, scraper = None) -> float:
     )
     if resp.status_code != 200:
         logger.error(f"Failed to get max bet amount: {resp.status_code} - {resp.text}")
-        return min(min(current_balance*MAX_PERC, 1), conf.Bovada.MAX_BET)
+        return min(min(current_balance*MAX_PERC, 0), conf.Bovada.MAX_BET)
     try:
         max_bet = float(resp.json().get("maxStake"))
         return min(min(max_bet, current_balance*MAX_PERC), conf.Bovada.MAX_BET)

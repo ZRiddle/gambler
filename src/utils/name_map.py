@@ -616,6 +616,7 @@ LEAGUE_NAME_MAP = {
     "LMB": "Mexico League",
     "Luxembourg Cup de Luxembourg": "Luxembourg Cup",
     "Luxembourg Coupe de Luxembourg": "Luxembourg Cup",
+    "Lyon France": "Lyon",
 
     "Madrid Spain": "Madrid",
     "Madrid SF": "Madrid",
@@ -695,6 +696,7 @@ LEAGUE_NAME_MAP = {
     "Taca de Portugal": "Portugal Cup",
     "Thailand Thai League 1": "Thailand League 1",
     "Triple A Minor League": "USA MiLB AAA",
+    "Tunisia Ligue 1": "Tunisia League 1",
     "Turkey 1 Lig": "Turkey 1st League",
     "Turkey Cupsi": "Turkey Cup",
     "Turkey Super Lig": "Turkey Super League",
