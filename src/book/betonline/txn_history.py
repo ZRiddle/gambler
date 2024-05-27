@@ -2,7 +2,7 @@ import time
 from typing import Dict
 
 from sqlalchemy import and_
-from tools import global_config as conf
+from src import global_config as conf
 from src.book.betonline import logger
 from src.book.betonline import core as bo
 from src.db import get_session, Book, Bet

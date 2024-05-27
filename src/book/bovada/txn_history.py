@@ -6,8 +6,8 @@ from typing import Optional, Dict, List
 import grequests
 import requests
 
-from tools import utils, leagues, const
-from tools import global_config as conf
+from src import utils, leagues, const
+from src import global_config as conf
 from src.bet.utils import yellow, green
 from src.book.bovada import logger
 from src.book.bovada import core as bv

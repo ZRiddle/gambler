@@ -5,8 +5,8 @@ from typing import Union
 import requests
 from unidecode import unidecode
 
-from tools import leagues
-from tools import const
+from src import leagues
+from src import const
 from src.bet import logger
 from src.bet.utils import yellow
 from src.utils import MARKET_MAP, MATCHES_TO_REMOVE, NAME_MAP, SPECIAL_TEAM_MAP, LEAGUE_NAME_MAP

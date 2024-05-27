@@ -12,8 +12,8 @@ import pytz
 import requests
 from sqlalchemy.orm import Session
 
-from tools import leagues, utils
-from tools import global_config as conf
+from src import leagues, utils
+from src import global_config as conf
 from src.bet.utils import red, yellow
 from src.book.betus import logger
 from src.book.betus import core as bu

@@ -1,5 +1,5 @@
 """Module to compute bet amount."""
-from tools import global_config as conf
+from src import global_config as conf
 from src.const import Market
 from src.db import Line, PodAlert
 from src.ml import predict as ml_predict

@@ -62,7 +62,7 @@ import datetime as dt
 from typing import Dict
 
 from sqlalchemy import and_
-from tools import global_config as conf
+from src import global_config as conf
 from src.bet.utils import red
 from src.book.betwhale import logger
 from src.book.betwhale import core as bw

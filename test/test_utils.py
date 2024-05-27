@@ -1,7 +1,7 @@
 
 import pytest
 
-from tools import leagues, utils
+from src import leagues, utils
 
 
 @pytest.mark.parametrize(

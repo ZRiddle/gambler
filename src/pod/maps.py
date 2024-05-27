@@ -1,6 +1,6 @@
 from typing import Dict
 
-from tools import global_config as conf
+from src import global_config as conf
 from src.book import bovada, everygame, betonline, betwhale, betus, sbetting, nitro
 import tools.book.betonline.txn_history
 import tools.book.betwhale.txn_history

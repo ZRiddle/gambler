@@ -1,6 +1,6 @@
 import json
 from utils.config import Config
-from tools import leagues
+from src import leagues
 
 config = Config("config.toml").get_config()
 

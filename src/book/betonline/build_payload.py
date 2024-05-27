@@ -1,7 +1,7 @@
-from tools import const
+from src import const
 from src.bet.utils import yellow
 from src.db import Line
-from tools import global_config as conf
+from src import global_config as conf
 
 from src.book.betonline import logger
 

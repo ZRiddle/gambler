@@ -10,11 +10,11 @@ import grequests
 import requests
 from sqlalchemy.orm import Session
 
-from tools import leagues, utils, const
+from src import leagues, utils, const
 from src.bet.utils import red
 from src.pod import pod_scraper
 from src.utils import odds
-from tools import global_config as conf
+from src import global_config as conf
 from src.book.bovada import logger
 from src.book.bovada import core as bv
 from src.db import get_session, Book, Sport, Event, Line, Team, PodAlert, get_matching_lines

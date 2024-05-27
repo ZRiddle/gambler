@@ -9,9 +9,9 @@ from sqlalchemy.orm import Session
 from src.bet.utils import red, green, yellow
 from src.book import BOOK_ID_LOGGER_MAP
 from src.db import Event, PodAlert, get_session, Team, Line, Bet
-from tools import pod, bet_amount, async_fcns
+from src import pod, bet_amount, async_fcns
 from src.pod import maps
-from tools import global_config as conf
+from src import global_config as conf
 import tools.book.betonline.scrape
 import tools.book.betwhale.scrape
 import tools.book.bovada.scrape

@@ -15,7 +15,7 @@ from src.db.line import Line
 from src.db.sport import Sport
 from src.db.team import Team
 from src.db.pod_alert import PodAlert
-from tools import global_config as conf
+from src import global_config as conf
 
 _LINE_NAME_LEN = 15
 

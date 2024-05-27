@@ -8,7 +8,7 @@ import cloudscraper
 import requests
 import cachetools.func
 
-from tools import global_config as conf
+from src import global_config as conf
 from src.bet.utils import red
 
 # Setup Logging

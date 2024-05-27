@@ -13,8 +13,8 @@ import grequests
 import cloudscraper
 import requests
 
-from tools import global_config as conf
-from tools import leagues, const, utils
+from src import global_config as conf
+from src import leagues, const, utils
 from src.bet.utils import red
 from src.utils import odds
 from src.db.pod_alert import PodAlert, get_period

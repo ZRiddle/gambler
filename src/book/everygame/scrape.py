@@ -12,7 +12,7 @@ import grequests
 import requests
 from sqlalchemy.orm import Session
 
-from tools import leagues, utils, global_config as conf, const
+from src import leagues, utils, global_config as conf, const
 from src.bet.utils import red
 from src.book.everygame import logger
 from src.book.everygame import core as eg

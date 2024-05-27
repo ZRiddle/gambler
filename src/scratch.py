@@ -82,7 +82,7 @@ from src.book.betnow.scrape import *
 import dataclasses as dc
 import datetime as dt
 from typing import List
-from tools import leagues
+from src import leagues
 
 
 @dc.dataclass

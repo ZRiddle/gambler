@@ -7,7 +7,7 @@ import bs4
 import requests
 
 from sqlalchemy import and_
-from tools import global_config as conf
+from src import global_config as conf
 from src.book.everygame import logger
 from src.book.everygame import core as eg
 from src.db import get_session, Book, Bet
