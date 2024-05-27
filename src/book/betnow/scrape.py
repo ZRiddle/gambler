@@ -13,12 +13,12 @@ import requests
 from sqlalchemy.orm import Session
 
 from tools import leagues, utils, global_config as conf, const
-from tools.bet.utils import red
-from tools.book.betnow import logger
-from tools.book.betnow import core as bn
-from tools.db import get_session, Book, Sport, Event, Line, Team, PodAlert, get_matching_lines
-from tools.utils import MLB_ACCRONYM_MAP
-from tools.utils.proxy import get_smart_proxy_dict
+from src.bet.utils import red
+from src.book.betnow import logger
+from src.book.betnow import core as bn
+from src.db import get_session, Book, Sport, Event, Line, Team, PodAlert, get_matching_lines
+from src.utils import MLB_ACCRONYM_MAP
+from src.utils.proxy import get_smart_proxy_dict
 
 _USE_PROXY = conf.BetNow.USE_PROXY
 

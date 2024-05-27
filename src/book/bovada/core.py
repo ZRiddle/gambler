@@ -10,8 +10,8 @@ import time
 
 from tools import global_config as conf
 from tools import leagues
-from tools.bet import auth, browsers
-from tools.bet.utils import red
+from src.bet import auth, browsers
+from src.bet.utils import red
 
 # Setup Logging
 logger = logging.getLogger(__name__)

@@ -7,9 +7,9 @@ from unidecode import unidecode
 
 from tools import leagues
 from tools import const
-from tools.bet import logger
-from tools.bet.utils import yellow
-from tools.utils import MARKET_MAP, MATCHES_TO_REMOVE, NAME_MAP, SPECIAL_TEAM_MAP, LEAGUE_NAME_MAP
+from src.bet import logger
+from src.bet.utils import yellow
+from src.utils import MARKET_MAP, MATCHES_TO_REMOVE, NAME_MAP, SPECIAL_TEAM_MAP, LEAGUE_NAME_MAP
 
 _HOME = os.path.expanduser("~")
 _DOWNLOADS = os.path.join(_HOME, "Downloads/")

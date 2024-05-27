@@ -1,10 +1,10 @@
 """Module to compute bet amount."""
 from tools import global_config as conf
-from tools.const import Market
-from tools.db import Line, PodAlert
-from tools.ml import predict as ml_predict
-from tools.ml.core import logger as ml_logger
-from tools.utils import odds
+from src.const import Market
+from src.db import Line, PodAlert
+from src.ml import predict as ml_predict
+from src.ml.core import logger as ml_logger
+from src.utils import odds
 from utils.config import Config
 
 config = Config("../config.toml").get_config()

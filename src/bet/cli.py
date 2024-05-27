@@ -7,8 +7,8 @@ from os.path import exists, join
 import datetime
 import json
 
-from tools.bet.bet import upload_video
-from tools.bet.auth import login_accounts, save_cookies
+from src.bet.bet import upload_video
+from src.bet.auth import login_accounts, save_cookies
 
 
 def main():

@@ -5,11 +5,11 @@ import requests
 from sqlalchemy.orm import Session
 
 from tools import global_config as conf
-from tools.bet.utils import red, cyan
-from tools.utils import odds
-from tools.db import Line, Bet, PodAlert, Book
-from tools.book.betnow import logger
-from tools.book.betnow import core as bn
+from src.bet.utils import red, cyan
+from src.utils import odds
+from src.db import Line, Bet, PodAlert, Book
+from src.book.betnow import logger
+from src.book.betnow import core as bn
 
 _HEADERS = {k: v for k,v in bn.HEADERS.items()}
 _HEADERS["Content-Type"] = "application/x-www-form-urlencoded; charset=UTF-8"

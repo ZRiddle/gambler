@@ -13,8 +13,8 @@ from selenium.webdriver.support.ui import WebDriverWait
 from selenium.webdriver.support import expected_conditions as ec
 from selenium.webdriver.common.by import By
 
-from tools.bet import browsers, auth, logger
-from tools.bet.utils import red, green, bold
+from src.bet import browsers, auth, logger
+from src.bet.utils import red, green, bold
 
 
 _MONEYLINE_MATCHES = ["Money Line", "MoneyLine", "Money Line Game"]
@@ -78,7 +78,7 @@ _validate_bet_box_value(bet_box, line_value)
 bet_box.click()
 
 
-from tools.book.betnow.scrape import *
+from src.book.betnow.scrape import *
 import dataclasses as dc
 import datetime as dt
 from typing import List

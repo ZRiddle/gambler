@@ -1,7 +1,7 @@
 import datetime as dt
 from sqlalchemy import Column, DateTime, Integer, String
 
-from tools.db import Base, BaseMixin
+from src.db import Base, BaseMixin
 
 
 class Sport(Base, BaseMixin):

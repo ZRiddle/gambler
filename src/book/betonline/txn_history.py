@@ -3,9 +3,9 @@ from typing import Dict
 
 from sqlalchemy import and_
 from tools import global_config as conf
-from tools.book.betonline import logger
-from tools.book.betonline import core as bo
-from tools.db import get_session, Book, Bet
+from src.book.betonline import logger
+from src.book.betonline import core as bo
+from src.db import get_session, Book, Bet
 
 
 def _parse_txn_response(json_data: dict) -> Dict[str, dict]:

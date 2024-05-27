@@ -6,12 +6,12 @@ import re
 from sqlalchemy.orm import Session
 
 from tools import global_config as conf
-from tools.bet.utils import red, cyan
-from tools.utils import odds
-from tools.db import Line, Bet, PodAlert, Book
-from tools.book.sbetting import logger
-from tools.book.sbetting.build_payload import build_payload, build_addline_payload
-from tools.book.sbetting import core as bo
+from src.bet.utils import red, cyan
+from src.utils import odds
+from src.db import Line, Bet, PodAlert, Book
+from src.book.sbetting import logger
+from src.book.sbetting.build_payload import build_payload, build_addline_payload
+from src.book.sbetting import core as bo
 
 _RETRY_ON_ODDS_UPDATE = True
 

@@ -2,9 +2,9 @@
 import pandas as pd
 from joblib import load
 
-from tools.db import Line, PodAlert, ALL_SPORTS
-from tools.utils import odds
-from tools.ml.core import logger
+from src.db import Line, PodAlert, ALL_SPORTS
+from src.utils import odds
+from src.ml.core import logger
 
 _MODEL_FILENAME = 'tools/ml/model.joblib'
 _MODEL_OBJECT = None
@@ -40,7 +40,7 @@ def predict(line: Line, alert: PodAlert) -> tuple[float, float]:
 
 
 if __name__ == "__main__":
-    from tools.db import Event
+    from src.db import Event
     event = Event(
         sport_id=1,
         league="NHL",

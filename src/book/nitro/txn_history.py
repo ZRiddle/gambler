@@ -5,10 +5,10 @@ from typing import Dict
 from sqlalchemy import and_
 
 from tools import global_config as conf
-from tools.bet.utils import red
-from tools.book.nitro import logger
-from tools.book.nitro import core as nb
-from tools.db import get_session, Book, Bet
+from src.bet.utils import red
+from src.book.nitro import logger
+from src.book.nitro import core as nb
+from src.db import get_session, Book, Bet
 
 
 def update_bets_from_txns(n_pages=1, date_filter: int = 7):

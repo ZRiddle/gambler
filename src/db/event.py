@@ -2,8 +2,8 @@ import datetime as dt
 from sqlalchemy import Column, DateTime, Integer, String, ForeignKey, DateTime
 from sqlalchemy.orm import relationship, backref
 
-from tools.db import Base, BaseMixin, logger
-from tools.utils import clean_league_name
+from src.db import Base, BaseMixin, logger
+from src.utils import clean_league_name
 
 
 class Event(Base, BaseMixin):

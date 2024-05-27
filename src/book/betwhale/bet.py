@@ -5,11 +5,11 @@ import requests
 from sqlalchemy.orm import Session
 
 from tools import global_config as conf
-from tools.utils import odds
-from tools.bet.utils import red, cyan
-from tools.db import Line, Bet, PodAlert, Book
-from tools.book.betwhale import core as bw
-from tools.book.betwhale.core import logger
+from src.utils import odds
+from src.bet.utils import red, cyan
+from src.db import Line, Bet, PodAlert, Book
+from src.book.betwhale import core as bw
+from src.book.betwhale.core import logger
 
 MIN_BET_AMOUNT = 3.0
 
@@ -175,7 +175,7 @@ def _parse_bet_id_from_response(response: requests.Response) -> tuple[Optional[s
 
 if __name__ == "__main__":
     import sys
-    from tools.db import get_session
+    from src.db import get_session
     # 812633 - odds are -294, so it should fail
     # 812657 - odds are -196, so it should succeed
 

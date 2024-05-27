@@ -6,11 +6,11 @@ from typing import List, Union
 from sqlalchemy import or_, and_
 from sqlalchemy.orm import Session
 
-from tools.bet.utils import red, green, yellow
-from tools.book import BOOK_ID_LOGGER_MAP
-from tools.db import Event, PodAlert, get_session, Team, Line, Bet
+from src.bet.utils import red, green, yellow
+from src.book import BOOK_ID_LOGGER_MAP
+from src.db import Event, PodAlert, get_session, Team, Line, Bet
 from tools import pod, bet_amount, async_fcns
-from tools.pod import maps
+from src.pod import maps
 from tools import global_config as conf
 import tools.book.betonline.scrape
 import tools.book.betwhale.scrape

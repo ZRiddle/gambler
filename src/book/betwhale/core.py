@@ -8,8 +8,8 @@ import grequests
 import requests
 
 from tools import global_config as conf
-from tools.bet import auth, browsers
-from tools.bet.utils import red
+from src.bet import auth, browsers
+from src.bet.utils import red
 
 # Setup Logging
 logger = logging.getLogger(__name__)

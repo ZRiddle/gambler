@@ -14,12 +14,12 @@ from sqlalchemy.orm import Session
 
 from tools import leagues, utils
 from tools import global_config as conf
-from tools.bet.utils import red, yellow
-from tools.book.betus import logger
-from tools.book.betus import core as bu
-from tools.book.betus.parse_lines import parse_lines
-from tools.db import get_session, Sport, Event, Team, PodAlert, Book, get_matching_lines, Line
-from tools.utils.proxy import get_smart_proxy_dict
+from src.bet.utils import red, yellow
+from src.book.betus import logger
+from src.book.betus import core as bu
+from src.book.betus.parse_lines import parse_lines
+from src.db import get_session, Sport, Event, Team, PodAlert, Book, get_matching_lines, Line
+from src.utils.proxy import get_smart_proxy_dict
 
 _USE_PROXY = False
 _ASYNC_CALLS = False

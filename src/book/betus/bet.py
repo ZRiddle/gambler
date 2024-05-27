@@ -15,10 +15,10 @@ from selenium.webdriver.support import expected_conditions as ec
 from selenium.webdriver.common.by import By
 from sqlalchemy.orm import Session
 
-from tools.bet import browsers, auth
-from tools.bet.utils import red, green, bold
-from tools.book.betus import logger
-from tools.db import Bet, PodAlert, Line
+from src.bet import browsers, auth
+from src.bet.utils import red, green, bold
+from src.book.betus import logger
+from src.db import Bet, PodAlert, Line
 
 _BET_DISABLED = True
 

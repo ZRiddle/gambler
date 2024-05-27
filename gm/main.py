@@ -11,21 +11,22 @@ from utils.logging import setup_logging
 from utils.config import Config
 
 from tools import db, async_fcns, bet_amount, global_config as conf
-from tools.bet.utils import green, red
-from tools.book.bovada import txn_history
-from tools.book.betonline import core as bo
-from tools.book.betwhale import core as bw
-from tools.book.everygame import core as eg
-from tools.book.sbetting import core as sb
-from tools.db.cleanup import find_similar_teams
-from tools.match_bet import arb
-from tools.report import stats
-from tools.pod import fetch as pod
-from tools.pod import logger as pod_logger
-from tools.pod import maps
+from src.bet.utils import green, red
+from src.book.bovada import txn_history
+from src.book.betonline import core as bo
+from src.book.betwhale import core as bw
+from src.book.everygame import core as eg
+from src.book.sbetting import core as sb
+from src.db.cleanup import find_similar_teams
+from src.match_bet import arb
+from src.report import stats
+from src.pod import fetch as pod
+from src.pod import logger as pod_logger
+from src.pod import maps
 
 from typing_extensions import Annotated
 
+config = Config("../config.toml").get_config()
 logger = setup_logging()
 
 app = typer.Typer(rich_markup_mode="rich", no_args_is_help=True)
@@ -34,6 +35,7 @@ db_cmd = typer.Typer(rich_markup_mode="rich", no_args_is_help=True)
 
 app.add_typer(config_cmd, name="config", help="Configure settings in the config file.", rich_help_panel="Utils and Configs")
 app.add_typer(db_cmd, name="db", help="Database commands.", rich_help_panel="Utils and Configs")
+
 
 
 @app.command("auth", rich_help_panel="Utils and Configs")
@@ -194,7 +196,7 @@ def db_init():
 
 
 @config_cmd.command("show")
-def show_config(prefix: Annotated[str, typer.Option("--prefix", "-p", help="Config key prefix to display")] = ""):
+def show_config(prefix: str = typer.Option(..., "--prefix", "-p", help="Config key prefix to display")):
     """Show the current configuration."""
     config = Config("config.toml").get_config()
     def display_config(config, prefix=""):
@@ -205,30 +207,3 @@ def show_config(prefix: Annotated[str, typer.Option("--prefix", "-p", help="Conf
                 print(f"[green bold]{prefix}{key}[/green bold]: {value}")
                 
     display_config(config)
-
-
-    # config = Config("config.toml")
-    # pretty.pprint(config.get_config())
-
-
-@config_cmd.command("update")
-def update_config(key: str, value: str):
-    """Update a configuration setting."""
-    if CONFIG_FILE.exists():
-        config = toml.load(CONFIG_FILE)
-    else:
-        typer.echo("Config file not found.")
-        raise typer.Exit()
-
-    keys = key.split('.')
-    d = config
-    for k in keys[:-1]:
-        if k not in d:
-            d[k] = {}
-        d = d[k]
-    d[keys[-1]] = value
-
-    with CONFIG_FILE.open("w") as f:
-        toml.dump(config, f)
-    typer.echo(f"Updated config setting {key}={value}")
-

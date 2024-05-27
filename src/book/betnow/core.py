@@ -6,7 +6,7 @@ import logging
 import cloudscraper
 import requests
 from tools import leagues
-from tools.bet.utils import red
+from src.bet.utils import red
 
 # Setup Logging
 logger = logging.getLogger(__name__)

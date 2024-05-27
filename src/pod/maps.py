@@ -1,7 +1,7 @@
 from typing import Dict
 
 from tools import global_config as conf
-from tools.book import bovada, everygame, betonline, betwhale, betus, sbetting, nitro
+from src.book import bovada, everygame, betonline, betwhale, betus, sbetting, nitro
 import tools.book.betonline.txn_history
 import tools.book.betwhale.txn_history
 import tools.book.nitro.txn_history
@@ -13,13 +13,13 @@ import tools.book.bovada.scrape
 import tools.book.everygame.scrape
 import tools.book.nitro.scrape
 import tools.book.sbetting.scrape
-from tools.book.bovada import bet as bovada_bet
-from tools.book.betonline import bet as betonline_bet
-from tools.book.betwhale import bet as betwhale_bet
-from tools.book.everygame import bet as everygame_bet
-from tools.book.betus import bet as betus_bet
-from tools.book.sbetting import bet as sbetting_bet
-from tools.book.nitro import bet as nitro_bet
+from src.book.bovada import bet as bovada_bet
+from src.book.betonline import bet as betonline_bet
+from src.book.betwhale import bet as betwhale_bet
+from src.book.everygame import bet as everygame_bet
+from src.book.betus import bet as betus_bet
+from src.book.sbetting import bet as sbetting_bet
+from src.book.nitro import bet as nitro_bet
 
 # This determines which sites will get run in the main loop
 SITE_SCRAPE_FCN: Dict[str, callable] = {}

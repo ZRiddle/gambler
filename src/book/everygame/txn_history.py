@@ -8,9 +8,9 @@ import requests
 
 from sqlalchemy import and_
 from tools import global_config as conf
-from tools.book.everygame import logger
-from tools.book.everygame import core as eg
-from tools.db import get_session, Book, Bet
+from src.book.everygame import logger
+from src.book.everygame import core as eg
+from src.db import get_session, Book, Bet
 
 
 TXN_HISTORY_URL = "https://sports.everygame.eu/en/History/SportsBets?page={page_num}&loadPartial=true&from={start_date}&to={end_date}&pending=false&url=%2Fen%2FHistory%2FSportsBets"

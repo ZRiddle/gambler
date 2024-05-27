@@ -7,8 +7,8 @@ from sklearn.pipeline import Pipeline
 from joblib import dump
 import xgboost as xgb
 
-from tools.db import *
-from tools.utils import odds
+from src.db import *
+from src.utils import odds
 
 
 TRAIN_PERC = 0.70

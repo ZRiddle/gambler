@@ -1,7 +1,7 @@
 import dataclasses as dc
-from tools.db import *
-from tools.utils.special_team_map import SPECIAL_TEAM_MAP
-from tools.utils import SPORTS_WITHOUT_TEAM_NAMES, clean_league_name
+from src.db import *
+from src.utils.special_team_map import SPECIAL_TEAM_MAP
+from src.utils import SPORTS_WITHOUT_TEAM_NAMES, clean_league_name
 
 
 

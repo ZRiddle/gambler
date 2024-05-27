@@ -1,6 +1,6 @@
 """Map market names to a standardized name."""
 from typing import Dict
-from tools.const import Market
+from src.const import Market
 
 # Capture 2-way arb opportunities
 

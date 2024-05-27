@@ -63,10 +63,10 @@ from typing import Dict
 
 from sqlalchemy import and_
 from tools import global_config as conf
-from tools.bet.utils import red
-from tools.book.betwhale import logger
-from tools.book.betwhale import core as bw
-from tools.db import get_session, Book, Bet
+from src.bet.utils import red
+from src.book.betwhale import logger
+from src.book.betwhale import core as bw
+from src.db import get_session, Book, Bet
 
 
 def update_bets_from_txns(n_pages=1, date_filter: int = 7):

@@ -11,14 +11,14 @@ import requests
 from sqlalchemy.orm import Session
 
 from tools import leagues, utils, const
-from tools.bet.utils import red
-from tools.pod import pod_scraper
-from tools.utils import odds
+from src.bet.utils import red
+from src.pod import pod_scraper
+from src.utils import odds
 from tools import global_config as conf
-from tools.book.bovada import logger
-from tools.book.bovada import core as bv
-from tools.db import get_session, Book, Sport, Event, Line, Team, PodAlert, get_matching_lines
-from tools.utils.proxy import get_smart_proxy_dict
+from src.book.bovada import logger
+from src.book.bovada import core as bv
+from src.db import get_session, Book, Sport, Event, Line, Team, PodAlert, get_matching_lines
+from src.utils.proxy import get_smart_proxy_dict
 
 _USE_PROXY = conf.Bovada.USE_PROXY
 _SCRAPE_LINES = False

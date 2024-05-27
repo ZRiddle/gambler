@@ -5,11 +5,11 @@ import requests
 from sqlalchemy.orm import Session
 
 from tools import global_config as conf
-from tools.utils import odds
-from tools.bet.utils import red, cyan
-from tools.db import Line, Bet, PodAlert, Book
-from tools.book.nitro import core as nb
-from tools.book.nitro.core import logger
+from src.utils import odds
+from src.bet.utils import red, cyan
+from src.db import Line, Bet, PodAlert, Book
+from src.book.nitro import core as nb
+from src.book.nitro.core import logger
 
 MIN_BET_AMOUNT = 2
 

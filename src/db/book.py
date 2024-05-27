@@ -2,7 +2,7 @@ import datetime as dt
 import functools
 from sqlalchemy import Column, Integer, String, DateTime
 
-from tools.db import Base, BaseMixin
+from src.db import Base, BaseMixin
 
 
 class Book(Base, BaseMixin):

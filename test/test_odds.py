@@ -1,6 +1,6 @@
 from typing import Union, List
 
-from tools.utils import odds
+from src.utils import odds
 
 import pytest
 
