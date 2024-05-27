@@ -1,5 +1,4 @@
 [pod_config]
-pod_user_id = "user_2g25IU9N1vMhoduO0KJq4Qc9IOz"
 re_scrape_minutes = 60
 re_auth_minutes = 4.5
 re_sync_minutes = 12
