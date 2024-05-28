@@ -167,3 +167,4 @@ bet.db-journal
 *.*_auth_token
 payments.json
 profit_history.json
+config.toml
