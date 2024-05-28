@@ -601,4 +601,7 @@ order by profit
 ;
 
 
-
+select *
+from event
+where name like '%Jabalain%'
+order by created_at desc

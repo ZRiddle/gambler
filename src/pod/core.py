@@ -428,7 +428,8 @@ def get_alerts(alert_id: str = None):
     url = ALERT_URL.format(user_id=_USER_ID)
     if alert_id:
         url += f"?dropNotificationsCursor={alert_id}"
-    url += "&openingLineNotificationsCursor=1713283308922-1"
+    if conf.LAST_OPENING_LINE_ID:
+        url += f"&openingLineNotificationsCursor={conf.LAST_OPENING_LINE_ID}"
     resp = requests.get(url)
 
     if not resp.ok:
