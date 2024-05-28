@@ -276,7 +276,7 @@ def score_match(match: Event, alert: PodAlert, team1_name: str, team2_name: str)
 
 def run(place_bets: bool = False, sleep_time: int = conf.CHECK_ALERT_SECONDS):
     """Run the fetcher."""
-    time_since_auth = time.time()
+    time_since_auth = time.time() - conf.RE_SCRAPE_MINUTES*60
     time_since_scrape = time.time()   # - conf.RE_SCRAPE_MINUTES*60
     time_since_sync = time.time()
     time_since_log = time.time() - 120

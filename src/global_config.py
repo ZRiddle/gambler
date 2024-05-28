@@ -102,7 +102,7 @@ class BetWhale:
     MAX_BET = books['betwhale'].get('max_bet', GLOBAL_MAX_BET)
     # If you have a rollover the min is $10,
     # otherwise $3 will work.
-    MIN_BET_AMOUNT = books['betwhale'].get('global_min_bet', 3.0)
+    MIN_BET_AMOUNT = books['betwhale'].get('min_bet_amount', 3.0)
     BAD_LEAGUES = books['betwhale'].get('bad_leagues', [])
 
 
