@@ -41,7 +41,6 @@ app.add_typer(db_cmd, name="db", help="Database commands.", rich_help_panel="Uti
 @app.command("auth", rich_help_panel="Utils and Configs")
 def auth(site: str = typer.Option(None, "--site", "-s", help="The site to sync.")):
     """Authenticate to various sites."""
-    print("MAIN - AUTH CMD")
     if site:
         auth_fcn = maps.SITE_AUTH_FCN[site.strip().lower()]
         auth_fcn(force=True)
