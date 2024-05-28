@@ -25,7 +25,6 @@ share/python-wheels/
 .installed.cfg
 *.egg
 MANIFEST
-/data/profit_history.json
 # PyInstaller
 #  Usually these files are written by a python script from a template
 #  before PyInstaller builds the exe, so as to inject date/other infos into it.
@@ -167,4 +166,4 @@ bet.db-journal
 .*_auth_token
 *.*_auth_token
 payments.json
-data/profit_history.json
+profit_history.json
