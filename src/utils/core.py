@@ -2,7 +2,7 @@ import json
 import os
 import re
 from typing import Union
-
+import requests
 from unidecode import unidecode
 
 from src import leagues
@@ -706,3 +706,8 @@ def build_js_request(url, headers: dict, payload: dict) -> str:
     jsrequest += f"xhr.send('{param_str}');\n"
     jsrequest += "return xhr.response;"
     return jsrequest
+
+
+def send_post_request(url, headers: dict, payload: dict) -> str:
+    response = requests.post(url, headers=headers, json=payload)
+    return response.text

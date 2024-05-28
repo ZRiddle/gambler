@@ -31,11 +31,15 @@ I use this to scrape lines from sportsbooks from a different location to avoid s
 ## Setup
 
 1. Clone this repo locally
-2. Run `make setup` to install the required packages
-3. Run `gm db init` to set up the DB
-4. Open `src/global_config.py` to turn on/off the sportsbooks you want to use
-5. Follow the setup guides (below) for POD and any sportsbooks you are using.
-6. Run `gm scrape --async` to scrape events from the active sportsbooks
+2. Ensure you have Python 3.11+ installed
+3. Copy and update `.env.example` to `.env` file and update configuration values
+4. Install [poetry](https://python-poetry.org/docs/#installation)
+5. Run `poetry install` to install required dependencies. `poetry` will create a virtual environment automatically
+6. To find the binary for `gm` run `poetry run which gmbl` and add this to your $PATH variable. 
+7. To see your config for poetry, run `poetry config --list`
+8. Run `gm db init` to set up the DB
+9.  Follow the setup guides (below) for POD and any sportsbooks you are using.
+10. Run `gm scrape --async` to scrape events from the active sportsbooks
 
 ## POD Setup
 

@@ -5,7 +5,7 @@ import os
 import re
 import time
 from typing import Union
-
+from rich import print
 import grequests
 import click
 from selenium.webdriver.remote.webelement import WebElement
@@ -76,14 +76,6 @@ bet_box = get_bet_box(market_box, market_name, line_name)
 _validate_bet_box_odds(bet_box, line_odds)
 _validate_bet_box_value(bet_box, line_value)
 bet_box.click()
-
-
-
-
-
-
-
-
 
 
 from src.book.betnow.scrape import *

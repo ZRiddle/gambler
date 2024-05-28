@@ -207,22 +207,22 @@ def _init_auth_token_files():
             logger.info(f"Initializing auth token file for {sitename}")
             with open(filename, "w") as f:
                 if sitename in _AUTH_DATA_INIT:
-                    json.dump(_AUTH_DATA_INIT[sitename], f)
+                    json.dump(_AUTH_DATA_INIT[sitename], f, indent=4)
                 else:
                     f.write("")
 
 
 def _init_payment_file():
-    if not os.path.exists("payments.json"):
+    if not os.path.exists("data/payments.json"):
         print("Creating 'payments.json' from template.")
-        shutil.copy("payments.template.json", "payments.json")
+        shutil.copy("payments.template.json", "data/payments.json")
 
 
 def _init_pod_auth_file():
     if not os.path.exists(".pod_auth_token"):
         print("Creating '.pod_auth_token'")
         with open(".pod_auth_token", "w") as f:
-            json.dump(_POD_AUTH_DATA_INIT, f)
+            json.dump(_POD_AUTH_DATA_INIT, f, indent=4)
 
 
 def init_db():

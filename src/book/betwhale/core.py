@@ -71,7 +71,7 @@ def update_auth_token(auth_token: str):
         auth_data = json.load(f)
     auth_data[".ASPXAUTH"] = auth_token
     with open(_AUTH_TOKEN_FILEPATH, "w") as f:
-        json.dump(auth_data, f, indent=2)
+        json.dump(auth_data, f, indent=4)
     logger.info(f"Updated '.ASPXAUTH'")
 
 
