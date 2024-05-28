@@ -4,17 +4,15 @@ import datetime as dt
 import caffeine
 import typer
 
-from rich import pretty, print
-from rich.panel import Panel
+from rich import print
 
-from utils.logging import setup_logging
-from utils.config import Config
+from src.utils.logging import setup_logging
+from src.utils.config import Config
 
-from tools import db, async_fcns, bet_amount, global_config as conf
-from src.bet.utils import green, red
+from src import db, async_fcns, bet_amount, global_config as conf
 from src.book.bovada import txn_history
-from src.book.betonline import core as bo
 from src.book.betwhale import core as bw
+from src.book.betonline import core as bo
 from src.book.everygame import core as eg
 from src.book.sbetting import core as sb
 from src.db.cleanup import find_similar_teams
@@ -24,10 +22,9 @@ from src.pod import fetch as pod
 from src.pod import logger as pod_logger
 from src.pod import maps
 
-from typing_extensions import Annotated
 if conf.USE_ML_MODEL:
     # TODO - Fix this so I don't need to import it...
-    from src.ml.train import DataPreprocessor, custom_objective_top_perc_bets
+    pass
 
 
 config = Config("../config.toml").get_config()
@@ -39,7 +36,6 @@ db_cmd = typer.Typer(rich_markup_mode="rich", no_args_is_help=True)
 
 app.add_typer(config_cmd, name="config", help="Configure settings in the config file.", rich_help_panel="Utils and Configs")
 app.add_typer(db_cmd, name="db", help="Database commands.", rich_help_panel="Utils and Configs")
-
 
 
 @app.command("auth", rich_help_panel="Utils and Configs")
@@ -61,6 +57,7 @@ def run(no_bet: bool = typer.Option(False, "--no-bet", "-b", help="Whether to pl
     except KeyboardInterrupt:
         caffeine.off()
 
+
 @app.command("sync", rich_help_panel="Main Commands")
 def sync(
     site: str = typer.Option(None, "--site", "-s", help="The site to scrape."),
@@ -74,11 +71,13 @@ def sync(
         for site, sync_fcn in maps.SITE_SYNC_FCN.items():
             sync_fcn(n_pages=number)
 
+
 @app.command("bal", rich_help_panel="Metrics and Stats")
 def balance():
     """Get the balance."""
     for site, balance_fcn in maps.BALANCE_FCN_BY_BOOK.items():
         _ = balance_fcn(log=True)
+
 
 @app.command("scrape", rich_help_panel="Main Commands")
 def scrape(
@@ -97,6 +96,7 @@ def scrape(
             else:
                 fcn(all_sports=all_sports)
 
+
 @app.command("arb", rich_help_panel="Main Commands")
 def run_arb(
     all_events: bool = typer.Option(True, "--all-events", "-a", help="Run on all events."),
@@ -114,6 +114,7 @@ def run_arb(
             arb.monitor_alerts(limit_alerts=limit_alerts)
         if not forever:
             break
+
 
 @app.command("stats", rich_help_panel="Metrics and Stats")
 def bet_stats(
@@ -141,9 +142,11 @@ def bet_stats(
         return stats.print_daily_bet_stats(n_pages)
     return stats.print_bet_stats()
 
+
 @app.command("clean", rich_help_panel="Utils and Configs")
 def clean(sport_id: int = typer.Option(1, "--sport-id", "-s", help="Sport ID to look for similar names.")):
     find_similar_teams(sport_id=sport_id)
+
 
 @app.command("bet", rich_help_panel="Main Commands")
 def bet_fcn(
@@ -176,6 +179,7 @@ def bet_fcn(
             bet_fcn = maps.BET_FCN_BY_BOOK_ID[line.book_id]
             bet_fcn(session, line, alert, amount=amount)
 
+
 @app.command("inspect", rich_help_panel="Metrics and Stats")
 def inspect_bets():
     """Inspect recent bets."""
@@ -188,10 +192,10 @@ def inspect_bets():
             db.Bet.created_at.desc()
         ).limit(10).all()
         for bet in bets[::-1]:
-            color = green if bet.status == "SUCCESS" else red
-            print(color(
+            #color = green if bet.status == "SUCCESS" else red
+            print(
                 f"[{bet.created_at}] {bet.__repr__()} - {bet.fail_reason[:50] if bet.fail_reason else ''}"
-            ))
+            )
         print(f"[{dt.datetime.utcnow()}] <-- Current Time")
 
 
@@ -213,3 +217,15 @@ def show_config(prefix: str = typer.Option(..., "--prefix", "-p", help="Config k
                 print(f"[green bold]{prefix}{key}[/green bold]: {value}")
                 
     display_config(config)
+
+
+@app.command("bw", rich_help_panel="Utils and Configs")
+def bw_auth(auth_token: str):
+    """Update BetWhale auth token easily"""
+    bw.update_auth_token(auth_token)
+
+
+@app.command("eg", rich_help_panel="Utils and Configs")
+def eg_auth(auth_token: str):
+    """Update EveryGame auth token easily"""
+    eg.update_auth_token(auth_token)

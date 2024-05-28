@@ -1,3 +1,3 @@
 from src.book.betnow.core import *
-import tools.book.betnow.scrape
-import tools.book.betnow.txn_history
+import src.book.betnow.scrape
+import src.book.betnow.txn_history

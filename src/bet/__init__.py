@@ -3,8 +3,7 @@ Betting Initialization
 """
 from os.path import abspath, join, dirname
 import logging
-from utils.logging import setup_logging
-from rich.logging import RichHandler
+from src.utils.logging import setup_logging
 
 import toml
 

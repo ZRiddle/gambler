@@ -167,3 +167,4 @@ bet.db-journal
 .*_auth_token
 *.*_auth_token
 payments.json
+data/profit_history.json

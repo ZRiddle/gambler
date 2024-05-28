@@ -6,7 +6,8 @@ from rich.logging import RichHandler
 
 Level = Union[logging.INFO, logging.DEBUG, logging.WARNING, logging.ERROR, logging.CRITICAL, logging.NOTSET, logging.FATAL]
 
-def setup_logging(name: str = __name__, log_level: Level = logging.INFO, LOG_LEVEL = logging.INFO) -> logging.Logger:
+
+def setup_logging(name: str = __name__, log_level: Level = logging.INFO) -> logging.Logger:
     logger = logging.getLogger(name)
     console = Console()
     formatter = logging.Formatter("%(asctime)s %(name)s %(message)s")
@@ -20,7 +21,6 @@ def setup_logging(name: str = __name__, log_level: Level = logging.INFO, LOG_LEV
     )
     rich_handler.setFormatter(formatter)
     logger.addHandler(rich_handler)
-    
 
     logger.setLevel(log_level)
   

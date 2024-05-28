@@ -1,0 +1,389 @@
+[pod_config]
+re_scrape_minutes = 60
+re_auth_minutes = 4.5
+re_sync_minutes = 12
+cli_print_minutes = 2
+check_alert_seconds = 3
+min_event_match_score = 3.2
+min_profit_percent = 0.0085
+
+[proxy]
+is_active = false
+username = ""
+password = ""
+
+[bet_config]
+default_bet_amount = 12
+global_max_bet = 20
+good_league_multiplier = 1.3
+use_ml_model = false
+
+[scrape_config]
+max_event_start_offset_hours = 72
+cache_ttl = 20
+cache_ttl_short = 10
+cache_max_size = 1024
+
+[debug]
+allow_partial_value_match = false
+print_all_lines = false
+print_all_events = false
+
+[books]
+async_bet_books = ["everygame"]
+payments_path = "/data/payments.json"
+profit_history_path = "/data/profit_history.json"
+
+[books.bovada]
+id = 1  # DO NOT CHANGE
+site_name = "Bovada"  # DO NOT CHANGE
+account_id = 0
+is_active = false
+is_betting_active = false
+use_proxy = false
+fetch_by_league = false
+bet_timeout = 20
+max_bet = 20
+bet_limit = 100
+multiplier = 1.0
+bad_league_matches = []
+
+[books.betus]
+id = 2  # DO NOT CHANGE
+site_name = "BetUS"  # DO NOT CHANGE
+is_active = false
+is_betting_active = false
+use_proxy = false
+max_bet = 20
+bet_limit = 450
+multiplier = 1.0
+bad_league_matches = [
+  "awards",
+  "conferences",
+  "divisions",
+  "draft",
+  "props",
+  "stanley cup",
+  "futures",
+  "series prices",
+  "playoff series",
+  "conferences",
+  "championship",
+  "heisman trophy",
+  "nba championship",
+  "nba play in tournament",
+  "ncaaf championship",
+  "ncaam championship",
+  "ncaaw championship",
+  "outrights",
+  "props",
+  "season points",
+  "specials",
+  "stanley cup",
+  "mlb odds",
+  "world series",
+  "super bowl",
+  "regular season wins",
+  "grey cup",
+  "pennants",
+  "alternatives",
+  "series",
+  "heisman trophy",
+]
+
+
+[books.betus.login]
+main_page = "https://www.betus.com.pa/"
+login_page = "https://www.betus.com.pa/authentication/login"
+txn_history_url = "https://www.betus.com.pa/myhistory/wager-history.aspx"
+title_contains = "BetUS"
+username_field = "loginAccount"
+password_field = "loginPassword"
+login_button = "login-submit"
+cookie_of_interest = "AuthSession"
+alert_user_if_failed = true
+
+[books.betonline]
+id = 3  # DO NOT CHANGE
+site_name = "BetOnline"  # DO NOT CHANGE
+is_active = true
+is_betting_active = true
+use_proxy = false
+max_bet = 20
+bet_limit = 450
+multiplier = 1.8
+bad_league_matches = [
+  "props",
+  "divisions",
+  "conferences",
+  "draft",
+  "specials",
+  "outrights",
+  "futures",
+  "mlb series",
+  "nhl 3 way",
+  "adj run line",
+  "alt run line",
+  "r+h+e",
+  "nhl series",
+  "nba series",
+]
+
+[books.betonline.login]
+main_page = "https://www.betonline.eu/"
+login_page = "https://www.betonline.eu/"
+txn_history_url = "https://www.betonline.eu/"
+title_contains = "BetOnline"
+username_field = "username"
+password_field = "password"
+login_button = "login__form__submit-btn"
+cookie_of_interest = "KEYCLOAK_IDENTITY"
+
+[books.everygame]
+id = 4  # DO NOT CHANGE
+site_name = "EveryGame"  # DO NOT CHANGE
+is_active = false
+is_betting_active = false
+use_proxy = false
+max_bet = 20
+bet_limit = 450
+multiplier = 1.5
+bad_league_matches = [
+  "props",
+  "divisions",
+  "conferences",
+  "specials",
+  "outrights",
+  "mlb series",
+  "series betting",
+  "series prices",
+  "nfl futures",
+  "draft",
+  "player awards",
+  "wager and win",
+]
+
+[books.everygame.login]
+main_page = "https://everygame.eu/"
+login_page = "https://everygame.eu/"
+title_contains = "e"
+username_field = "usernameInput"
+password_field = "passwordInput"
+login_button = "loginpostbutton"
+cookie_of_interest = ".ASPXFORMSAUTH"
+
+[books.nitro]
+id = 5  # DO NOT CHANGE
+site_name = "Nitro"  # DO NOT CHANGE
+is_active = false
+is_betting_active = false
+use_proxy = false
+max_bet = 20
+bet_limit = 450
+multiplier = 0.1
+bad_league_matches = []
+
+[books.betwhale]
+id = 6  # DO NOT CHANGE
+site_name = "BetWhale"  # DO NOT CHANGE
+is_active = false
+is_betting_active = false
+use_proxy = false
+frac_max = 1.0
+max_bet = 20
+bet_limit = 1500
+multiplier = 1.0
+bad_league_matches = []
+
+[books.betwhale.login]
+main_page = "https://betwhale.ag/"
+login_page = "https://betwhale.ag/"
+title_contains = "BetWhale"
+username_field = "//input[@qa-automation='UserName']" # ID
+password_field = "//input[@qa-automation='Password']" # ID
+login_button = "sign-in"
+cookie_of_interest = ".ASPXAUTH"
+
+[books.sbetting]
+id = 7  # DO NOT CHANGE
+site_name = "SBetting"  # DO NOT CHANGE
+is_active = false
+is_betting_active = true
+use_proxy = false
+max_bet = 20
+bet_limit = 999
+multiplier = 2.1
+bad_league_matches = [
+  "props",
+  "divisions",
+  "conferences",
+  "draft",
+  "specials",
+  "outrights",
+  "futures",
+  "mlb series",
+  "nhl 3 way",
+  "adj run line",
+  "alt run line",
+  "r+h+e",
+  "nhl series",
+  "nba series",
+]
+
+
+[books.betnow]
+id = 8  # DO NOT CHANGE
+site_name = "BetNow"  # DO NOT CHANGE
+is_active = false
+is_betting_active = false
+use_proxy = false
+max_bet = 20
+bet_limit = 450
+multiplier = 1.0
+bad_league_matches = [
+  "props",
+  "divisions",
+  "conferences",
+  "team totals",
+  "us politics",
+  "nascar",
+  "specials",
+  "outrights",
+  "mlb series",
+  "mlb winning margin",
+]
+
+[sports]
+AUSSIE_RULES = "AUSSIE RULES"
+BADMINTON = "BADMINTON"
+BASEBALL = "BASEBALL"
+BASKETBALL = "BASKETBALL"
+BOXING = "BOXING"
+BOWLING = "BOWLING"
+CRICKET = "CRICKET"
+DARTS = "DARTS"
+ESPORTS = "ESPORTS"
+FLOORBALL = "FLOORBALL"
+FOOTBALL = "FOOTBALL"
+FUTSAL = "FUTSAL"
+GOLF = "GOLF"
+HANDBALL = "HANDBALL"
+HOCKEY = "HOCKEY"
+HORSE_RACING = "HORSE RACING"
+MMA = "MMA"
+NASCAR = "NASCAR"
+POLITICS = "POLITICS"
+RUGBY_UNION = "RUGBY UNION"
+SOCCER = "SOCCER"
+SNOOKER = "SNOOKER"
+SUMO = "SUMO"
+TENNIS = "TENNIS"
+TABLE_TENNIS = "TABLE TENNIS"
+VOLLEYBALL = "VOLLEYBALL"
+OTHER = "OTHER"
+
+[sports.baseball]
+sport = "BASEBALL"
+min_bet_limit = 750
+multiplier = 1.4  # bet multiplier
+good_leagues = [
+  "MLB",
+  "MLB Spring Training",
+  "KBO",
+  "Japan Pro Baseball",
+  "South Korea KBO League",
+]
+
+[sports.basketball]
+sport = "BASKETBALL"
+min_bet_limit = 750
+multiplier = 1.1
+good_leagues = [
+  "Japan B League",
+  "KBL",
+  "NBA",
+  "NBB",
+  "NBL",
+  "NCAA",
+  "NCAA - NIT",
+  "PBA Cup",
+  "PBA Philippine Cup",
+  "TBL2",
+]
+
+[sports.tennis]
+sport = "TENNIS"
+min_bet_limit = 1000
+multiplier = 1.0
+good_leagues = ["Sarasota"]
+
+[sports.hockey]
+sport = "HOCKEY"
+min_bet_limit = 500
+multiplier = 0.5
+good_leagues = ["NHL"]
+
+[sports.volleyball]
+sport = "VOLLEYBALL"
+min_bet_limit = 500
+multiplier = 0.9
+good_leagues = []
+
+[sports.handball]
+sport = "HANDBALL"
+min_bet_limit = 300
+multiplier = 1.0
+good_leagues = []
+
+[sports.football]
+sport = "FOOTBALL"
+min_bet_limit = 750
+multiplier = 1.0
+good_leagues = []
+
+[sports.mma]
+sport = "MMA"
+min_bet_limit = 750
+multiplier = 1.0
+good_leagues = []
+
+[sports.soccer]
+sport = "SOCCER"
+min_bet_limit = 1000
+multiplier = 1.0
+good_leagues = [
+  "Italy Serie A",
+  "Italy Serie B",
+  "Dutch Eredivisie",
+  "Austria Superliga",
+  "England League 1",
+  "Ecuador Liga Pro",
+  "Switzerland Challenge League",
+  "South Korea K-League 1",
+  "France Ligue 2",
+  "Qatar Stars League",
+  "South Africa PSL",
+  "Denmark Superliga",
+  "Sweden Allsvenskan",
+  "England FA Cup",
+  "Eerste Divisie",
+  "Belgium Pro League",
+  "UEFA Europa Conference League",
+  "Peru Liga 1",
+  "Slovenia Prva Liga",
+  "Germany Bundesliga 2",
+  "India Super League",
+  "Portugal Primeira Liga",
+  "Paraguay Primera Division",
+  "Argentina Cup de la Liga Profesional",
+  "Colombia Primera A",
+  "Slovakia Superliga",
+  "Russia Premier League",
+  "Northern Ireland Premiership",
+  "A Lyga",
+  "CONCACAF Champions Cup",
+  "Portugal Liga Pro",
+  "Scotland Championship",
+  "Finland Ykkonen",
+  "Primera Division",
+]

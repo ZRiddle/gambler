@@ -101,7 +101,7 @@ def update_auth_token(name: str, value: str):
         auth_data = json.load(f)
     auth_data[name] = value
     with open(_AUTH_TOKEN_FILEPATH, "w") as f:
-        json.dump(auth_data, f, indent=2)
+        json.dump(auth_data, f, indent=4)
     logger.info(f"Updated {name}")
 
 

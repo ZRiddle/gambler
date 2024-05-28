@@ -2,7 +2,7 @@
 name = "gm"
 version = "0.1.0"
 description = ""
-authors = ["Samuel Riddle <samuel.riddle1@gmail.com>"]
+authors = ["Zach Riddle <zdriddle@gmail.com>", "Samuel Riddle <samuel.riddle1@gmail.com>"]
 readme = "README.md"
 
 
@@ -38,6 +38,7 @@ toml = "^0.10.2"
 typer-config = "^1.4.0"
 rich = "^13.7.1"
 pathlib = "^1.0.1"
+xgboost = "^2.0.3"
 
 
 [build-system]

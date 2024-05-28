@@ -19,12 +19,11 @@ from src.bet.utils import red
 from src.utils import odds
 from src.db.pod_alert import PodAlert, get_period
 
-USER_ID = os.environ.get("POD_USER_ID")
+_USER_ID = os.environ.get("POD_USER_ID")
 ALERT_URL = "https://pod-dolphin.fly.dev/alerts/{user_id}"
 EVENT_URL = 'https://www.pinnacleoddsdropper.com/api/trpc/events.getEvent?batch=1&input=%7B%220%22%3A%7B%22json%22%3A%22events%3A{event_id}%22%7D%7D'
 TOKEN_URL = "https://clerk.pinnacleoddsdropper.com/v1/client/sessions/{sess_id}/tokens?_clerk_js_version=4.73.0"
 
-_USER_ID = os.environ.get("POD_USER_ID")
 if not _USER_ID:
     print(red(f"env variable 'POD_USER_ID' not found. Please export it."))
 _AUTH_TOKEN_FILEPATH = ".pod_auth_token"
@@ -82,12 +81,12 @@ class PodScraper:
         self.scraper = get_scraper()
         try:
             self.cookies = _load_cookies()
+            try:
+                self.refresh_session()
+            except ValueError as e:
+                print(f"PodScraper: Failed to refresh session: {e}")
         except:
             print(f"PodScraper broke loading cookies.")
-        try:
-            self.refresh_session()
-        except ValueError as e:
-            print(f"PodScraper: Failed to refresh session: {e}")
 
     def refresh_session(self):
         """Refresh the session token."""

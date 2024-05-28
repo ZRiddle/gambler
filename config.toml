@@ -7,10 +7,16 @@ check_alert_seconds = 3
 min_event_match_score = 3.2
 min_profit_percent = 0.0085
 
+[proxy]
+is_active=false
+username = ""
+password = ""
+
 [bet_config]
-global_min_bet = 12
-global_max_bet = 64
+default_bet_amount = 75
+global_max_bet = 550
 good_league_multiplier = 1.3
+use_ml_model = false
 
 [scrape_config]
 max_event_start_offset_hours = 72
@@ -23,32 +29,22 @@ allow_partial_value_match = false
 print_all_lines = false
 print_all_events = false
 
-[account_config]
-account_id = 4
-is_active = false
-is_betting_active = true
-use_proxy = true
-proxy_is_active = true
-fetch_by_league = false
-bet_timeout = 20
-max_bet = 76
-
 [books]
-async_bet_books = ["everygame"]
+async_bet_books = ["betonline", "everygame", "sbetting", "bovada"]
 payments_path = "/data/payments.json"
 profit_history_path = "/data/profit_history.json"
 
 [books.bovada]
 id = 1
 site_name = "Bovada"
-account_id = 3
-is_active = false
+account_id = 4
+is_active = true
 is_betting_active = true
 use_proxy = true
 fetch_by_league = false
 bet_timeout = 20
-max_bet = 76
-bet_limit = 999
+max_bet = 850
+bet_limit = 100
 multiplier = 1.0
 bad_league_matches = []
 
@@ -58,7 +54,7 @@ site_name = "BetUS"
 is_active = false
 is_betting_active = false
 use_proxy = false
-max_bet = 76
+max_bet = 550
 bet_limit = 450
 multiplier = 1.0
 bad_league_matches = [
@@ -96,7 +92,7 @@ bad_league_matches = [
 ]
 
 
-[books.bovada.login]
+[books.betus.login]
 main_page = "https://www.betus.com.pa/"
 login_page = "https://www.betus.com.pa/authentication/login"
 txn_history_url = "https://www.betus.com.pa/myhistory/wager-history.aspx"
@@ -110,13 +106,12 @@ alert_user_if_failed = true
 [books.betonline]
 id = 3
 site_name = "BetOnline"
-is_active = false
+is_active = true
 is_betting_active = true
-use_proxy = true
-use_free_play = false
-max_bet = 76
-bet_limit = 999
-multiplier = 2.1
+use_proxy = false
+max_bet = 850
+bet_limit = 450
+multiplier = 1.8
 bad_league_matches = [
   "props",
   "divisions",
@@ -147,10 +142,10 @@ cookie_of_interest = "KEYCLOAK_IDENTITY"
 [books.everygame]
 id = 4
 site_name = "EveryGame"
-is_active = false
+is_active = true
 is_betting_active = true
-use_proxy = true
-max_bet = 76
+use_proxy = false
+max_bet = 550
 bet_limit = 450
 multiplier = 1.5
 bad_league_matches = [
@@ -183,7 +178,7 @@ site_name = "Nitro"
 is_active = false
 is_betting_active = false
 use_proxy = false
-max_bet = 76
+max_bet = 50
 bet_limit = 450
 multiplier = 0.1
 bad_league_matches = []
@@ -191,12 +186,12 @@ bad_league_matches = []
 [books.betwhale]
 id = 6
 site_name = "BetWhale"
-is_active = false
+is_active = true
 is_betting_active = true
-use_proxy = true
-frax_max = 1.0
-max_bet = 76
-bet_limit = 999
+use_proxy = false
+frac_max = 1.0
+max_bet = 300
+bet_limit = 1500
 multiplier = 1.0
 bad_league_matches = []
 
@@ -212,13 +207,12 @@ cookie_of_interest = ".ASPXAUTH"
 [books.sbetting]
 id = 7
 site_name = "SBetting"
-is_active = false
+is_active = true
 is_betting_active = true
 use_proxy = true
-use_free_play = false
-max_bet = 76
+max_bet = 850
 bet_limit = 999
-multiplier = 2.1
+multiplier = 1.8
 bad_league_matches = [
   "props",
   "divisions",
@@ -243,7 +237,7 @@ site_name = "BetNow"
 is_active = false
 is_betting_active = false
 use_proxy = false
-max_bet = 76
+max_bet = 550
 bet_limit = 450
 multiplier = 1.0
 bad_league_matches = [
