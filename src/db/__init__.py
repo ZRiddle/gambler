@@ -217,6 +217,11 @@ def _init_payment_file():
         print("Creating 'payments.json' from template.")
         shutil.copy("payments.template.json", "data/payments.json")
 
+    if not os.path.exists("data/profit_history.json"):
+        print("Creating 'profit_history.json'.")
+        with open("data/profit_history.json", "w") as f:
+            json.dump({}, f, indent=4)
+
 
 def _init_pod_auth_file():
     if not os.path.exists(".pod_auth_token"):
