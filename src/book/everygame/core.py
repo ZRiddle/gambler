@@ -4,6 +4,7 @@ import requests
 
 from src.bet import auth, browsers
 from src import leagues
+from src import global_config as conf
 from src.bet.utils import red
 
 # Setup Logging
@@ -62,13 +63,6 @@ SPORT_LOOKUP = {
     "Volleyball":  leagues.Sport.VOLLEYBALL,
 }
 
-_BAD_LEAGUE_MATCHES = [
-    "props", "divisions", "conferences",
-    "specials", "outrights", "mlb series",
-    "series betting", "series prices", "nfl futures",
-    "draft", "player awards", "wager and win",
-]
-
 EVERYGAME_USERNAME = "EVERYGAME_USERNAME"
 EVERYGAME_PASSWORD = "EVERYGAME_PASSWORD"
 _AUTH_TOKEN = None
@@ -76,7 +70,7 @@ _AUTH_TOKEN_FILEPATH = ".everygame_auth_token"
 
 
 def is_bad_league(league_name: str) -> bool:
-    for match in _BAD_LEAGUE_MATCHES:
+    for match in conf.EveryGame.BAD_LEAGUES:
         if match.lower() in league_name.lower():
             return True
     return False

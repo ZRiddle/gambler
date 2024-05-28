@@ -64,6 +64,7 @@ class Bovada:
     FETCH_BY_LEAGUE = books['bovada'].get('fetch_by_league', False)
     BET_TIMEOUT = books['bovada'].get('bet_timeout', 20)
     MAX_BET = books['bovada'].get('max_bet', GLOBAL_MAX_BET)
+    BAD_LEAGUES = books['bovada'].get('bad_leagues', [])
 
 
 class BetOnline:
@@ -72,6 +73,7 @@ class BetOnline:
     IS_BETTING_ACTIVE = books['betonline'].get('is_betting_active', False)
     USE_PROXY = books['betonline'].get('use_proxy', False)
     MAX_BET = books['betonline'].get('max_bet', GLOBAL_MAX_BET)
+    BAD_LEAGUES = books['betonline'].get('bad_leagues', [])
 
 
 class SBetting:
@@ -80,6 +82,7 @@ class SBetting:
     IS_BETTING_ACTIVE = books['sbetting'].get('is_betting_active', False)
     USE_PROXY = books['sbetting'].get('use_proxy', False)
     MAX_BET = books['sbetting'].get('max_bet', GLOBAL_MAX_BET)
+    BAD_LEAGUES = books['sbetting'].get('bad_leagues', [])
 
 
 class EveryGame:
@@ -88,6 +91,7 @@ class EveryGame:
     IS_BETTING_ACTIVE = books['everygame'].get('is_betting_active', False)
     USE_PROXY = books['everygame'].get('use_proxy', False)
     MAX_BET = books['everygame'].get('max_bet', GLOBAL_MAX_BET)
+    BAD_LEAGUES = books['everygame'].get('bad_leagues', [])
 
 
 class BetWhale:
@@ -99,6 +103,7 @@ class BetWhale:
     # If you have a rollover the min is $10,
     # otherwise $3 will work.
     MIN_BET_AMOUNT = books['betwhale'].get('global_min_bet', 3.0)
+    BAD_LEAGUES = books['betwhale'].get('bad_leagues', [])
 
 
 class Nitro:
@@ -107,6 +112,7 @@ class Nitro:
     IS_BETTING_ACTIVE = books['nitro'].get('is_betting_active', False)
     USE_PROXY = books['nitro'].get('use_proxy', False)
     MAX_BET = books['nitro'].get('max_bet', 25)
+    BAD_LEAGUES = books['nitro'].get('bad_leagues', [])
 
 
 # --------- Not Implemented ---------

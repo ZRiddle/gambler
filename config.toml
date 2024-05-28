@@ -161,6 +161,7 @@ bad_league_matches = [
   "draft",
   "player awards",
   "wager and win",
+  "extra winnings",
 ]
 
 [books.everygame.login]
