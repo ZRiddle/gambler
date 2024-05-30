@@ -65,12 +65,6 @@ ALT_BASEBALL_LINKS = [
     "r%2Bh%2Be",
 ]
 
-_BAD_LEAGUE_MATCHES = [
-    "props", "divisions", "conferences", "draft",
-    "specials", "outrights", "futures", "mlb series",
-    "nhl 3 way", "adj run line", "alt run line",
-    "r+h+e", "nhl series", "nba series",
-]
 # Setup Logging
 logger = logging.getLogger(__name__)
 logger.setLevel(logging.DEBUG)
@@ -93,7 +87,7 @@ _AUTH_DATA: dict = None
 
 
 def is_bad_league(league_name: str) -> bool:
-    for match in _BAD_LEAGUE_MATCHES:
+    for match in conf.SBetting.BAD_LEAGUES:
         if match.lower() in league_name.lower():
             return True
     return False
