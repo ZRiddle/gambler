@@ -406,7 +406,7 @@ def _get_grand_salami_extra_lines(
 ) -> List[Line]:
     output = []
     # We want to subtract 1 from the game id to get the moneyline lines
-    base_url, game_id = event.sbetting_link.rsplit("/", 1)
+    base_url, game_id = event.betonline_link.rsplit("/", 1)
     if last_market == const.Market.MONEYLINE:
         # Add 1 to game id for MoneyLines
         url = f"{base_url}/{int(game_id) + 1}"
@@ -438,10 +438,14 @@ def _get_mlb_extra_lines(
     for url_replace, alt_line_name in zip(
         bo.ALT_BASEBALL_LINKS, ["adj-run-line", "alt-run-line", "r+h+e"]
     ):
-        base_game_id = int(event.sbetting_link.split("/")[-1])
-        alt_game_id = mlb_event_map[base_game_id][alt_line_name]
-        if alt_game_id is None:
-            # logger.info(f"Missing {alt_line_name} for {event.name} - {base_game_id}")
+        base_game_id = int(event.betonline_link.split("/")[-1])
+        try:
+            alt_game_id = mlb_event_map[base_game_id][alt_line_name]
+            if alt_game_id is None:
+                # logger.info(f"Missing {alt_line_name} for {event.name} - {base_game_id}")
+                continue
+        except:
+            logger.error(f"Bad MLB data for event: {event.name} - {base_game_id} - {alt_line_name}")
             continue
         url = "https://sports.betonline.ag/sportsbook/baseball/{}/game/{}".format(
             url_replace, alt_game_id

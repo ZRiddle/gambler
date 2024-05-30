@@ -12,6 +12,7 @@ NAME_MAP = {
     "Ceramika": "Ceramica",
     "Colmenarez": "Colmenares",
     "Daejeon": "Daejon",
+    "Dupnitsa": "Dupnica",
     "Dzyarhynsk": "Dzerzhinsk",
     "Elion": "Elyon",
     "Farjestads": "Farjestad",

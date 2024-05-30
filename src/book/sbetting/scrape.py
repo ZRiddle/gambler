@@ -438,9 +438,13 @@ def _get_mlb_extra_lines(
         bo.ALT_BASEBALL_LINKS, ["adj-run-line", "alt-run-line", "r+h+e"]
     ):
         base_game_id = int(event.sbetting_link.split("/")[-1])
-        alt_game_id = mlb_event_map[base_game_id][alt_line_name]
-        if alt_game_id is None:
-            # logger.info(f"Missing {alt_line_name} for {event.name} - {base_game_id}")
+        try:
+            alt_game_id = mlb_event_map[base_game_id][alt_line_name]
+            if alt_game_id is None:
+                # logger.info(f"Missing {alt_line_name} for {event.name} - {base_game_id}")
+                continue
+        except:
+            logger.error(f"Bad MLB data for event: {event.name} - {base_game_id} - {alt_line_name}")
             continue
         url = "https://sports.sportsbetting.ag/sportsbook/baseball/{}/game/{}".format(
             url_replace, alt_game_id

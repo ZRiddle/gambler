@@ -196,9 +196,9 @@ def inspect_bets():
             db.Bet.created_at.desc()
         ).limit(10).all()
         for bet in bets[::-1]:
-            #color = green if bet.status == "SUCCESS" else red
+            color = "green" if bet.status == "SUCCESS" else "red"
             print(
-                f"[{bet.created_at}] {bet.__repr__()} - {bet.fail_reason[:50] if bet.fail_reason else ''}"
+                f"[{color}][{bet.created_at}] {bet.__repr__()} - {bet.fail_reason[:50] if bet.fail_reason else ''}[/{color}]"
             )
         print(f"[{dt.datetime.utcnow()}] <-- Current Time")
 

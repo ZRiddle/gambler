@@ -268,7 +268,7 @@ from pod_alert p
     left join bet b on p.id = b.alert_id
 where
    b.id is null
-   and p.created_at < datetime('now', '-1 day')
+   and p.created_at < datetime('now', '-1 hour')
 )
 select count(1) from pod_alert;
 
@@ -603,5 +603,10 @@ order by profit
 
 select *
 from event
-where name like '%Jabalain%'
+where league like '%series%'
 order by created_at desc
+
+
+select *
+from pod_alert
+order by 1 desc

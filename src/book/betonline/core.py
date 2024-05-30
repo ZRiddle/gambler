@@ -7,14 +7,7 @@ import os
 import cloudscraper
 import requests
 import time
-
-# from http.client import HTTPConnection
-# HTTPConnection.debuglevel = 1
-# logging.basicConfig()
-# logging.getLogger().setLevel(logging.DEBUG)
-# requests_log = logging.getLogger("requests.packages.urllib3")
-# requests_log.setLevel(logging.DEBUG)
-# requests_log.propagate = True
+from src import global_config as conf
 
 
 GMT_OFFSET = 0
@@ -72,12 +65,6 @@ ALT_BASEBALL_LINKS = [
 TOURNAMENT_URL = "https://ultraplay.betonline.eu/api/bettingfeed/preview/markets/bytournament?LangCode=en-US&TournamentId={}"
 EVENTS_URL = "https://ultraplay.betonline.eu/api/bettingfeed/prematch/events?LangCode=en-US"
 
-_BAD_LEAGUE_MATCHES = [
-    "props", "divisions", "conferences", "draft",
-    "specials", "outrights", "futures", "mlb series",
-    "nhl 3 way", "adj run line", "alt run line",
-    "r+h+e", "nhl series", "nba series",
-]
 # Setup Logging
 logger = logging.getLogger(__name__)
 logger.setLevel(logging.DEBUG)
@@ -102,7 +89,7 @@ _AUTH_DATA: dict = None
 
 
 def is_bad_league(league_name: str) -> bool:
-    for match in _BAD_LEAGUE_MATCHES:
+    for match in conf.BetOnline.BAD_LEAGUES:
         if match.lower() in league_name.lower():
             return True
     return False
