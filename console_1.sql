@@ -226,7 +226,7 @@ delete from bet
 where
  (status in ('FAIL', 'REQUEST_FAILED'))
  AND is_winner is null
- AND created_at < datetime('now', '-3 day')
+ AND created_at < datetime('now', '-1 day')
  ;
  select count(1) from bet;
 
