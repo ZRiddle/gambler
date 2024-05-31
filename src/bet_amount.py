@@ -119,7 +119,7 @@ def is_exact_value_match(line: Line, alert: PodAlert) -> bool:
 def get_bet_amount(line: Line, alert: PodAlert) -> float:
     """Get bet amount."""
     if line.last_odds > 450:
-        # Assume this is bad scraping
+        # risky business
         return 1.0
 
     if conf.USE_ML_MODEL:

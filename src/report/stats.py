@@ -26,7 +26,7 @@ PROFIT_HISTORY_FILE = "../../data/profit_history.json"
 
 
 DAILY_QUERY = """
-select date(created_at) as 'date',
+select date(b.created_at) as 'date',
        count(1) num_bets,
     --sum(case when is_winner then 1 else 0 end) num_wins,
     sum(bet_amount) total_bet_amount,
@@ -37,6 +37,24 @@ where status = 'SUCCESS'
     and is_winner is not null
 group by 1
 order by 1
+;
+
+"""
+
+DAILY_QUERY_BY_BOOK = """
+select 
+    bk.name,
+    date(b.created_at) as 'date',
+    count(1) num_bets,
+    --sum(case when is_winner then 1 else 0 end) num_wins,
+    sum(bet_amount) total_bet_amount,
+    sum(win_amount - bet_amount) net_profit,
+    sum(win_amount - b.bet_amount)/sum(b.bet_amount) roi
+from bet b left join book bk on b.book_id = bk.id
+where status = 'SUCCESS'
+    and is_winner is not null
+group by 1, 2
+order by 1, 2
 ;
 
 """
@@ -99,6 +117,15 @@ def dollar_str(value: float, n: int = 4) -> str:
         return "-" + base.format(abs(value))
 
 
+def add_color(value_str: str, value: float) -> str:
+    """Print a number with color."""
+    if value < 0:
+        return red(value_str)
+    if value > 0:
+        return green(value_str)
+    return value_str
+
+
 def get_book_balance(
     book_name: str,
     return_rollover_amount: bool = False,
@@ -106,6 +133,7 @@ def get_book_balance(
 ) -> float:
     fcn = maps.BALANCE_FCN_BY_BOOK[book_name.lower()]
     return fcn(return_rollover_amount=return_rollover_amount, account_id=account_id)
+
 
 def bet_table() -> Table:
     table = Table(
@@ -324,6 +352,34 @@ def print_daily_bet_stats(last_n_days: int = 10):
                         f" {dollar_str(profit_hist, 5)}"
                     )
                 )
+        logger.info(sep)
+
+
+def print_daily_bet_stats_by_book(last_n_days: int = 10):
+    sep = "≡"*81
+    header = "Date\t    ‖  Bovada\tBetOnline\tEveryGame\tBetWhale\tSBetting"
+
+    with get_session() as session:
+        data = session.execute(sqla.text(DAILY_QUERY_BY_BOOK)).all()
+        df = pd.DataFrame(data)
+        grp = df.groupby(["date", "name"])["net_profit"].sum().unstack(level=1)
+        grp.fillna(0, inplace=True)
+        grp = grp[["Bovada", "BetOnline", "EveryGame", "BetWhale", "SBetting"]]
+
+        logger.info(sep)
+        logger.info(header)
+        logger.info(sep)
+        for idx, row in grp[-last_n_days:].iterrows():
+            print_str = f"{row.name}   ‖ "
+            for col in row:
+                print_str += f"{add_color(dollar_str(col, 5), col)}  \t"
+            logger.info(print_str)
+        logger.info(sep)
+        row = grp[-last_n_days:].sum(axis=0)
+        print_str = f"Last {last_n_days:2.0f} Days ‖ "
+        for col in row:
+            print_str += f"{add_color(dollar_str(col, 5), col)}  \t"
+        logger.info(print_str)
         logger.info(sep)
 
 

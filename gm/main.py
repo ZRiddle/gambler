@@ -143,7 +143,7 @@ def bet_stats(
     if daily:
         if n_pages == 1:
             n_pages = 10
-        return stats.print_daily_bet_stats(n_pages)
+        return stats.print_daily_bet_stats_by_book(n_pages)
     return stats.print_bet_stats()
 
 
