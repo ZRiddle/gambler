@@ -18,14 +18,11 @@ from src.book.sbetting import core as sb
 from src.db.cleanup import find_similar_teams
 from src.match_bet import arb
 from src.report import stats
+from src.ml.train import DataPreprocessor, custom_objective_top_perc_bets
 from src.pod import fetch as pod
 from src.pod import logger as pod_logger
 from src.pod import maps
 
-if conf.USE_ML_MODEL:
-    # TODO - Fix this so I don't need to import it...
-    from src.ml.train import DataPreprocessor, custom_objective_top_perc_bets
-    pass
 
 
 config = Config("../config.toml").get_config()
