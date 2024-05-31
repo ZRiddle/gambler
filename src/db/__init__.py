@@ -62,7 +62,8 @@ ALL_SPORTS = [
 _AUTH_DATA_INIT = {
     "Bovada": {"sid": "", "JSESSIONID": "", "TS018b8cb2": ""},
     "BetOnline": {
-        "access_token": "","expires_in": 300,
+        "access_token": "",
+        "expires_in": 300,
         "refresh_expires_in": 259200,
         "refresh_token": "",
         "token_type": "Bearer",
@@ -72,7 +73,8 @@ _AUTH_DATA_INIT = {
         "scope": "openid email profile",
     },
     "SBetting": {
-        "access_token": "","expires_in": 300,
+        "access_token": "",
+        "expires_in": 300,
         "refresh_expires_in": 259200,
         "refresh_token": "",
         "token_type": "Bearer",
