@@ -77,6 +77,7 @@ NAME_MAP = {
     "Uniks": "Unics",
     "Val Dor": "Valdor",
     "Varbergs": "Varberg",
+    "Viktoria": "Victoria",
     "Warszawa": "Warsaw",
     "Weiss": "Weis",
     "Wien": "Vienna",
@@ -164,6 +165,7 @@ MATCHES_TO_REMOVE = [
     "(1961)",
     "(1991)",
     "(7 innings)",
+    "(a)",
     "(bookings)",
     "(ca)",
     "(corners)",
@@ -586,6 +588,7 @@ LEAGUE_NAME_MAP = {
     "International European Champions League": "Champions League",
     "International Friendly International Women": "World International Friendlies Women",
     "International U23 AFC Asian Cup": "AFC U23 Cup",
+    "International Womens Euro": "UEFA EURO Women",
 
     "Iranian Pro League": "Iran Pro League",
     "Ireland LOI Premier Division": "Ireland Premier",

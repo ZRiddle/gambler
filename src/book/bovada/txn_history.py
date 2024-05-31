@@ -284,7 +284,7 @@ def validate(n_pages: int = 50, verbose: bool = True):
                 if idx not in all_bet_ids:
                     if idx in _IGNORE_BET_IDS:
                         continue
-                    logger.info(f"Txn {idx} not found in bets")#. {txn}")
+                    #logger.info(f"Txn {idx} not found in bets")#. {txn}")
                     match = search_for_failed_bet_match(txn, failed_bets)
                     if match:
                         # Update bet with info from txn

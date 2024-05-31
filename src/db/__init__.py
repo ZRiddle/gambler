@@ -147,7 +147,7 @@ def get_matching_lines(
     if price > 0:
         price = f"+{price}"
     alert_log = magenta(
-        f"[{alert.market[:15]}]  \t{value_txt}\t"
+        f"[{alert.market[:12]}]  \t{value_txt}\t"
         f"{price} "
         f"| {alert.period.rjust(4)} "
         f"| {alert.outcome.rjust(_LINE_NAME_LEN)} | Starts in {mins_until_game:.1f}m | ${alert.bet_limit:,.0f}"
@@ -182,7 +182,7 @@ def get_matching_lines(
             if print_alert or ev > 0:
                 logger.info(
                     green(
-                        f"[{line.market[:15]}]  {value_txt}\t{odds_text} "
+                        f"[{line.market[:12]}]  {value_txt}\t{odds_text} "
                         f"| {line.period.rjust(4)} | {line.name.rjust(_LINE_NAME_LEN)} | {ev*100:.1f}%"
                     )
                 )

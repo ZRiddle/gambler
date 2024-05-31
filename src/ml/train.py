@@ -1,6 +1,6 @@
 import functools
 import itertools
-from typing import Tuple
+from typing import Tuple, Optional
 
 import numpy as np
 import pandas as pd
@@ -128,7 +128,7 @@ def prep_data(
     # df["log_implied_proba"] = df["no_vig_price"].apply(lambda x: np.log(odds.american_to_perc(x)))
     df["bet_proba"] = df["bet_odds"].apply(lambda x: odds.american_to_perc(x))
     # df["log_bet_proba"] = df["bet_odds"].apply(lambda x: np.log(odds.american_to_perc(x)))
-    df["prob_lift"] = (df["bet_proba"] - df["implied_proba"]) / df["implied_proba"]
+    df["prob_lift"] = (df["implied_proba"] - df["bet_proba"]) / df["implied_proba"]
 
     # Map SBetting to BetOnline
     df["book_id"] = df["book_id"].apply(lambda x: 3 if x == 7 else x)
@@ -215,7 +215,7 @@ class DataPreprocessor(BaseEstimator, TransformerMixin):
         # X["log_implied_proba"] = X["no_vig_price"].apply(lambda x: np.log(odds.american_to_perc(x)))
         X["bet_proba"] = X["bet_odds"].apply(lambda x: odds.american_to_perc(x))
         # X["log_bet_proba"] = X["bet_odds"].apply(lambda x: np.log(odds.american_to_perc(x)))
-        X["prob_lift"] = (X["bet_proba"] - X["implied_proba"]) / X["implied_proba"]
+        X["prob_lift"] = (X["implied_proba"] - X["bet_proba"]) / X["implied_proba"]
 
         # Map SBetting to BetOnline
         X["book_id"] = X["book_id"].apply(lambda x: 3 if x == 7 else x)
@@ -453,8 +453,11 @@ def custom_objective(
     #
     return grad, hess
 
+
 # save_model = False
-def main(save_model: bool = False):
+# book_ids = [3, 7]
+# top_perc_bets = 0.80
+def main(save_model: bool = False, top_perc_bets: float = 0.80, book_ids: Optional[list] = None):
     df_raw = get_data()
     df_raw[TARGET_COL] = get_target_col(df_raw)
     # Sort by bet amount to dedup.
@@ -463,12 +466,16 @@ def main(save_model: bool = False):
     df = prep_data(df_raw)
     assert (df_raw.index == df.index).all(), "Indicies don't match."
 
+    if book_ids:
+        df = df[df.book_id.isin(book_ids)]
+        df_raw = df_raw[df_raw.book_id.isin(book_ids)]
+
+    print(df.book_id.value_counts())
+
     # datasets = get_balanced_datasets(df, n_sets=1)
     # train_df = datasets[0][0]
     # test_df = datasets[0][1]
     train_df, test_df = split_data_by_date(df)
-
-
 
     #############################
     eval_set = [
@@ -489,15 +496,14 @@ def main(save_model: bool = False):
     #     metric_name="ROI",
     # )
 
-
-    for reg_lambda, reg_alpha  in itertools.product([25000], [66]):
+    for reg_lambda, reg_alpha in itertools.product([1000], [66]):
         params = {
             "n_estimators": 8,
             "objective": functools.partial(
                 custom_objective_top_perc_bets,
                 bet_proba_train=train_df.bet_proba.values,
                 bet_proba_test=test_df.bet_proba.values,
-                top_perc_bets=0.75,  # TODO - pull ths param out
+                top_perc_bets=top_perc_bets,
                 grad_mults=(1.3, 1, 1.3, 1),
             ),
             "max_depth": 3,
@@ -531,7 +537,7 @@ def main(save_model: bool = False):
         print(f"Reg Alpha = {reg_alpha}, Reg Lambda = {reg_lambda}")
         for thresh in thresholds:
             thr = get_threshold(preds_train, train_df, perc_bets=thresh)
-            print(f"Threshold @{thresh:.0%} = {thr:.7f}")
+            print(f"Threshold @{thresh:.0%} = {thr:.8f}")
             _ = print_stats(preds_train, preds_test, train_df, test_df, threshold=thr)
         #
         print()
@@ -544,10 +550,10 @@ def main(save_model: bool = False):
             loss = (test_df[~mask]["win_amount"] - test_df[~mask]["bet_amount"]).sum()
             loss_norm = loss / (1-TRAIN_PERC)
             profit_lift = (base_win - loss) / base_win - 1
-            print(f"Estimated Savings from model @{name} ({threshold:.7f}) = ${-loss_norm:,.0f}  \t({profit_lift:.0%} Lift)")
+            print(f"Estimated Savings from model @{name} ({threshold:.8f}) = ${-loss_norm:,.0f}  \t({profit_lift:.0%} Lift)")
 
 
-    threshold = get_threshold(preds_train, train_df, perc_bets=0.80)  # TODO - make param
+    threshold = get_threshold(preds_train, train_df, perc_bets=top_perc_bets)
 
     # Group stats
     print()
@@ -555,7 +561,7 @@ def main(save_model: bool = False):
     print()
     print(get_grp_stats(test_df, preds_test, "league", 8, threshold=threshold))
     print()
-    print(get_grp_stats(test_df, preds_test, "market", 5, threshold=threshold))
+    print(get_grp_stats(test_df, preds_test, "market", 4, threshold=threshold))
     print()
     print(get_grp_stats(test_df, preds_test, "period", threshold=threshold))
 
@@ -565,12 +571,16 @@ def main(save_model: bool = False):
     print_bin_stats(test_df, preds_test, n_bins=10, title="Test", threshold=threshold)
 
     # Feature importance
+    print()
+    print("Feature Importance:")
     feat_imp = pd.DataFrame({
         "feature": model.feature_names_in_,
         "importance": model.feature_importances_,
     })
+
     feat_imp = feat_imp.sort_values("importance", ascending=False)
     print(feat_imp[feat_imp.importance > 0].head(10))
+    print()
 
     # best_params = model.get_params()
     # # best_params["n_estimators"] = model.best_iteration + 1
@@ -591,16 +601,17 @@ def main(save_model: bool = False):
     eval_set = [
         (X, df_raw[TARGET_COL]),
     ]
+
     base_margin_eval_set = [
         X.bet_proba.values,
     ]
 
-    best_params = {k: v for k,v in params.items()}
+    best_params = {k: v for k, v in params.items()}
     best_params["objective"] = functools.partial(
         custom_objective_top_perc_bets,
         bet_proba_train=X.bet_proba.values,
         bet_proba_test=X.bet_proba.values,
-        top_perc_bets=0.75,  # TODO - pull ths param out
+        top_perc_bets=top_perc_bets,
         grad_mults=(1.3, 1, 1.3, 1),
     )
 
@@ -616,10 +627,8 @@ def main(save_model: bool = False):
     )
 
     # Set threshold
-
-
     preds_all = final_model.predict(X, output_margin=True, base_margin=X.bet_proba.values)
-    final_model.kwargs["threshold"] = get_threshold(preds_all, df, perc_bets=0.80)  # TODO - make param
+    final_model.kwargs["threshold"] = get_threshold(preds_all, df, perc_bets=top_perc_bets)
 
     X["event_id"] = df.event_id
     train_df, test_df = split_data_by_date(X)
@@ -633,7 +642,7 @@ def main(save_model: bool = False):
     thresholds = [0.1, 0.2, 0.3, 0.4, 0.45, 0.5, 0.55, 0.6, 0.65, 0.7, 0.75, 0.8, 0.85, 0.9, 0.95]
     for thresh in thresholds:
         thr = get_threshold(preds_all, X, perc_bets=thresh)
-        print(f"Threshold @{thresh:.0%} = {thr:.7f}")
+        print(f"Threshold @{thresh:.0%} = {thr:.8f}")
         _ = print_stats(preds_train, preds_test, train_df, test_df, threshold=thr)
 
     pipeline = Pipeline([
@@ -642,16 +651,44 @@ def main(save_model: bool = False):
     ])
 
     if save_model:
-        dump(pipeline, 'src/ml/model.joblib')
-        print(f"Model saved to src/ml/model.joblib")
+        dump(pipeline, f'src/ml/model_{book_ids[0]}.joblib')
+        print(f"Model saved to src/ml/model_{book_ids[0]}.joblib")
+
+
+def plot_cml_profit(df, preds):
+    import matplotlib.pyplot as plt
+    df_temp = df.copy()
+    df_temp["diff"] = preds - df_temp.bet_proba
+    df_temp["profit"] = df_temp.win_amount - df_temp.bet_amount
+    df_temp = df_temp.sort_values("diff", ascending=False)
+    df_temp["profit_cml"] = df_temp.profit.cumsum()
+    plt.plot([x / len(df_temp) for x in range(len(df_temp))], df_temp.profit_cml.values)
+    # Add xticks every 10% as "10%", "20%", ..., "100%"
+    plt.xticks([i / 10 for i in range(11)], [f"{i*10}%" for i in range(11)])
+    for i in range(10):
+        plt.axvline(x=i / 10, color="gray", linestyle="--")
+
+    plt.xlim(0, 1)
+    plt.title("Cumulative Profit by Threshold (Test Dataset)")
+    plt.xlabel("Threshold")
+    plt.ylabel("Cumulative Profit")
+    plt.savefig("src/ml/profit_cml.png")
 
 
 if __name__ == "__main__":
     import sys
+
+    book_ids = [3, 7]
+    top_perc_bets = 0.80
+
     try:
         save_model = bool(int(sys.argv[1]))
     except:
         save_model = False
+    print()
     print(f"Save model: {save_model}")
-    main(save_model)
+    print(f"Books: {book_ids}")
+    print(f"Top Perc Bets: {top_perc_bets:.0%}")
+    print("---------------------")
+    main(save_model, top_perc_bets=top_perc_bets, book_ids=book_ids)
 
