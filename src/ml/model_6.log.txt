@@ -1,0 +1,276 @@
+❯❯❯ python src/ml/train.py 1                                                                                                  [poetry_venv]
+
+Save model: True
+Books: [6]
+Top Perc Bets: 80%
+---------------------
+Deduped 273 of 20205 rows.
+book_id
+6    6420
+Name: count, dtype: int64
+/Users/zachriddle/source/poetry_venv/lib/python3.11/site-packages/xgboost/sklearn.py:889: UserWarning: `eval_metric` in `fit` method is deprecated for better compatibility with scikit-learn, use `eval_metric` in constructor or`set_params` instead.
+  warnings.warn(
+[0]     validation_0-logloss:0.70125    validation_0-ROI:1.17870        validation_1-logloss:0.69902    validation_1-ROI:0.00574
+[1]     validation_0-logloss:0.70112    validation_0-ROI:1.84067        validation_1-logloss:0.69885    validation_1-ROI:-0.02976
+[2]     validation_0-logloss:0.70112    validation_0-ROI:1.84067        validation_1-logloss:0.69885    validation_1-ROI:-0.02976
+[3]     validation_0-logloss:0.70112    validation_0-ROI:1.84067        validation_1-logloss:0.69885    validation_1-ROI:-0.02976
+[4]     validation_0-logloss:0.70112    validation_0-ROI:1.84067        validation_1-logloss:0.69885    validation_1-ROI:-0.02976
+[5]     validation_0-logloss:0.70112    validation_0-ROI:1.84067        validation_1-logloss:0.69885    validation_1-ROI:-0.02976
+[6]     validation_0-logloss:0.70112    validation_0-ROI:1.84067        validation_1-logloss:0.69885    validation_1-ROI:-0.02976
+[7]     validation_0-logloss:0.70112    validation_0-ROI:1.84067        validation_1-logloss:0.69885    validation_1-ROI:-0.02976
+Reg Alpha = 66, Reg Lambda = 250
+Threshold @10% = 0.00541002
+y_true  R2      %Bets    Lift   ROI     Model   ~Model
+0.5309  0.20%   9.79%   281.4%  6.52%   24.86%  4.53%
+0.5426  -0.34%  11.47%  182.7%  6.32%   17.86%  4.82%
+Threshold @15% = 0.00541001
+y_true  R2      %Bets    Lift   ROI     Model   ~Model
+0.5309  0.20%   14.95%  287.2%  6.52%   25.23%  3.34%
+0.5426  -0.34%  16.93%  104.6%  6.32%   12.93%  5.01%
+Threshold @20% = 0.00541000
+y_true  R2      %Bets    Lift   ROI     Model   ~Model
+0.5309  0.20%   19.85%  277.0%  6.52%   24.57%  2.23%
+0.5426  -0.34%  22.90%  129.0%  6.32%   14.47%  3.97%
+Threshold @25% = 0.00204022
+y_true  R2      %Bets    Lift   ROI     Model   ~Model
+0.5309  0.20%   24.32%  245.7%  6.52%   22.53%  1.50%
+0.5426  -0.34%  27.88%   95.3%  6.32%   12.34%  4.03%
+Threshold @30% = 0.00204021
+y_true  R2      %Bets    Lift   ROI     Model   ~Model
+0.5309  0.20%   29.86%  211.7%  6.52%   20.32%  0.66%
+0.5426  -0.34%  33.13%  -21.0%  6.32%   4.99%   6.97%
+Threshold @35% = 0.00000001
+y_true  R2      %Bets    Lift   ROI     Model   ~Model
+0.5309  0.20%   34.85%  216.7%  6.52%   20.64%  -1.09%
+0.5426  -0.34%  36.76%  -32.0%  6.32%   4.30%   7.49%
+Threshold @40% = -0.00000000
+y_true  R2      %Bets    Lift   ROI     Model   ~Model
+0.5309  0.20%   39.99%  191.8%  6.52%   19.02%  -1.73%
+0.5426  -0.34%  41.28%  -28.2%  6.32%   4.54%   7.55%
+Threshold @45% = -0.00336979
+y_true  R2      %Bets    Lift   ROI     Model   ~Model
+0.5309  0.20%   44.82%  165.4%  6.52%   17.29%  -2.20%
+0.5426  -0.34%  49.58%    3.0%  6.32%   6.51%   6.13%
+Threshold @50% = -0.00520933
+y_true  R2      %Bets    Lift   ROI     Model   ~Model
+0.5309  0.20%   49.78%  122.8%  6.52%   14.52%  -1.46%
+0.5426  -0.34%  61.16%   -1.1%  6.32%   6.25%   6.43%
+Threshold @55% = -0.00520935
+y_true  R2      %Bets    Lift   ROI     Model   ~Model
+0.5309  0.20%   54.98%  108.6%  6.52%   13.59%  -1.75%
+0.5426  -0.34%  65.63%   21.5%  6.32%   7.67%   3.77%
+Threshold @60% = -0.00520936
+y_true  R2      %Bets    Lift   ROI     Model   ~Model
+0.5309  0.20%   59.64%   99.0%  6.52%   12.97%  -2.38%
+0.5426  -0.34%  69.78%   31.5%  6.32%   8.30%   1.90%
+Threshold @65% = -0.00520936
+y_true  R2      %Bets    Lift   ROI     Model   ~Model
+0.5309  0.20%   65.00%   93.3%  6.52%   12.60%  -3.82%
+0.5426  -0.34%  73.47%   21.9%  6.32%   7.70%   2.71%
+Threshold @70% = -0.00520937
+y_true  R2      %Bets    Lift   ROI     Model   ~Model
+0.5309  0.20%   69.54%   89.8%  6.52%   12.37%  -5.32%
+0.5426  -0.34%  76.58%   25.5%  6.32%   7.93%   1.51%
+Threshold @75% = -0.00520938
+y_true  R2      %Bets    Lift   ROI     Model   ~Model
+0.5309  0.20%   74.72%   77.4%  6.52%   11.56%  -6.63%
+0.5426  -0.34%  80.27%   28.7%  6.32%   8.13%   -0.39%
+Threshold @80% = -0.00520939
+y_true  R2      %Bets    Lift   ROI     Model   ~Model
+0.5309  0.20%   79.60%   69.1%  6.52%   11.02%  -9.20%
+0.5426  -0.34%  84.27%   28.8%  6.32%   8.14%   -2.68%
+Threshold @85% = -0.00520941
+y_true  R2      %Bets    Lift   ROI     Model   ~Model
+0.5309  0.20%   84.98%   54.0%  6.52%   10.04%  -11.93%
+0.5426  -0.34%  88.47%   27.6%  6.32%   8.06%   -6.37%
+Threshold @90% = -0.00857918
+y_true  R2      %Bets    Lift   ROI     Model   ~Model
+0.5309  0.20%   89.50%   43.5%  6.52%   9.35%   -15.50%
+0.5426  -0.34%  92.58%   23.9%  6.32%   7.83%   -11.25%
+Threshold @95% = -0.00857919
+y_true  R2      %Bets    Lift   ROI     Model   ~Model
+0.5309  0.20%   94.66%   18.9%  6.52%   7.75%   -13.36%
+0.5426  -0.34%  96.05%   15.8%  6.32%   7.31%   -16.17%
+
+Estimated Savings from model @10% (0.00541002) = $37,995        (-99% Lift)
+Estimated Savings from model @15% (0.00541001) = $34,976        (-91% Lift)
+Estimated Savings from model @20% (0.00541000) = $36,068        (-94% Lift)
+Estimated Savings from model @25% (0.00204022) = $33,067        (-86% Lift)
+Estimated Savings from model @30% (0.00204021) = $20,551        (-53% Lift)
+Estimated Savings from model @35% (0.00000001) = $16,779        (-44% Lift)
+Estimated Savings from model @40% (-0.00000000) = $15,391       (-40% Lift)
+Estimated Savings from model @45% (-0.00336979) = $14,893       (-39% Lift)
+Estimated Savings from model @50% (-0.00520933) = $14,629       (-38% Lift)
+Estimated Savings from model @55% (-0.00520935) = $13,590       (-35% Lift)
+Estimated Savings from model @60% (-0.00520936) = $16,500       (-43% Lift)
+Estimated Savings from model @65% (-0.00520936) = $11,306       (-29% Lift)
+Estimated Savings from model @70% (-0.00520937) = $9,792        (-25% Lift)
+Estimated Savings from model @75% (-0.00520938) = $6,149        (-16% Lift)
+Estimated Savings from model @80% (-0.00520939) = $7,083        (-18% Lift)
+Estimated Savings from model @85% (-0.00520941) = $1,455        (-4% Lift)
+Estimated Savings from model @90% (-0.00857918) = $-110         (0% Lift)
+Estimated Savings from model @95% (-0.00857919) = $-1,339       (3% Lift)
+
+                  num_bets  bet_amount  win_amount         y  bet_proba      Profit        ROI       Lift
+sport      pred
+Basketball True        575    28837.77  16965.5849  0.511304   0.531897 -11872.1851 -41.168874  -3.871601
+           False       210     9830.05   9609.3399  0.500000   0.530870   -220.7101  -2.245259  -5.814968
+Baseball   True        541     5417.35   5665.0149  0.571165   0.498392    247.6649   4.571698  14.601427
+           False        21      212.15    256.9273  0.714286   0.564478     44.7773  21.106434  26.539211
+Soccer     True        457    22457.82  26338.8986  0.557987   0.475953   3881.0786  17.281636  17.235705
+           False        66     3270.42   1173.8722  0.545455   0.588099  -2096.5478 -64.106378  -7.251270
+Tennis     True         29     5339.96   4252.4312  0.586207   0.493516  -1087.5288 -20.365860  18.781775
+           False         4     1352.18   1495.3532  0.750000   0.534076    143.1732  10.588324  40.429414
+Hockey     True         13     1394.53    675.0226  0.307692   0.458700   -719.5074 -51.594975 -32.920806
+           False         2        6.00     10.3833  1.000000   0.577074      4.3833  73.055000  73.287883
+
+                          num_bets  bet_amount  win_amount         y  bet_proba     Profit        ROI       Lift
+league             pred
+MLB                True        525     5251.77   5547.6096  0.575238   0.499911   295.8396   5.633141  15.068089
+                   False        21      212.15    256.9273  0.714286   0.564478    44.7773  21.106434  26.539211
+Other              True        339    11209.26   9613.0631  0.528024   0.493530 -1596.1969 -14.239985   6.989069
+                   False        75     2495.57   2516.1528  0.573333   0.550674    20.5828   0.824773   4.114891
+Spain ACB          True        106     4982.61   3146.6756  0.452830   0.522011 -1835.9344 -36.846841 -13.252805
+                   False        29     3538.35   3386.1215  0.413793   0.509052  -152.2285  -4.302245 -18.712983
+Germany Bundesliga True         85     4428.11   2856.2141  0.505882   0.514398 -1571.8959 -35.498122  -1.655464
+                   False        31     1190.67   2104.6896  0.774194   0.521818   914.0196  76.765149  48.364705
+MLS                True        101     4083.99   5002.2855  0.633663   0.463921   918.2955  22.485253  36.588746
+                   False         7      275.28    167.6177  0.428571   0.579484  -107.6623 -39.110106 -26.042568
+Japan B League     True         65     1994.34   1776.7782  0.600000   0.536813  -217.5618 -10.908962  11.770705
+                   False        23      521.92    739.1903  0.478261   0.545228   217.2703  41.629043 -12.282455
+Italy Serie A      True         50     1885.47   1749.9965  0.640000   0.527550  -135.4735  -7.185132  21.315466
+                   False        27     1489.34    707.9485  0.518519   0.531862  -781.3915 -52.465622  -2.508836
+France LNB         True         53     4033.83   1906.4268  0.433962   0.525172 -2127.4032 -52.739040 -17.367575
+                   False        20     1300.06   1051.4955  0.450000   0.535077  -248.5645 -19.119464 -15.899968
+
+                      num_bets  bet_amount  win_amount         y  bet_proba     Profit        ROI       Lift
+market         pred
+Total          True        833    37382.91  29402.5656  0.551020   0.512915 -7980.3444 -21.347574   7.429213
+               False       142     7247.31   4551.5960  0.464789   0.534581 -2695.7140 -37.196063 -13.055541
+Spread         True        450    16054.12  13889.2937  0.548889   0.519067 -2164.8263 -13.484553   5.745221
+               False       125     5981.79   6888.0528  0.584000   0.544890   906.2628  15.150361   7.177583
+MoneyLine      True        261     7781.36   7249.8815  0.498084   0.445924  -531.4785  -6.830149  11.697063
+               False        30      755.40   1090.8678  0.633333   0.595552   335.4678  44.409293   6.343984
+Total Bookings True          6      232.65    330.4390  0.666667   0.541808    97.7890  42.032667  23.044825
+
+              num_bets  bet_amount  win_amount         y  bet_proba      Profit         ROI        Lift
+period pred
+Game   True        954    37484.88  25104.7178  0.546122   0.523605 -12380.1622  -33.027082    4.300343
+       False       225    11271.25  11180.1907  0.515556   0.533080    -91.0593   -0.807890   -3.287421
+Reg    True        376    16551.40  20890.6059  0.550532   0.471539   4339.2059   26.216549   16.752155
+       False        52     2420.46   1105.1053  0.576923   0.587252  -1315.3547  -54.343170   -1.758887
+1H     True        255     8874.06   8038.1997  0.549020   0.481017   -835.8603   -9.419142   14.137324
+       False        22      905.39    123.3517  0.500000   0.582428   -782.0383  -86.375849  -14.152522
+Q1     True         37      509.83    169.9522  0.432432   0.471368   -339.8778  -66.664928   -8.260071
+       False         3       24.69     45.9682  1.000000   0.537037     21.2782   86.181450   86.206897
+Q2     True          1      194.06      0.0000  0.000000   0.545455   -194.0600 -100.000000 -100.000000
+       False         1       49.01     91.2600  1.000000   0.537037     42.2500   86.206897   86.206897
+
+Train
+Decile  Bet     Y        Lift   Real ROI   Profit       %Model
+1       0.5001  0.6258  25.14%  10.06%    $ 5,678       100.00%
+2       0.4614  0.5768  25.02%  16.45%    $ 9,207       100.00%
+3       0.5304  0.5924  11.70%  19.62%    $ 8,134       100.00%
+4       0.4908  0.5657  15.27%   8.45%    $ 3,137       100.00%
+5       0.5177  0.4989  -3.63%  -4.22%    $-1,381       100.00%
+6       0.4090  0.4187   2.38%  -8.38%    $-3,305       100.00%
+7       0.4490  0.5056  12.59%   7.37%    $ 2,925       100.00%
+8       0.5380  0.5434   1.01%  -11.71%   $-4,346       100.00%
+9       0.5451  0.5301  -2.76%  -8.74%    $-3,583       3.34%
+10      0.5420  0.4521  -16.59% -11.79%   $-4,110       0.00%
+
+Test
+Decile  Bet     Y        Lift   Real ROI   Profit       %Model
+1       0.5189  0.6406  23.45%  11.13%    $   592       100.00%
+2       0.4695  0.4896   4.29%  -37.96%   $-1,774       100.00%
+3       0.5308  0.5208  -1.87%  -21.17%   $-1,994       100.00%
+4       0.5123  0.4635  -9.51%  -24.44%   $-2,821       100.00%
+5       0.5255  0.6042  14.97%  -17.52%   $-1,108       100.00%
+6       0.5311  0.5729   7.88%   2.28%    $    79       100.00%
+7       0.4418  0.5312  20.26%   4.82%    $   441       100.00%
+8       0.4744  0.5156   8.69%  -31.44%   $-2,887       100.00%
+9       0.5650  0.5990   6.00%  -17.00%   $-1,850       48.96%
+10      0.5338  0.4792  -10.24% -8.65%    $  -678       0.00%
+
+Feature Importance:
+              feature  importance
+2           bet_limit    0.296577
+0        time_to_game    0.219299
+13  league_Euroleague    0.153418
+35      country_Dutch    0.147645
+49     country_Poland    0.076466
+23         league_NBA    0.067562
+4    sport_Basketball    0.039032
+
+/Users/zachriddle/source/poetry_venv/lib/python3.11/site-packages/xgboost/sklearn.py:889: UserWarning: `eval_metric` in `fit` method is deprecated for better compatibility with scikit-learn, use `eval_metric` in constructor or`set_params` instead.
+  warnings.warn(
+[0]     validation_0-logloss:0.70057    validation_0-ROI:0.66532
+[1]     validation_0-logloss:0.70032    validation_0-ROI:1.36200
+[2]     validation_0-logloss:0.70032    validation_0-ROI:1.36200
+[3]     validation_0-logloss:0.70032    validation_0-ROI:1.36200
+[4]     validation_0-logloss:0.70016    validation_0-ROI:1.48030
+[5]     validation_0-logloss:0.70016    validation_0-ROI:1.48030
+[6]     validation_0-logloss:0.70016    validation_0-ROI:1.48030
+[7]     validation_0-logloss:0.70016    validation_0-ROI:1.48030
+Threshold @10% = 0.00946845
+y_true  R2      %Bets    Lift   ROI     Model   ~Model
+0.5309  0.34%   9.70%   351.5%  6.52%   29.42%  4.42%
+0.5426  -0.06%  9.66%   200.8%  6.32%   19.00%  5.14%
+Threshold @20% = 0.00596544
+y_true  R2      %Bets    Lift   ROI     Model   ~Model
+0.5309  0.34%   18.85%  308.2%  6.52%   26.60%  2.05%
+0.5426  -0.06%  22.69%  160.2%  6.32%   16.44%  3.37%
+Threshold @30% = 0.00350303
+y_true  R2      %Bets    Lift   ROI     Model   ~Model
+0.5309  0.34%   27.97%  219.3%  6.52%   20.81%  1.15%
+0.5426  -0.06%  34.06%  123.8%  6.32%   14.14%  2.33%
+Threshold @40% = -0.00043233
+y_true  R2      %Bets    Lift   ROI     Model   ~Model
+0.5309  0.34%   37.72%  168.0%  6.52%   17.47%  0.22%
+0.5426  -0.06%  45.33%  123.6%  6.32%   14.12%  0.11%
+Threshold @45% = -0.00075644
+y_true  R2      %Bets    Lift   ROI     Model   ~Model
+0.5309  0.34%   43.06%  153.2%  6.52%   16.50%  -0.67%
+0.5426  -0.06%  49.53%  120.8%  6.32%   13.95%  -0.86%
+Threshold @50% = -0.00469181
+y_true  R2      %Bets    Lift   ROI     Model   ~Model
+0.5309  0.34%   48.31%  125.5%  6.52%   14.69%  -0.58%
+0.5426  -0.06%  53.58%  142.9%  6.32%   15.35%  -3.55%
+Threshold @55% = -0.00469183
+y_true  R2      %Bets    Lift   ROI     Model   ~Model
+0.5309  0.34%   53.85%  116.0%  6.52%   14.07%  -1.62%
+0.5426  -0.06%  57.42%  132.4%  6.32%   14.68%  -4.32%
+Threshold @60% = -0.00469186
+y_true  R2      %Bets    Lift   ROI     Model   ~Model
+0.5309  0.34%   59.35%  111.1%  6.52%   13.76%  -3.50%
+0.5426  -0.06%  61.42%  118.7%  6.32%   13.82%  -5.09%
+Threshold @65% = -0.00672189
+y_true  R2      %Bets    Lift   ROI     Model   ~Model
+0.5309  0.34%   64.91%  104.3%  6.52%   13.31%  -5.03%
+0.5426  -0.06%  65.21%  108.6%  6.32%   13.18%  -5.74%
+Threshold @70% = -0.00828849
+y_true  R2      %Bets    Lift   ROI     Model   ~Model
+0.5309  0.34%   68.87%   97.7%  6.52%   12.89%  -6.32%
+0.5426  -0.06%  70.04%   84.3%  6.32%   11.64%  -5.37%
+Threshold @75% = -0.00828850
+y_true  R2      %Bets    Lift   ROI     Model   ~Model
+0.5309  0.34%   73.12%   98.6%  6.52%   12.94%  -9.54%
+0.5426  -0.06%  76.38%   50.6%  6.32%   9.51%   -3.50%
+Threshold @80% = -0.01065723
+y_true  R2      %Bets    Lift   ROI     Model   ~Model
+0.5309  0.34%   78.35%   92.1%  6.52%   12.52%  -13.77%
+0.5426  -0.06%  83.85%   31.1%  6.32%   8.28%   -3.64%
+Threshold @85% = -0.01065726
+y_true  R2      %Bets    Lift   ROI     Model   ~Model
+0.5309  0.34%   83.16%   70.4%  6.52%   11.11%  -13.90%
+0.5426  -0.06%  89.15%   34.9%  6.32%   8.52%   -10.48%
+Threshold @90% = -0.01222389
+y_true  R2      %Bets    Lift   ROI     Model   ~Model
+0.5309  0.34%   88.50%   40.9%  6.52%   9.18%   -11.88%
+0.5426  -0.06%  93.41%   26.7%  6.32%   8.00%   -15.69%
+Threshold @95% = -0.02244876
+y_true  R2      %Bets    Lift   ROI     Model   ~Model
+0.5309  0.34%   94.37%   20.3%  6.52%   7.84%   -13.52%
+0.5426  -0.06%  96.26%   20.1%  6.32%   7.58%   -23.98%
+
+Model saved to src/ml/model_6.joblib

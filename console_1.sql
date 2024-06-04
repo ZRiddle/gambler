@@ -20,17 +20,8 @@ where status = 'SUCCESS' and b.is_winner is null and bet_amount > 5
     and alert_id > 0
 group by
     e.name, l.market, l.name, l.value, l.period
+having amt > 100
 order by total_bet_amount desc, e.name, l.period, l.market, l.name, val
-;
-
-
-
-select *
-from bet
-where book_id = 5
-and bet_id is not null
-and created_at > datetime('now', '-7 day')
-order by 1 desc
 ;
 
 
@@ -167,6 +158,8 @@ where b.status = 'SUCCESS'
 --   and cast(p.points as float) = cast(l.value as float)
   and b.alert_id > 0
   and p.bet_limit > 0
+  and b.book_id in (3, 7)
+--   and b.bet_amount >= 700
 --   and b.book_id = 1
 --   and l.last_odds*1.0/p.no_vig_price - 1 < 0.10
   and b.created_at > '2024-04-05'
@@ -605,8 +598,28 @@ select *
 from event
 where league like '%series%'
 order by created_at desc
+;
 
 
 select *
 from pod_alert
 order by 1 desc
+;
+
+
+select
+
+    p.bet_limit,
+    sum(win_amount - b.bet_amount) profit,
+    count(1) num_bets
+from bet b
+    left join event e on b.event_id = e.id
+    left join sport s on e.sport_id = s.id
+    left join line l on b.line_id = l.id
+    left join pod_alert p on b.alert_id = p.id
+where status = 'SUCCESS'
+  and is_winner is not null
+    and p.bet_limit > 0
+group by p.bet_limit
+order by bet_limit desc
+;

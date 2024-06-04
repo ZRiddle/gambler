@@ -3,13 +3,13 @@ import pandas as pd
 
 from src.db import *
 from src.ml.predict import predict, get_threshold
-from src.ml.train import DataPreprocessor, custom_objective_top_perc_bets
 from src.ml.train import print_stats, print_bin_stats, get_target_col, TARGET_COL
 
 
 def evaluate_model(last_n_days: int = 7):
     """Evaluate the model on recent data."""
     df = get_bet_and_preds(last_n_days)
+    print(df.head())
     df[TARGET_COL] = get_target_col(df)
     print(f"Got {len(df)} bets.")
     print_stats(df.proba, df.proba, df, df, threshold=get_threshold(book_id=3))

@@ -40,7 +40,7 @@ def handle_arb_pair(session: Session, match_pair: MatchPair, max_bet: bool = Fal
 
         bet_fcn1 = maps.BET_FCN_BY_BOOK[match_pair.line1.book.name.lower()]
         bet_fcn2 = maps.BET_FCN_BY_BOOK[match_pair.line2.book.name.lower()]
-        amount1 = amount2 = 1 # = match_pair.get_bet_amounts(mult=100*match_pair.profit)
+        amount1 = amount2 = 1  # = match_pair.get_bet_amounts(mult=100*match_pair.profit)
 
         if max_bet:
             amount1 = max_bet1
@@ -51,7 +51,7 @@ def handle_arb_pair(session: Session, match_pair: MatchPair, max_bet: bool = Fal
             amount1 = max_bet1
             amount2 = max_bet2
 
-        if amount1 == 0 or amount2  == 0:
+        if amount1 == 0 or amount2 == 0:
             logger.info(f"Bet amounts too low. {max_bet1}, {max_bet2}. Skipping.")
             return False
 
@@ -157,9 +157,9 @@ def run_once(
             .filter(
                 Event.start_date > dt.datetime.utcnow() - dt.timedelta(minutes=n_hour_offset),
                 or_(
-                    and_(Event.bovada_link.is_not(None), Event.everygame_link.is_not(None)),
-                    and_(Event.bovada_link.is_not(None), Event.betonline_link.is_not(None)),
-                    and_(Event.bovada_link.is_not(None), Event.betwhale_link.is_not(None)),
+                    # and_(Event.bovada_link.is_not(None), Event.everygame_link.is_not(None)),
+                    # and_(Event.bovada_link.is_not(None), Event.betonline_link.is_not(None)),
+                    # and_(Event.bovada_link.is_not(None), Event.betwhale_link.is_not(None)),
 
                     and_(Event.betonline_link.is_not(None), Event.everygame_link.is_not(None)),
                     and_(Event.betonline_link.is_not(None), Event.betwhale_link.is_not(None)),

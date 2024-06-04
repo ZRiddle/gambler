@@ -20,6 +20,9 @@ BET_MULT_BY_SPORT_ID = {
     3: sports['basketball'].get('multiplier', 1.0),  # Basketball
     4: sports['hockey'].get('multiplier', 1.0),  # Hockey
     5: sports['volleyball'].get('multiplier', 1.0),  # Volleyball
+    6: sports['handball'].get('multiplier', 1.0),  # Handball
+    7: sports['football'].get('multiplier', 1.0),  # Football
+    8: sports['mma'].get('multiplier', 1.0),  # MMA
     9: sports['baseball'].get('multiplier', 1.0),  # Baseball
 }
 

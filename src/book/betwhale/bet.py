@@ -12,6 +12,7 @@ from src.book.betwhale import core as bw
 from src.book.betwhale.core import logger
 
 MIN_BET_AMOUNT = 3.0
+MIN_ODDS = -200  # Min odds while bonus is active is -200...
 
 
 def place_bet(
@@ -48,6 +49,9 @@ def place_bet(
         logger.info(f"Bet amount too low: {amount}")
         amount = MIN_BET_AMOUNT
 
+    if line.last_odds < MIN_ODDS:
+        logger.info(f"Odds too low: {line.last_odds} < {MIN_ODDS}. Skipping.")
+        return
     scraper = bw.get_scraper(auth=True)
     max_amount = get_max_bet_amount(line, scraper)
     # logger.info(f"Max bet amount: ${max_amount}")

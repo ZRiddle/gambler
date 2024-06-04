@@ -176,7 +176,7 @@ def print_bet_stats():
         )
         open_table.add_column("Bets", style="dim", width=4)
         open_table.add_column("Risked", style="cyan", width=7)
-        open_table.add_column("RollOver", style="dim", width=7)
+        open_table.add_column("RollOvr", style="dim", width=7)
 
         money_table = Table(
             title=":money_bag: $$$ :money_bag:",

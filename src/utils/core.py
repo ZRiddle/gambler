@@ -616,6 +616,7 @@ def clean_league_name(league: str) -> str:
         .replace("Italian", "Italy")
         .replace("Japanese", "Japan")
         .replace("Korean", "Korea")
+        .replace("Korea Republic", "South Korea")
         .replace("Kuwaiti", "Kuwait")
         .replace("Latvian", "Latvia")
         .replace("Lithuanian", "Lithuania")

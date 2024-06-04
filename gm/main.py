@@ -18,7 +18,6 @@ from src.book.sbetting import core as sb
 from src.db.cleanup import find_similar_teams
 from src.match_bet import arb
 from src.report import stats
-from src.ml.train import DataPreprocessor, custom_objective_top_perc_bets
 from src.pod import fetch as pod
 from src.pod import logger as pod_logger
 from src.pod import maps
@@ -231,3 +230,11 @@ def bw_auth(auth_token: str):
 def eg_auth(auth_token: str):
     """Update EveryGame auth token easily"""
     eg.update_auth_token(auth_token)
+
+
+@app.command("eval", rich_help_panel="ML")
+def ml_eval(n_days: int = typer.Option(7, "--n-days", "-n", help="Days to eval model.")):
+    """Run ML eval on last n days."""
+    from src.ml.eval import evaluate_model
+    evaluate_model(n_days)
+
