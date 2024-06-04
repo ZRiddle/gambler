@@ -248,5 +248,7 @@ def get_period(period: str, sport: leagues.Sport, league: str = "") -> str:
         return "Q3"
     if period == "8":
         return "Qual"
+    if period == "39":
+        return "WinFnl"
     print(red(f"Warning - Unknown period: {period}"))
     return period

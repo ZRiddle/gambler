@@ -22,10 +22,6 @@ from src.pod import fetch as pod
 from src.pod import logger as pod_logger
 from src.pod import maps
 
-if conf.USE_ML_MODEL:
-    # TODO - Fix this so I don't need to import it...
-    from src.ml.train import DataPreprocessor, custom_objective_top_perc_bets
-    pass
 
 
 config = Config("../config.toml").get_config()
@@ -234,3 +230,11 @@ def bw_auth(auth_token: str):
 def eg_auth(auth_token: str):
     """Update EveryGame auth token easily"""
     eg.update_auth_token(auth_token)
+
+
+@app.command("eval", rich_help_panel="ML")
+def ml_eval(n_days: int = typer.Option(7, "--n-days", "-n", help="Days to eval model.")):
+    """Run ML eval on last n days."""
+    from src.ml.eval import evaluate_model
+    evaluate_model(n_days)
+

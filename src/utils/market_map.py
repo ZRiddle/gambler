@@ -100,6 +100,7 @@ MARKET_MAP: Dict[str, str] = {
 
     # BetOnline Spreads
     "alternate round betting": Market.ROUND_SPREAD,
+    "main dynamic asian puck line": Market.SPREAD,
 
     # BetOnline Totals
     "1st half - asian total": Market.TOTAL,
@@ -357,11 +358,12 @@ MARKET_MAP: Dict[str, str] = {
     # Possible Arb markets
     "total powerplay goals": "",
     "5 inning line": "",
-    "which team wins race to 3 runs?" :"",
-    "which team wins race to 5 runs?" :"",
-    "which team wins race to 7 runs?" :"",
+    "which team wins race to 3 runs?": "",
+    "which team wins race to 5 runs?": "",
+    "which team wins race to 7 runs?": "",
     "will a special teams or defensive td be scored?": "",
     "winner in extra time": "",  # TODO
+    "series winner": "",  # TODO
     "player to be shown a red card": "",
     "combined player fouls committed ": "",
     "winner by penalties": "",  # TODO
@@ -433,7 +435,12 @@ MARKET_MAP: Dict[str, str] = {
     "next goal 0 1": "",
     "next goal 1 0": "",
     "next goal 1 1": "",
+    "return the favour": "",
+    "to score & assist a goal": "",
+    "to score in injury time": "",
+    "manager to be sent to the stands": "",
     "1st half spread (0:0)": "",
+    "to score with right foot": "",
     "both teams to score 3 runs": "",
     "both teams to score 4 runs": "",
     "race to 3 goals during regulation": "",

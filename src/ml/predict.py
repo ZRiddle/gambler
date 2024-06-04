@@ -7,7 +7,6 @@ from joblib import load
 from src.db import Line, PodAlert, ALL_SPORTS
 from src.utils import odds
 from src.ml.core import logger
-from src.ml.train import DataPreprocessor, custom_objective_top_perc_bets
 
 _MODEL_FILENAME = "src/ml/model_{}.joblib"
 _BOOK_MODEL_FILENAMES = {
@@ -33,7 +32,9 @@ def get_model(book_id: int):
     return _MODEL_OBJECTS[filename_id]
 
 
-def get_threshold(model):
+def get_threshold(model=None, book_id: int = None):
+    if not model:
+        model = get_model(book_id)
     return model.steps[1][1].kwargs["threshold"]
 
 

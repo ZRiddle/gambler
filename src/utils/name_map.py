@@ -475,10 +475,12 @@ LEAGUE_NAME_MAP = {
     "Argentina Liga Pro Reserves": "Argentina Primera Division Reserves",
     "Argentina Liga Profesional": "Argentina Liga Pro",
     "Argentina Liga Profesional de Futbol": "Argentina Liga Pro",
+    "Argentina Superliga": "Argentina Liga Pro",
     "ATP Barcelona": "Barcelona",
     "Australia A-League": "Australia A League",
     "Australia A-League Women": "Australia W-League",
     "Australia NBL1": "Australia NBL 1",
+    "Australia NPL Queensland": "",
     "Austria Bundesliga": "Austria Superliga",
     "Austria OFB Cup": "Austria Cup",
 
@@ -508,6 +510,7 @@ LEAGUE_NAME_MAP = {
     "Bulgaria 1st Pro League": "Bulgaria Parva Liga",
     "Bulgaria 1st League": "Bulgaria Parva Liga",
 
+    "CEV Golden European League": "European Golden League",
     "Challenger Acapulco": "Acapulco",
     "China Taipei Pro League": "CPBL",
     "Czech 3 Liga CFL": "Czech CFL",
@@ -544,6 +547,7 @@ LEAGUE_NAME_MAP = {
     "Ecuador LigaPro Primera A": "Ecuador Liga Pro",
     "Estonia Esiliiga A": "Estonia Esiliiga",
     "Estonia Meistriliiga": "Estonia Premium Liiga",
+    "Euro 2025 Women": "International Friendlies",
     "Europe Champions League": "Champions League",
     "Europe Champions League Women": "Champions League Women",
     "Europe Euroleague": "Euroleague",
@@ -587,9 +591,12 @@ LEAGUE_NAME_MAP = {
     "International Club Champions League Women": "Champions League Women",
     "International European Champions League": "Champions League",
     "International Friendly International Women": "World International Friendlies Women",
+    "International Friendlies Women": "International National Friendlies",
+    "International Maurice Revello Youth Tournament": "Maurice Revello Tournament",
     "International U23 AFC Asian Cup": "AFC U23 Cup",
     "International Womens Euro": "UEFA EURO Women",
 
+    "Ireland 1st Division": "Ireland Division 1",
     "Iranian Pro League": "Iran Pro League",
     "Ireland LOI Premier Division": "Ireland Premier",
     "Ireland LOI 1st Division": "Ireland Division 1",
@@ -615,6 +622,7 @@ LEAGUE_NAME_MAP = {
     "KBO League": "KBO",
     "Korea Professional Baseball": "KBO",
     "Korea Pro Baseball": "KBO",
+    "Korea Republic K3 League": "South Korea K3 League",
 
     "Lithuania Lietuvos Krepsinio Lyga": "Lithuania LKL",
     "LMB": "Mexico League",
@@ -662,6 +670,7 @@ LEAGUE_NAME_MAP = {
     "Poland Orlen Basket Liga": "Poland Basket Liga",
     "Poland Poland Plus Liga": "Poland PlusLiga",
     "Portugal Campeonato Nacional Women": "Portugal 1st Division Women",
+    "Portugal Campeonato de Portugal Prio": "Portugal Campeonato de Portugal",
     "Portugal Liga 2": "Portugal Liga Pro",
     "Portugal Liga Portugal 2": "Portugal Liga Pro",
     "Portugal U19 Championship": "Portugal Primeira Liga",
@@ -701,6 +710,7 @@ LEAGUE_NAME_MAP = {
     "Thailand Thai League 1": "Thailand League 1",
     "Triple A Minor League": "USA MiLB AAA",
     "Tunisia Ligue 1": "Tunisia League 1",
+    "Tunisia Ligue Professionnelle 1": "Tunisia League 1",
     "Turkey 1 Lig": "Turkey 1st League",
     "Turkey Cupsi": "Turkey Cup",
     "Turkey Super Lig": "Turkey Super League",
@@ -708,6 +718,7 @@ LEAGUE_NAME_MAP = {
     "Turkey TFF 2 Lig": "Turkey 2nd League",
 
     "UAE Arabia Gulf League": "UAE Pro League",
+    "UEFA EURO Women": "International Friendlies",
     "United Football League": "UFL",
     "United States NISA": "USA NISA",
     "United States US Open Cup": "USA Open Cup",
@@ -721,6 +732,7 @@ LEAGUE_NAME_MAP = {
     "United States MLS": "MLS",
 
     "World Championship Division IA": "World Championships Division 1",
+    "World International Friendlies": "International",
     "WTA Rouen": "Rouen",
     "WTA Stuttgart": "Stuttgart",
 }
