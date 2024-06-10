@@ -276,6 +276,7 @@ def find_similar_teams(sport_id: int):
             for match in matches:
                 f.write(f"{match.match_str}\n")
 
+
 if __name__ == "__main__":
     clean_db_event_leagues()
     clean_db_alert_leagues()

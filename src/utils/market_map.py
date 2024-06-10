@@ -216,6 +216,10 @@ MARKET_MAP: Dict[str, str] = {
     "2nd quarter - money line": Market.MONEYLINE,
     "3rd quarter - money line": Market.MONEYLINE,
     "4th quarter - money line": Market.MONEYLINE,
+    "1st quarter - moneyline": Market.MONEYLINE,
+    "2nd quarter - moneyline": Market.MONEYLINE,
+    "3rd quarter - moneyline": Market.MONEYLINE,
+    "4th quarter - moneyline": Market.MONEYLINE,
     "1st period - 1x2": Market.MONEYLINE,  # 3-way hockey moneyline
     "2nd period - 1x2": Market.MONEYLINE,  # 3-way hockey moneyline
     "3rd period - 1x2": Market.MONEYLINE,  # 3-way hockey moneyline

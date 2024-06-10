@@ -78,13 +78,13 @@ order by
 
 -- Check on profit
 select
---     book.name,
+    CASE WHEN book.name = 'SBetting' THEN 'BetOnline' ELSE book.name END book_name,
     s.name,
     CASE
         WHEN p.market in ('Total', 'Spread', 'MoneyLine') THEN p.market
         WHEN p.market like '%Total -%' THEN 'Team Total'
         ELSE p.market END market_grp,
-    l.period,
+--     l.period,
 --     e.league,
 --     CASE
 --         WHEN p.bet_limit < 1000 THEN '0'
@@ -112,14 +112,14 @@ where b.status = 'SUCCESS'
   --and b.odds < 450
 --   and cast(p.points as float) = cast(l.value as float)
   and b.alert_id > 0
---   and b.book_id = 6
+--   and b.book_id in (3, 7)
 --   and l.last_odds*1.0/p.no_vig_price - 1 < 0.10
-  and p.bet_limit > 0
-  and s.name in ('Soccer')
+  and p.bet_limit >= 1500
+  and s.name in ('Basketball')
 --   and p.market in ('MoneyLine', 'Spread')
 group by
---     book.name,
-    l.period,
+    book_name,
+--     l.period,
     s.name
     ,market_grp
 --     ,e.league
@@ -573,53 +573,43 @@ order by profit desc--, l.period, l.market, l.name, val
 ;
 
 
+
+-- Bet Limits by league and bet limit
 select
     e.league,
-    max(s.name) sport,
-    count(1) num_bets,
+    l.market,
+--     max(p.bet_limit) max_bet_limit,
     round(sum(win_amount) - sum(b.bet_amount), 0) profit,
-    round(sum(b.bet_amount), 0) total_bet_amount,
-    round(sum(win_amount), 0) win_amount
+    max(b.bet_amount) max_bet_amount,
+    count(1) num_bets,
+--     (sum(win_amount) - sum(b.bet_amount))/570 perc_profit,
+    (sum(win_amount) - sum(b.bet_amount))/sum(b.bet_amount) ROI
 from bet b
+    left join (
+        select bet.event_id, sum(bet.bet_amount) total_bet_amount
+        from bet where status = 'SUCCESS' and is_winner is null and alert_id > 0
+                 group by event_id
+    ) t on b.event_id = t.event_id
     left join event e on b.event_id = e.id
     left join sport s on e.sport_id = s.id
-    left join line l on b.line_id = l.id
+    left join main.line l on b.line_id = l.id
+    left join pod_alert p on b.alert_id = p.id
 where status = 'SUCCESS'
-  and is_winner is not null
-  and b.book_id = 6
-  and b.created_at > datetime('now', '-4 day')
+  and b.is_winner is not null
+  and b.book_id in (4)
+  and alert_id > 0
+  and b.created_at > datetime('now', '-7 day')
 group by
     e.league
-order by profit
+, l.market
+order by
+    --max_bet_amount desc
+    abs(profit) desc
 ;
 
 
 select *
 from event
-where league like '%series%'
-order by created_at desc
-;
-
-
-select *
-from pod_alert
+where name like '%Zlin%'
 order by 1 desc
-;
 
-
-select
-
-    p.bet_limit,
-    sum(win_amount - b.bet_amount) profit,
-    count(1) num_bets
-from bet b
-    left join event e on b.event_id = e.id
-    left join sport s on e.sport_id = s.id
-    left join line l on b.line_id = l.id
-    left join pod_alert p on b.alert_id = p.id
-where status = 'SUCCESS'
-  and is_winner is not null
-    and p.bet_limit > 0
-group by p.bet_limit
-order by bet_limit desc
-;
