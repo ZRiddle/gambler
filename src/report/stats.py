@@ -242,7 +242,7 @@ def print_bet_stats():
                     else:
                         book_bets = [b for b in all_book_bets if b.account_id < conf.Bovada.ACCOUNT_ID]
                         book_open_bets = [b for b in all_book_open_bets if b.account_id < conf.Bovada.ACCOUNT_ID]
-                        free_balance = 0
+                        free_balance = 0.01
                         rollover_amount = 0
                         # initial_deposit = 0
                         deposits = withdraws = 0

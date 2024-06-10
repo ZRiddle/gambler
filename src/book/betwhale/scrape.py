@@ -31,7 +31,7 @@ def _create_url(
     event_id: int,
 ) -> str:
     """Create the URL to get events."""
-    sport_name = sport.name.lower().replace(" ", "-")
+    sport_name = sport.name.lower().replace(" ", "_")
     if sport_name == "hockey":
         sport_name = "ice-hockey"
     return bw.SINGLE_EVENT_URL.format(

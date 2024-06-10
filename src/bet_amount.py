@@ -135,10 +135,6 @@ def get_bet_amount(line: Line, alert: PodAlert) -> float:
     ev = odds.compute_ev_profit(int(line.last_odds), int(alert.no_vig_price))
     amount = BET_MULT_BY_SPORT_ID.get(alert.sport_id, 1.0) * DEFAULT_BET_AMOUNT
 
-    if line.event.sport_id == 1 and (line.market == Market.SPREAD or line.market == Market.MONEYLINE):
-        # Soccer spreads/MoneyLines have sucked
-        amount = amount * 0.10
-
     if line.event.league not in GOOD_LEAGUES:
         amount *= GOOD_LEAGUE_MULTIPLIER
 
@@ -146,6 +142,10 @@ def get_bet_amount(line: Line, alert: PodAlert) -> float:
     if alert is not None and alert.bet_limit is not None and alert.bet_limit > 0:
         # Filter out low lift/limits
         # Keep bet at $1 to collect data on outcomes.
+        if line.event.sport_id == 1 and alert.bet_limit < 1500:
+            # Low-limit Soccer sucks
+            return 1.0
+
         if alert.bet_limit < 499:
             return 0.0
         if MIN_BET_LIMIT_BY_BOOK.get(line.book_id, 0) > alert.bet_limit:
@@ -170,7 +170,7 @@ def get_bet_amount(line: Line, alert: PodAlert) -> float:
         elif alert.bet_limit > 2500:
             amount *= 2.2
         elif alert.bet_limit >= 2000:
-            amount *= 1.1
+            amount *= 1.5
         elif alert.bet_limit <= 500:
             amount *= 0.05
         elif alert.bet_limit <= 850:

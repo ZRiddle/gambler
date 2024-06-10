@@ -131,7 +131,7 @@ def build_bet_payload(line: Line, amount: float) -> dict:
 def get_max_bet_amount(line: Line, scraper=None) -> float:
     """Get max bet amount."""
     if scraper is None:
-        scraper = bw.get_scraper()
+        scraper = bw.get_scraper(auth=True)
     current_balance = bw.get_balance(scraper=scraper)
     if current_balance < MIN_BET_AMOUNT/conf.BetWhale.FRAC_MAX:
         return 0.0
@@ -141,7 +141,7 @@ def get_max_bet_amount(line: Line, scraper=None) -> float:
     )
     if resp.status_code != 200:
         logger.error(f"Failed to get max bet amount: {resp.status_code} - {resp.text}")
-        return min(round(min(current_balance * conf.BetWhale.FRAC_MAX, 150), 2), conf.BetWhale.MAX_BET)
+        return 0
     return min(round(min(float(resp.json()), current_balance * conf.BetWhale.FRAC_MAX), 2), conf.BetWhale.MAX_BET)
 
 
