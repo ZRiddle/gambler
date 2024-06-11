@@ -36,12 +36,12 @@ BOOK_MULTIPLIER = {
 }
 
 MIN_BET_LIMIT_BY_BOOK = {
-    1: books['bovada'].get('min_bet_limit', 999),  # Bovada
-    3: books['betonline'].get('min_bet_limit', 999),  # BetOnline
-    4: books['everygame'].get('min_bet_limit', 999),  # Everygame
-    5: books['nitro'].get('min_bet_limit', 999),  # Nitro
-    6: books['betwhale'].get('min_bet_limit', 999),  # BetWhale
-    7: books['betonline'].get('min_bet_limit', 999),  # BetOnline
+    1: books['bovada'].get('bet_limit', 999),  # Bovada
+    3: books['betonline'].get('bet_limit', 999),  # BetOnline
+    4: books['everygame'].get('bet_limit', 999),  # Everygame
+    5: books['nitro'].get('bet_limit', 999),  # Nitro
+    6: books['betwhale'].get('bet_limit', 999),  # BetWhale
+    7: books['betonline'].get('bet_limit', 999),  # BetOnline
 }
 
 
