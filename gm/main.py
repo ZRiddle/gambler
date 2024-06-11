@@ -6,7 +6,7 @@ import typer
 
 from rich import print
 
-from src.utils.logging import setup_logging
+from src.utils.gm_logging import setup_logging
 from src.utils.config import Config
 
 from src import db, async_fcns, bet_amount, global_config as conf

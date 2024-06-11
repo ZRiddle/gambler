@@ -10,8 +10,11 @@ last_opening_line_id = ""
 
 [proxy]
 is_active = false
+keep_alive_seconds=30
+url="gate.smartproxy.com"
 username = ""
 password = ""
+port = "10001"
 
 [bet_config]
 default_bet_amount = 1.0

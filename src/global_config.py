@@ -50,7 +50,17 @@ MIN_PINNACLE_LIMIT = {
     leagues.Sport.BASEBALL: sports['baseball'].get('min_bet_limit', 750),
 }
 
-PROXY_IS_ACTIVE = config['proxy'].get('is_active', False)
+
+# Proxy
+class Proxy:
+    IS_ACTIVE = config['proxy'].get('is_active', False)
+    KEEP_ALIVE_SECONDS = config['proxy'].get('keep_alive_seconds', 30)
+    URL = config['proxy'].get('url')
+    USERNAME = config['proxy'].get('username')
+    PASSWORD = config['proxy'].get('password')
+    PORT = config['proxy'].get('port')
+
+
 ALLOW_PARTIAL_VALUE_MATCH = config['debug'].get('allow_partial_value_match', False)
 PRINT_ALL_LINES = config['debug'].get('print_all_lines', False)
 PRINT_ALL_EVENTS = config['debug'].get('print_all_events', False)
@@ -62,6 +72,7 @@ class Bovada:
     IS_ACTIVE = books['bovada'].get('is_active', False)
     IS_BETTING_ACTIVE = books['bovada'].get('is_betting_active', False)
     USE_PROXY = books['bovada'].get('use_proxy', False)
+    USE_BET_PROXY = books['bovada'].get('use_bet_proxy', False)
     FETCH_BY_LEAGUE = books['bovada'].get('fetch_by_league', False)
     BET_TIMEOUT = books['bovada'].get('bet_timeout', 20)
     MAX_BET = books['bovada'].get('max_bet', GLOBAL_MAX_BET)
@@ -73,6 +84,7 @@ class BetOnline:
     IS_ACTIVE = books['betonline'].get('is_active', False)
     IS_BETTING_ACTIVE = books['betonline'].get('is_betting_active', False)
     USE_PROXY = books['betonline'].get('use_proxy', False)
+    USE_BET_PROXY = books['betonline'].get('use_bet_proxy', False)
     MAX_BET = books['betonline'].get('max_bet', GLOBAL_MAX_BET)
     BAD_LEAGUES = books['betonline'].get('bad_leagues', [])
 
@@ -82,6 +94,7 @@ class SBetting:
     IS_ACTIVE = books['sbetting'].get('is_active', False)
     IS_BETTING_ACTIVE = books['sbetting'].get('is_betting_active', False)
     USE_PROXY = books['sbetting'].get('use_proxy', False)
+    USE_BET_PROXY = books['sbetting'].get('use_bet_proxy', False)
     MAX_BET = books['sbetting'].get('max_bet', GLOBAL_MAX_BET)
     BAD_LEAGUES = books['sbetting'].get('bad_leagues', [])
 
@@ -91,6 +104,7 @@ class EveryGame:
     IS_ACTIVE = books['everygame'].get('is_active', False)
     IS_BETTING_ACTIVE = books['everygame'].get('is_betting_active', False)
     USE_PROXY = books['everygame'].get('use_proxy', False)
+    USE_BET_PROXY = books['everygame'].get('use_bet_proxy', False)
     MAX_BET = books['everygame'].get('max_bet', GLOBAL_MAX_BET)
     BAD_LEAGUES = books['everygame'].get('bad_leagues', [])
 
@@ -99,6 +113,7 @@ class BetWhale:
     IS_ACTIVE = books['betwhale'].get('is_active', False)
     IS_BETTING_ACTIVE = books['betwhale'].get('is_betting_active', False)
     USE_PROXY = books['betwhale'].get('use_proxy', False)
+    USE_BET_PROXY = books['betwhale'].get('use_bet_proxy', False)
     FRAC_MAX = books['betwhale'].get('frac_max', 1.0)
     MAX_BET = books['betwhale'].get('max_bet', GLOBAL_MAX_BET)
     # If you have a rollover the min is $10,
@@ -112,6 +127,7 @@ class Nitro:
     IS_ACTIVE = books['nitro'].get('is_active', False)
     IS_BETTING_ACTIVE = books['nitro'].get('is_betting_active', False)
     USE_PROXY = books['nitro'].get('use_proxy', False)
+    USE_BET_PROXY = books['nitro'].get('use_bet_proxy', False)
     MAX_BET = books['nitro'].get('max_bet', 25)
     BAD_LEAGUES = books['nitro'].get('bad_leagues', [])
 
@@ -122,6 +138,7 @@ class BetUS:
     IS_ACTIVE = books['betus'].get('is_active', False)
     IS_BETTING_ACTIVE = books['betus'].get('is_betting_active', False)
     USE_PROXY = books['betus'].get('use_proxy', False)
+    USE_BET_PROXY = books['betus'].get('use_bet_proxy', False)
     MAX_BET = books['betus'].get('max_bet', GLOBAL_MAX_BET)
 
 
@@ -130,6 +147,7 @@ class BetNow:
     IS_ACTIVE = books['betnow'].get('is_active', False)
     IS_BETTING_ACTIVE = books['betnow'].get('is_betting_active', False)
     USE_PROXY = books['betnow'].get('use_proxy', False)
+    USE_BET_PROXY = books['betnow'].get('use_bet_proxy', False)
     MAX_BET = books['betnow'].get('max_bet', GLOBAL_MAX_BET)
 
 

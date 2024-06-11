@@ -12,6 +12,7 @@ from src.bet.utils import yellow, green
 from src.book.bovada import logger
 from src.book.bovada import core as bv
 from src.db import get_session, Book, Bet
+from src.utils.proxy import get_smart_proxy_dict
 
 _ALLOW_PARTIAL_MATCH = False
 _ADD_MISSING_BETS = False  # Add missing bets to db
@@ -99,6 +100,7 @@ def update_bets_from_txns(n_pages: int = 3, update_all: bool = False):
                 bv.TRANSACTION_HISTORY_URL.format(token=bv.get_auth_token(), date_filter=date_filter, scroll=scroll_next),
                 headers=bv.get_headers_with_auth(),
                 cookies=bv.get_cookies_with_auth(),
+                proxies=get_smart_proxy_dict(conf.Bovada.USE_BET_PROXY),
             )
             closed_txns, open_txns = _parse_txn_response(resp.json())
             txns.update(closed_txns)
@@ -273,6 +275,7 @@ def validate(n_pages: int = 50, verbose: bool = True):
                 ),
                 headers=bv.get_headers_with_auth(),
                 cookies=bv.get_cookies_with_auth(),
+                proxies=get_smart_proxy_dict(conf.Bovada.USE_BET_PROXY),
             )
             closed_txns, open_txns = _parse_txn_response(resp.json())
             txns.update(closed_txns)

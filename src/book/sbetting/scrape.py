@@ -20,7 +20,6 @@ from src.pod import pod_scraper
 from src.utils.proxy import get_smart_proxy_dict
 from src.bet.browsers import get_browser, shutdown
 
-_USE_PROXY = conf.SBetting.USE_PROXY
 _USE_BROWSER_PROXY = conf.SBetting.USE_PROXY
 
 _SPORTS_TO_SCRAPE = [
@@ -91,7 +90,7 @@ def _fetch_league_api(league: _MenuLeague):
         return scraper.post(
             league.post_url,
             json=league.payload,
-            # proxies=get_smart_proxy_dict(),
+            proxies=get_smart_proxy_dict(conf.SBetting.USE_PROXY),
             timeout=2,
         )
     except Exception as e:
@@ -234,14 +233,11 @@ def get_leagues_from_menu(sport: leagues.Sport) -> List[_MenuLeague]:
 @functools.lru_cache
 def get_menu() -> List[dict]:
     scraper = bo.get_scraper()
-    if _USE_PROXY:
-        resp = scraper.post(
-            bo.MENU_URL,
-            json=0,
-            proxies=get_smart_proxy_dict(),
-        )
-    else:
-        resp = scraper.post(bo.MENU_URL, json=0)
+    resp = scraper.post(
+        bo.MENU_URL,
+        json=0,
+        proxies=get_smart_proxy_dict(conf.SBetting.USE_PROXY),
+    )
 
     if not resp.ok:
         raise ValueError(f"Failed to get menu: {resp.reason}")
@@ -314,7 +310,6 @@ def _parse_menu_leagues(data: dict, sport: leagues.Sport) -> List[_MenuLeague]:
                         f"[SBetting] error in url split. expected len 3 or 4, got {len(url_split)} - {league_row['URL']}"
                     )
     return output
-
 
 
 def _fetch_league_data(driver, league: _MenuLeague) -> dict:
@@ -535,6 +530,7 @@ def get_event_data(link: str) -> dict:
     resp = scraper.post(
         bo.EVENT_URL,
         json=payload,
+        proxies=get_smart_proxy_dict(conf.SBetting.USE_PROXY),
     )
     if resp.status_code != 200:
         raise ValueError(

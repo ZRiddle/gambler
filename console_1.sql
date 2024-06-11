@@ -610,6 +610,6 @@ order by
 
 select *
 from event
-where name like '%Zlin%'
+where league like '%Czech TT Star Series%'
 order by 1 desc
 

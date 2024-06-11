@@ -10,6 +10,7 @@ from src.bet.utils import red, cyan
 from src.db import Line, Bet, PodAlert, Book
 from src.book.betwhale import core as bw
 from src.book.betwhale.core import logger
+from src.utils.proxy import get_smart_proxy_dict
 
 MIN_BET_AMOUNT = 3.0
 MIN_ODDS = -200  # Min odds while bonus is active is -200...
@@ -76,6 +77,7 @@ def place_bet(
     response = scraper.post(
         bw.BETSLIP_URL,
         json=build_bet_payload(line, amount),
+        proxies=get_smart_proxy_dict(conf.BetWhale.USE_BET_PROXY),
     )
 
     session.add(new_bet)
@@ -138,6 +140,7 @@ def get_max_bet_amount(line: Line, scraper=None) -> float:
     resp = scraper.post(
         bw.MAX_BET_URL,
         json=build_bet_payload(line, 0),
+        proxies=get_smart_proxy_dict(conf.BetWhale.USE_BET_PROXY),
     )
     if resp.status_code != 200:
         logger.error(f"Failed to get max bet amount: {resp.status_code} - {resp.text}")
