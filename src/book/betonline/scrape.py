@@ -21,7 +21,6 @@ from src.utils import odds
 from src.utils.proxy import get_smart_proxy_dict
 from src.bet.browsers import get_browser, shutdown
 
-_USE_PROXY = conf.BetOnline.USE_PROXY
 _USE_BROWSER_PROXY = conf.BetOnline.USE_PROXY
 
 _SPORTS_TO_SCRAPE = [
@@ -92,7 +91,7 @@ def _fetch_league_api(league: _MenuLeague):
         return scraper.post(
             league.post_url,
             json=league.payload,
-            # proxies=get_smart_proxy_dict(),
+            proxies=get_smart_proxy_dict(conf.BetOnline.USE_PROXY),
             timeout=2,
         )
     except Exception as e:
@@ -233,14 +232,11 @@ def get_leagues_from_menu(sport: leagues.Sport) -> List[_MenuLeague]:
 @functools.lru_cache
 def get_menu() -> List[dict]:
     scraper = bo.get_scraper()
-    if _USE_PROXY:
-        resp = scraper.post(
-            bo.MENU_URL,
-            json=0,
-            proxies=get_smart_proxy_dict(),
-        )
-    else:
-        resp = scraper.post(bo.MENU_URL, json=0)
+    resp = scraper.post(
+        bo.MENU_URL,
+        json=0,
+        proxies=get_smart_proxy_dict(conf.BetOnline.USE_PROXY),
+    )
 
     if not resp.ok:
         raise ValueError(f"Failed to get menu: {resp.reason}")
@@ -534,6 +530,7 @@ def get_event_data(link: str) -> dict:
     scraper = bo.get_scraper(add_time=True)
     resp = scraper.post(
         bo.EVENT_URL,
+        proxies=get_smart_proxy_dict(conf.BetOnline.USE_PROXY),
         json=payload,
     )
     if resp.status_code != 200:

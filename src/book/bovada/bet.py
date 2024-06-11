@@ -14,10 +14,12 @@ from src.db import Line, Bet, PodAlert, Book
 from src.book.bovada import logger
 from src.book.bovada.build_payload import build_payload
 from src.book.bovada import core as bv
+from src.utils.proxy import get_smart_proxy_dict
 
 _RETRY_ON_ODDS_UPDATE = True
 _LAST_BET_TIME: float = 0.0
 MAX_PERC = 1.0
+MIN_AMOUNT_TO_BET = 5.0
 
 
 def place_bet(
@@ -66,14 +68,13 @@ def place_bet(
     if amount > max_amount:
         logger.info(f"Bet amount (${amount}) too high. Betting max: ${max_amount}")
         amount = max_amount
-    if amount < 0.50:
+    if amount < MIN_AMOUNT_TO_BET:
         return
     scraper.headers["Content-Type"] = "application/json"
     response = scraper.post(
         bv.BETSLIP_URL,
         json=build_payload(line, amount),
-        # headers=bv.get_headers_with_auth(),
-        # cookies=bv.get_cookies_with_auth(),
+        proxies=get_smart_proxy_dict(conf.Bovada.USE_BET_PROXY),
     )
     _LAST_BET_TIME = time.time()
 
@@ -102,8 +103,7 @@ def place_bet(
         response = scraper.post(
             bv.BETSLIP_URL,
             json=build_payload(line, amount),
-            # headers=bv.get_headers_with_auth(),
-            # cookies=bv.get_cookies_with_auth(),
+            proxies=get_smart_proxy_dict(conf.Bovada.USE_BET_PROXY),
         )
 
     if response.status_code != 200:
@@ -166,6 +166,7 @@ def get_max_bet_amount(line: Line, scraper = None) -> float:
     resp = scraper.post(
         bv.MAX_BET_URL,
         json=build_payload(line, 1),
+        proxies=get_smart_proxy_dict(conf.Bovada.USE_BET_PROXY),
     )
     if resp.status_code != 200:
         logger.error(f"Failed to get max bet amount: {resp.status_code} - {resp.text}")
@@ -226,12 +227,12 @@ def _get_bet_status_update(bet_id: str, scraper = None) -> (str, str, int, str):
     fail_reason = None
     url = bv.BETSLIP_STATUS_URL.format(bet_id)
     scraper.headers["Content-Type"] = "application/json"
-    response = scraper.get(url)
+    response = scraper.get(url, proxies=get_smart_proxy_dict(conf.Bovada.USE_BET_PROXY))
     if response.status_code == 401:
         logger.info(f"Auth token expired. Refreshing and retrying")
         bv.refresh_auth_token()
         scraper = bv.get_scraper(auth=True)
-        response = scraper.get(url)
+        response = scraper.get(url, proxies=get_smart_proxy_dict(conf.Bovada.USE_BET_PROXY))
 
     if response.status_code != 200:
         logger.error(red(f"Failed to get bet status for bet {bet_id}: {response.status_code} - {response.text}"))

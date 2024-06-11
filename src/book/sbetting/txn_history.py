@@ -6,6 +6,7 @@ from src import global_config as conf
 from src.book.sbetting import logger
 from src.book.sbetting import core as bo
 from src.db import get_session, Book, Bet
+from src.utils.proxy import get_smart_proxy_dict
 
 
 def _parse_txn_response(json_data: dict) -> Dict[str, dict]:
@@ -48,6 +49,7 @@ def _update_bets_from_txn_page(page_num: int, date_filter: int):
     resp = scraper.post(
         bo.TRANSACTION_HISTORY_URL,
         json=payload,
+        proxies=get_smart_proxy_dict(conf.SBetting.USE_BET_PROXY),
     )
 
     if resp.status_code == 401:
@@ -59,6 +61,7 @@ def _update_bets_from_txn_page(page_num: int, date_filter: int):
         resp = scraper.post(
             bo.TRANSACTION_HISTORY_URL,
             json=payload,
+            proxies=get_smart_proxy_dict(conf.SBetting.USE_BET_PROXY),
         )
 
     if not resp.ok:
@@ -100,6 +103,7 @@ def _update_bets_from_txn_page(page_num: int, date_filter: int):
                 update_count += 1
         session.commit()
     logger.info(f"Page  {page_num+1}: {update_count} rows updated")
+
 
 if __name__ == "__main__":
     update_bets_from_txns()

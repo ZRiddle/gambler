@@ -67,6 +67,7 @@ from src.bet.utils import red
 from src.book.betwhale import logger
 from src.book.betwhale import core as bw
 from src.db import get_session, Book, Bet
+from src.utils.proxy import get_smart_proxy_dict
 
 
 def update_bets_from_txns(n_pages=1, date_filter: int = 7):
@@ -82,7 +83,7 @@ def update_bets_from_txns(n_pages=1, date_filter: int = 7):
     url = bw.TRANSACTION_HISTORY_URL.format(from_date=from_date, to_date=to_date)
     scraper = bw.get_scraper(auth=True)
     scraper.headers["If-Modified-Since"] = (dt.datetime.utcnow() - dt.timedelta(hours=1)).strftime("%a, %d %b %Y %H:%M:%S GMT")
-    resp = scraper.get(url)
+    resp = scraper.get(url, proxies=get_smart_proxy_dict(conf.BetWhale.USE_BET_PROXY))
     if resp.status_code != 200:
         logger.error(red(f"Failed to get transaction history: {resp.status_code} - {resp.reason} - {resp.text[:200]}"))
         return

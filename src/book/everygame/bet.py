@@ -11,6 +11,7 @@ from src.utils import odds
 from src.db import Line, Bet, PodAlert, Book
 from src.book.everygame import logger
 from src.book.everygame import core as eg
+from src.utils.proxy import get_smart_proxy_dict
 
 _HEADERS = {k: v for k,v in eg.HEADERS.items()}
 _HEADERS["Content-Type"] = "application/x-www-form-urlencoded; charset=UTF-8"
@@ -77,7 +78,11 @@ def place_bet(
         name=".ASPXFORMSAUTH",
         value=eg.get_cookies_with_auth()[".ASPXFORMSAUTH"]
     ))
-    response = s.post(eg.BETSLIP_URL, headers=eg.HEADERS)
+    response = s.post(
+        eg.BETSLIP_URL,
+        headers=eg.HEADERS,
+        proxies=get_smart_proxy_dict(conf.EveryGame.USE_BET_PROXY),
+    )
     session.commit()
 
     if response.status_code == 401:
@@ -130,6 +135,7 @@ def get_max_bet_amount(line: Line) -> float:
         eg.BETSLIP_SET_STAKE_URL,
         data=payload,
         headers=_HEADERS,
+        proxies=get_smart_proxy_dict(conf.EveryGame.USE_BET_PROXY),
     )
     if resp.status_code != 200:
         logger.error(f"Failed to get max bet amount: {resp.status_code} - {resp.text}")
@@ -140,13 +146,18 @@ def get_max_bet_amount(line: Line) -> float:
         return min(min(current_balance*0.4, max_bet), conf.EveryGame.MAX_BET)
     except Exception as e:
         logger.error(f"Failed to parse max bet amount: {resp.text} - {e}")
-    return min(100.0, current_balance)
+    return 0.0
 
 
 def clear_bet_slip(s: requests.Session) -> bool:
     """Clear bet slip."""
     time.sleep(0.3)
-    resp = s.post(eg.BETSLIP_CLEAR_URL, headers=_HEADERS, cookies=eg.get_cookies_with_auth())
+    resp = s.post(
+        eg.BETSLIP_CLEAR_URL,
+        headers=_HEADERS,
+        cookies=eg.get_cookies_with_auth(),
+        proxies=get_smart_proxy_dict(conf.EveryGame.USE_BET_PROXY),
+    )
     if resp.status_code != 200:
         logger.error(f"Failed to clear bet slip: {resp.status_code} - {resp.text}")
         return False
@@ -169,6 +180,7 @@ def add_to_betslip(
         data=payload,
         headers=_HEADERS,
         cookies=eg.get_cookies_with_auth(),
+        proxies=get_smart_proxy_dict(conf.EveryGame.USE_BET_PROXY),
     )
 
     if resp.status_code != 200:

@@ -3,7 +3,7 @@ Betting Initialization
 """
 from os.path import abspath, join, dirname
 import logging
-from src.utils.logging import setup_logging
+from src.utils.gm_logging import setup_logging
 
 import toml
 

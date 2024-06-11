@@ -12,6 +12,7 @@ from src import global_config as conf
 from src import leagues
 from src.bet import auth, browsers
 from src.bet.utils import red
+from src.utils.proxy import get_smart_proxy_dict
 
 # Setup Logging
 logger = logging.getLogger(__name__)
@@ -101,6 +102,7 @@ def refresh_auth_if_bad(account_id: int = conf.Bovada.ACCOUNT_ID, force: bool = 
         url,
         headers=get_headers_with_auth(account_id=account_id),
         cookies=get_cookies_with_auth(account_id=account_id),
+        proxies=get_smart_proxy_dict(conf.Bovada.USE_BET_PROXY),
     )
     if resp.status_code == 401:
         logger.info(f"Auth token expired. Refreshing and retrying")
@@ -110,6 +112,7 @@ def refresh_auth_if_bad(account_id: int = conf.Bovada.ACCOUNT_ID, force: bool = 
             url,
             headers=get_headers_with_auth(account_id=account_id),
             cookies=get_cookies_with_auth(account_id=account_id),
+            proxies=get_smart_proxy_dict(conf.Bovada.USE_BET_PROXY),
         )
 
     if resp.status_code != 200:
@@ -184,6 +187,7 @@ def get_balance(
         BALANCE_URL.format(get_auth_token(account_id=account_id)),
         headers=get_headers_with_auth(account_id=account_id),
         cookies=get_cookies_with_auth(account_id=account_id),
+        proxies=get_smart_proxy_dict(conf.Bovada.USE_BET_PROXY),
     )
     if resp.status_code != 200:
         #logger.error(f"Bad Request: {resp.status_code} - {resp.text} - {resp.reason}")
@@ -204,6 +208,7 @@ def get_rollover_remaining(scraper = None, account_id: int = conf.Bovada.ACCOUNT
         BONUS_URL.format(get_auth_token(account_id=account_id)),
         headers=get_headers_with_auth(account_id=account_id),
         cookies=get_cookies_with_auth(account_id=account_id),
+        proxies=get_smart_proxy_dict(conf.Bovada.USE_BET_PROXY),
     )
     if resp.status_code != 200:
         #logger.error(f"Bad Request: {resp.status_code} - {resp.text} - {resp.reason}")

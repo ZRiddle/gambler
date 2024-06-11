@@ -1326,6 +1326,8 @@ SPECIAL_TEAM_MAP = {
     "Regatas Corrientes": "Regatas",
     "Regatas Brasil": "Crb",
     "Renaissance Zemamra": "Khemis Zemamra",
+    "Republic The Congo": "Congo",
+    "Republic Congo": "Congo",
     "Resovia Rzeszow": "Resovia",
     "Reyer Venezia": "Venezia",
     "RFC Los Angeles": "Los Angeles",

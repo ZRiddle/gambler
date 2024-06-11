@@ -10,6 +10,7 @@ import requests
 from src import global_config as conf
 from src.bet import auth, browsers
 from src.bet.utils import red
+from src.utils.proxy import get_smart_proxy_dict
 
 # Setup Logging
 logger = logging.getLogger(__name__)
@@ -80,8 +81,12 @@ def refresh_auth_if_bad(force: bool = False):
     clear_auth_token()
     logger.info("Checking BetWhale auth token")
     scraper = get_scraper()
-    # resp1 = scraper.post(PROLONG_TOKEN_URL, json=get_prolong_auth_payload(), headers=HEADERS)
-    resp = scraper.post(BALANCE_URL, json=get_balance_payload(), headers=HEADERS)
+    resp = scraper.post(
+        BALANCE_URL,
+        json=get_balance_payload(),
+        headers=HEADERS,
+        proxies=get_smart_proxy_dict(conf.BetWhale.USE_BET_PROXY),
+    )
     if resp.status_code != 200 or force:
         logger.info(f"❌  Auth token expired! {resp.status_code} - {resp.text} - {resp.reason}")
         authb = auth.AuthBackend(
@@ -156,7 +161,12 @@ def get_balance(
     """
     if scraper is None:
         scraper = get_scraper()
-    resp = scraper.post(BALANCE_URL, json=get_balance_payload(), headers=HEADERS)
+    resp = scraper.post(
+        BALANCE_URL,
+        json=get_balance_payload(),
+        headers=HEADERS,
+        proxies=get_smart_proxy_dict(conf.BetWhale.USE_BET_PROXY),
+    )
     if resp.status_code != 200:
         logger.error(f"Bad Request: {resp.status_code} - {resp.text} - {resp.reason}")
         return 0

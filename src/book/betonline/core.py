@@ -8,7 +8,7 @@ import cloudscraper
 import requests
 import time
 from src import global_config as conf
-
+from src.utils.proxy import get_smart_proxy_dict
 
 GMT_OFFSET = 0
 
@@ -126,7 +126,7 @@ def refresh_auth_if_bad(force: bool = False):
     logger.info("Checking BetOnline auth token")
     # First check auth token with a txn query
     scraper = get_scraper(auth=True)
-    resp = scraper.post(BALANCE_URL)
+    resp = scraper.post(BALANCE_URL, proxies=get_smart_proxy_dict(conf.BetOnline.USE_BET_PROXY))
     # logger.debug(f"User-Agent: {scraper.headers['User-Agent']}")
     if resp.status_code == 401:
         logger.info(f"Auth token expired. Refreshing and retrying")
@@ -136,6 +136,7 @@ def refresh_auth_if_bad(force: bool = False):
         resp = scraper.post(
             TRANSACTION_HISTORY_URL,
             json=build_txn_payload(1),
+            proxies=get_smart_proxy_dict(conf.BetOnline.USE_BET_PROXY),
         )
 
     if resp.status_code != 200:
@@ -163,6 +164,7 @@ def refresh_auth_token(force: bool = False):
     resp = scraper.post(
         ACCESS_TOKEN_URL,
         data=body,
+        proxies=get_smart_proxy_dict(conf.BetOnline.USE_BET_PROXY),
     )
     if resp.status_code != 200:
         logger.error(f"❌  Failed to refresh auth token: {resp.status_code} - {resp.text} - {resp.reason}")
@@ -205,13 +207,13 @@ def get_balance(
 ) -> float:
     """Get the balance."""
     scraper = get_scraper(auth=True)
-    resp = scraper.post(BALANCE_URL)
+    resp = scraper.post(BALANCE_URL, proxies=get_smart_proxy_dict(conf.BetOnline.USE_BET_PROXY))
     if resp.status_code == 401:
         logger.info(f"Auth token expired. Refreshing and retrying")
         refresh_auth_token()
         time.sleep(0.4)
         scraper = get_scraper(auth=True)
-        resp = scraper.post(BALANCE_URL)
+        resp = scraper.post(BALANCE_URL, proxies=get_smart_proxy_dict(conf.BetOnline.USE_BET_PROXY))
     if resp.status_code != 200:
         logger.error(f"Bad Request: {resp.status_code} - {resp.reason} - {resp.text[:200]}")
         return 0

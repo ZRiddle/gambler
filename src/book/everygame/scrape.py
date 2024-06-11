@@ -21,8 +21,6 @@ from src.pod import pod_scraper
 from src.utils import MLB_ACCRONYM_MAP, odds
 from src.utils.proxy import get_smart_proxy_dict
 
-_USE_PROXY = conf.EveryGame.USE_PROXY
-
 _SPORTS_TO_SCRAPE = [
     # POD sports
     leagues.Sport.BASEBALL,
@@ -56,11 +54,10 @@ class _League:
 @functools.lru_cache
 def _fetch_leagues_from_menu() -> List[_League]:
     """Cached league list from menu."""
-    proxies = get_smart_proxy_dict() if _USE_PROXY else {}
     resp = requests.get(
         eg.BASE_URL,
         headers=eg.HEADERS,
-        proxies=proxies,
+        proxies=get_smart_proxy_dict(conf.EveryGame.USE_PROXY),
     )
     soup = bs4.BeautifulSoup(resp.text, "html.parser")
     league_list = soup.find_all(class_="cl-c")
@@ -114,12 +111,13 @@ def _clean_event_name(event: str, sport: leagues.Sport, league_name: str) -> str
 def _async_fetch_urls(url_list: List[str]) -> List[requests.Response]:
     MAX_CONNECTIONS = 10
     results = []
-    proxies = get_smart_proxy_dict() if _USE_PROXY else {}
     while url_list:
         time.sleep(0.3)
         sublist = url_list[:MAX_CONNECTIONS]
         del url_list[:MAX_CONNECTIONS]
-        rs = (grequests.get(u, headers=eg.HEADERS, timeout=5, proxies=proxies) for u in sublist)
+        rs = (grequests.get(
+            u, headers=eg.HEADERS, timeout=5, proxies=get_smart_proxy_dict(conf.EveryGame.USE_PROXY)
+        ) for u in sublist)
         results.extend(grequests.map(rs))
     return results
 
@@ -272,7 +270,7 @@ def get_event_lines(
 @cachetools.func.ttl_cache(maxsize=conf.CACHE_MAX_SIZE, ttl=conf.CACHE_TTL)
 def get_event_data(web_url: str) -> Optional[bs4.BeautifulSoup]:
     """Get lines for a specific event."""
-    resp = requests.get(web_url, headers=eg.HEADERS)
+    resp = requests.get(web_url, headers=eg.HEADERS, proxies=get_smart_proxy_dict(conf.EveryGame.USE_PROXY))
     if resp.status_code != 200:
         raise ValueError(f"Failed [{resp.status_code}] ({resp.reason}) to get event lines for {web_url}")
     return bs4.BeautifulSoup(resp.text, "html.parser")
