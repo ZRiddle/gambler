@@ -38,16 +38,17 @@ CACHE_TTL_SHORT = config['scrape_config'].get('cache_ttl_short', 10)
 CACHE_MAX_SIZE = config['scrape_config'].get('cache_max_size', 1024)
 
 # Pinnacle alerts come with bet limits, higher limits mean more certainty
+sport_limits = sports.get('bet_limits', {})
 MIN_PINNACLE_LIMIT = {
-    leagues.Sport.SOCCER: sports['soccer'].get('min_bet_limit', 1000),
-    leagues.Sport.TENNIS: sports['tennis'].get('min_bet_limit', 1000),
-    leagues.Sport.BASKETBALL: sports['basketball'].get('min_bet_limit', 750),
-    leagues.Sport.HOCKEY: sports['hockey'].get('min_bet_limit', 750),
-    leagues.Sport.VOLLEYBALL: sports['volleyball'].get('min_bet_limit', 750),
-    leagues.Sport.HANDBALL: sports['handball'].get('min_bet_limit', 300),
-    leagues.Sport.FOOTBALL: sports['football'].get('min_bet_limit', 750),
-    leagues.Sport.MMA: sports['mma'].get('min_bet_limit', 750),
-    leagues.Sport.BASEBALL: sports['baseball'].get('min_bet_limit', 750),
+    leagues.Sport.SOCCER: sport_limits.get('soccer', [2000, 2000]),
+    leagues.Sport.TENNIS: sport_limits.get('tennis', [2000, 2000]),
+    leagues.Sport.BASKETBALL: sport_limits.get('basketball', [2000, 2000]),
+    leagues.Sport.HOCKEY: sport_limits.get('hockey', [2000, 2000]),
+    leagues.Sport.VOLLEYBALL: sport_limits.get('volleyball', [2000, 2000]),
+    leagues.Sport.HANDBALL: sport_limits.get('handball', [2000, 2000]),
+    leagues.Sport.FOOTBALL: sport_limits.get('football', [2000, 2000]),
+    leagues.Sport.MMA: sport_limits.get('mma', [2000, 2000]),
+    leagues.Sport.BASEBALL: sport_limits.get('baseball', [2000, 2000]),
 }
 
 

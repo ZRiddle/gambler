@@ -48,7 +48,7 @@ use_proxy = false
 fetch_by_league = false
 bet_timeout = 20
 max_bet = 20
-bet_limit = 1500
+bet_limit = 2000
 multiplier = 1.0
 bad_league_matches = []
 
@@ -59,7 +59,7 @@ is_active = false
 is_betting_active = false
 use_proxy = false
 max_bet = 20
-bet_limit = 1500
+bet_limit = 2000
 multiplier = 1.0
 bad_league_matches = [
   "awards",
@@ -114,7 +114,7 @@ is_active = false
 is_betting_active = false
 use_proxy = false
 max_bet = 20
-bet_limit = 1500
+bet_limit = 2000
 multiplier = 1.1
 bad_league_matches = [
   "props",
@@ -150,7 +150,7 @@ is_active = false
 is_betting_active = false
 use_proxy = false
 max_bet = 20
-bet_limit = 1500
+bet_limit = 2000
 multiplier = 1.1
 bad_league_matches = [
   "props",
@@ -183,7 +183,7 @@ is_active = false
 is_betting_active = false
 use_proxy = false
 max_bet = 20
-bet_limit = 1500
+bet_limit = 2000
 multiplier = 0.1
 bad_league_matches = []
 
@@ -195,7 +195,7 @@ is_betting_active = false
 use_proxy = false
 frac_max = 1.0
 max_bet = 20
-bet_limit = 1500
+bet_limit = 2000
 multiplier = 1.1
 bad_league_matches = []
 
@@ -215,7 +215,7 @@ is_active = false
 is_betting_active = false
 use_proxy = false
 max_bet = 20
-bet_limit = 1500
+bet_limit = 2000
 multiplier = 1.1
 bad_league_matches = [
   "props",
@@ -242,7 +242,7 @@ is_active = false
 is_betting_active = false
 use_proxy = false
 max_bet = 20
-bet_limit = 1500
+bet_limit = 2000
 multiplier = 1.0
 bad_league_matches = [
   "props",
@@ -286,9 +286,21 @@ TABLE_TENNIS = "TABLE TENNIS"
 VOLLEYBALL = "VOLLEYBALL"
 OTHER = "OTHER"
 
+[sports.bet_limits]
+# The 1st number is for collecting data, i.e. placing $1 bets
+# the 2nd number is for betting
+baseball = [2000, 2000]
+basketball = [2000, 2000]
+tennis = [2000, 2000]
+hockey = [2000, 2000]
+volleyball = [1000, 1000]
+handball = [1000, 1000]
+football = [1500, 1500]
+mma = [3000, 3000]
+soccer = [2000, 2000]
+
 [sports.baseball]
 sport = "BASEBALL"
-min_bet_limit = 750
 multiplier = 1.4  # bet multiplier
 good_leagues = [
   "MLB",
@@ -300,7 +312,6 @@ good_leagues = [
 
 [sports.basketball]
 sport = "BASKETBALL"
-min_bet_limit = 750
 multiplier = 1.1
 good_leagues = [
   "Japan B League",
@@ -317,43 +328,36 @@ good_leagues = [
 
 [sports.tennis]
 sport = "TENNIS"
-min_bet_limit = 1000
 multiplier = 1.0
 good_leagues = ["Sarasota"]
 
 [sports.hockey]
 sport = "HOCKEY"
-min_bet_limit = 500
 multiplier = 0.5
 good_leagues = ["NHL"]
 
 [sports.volleyball]
 sport = "VOLLEYBALL"
-min_bet_limit = 500
 multiplier = 0.9
 good_leagues = []
 
 [sports.handball]
 sport = "HANDBALL"
-min_bet_limit = 300
 multiplier = 1.0
 good_leagues = []
 
 [sports.football]
 sport = "FOOTBALL"
-min_bet_limit = 750
 multiplier = 1.0
 good_leagues = []
 
 [sports.mma]
 sport = "MMA"
-min_bet_limit = 750
 multiplier = 1.0
 good_leagues = []
 
 [sports.soccer]
 sport = "SOCCER"
-min_bet_limit = 1000
 multiplier = 1.0
 good_leagues = [
   "Italy Serie A",

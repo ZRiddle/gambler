@@ -1,6 +1,35 @@
 from typing import Union
 from enum import Enum
 
+ALL_SPORTS = [
+    "Soccer",
+    "Tennis",
+    "Basketball",
+    "Hockey",
+    "Volleyball",
+    "Handball",
+    "Football",
+    "MMA",
+    "Baseball",
+    "Table Tennis",
+    "Rugby Union",
+    "Boxing",
+    "Bowling",
+    "Cricket",
+    "Darts",
+    "Esports",
+    "Golf",
+    "Snooker",
+    "Politics",
+    "Aussie Rules",
+    "Badminton",
+    "Other",
+    "Futsal",
+    "Floorball",
+    "Nascar",
+    "Horse Racing",
+]
+
 
 class Sport(Enum):
     AUSSIE_RULES = "AUSSIE RULES"
@@ -38,6 +67,19 @@ class Sport(Enum):
         if self.value == self.MMA.value:
             return self.value
         return self.value.title()
+
+    @property
+    def id(self) -> int:
+        """Return the index in the ALL_SPORTS list.
+
+        This corresponds to the sport_id in the database.
+        """
+        return ALL_SPORTS.index(self.capitalize()) + 1
+
+    @classmethod
+    def from_id(cls, sport_id: int) -> "Sport":
+        """Return the Sport enum from the sport_id."""
+        return cls.get_sport(ALL_SPORTS[sport_id - 1])
 
     @classmethod
     def get_sport(cls, sport: str) -> "Sport":
@@ -100,22 +142,6 @@ OTHER_ESPORTS = "Other esports"
 ESPORTS_LEAGUES = [
     Sport.ESPORTS, LEAGUE_OF_LEGENDS, CROSSFIRE, COUNTER_STRIKE, WARCRAFT3, KING_OF_GLORY,
     STARCRAFT2, FIFA, NBA2k, DOTA2, CALL_OF_DUTY, RAINBOW_SIX, VALORANT, WILD_RIFT, OTHER_ESPORTS
-]
-
-ALL_LEAGUES = [
-    Sport.BOXING,
-    Sport.BASKETBALL,
-    # Sport.CRICKET,
-    # Sport.ESPORTS,
-    # Sport.FOOTBALL,
-    # Sport.HANDBALL,
-    # Sport.HOCKEY,
-    Sport.MMA,
-    # Sport.RUGBY_UNION,
-    # Sport.SOCCER,
-    Sport.TABLE_TENNIS,
-    Sport.TENNIS,
-    # Sport.VOLLEYBALL,
 ]
 
 _SPORT_MAP = {

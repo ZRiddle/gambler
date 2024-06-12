@@ -138,7 +138,7 @@ class PodScraper:
             rows = _parse_rows(meta_data, period, period_data)
             output.extend(rows)
 
-        min_limit = conf.MIN_PINNACLE_LIMIT[sport]
+        min_limit = conf.MIN_PINNACLE_LIMIT[sport][0]
         return [pa for pa in output if pa.bet_limit >= min_limit]
 
 

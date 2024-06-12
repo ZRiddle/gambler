@@ -16,6 +16,7 @@ from src.db.sport import Sport
 from src.db.team import Team
 from src.db.pod_alert import PodAlert
 from src import global_config as conf
+from src.leagues import ALL_SPORTS
 
 _LINE_NAME_LEN = 15
 
@@ -28,35 +29,6 @@ _ALL_BOOKS = [
     "BetWhale",
     "SBetting",
     "BetNow",
-]
-
-ALL_SPORTS = [
-    "Soccer",
-    "Tennis",
-    "Basketball",
-    "Hockey",
-    "Volleyball",
-    "Handball",
-    "Football",
-    "MMA",
-    "Baseball",
-    "Table Tennis",
-    "Rugby Union",
-    "Boxing",
-    "Bowling",
-    "Cricket",
-    "Darts",
-    "Esports",
-    "Golf",
-    "Snooker",
-    "Politics",
-    "Aussie Rules",
-    "Badminton",
-    "Other",
-    "Futsal",
-    "Floorball",
-    "Nascar",
-    "Horse Racing",
 ]
 
 _AUTH_DATA_INIT = {
@@ -183,7 +155,7 @@ def get_matching_lines(
                 logger.info(
                     green(
                         f"[{line.market[:12]}]  {value_txt}\t{odds_text} "
-                        f"| {line.period.rjust(4)} | {line.name.rjust(_LINE_NAME_LEN)} | {ev*100:.1f}%"
+                        f"| {line.period.rjust(4)} | {line.name.rjust(_LINE_NAME_LEN)} | {ev*100:.2f}%"
                     )
                 )
             if only_return_profitable and ev < conf.MIN_PROFIT_PERCENT:
