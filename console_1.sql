@@ -28,19 +28,23 @@ order by total_bet_amount desc, e.name, l.period, l.market, l.name, val
 -- Check on profit
 select
     s.name,
---     p.market,
---     CASE
---         WHEN p.bet_limit < 1000 THEN '0'
---         WHEN p.bet_limit < 2000 THEN '1'
---         WHEN p.bet_limit < 3000 THEN '2'
---         WHEN p.bet_limit < 4000 THEN '3'
---         ELSE '4' END limit_group,
     CASE
-        WHEN l.last_odds < 0 THEN '0 (-100 below)'
-        WHEN l.last_odds < 150 THEN '100-150'
-        WHEN l.last_odds < 150-200 THEN '150-200'
-        WHEN l.last_odds < 300 THEN '200-300'
-        ELSE '300+' END odds_group,
+        WHEN p.market in ('Total', 'Spread', 'MoneyLine') THEN p.market
+        WHEN p.market like '%Total -%' THEN 'Team Total'
+        ELSE p.market
+    END market_grp,
+    CASE
+        WHEN p.bet_limit < 1000 THEN '0'
+        WHEN p.bet_limit < 2000 THEN '1'
+        WHEN p.bet_limit < 3000 THEN '2'
+        WHEN p.bet_limit < 6000 THEN '3'
+        ELSE '4' END limit_group,
+--     CASE
+--         WHEN l.last_odds < 0 THEN '0 (-100 below)'
+--         WHEN l.last_odds < 150 THEN '100-150'
+--         WHEN l.last_odds < 150-200 THEN '150-200'
+--         WHEN l.last_odds < 300 THEN '200-300'
+--         ELSE '300+' END odds_group,
 --     event_name like outcome||'%' is_home_team,
     round(sum(b.win_amount - b.bet_amount), 2) net_profit,
     cast(round(sum(b.win_amount)/sum(b.bet_amount)*100 - 100, 2) as text) || '%' ROI,
@@ -58,16 +62,17 @@ where b.status = 'SUCCESS'
   and p.bet_limit > 1
   and b.is_winner is not null
   and b.alert_id > 0
---   and e.sport_id = 1
+  and e.sport_id = 1
+  and b.book_id = 1
 group by
 --     book.name,
     s.name,
-    odds_group
---     limit_group
---     p.market
+--     odds_group
+    limit_group,
+    market_grp
 --     ,is_home_team
 having
-    count(1) > 0
+    count(1) > 30
 order by
     1,2,3, 4
     --sum(b.win_amount)/sum(b.bet_amount) desc
@@ -156,9 +161,9 @@ where b.status = 'SUCCESS'
   and p.market is not null
 --   and b.odds < 450
 --   and cast(p.points as float) = cast(l.value as float)
-  and b.alert_id > 0
-  and p.bet_limit > 0
-  and b.book_id in (3, 7)
+--   and b.alert_id > 0
+--   and p.bet_limit > 0
+--   and b.book_id in (3, 7)
 --   and b.bet_amount >= 700
 --   and b.book_id = 1
 --   and l.last_odds*1.0/p.no_vig_price - 1 < 0.10

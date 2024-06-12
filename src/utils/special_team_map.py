@@ -1394,6 +1394,7 @@ SPECIAL_TEAM_MAP = {
     "Samsung Bluefangs": "Daejeon",
     "Sampdoria Genoa": "Sampdoria",
     "San Antonio Bulo Bulo": "San Antonio",
+    "San Antonio Cotacachi": "San Antonio",
     "San Diego State Aztecs": "San Diego St",
     "San Diego Toreros": "San Diego",
     "San Diego Tritons": "San Diego",

@@ -163,7 +163,7 @@ def print_bet_stats():
         overall_table.add_column("Bets", style="dim", width=6)
         overall_table.add_column("Risked", style="dim", width=7)
         overall_table.add_column("Profit", style="dim", width=7)
-        overall_table.add_column("EV", style="dim", width=4)
+        overall_table.add_column("EV", style="dim", width=5)
 
         # Make the title large
         open_table = Table(
