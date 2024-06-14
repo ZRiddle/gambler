@@ -10,6 +10,7 @@ from src.bet.utils import red, cyan
 from src.db import Line, Bet, PodAlert, Book
 from src.book.betwhale import core as bw
 from src.book.betwhale.core import logger
+from src.utils.amounts import round_amount
 from src.utils.proxy import get_smart_proxy_dict
 
 MIN_BET_AMOUNT = 3.0
@@ -59,6 +60,10 @@ def place_bet(
     if amount > max_amount:
         logger.info(f"Bet amount (${amount}) too high. Betting max allowed: ${max_amount}")
         amount = max_amount
+    else:
+        old_amount = amount
+        amount = round_amount(amount)
+        logger.info(f"Rounded bet amount from ${old_amount} -> ${amount}")
 
     if amount < conf.BetWhale.MIN_BET_AMOUNT:
         logger.info(f"Bet amount too low: {amount}. skipping.")

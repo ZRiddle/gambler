@@ -614,6 +614,7 @@ LEAGUE_NAME_MAP = {
     "International Maurice Revello Youth Tournament": "Maurice Revello Tournament",
     "International Tournoi Maurice Revello": "Maurice Revello Tournament",
     "International U23 AFC Asian Cup": "AFC U23 Cup",
+    "International UEFA Euro 2024": "UEFA EURO",
     "International Womens Euro": "International Friendlies",
 
     "Ireland 1st Division": "Ireland Division 1",
@@ -750,6 +751,7 @@ LEAGUE_NAME_MAP = {
 
     "UAE Arabia Gulf League": "UAE Pro League",
     "UEFA EURO Women": "International Friendlies",
+    "UEFA EURO 2024": "UEFA EURO",
     "United Football League": "UFL",
     "United States NISA": "USA NISA",
     "United States US Open Cup": "USA Open Cup",

@@ -11,6 +11,7 @@ from src.utils import odds
 from src.db import Line, Bet, PodAlert, Book
 from src.book.everygame import logger
 from src.book.everygame import core as eg
+from src.utils.amounts import round_amount
 from src.utils.proxy import get_smart_proxy_dict
 
 _HEADERS = {k: v for k,v in eg.HEADERS.items()}
@@ -52,6 +53,11 @@ def place_bet(
     if amount > max_bet_amount:
         logger.info(f"Bet amount too high: ${amount} - setting to max: ${max_bet_amount}")
         amount = max_bet_amount
+    else:
+        old_amount = amount
+        amount = round_amount(amount)
+        logger.info(f"Rounded bet amount from ${old_amount} -> ${amount}")
+
     if amount < 1:
         return
 

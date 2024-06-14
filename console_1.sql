@@ -34,11 +34,11 @@ select
         ELSE p.market
     END market_grp,
     CASE
-        WHEN p.bet_limit < 1000 THEN '0'
-        WHEN p.bet_limit < 2000 THEN '1'
-        WHEN p.bet_limit < 3000 THEN '2'
-        WHEN p.bet_limit < 6000 THEN '3'
-        ELSE '4' END limit_group,
+        WHEN p.bet_limit < 1500 THEN '<1500'
+        WHEN p.bet_limit < 2000 THEN '<2000'
+        WHEN p.bet_limit < 2500 THEN '<2500'
+        WHEN p.bet_limit < 3000 THEN '<3000'
+        ELSE '<9999' END limit_group,
 --     CASE
 --         WHEN l.last_odds < 0 THEN '0 (-100 below)'
 --         WHEN l.last_odds < 150 THEN '100-150'
@@ -59,20 +59,23 @@ from bet b
     left join pod_alert p on b.alert_id = p.id
 
 where b.status = 'SUCCESS'
-  and p.bet_limit > 1
+  and p.bet_limit >= 1500
   and b.is_winner is not null
+--   and e.league not in ('NHL', 'NBA', 'NFL')
+  and e.league in ('MLB')
   and b.alert_id > 0
-  and e.sport_id = 1
-  and b.book_id = 1
+--   and b.created_at > datetime('now', '-7 day')
+--   and e.sport_id = 1
+  and b.book_id in (1)
 group by
 --     book.name,
-    s.name,
+    s.name
 --     odds_group
-    limit_group,
-    market_grp
+--     ,limit_group
+    ,market_grp
 --     ,is_home_team
 having
-    count(1) > 30
+    count(1) > 1
 order by
     1,2,3, 4
     --sum(b.win_amount)/sum(b.bet_amount) desc
@@ -117,10 +120,10 @@ where b.status = 'SUCCESS'
   --and b.odds < 450
 --   and cast(p.points as float) = cast(l.value as float)
   and b.alert_id > 0
---   and b.book_id in (3, 7)
+  and b.book_id in (6)
 --   and l.last_odds*1.0/p.no_vig_price - 1 < 0.10
   and p.bet_limit >= 1500
-  and s.name in ('Basketball')
+--   and s.name in ('Basketball')
 --   and p.market in ('MoneyLine', 'Spread')
 group by
     book_name,

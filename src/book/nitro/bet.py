@@ -10,6 +10,7 @@ from src.bet.utils import red, cyan
 from src.db import Line, Bet, PodAlert, Book
 from src.book.nitro import core as nb
 from src.book.nitro.core import logger
+from src.utils.amounts import round_amount
 
 MIN_BET_AMOUNT = 3
 
@@ -47,6 +48,10 @@ def place_bet(
     if amount > max_amount:
         logger.info(f"Bet amount (${amount}) too high. Betting max: ${max_amount}")
         amount = max_amount
+    else:
+        old_amount = amount
+        amount = round_amount(amount)
+        logger.info(f"Rounded bet amount from ${old_amount} -> ${amount}")
 
     if amount < MIN_BET_AMOUNT:
         return

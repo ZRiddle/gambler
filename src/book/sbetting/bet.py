@@ -12,6 +12,7 @@ from src.db import Line, Bet, PodAlert, Book
 from src.book.sbetting import logger
 from src.book.sbetting.build_payload import build_payload, build_addline_payload
 from src.book.sbetting import core as bo
+from src.utils.amounts import round_amount
 from src.utils.proxy import get_smart_proxy_dict
 
 _RETRY_ON_ODDS_UPDATE = True
@@ -53,6 +54,11 @@ def place_bet(
     if amount > max_amount:
         logger.info(f"Bet amount too high. Reducing to max amount: ${amount} -> ${max_amount}")
         amount = max_amount
+    else:
+        old_amount = amount
+        amount = round_amount(amount)
+        logger.info(f"Rounded bet amount from ${old_amount} -> ${amount}")
+
     if amount < 1:
         return
 
