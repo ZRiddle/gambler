@@ -699,7 +699,7 @@ def parse_prop_lines(
                 new_line.value = float(period_data["Description"].split()[1])
             elif "Over / Under" in period_data["Description"] and "Goals" in period_data["Description"]:
                 # Parse out line - "Over / Under 1.5 Goals"
-                new_line.value = float(period_data["Description"].split()[3])
+                new_line.value = float(period_data["Description"].replace("Goals - ", "").split()[3])
             else:
                 new_line.value = float(row.get("ThresholdLine", 0))
             if commit:
