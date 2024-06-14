@@ -55,6 +55,7 @@ NAME_MAP = {
     "Nordsjaelland": "Nordsjaeland",
     "Nurnberg": "Nuremberg",
     "Olympiakos": "Olympiacos",
+    "Olimpik": "Olympic",
     "Orobah": "Orouba",
     "Petach": "Petah",
     "Pigasos": "Pegasus",
@@ -469,6 +470,10 @@ MLB_ACCRONYM_MAP = {
 }
 
 LEAGUE_NAME_MAP = {
+    "125 Valencia": "Valencia",
+    "125k Valencia": "Valencia",
+    "125K Valencia Spain": "Valencia",
+
     "ABA Adriatic League": "ABA League",
     "AFC U23 Championship": "AFC U23 Cup",
     "Argentina Cup Argentina": "Argentina Cup",
@@ -498,6 +503,7 @@ LEAGUE_NAME_MAP = {
     "Bolivia Division Profesional": "Bolivia Primera Division",
     "Bolivia Liga Profesional": "Bolivia Primera Division",
     "Bosnia and Herzegovina Premier Liga": "Bosnia-Herzegovina Premijer Liga",
+    "Bratislava Slovakia": "Bratislava",
     "Brazil Brasileiro Serie A": "Brazil Serie A",
     "Brazil Brasileiro Serie B": "Brazil Serie B",
     "Brazil Brasileiro Serie C": "Brazil Serie C",
@@ -513,6 +519,7 @@ LEAGUE_NAME_MAP = {
     "Bulgaria 1st Pro League": "Bulgaria Parva Liga",
     "Bulgaria 1st League": "Bulgaria Parva Liga",
 
+    "Canada Football": "CFL",
     "CEV Golden European League": "European Golden League",
     "Challenger Acapulco": "Acapulco",
     "Champions League Asia": "Asia Champions League",
@@ -528,6 +535,8 @@ LEAGUE_NAME_MAP = {
     "College Baseball": "NCAA Baseball",
     "Colombia Primera A Apertura": "Colombia Primera A",
     "Colombia Cup Colombia": "Colombia Cup",
+    "Colombia Baloncesto Profesional Colombiao": "Colombia LBP",
+    "Colombia Liga Profesional de Basketball": "Colombia LBP",
     "Conception": "Concepcion",
     "CONMEBOL Cup Libertadores": "Copa Libertadores",
     "Copa Argentina": "Argentina Cup",
@@ -583,6 +592,7 @@ LEAGUE_NAME_MAP = {
     "Greece Basket League": "Greece A1",
 
     "Heilbronn Final": "Heilbronn",
+    "Hertogenbosch Dutch": "Hertogenbosch",
     "Hong Kong HK Premier League": "Hong Kong Premier League",
     "Hungary Magyar Cup": "Hungary Cup",
     "Hungary NB I": "Hungary NB 1",
@@ -656,6 +666,7 @@ LEAGUE_NAME_MAP = {
     "Mexico Liga MX Women": "Mexico Primera Division",
     "Mexico U23 Liga MX 2024": "Mexico U23 League",
     "Mexico U23 Liga MX Clausura 2024": "Mexico U23 League",
+    "MiLB": "USA MiLB AAA",
     "Montenegro 1 CFL": "Montenegro 1st League",
     "Montenegro Prva Liga": "Montenegro 1st League",
 
@@ -669,6 +680,7 @@ LEAGUE_NAME_MAP = {
     "Norway NM Cup": "Norway Cup",
     "Norway OBOS-Ligaen": "Norway 1st Division",
     "Nottingham 2": "Nottingham",
+    "Nottingham Great Britain": "Nottingham",
 
     "Olympic Safi": "Olympique Safi",
 
@@ -690,6 +702,7 @@ LEAGUE_NAME_MAP = {
     "Portugal Liga Portugal 2": "Portugal Liga Pro",
     "Portugal U19 Championship": "Portugal Primeira Liga",
     "Portugal U23 Taca Revelacao": "Portugal U23 Cup",
+    "Pro Fighters League": "PFL",
 
     "Qatar 1st Division": "Qatar Division 1",
     "Qatar 2nd Division": "Qatar Division 2",
@@ -722,6 +735,7 @@ LEAGUE_NAME_MAP = {
     "Spain Segunda RFEF Group 2": "Spain Segunda RFEF",
     "Spain LaLiga 2": "Spain Segunda Division",
     "Spain LaLiga": "Spain La Liga",
+    "Stuttgart Germany": "Stuttgart",
 
     "Taca de Portugal": "Portugal Cup",
     "Thailand Thai League 1": "Thailand League 1",

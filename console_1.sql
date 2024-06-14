@@ -144,11 +144,11 @@ select
     s.name,
     e.league,
 --     p.market,
+    '$' || printf("%,d", cast(sum(b.win_amount - b.bet_amount) as int)) net_profit,
     count(1) num_bets,
     sum(case when b.is_winner then 1 else 0 end) num_wins,
     cast(round(sum(b.win_amount)/sum(b.bet_amount)*100 - 100, 2) as text) || '%' ROI,
-    round(sum(b.bet_amount), 2) total_bet_amount,
-    round(sum(b.win_amount - b.bet_amount), 2) net_profit
+    round(sum(b.bet_amount), 0) total_bet_amount
 from bet b
     left join line l on b.line_id = l.id
     left join event e on b.event_id = e.id
@@ -179,6 +179,11 @@ order by
     sum(b.win_amount - b.bet_amount) desc;
 -----------------------------------------
 -----------------------------------------
+
+select *
+from pod_alert
+where id = 938763
+
 
 ----------------------------------
 -- delete future games to re-import
@@ -615,6 +620,6 @@ order by
 
 select *
 from event
-where league like '%Czech TT Star Series%'
+-- where league like '%valen%'
+where sport_id = 8
 order by 1 desc
-

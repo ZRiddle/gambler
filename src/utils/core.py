@@ -371,6 +371,9 @@ def clean_market(market: str, sport: leagues.Sport, verbose: Union[bool, int] = 
         or "Lowest Scoring Quarter" in market
         or "Highest Scoring Quarter" in market
         or "Most Runs In A Single Over" in market
+        or "Player to score 1st Touchdown" in market
+        or "Player to score last Touchdown" in market
+        or "Total Receptions -" in market
         or "Total Fouls Committed  " in market  # TODO - can be arbed
         or "Race To " in market  # TODO - can be arbed
         or "Record A Shutout?" in market  # TODO - can be arbed
@@ -556,6 +559,8 @@ def clean_league_name(league: str) -> str:
         .replace("CONMEBOL ", "")
         .replace("EHF ", "")
         .replace("WTA ", "")
+        .replace("125k ", "")
+        .replace("125 ", "")
 
         # Bad suffixes
         .replace(" Qualifiers", "")
@@ -593,8 +598,8 @@ def clean_league_name(league: str) -> str:
         .replace("Canadian", "Canada")
         .replace("Chilean", "Chile")
         .replace("Chinese", "China")
-        .replace("CZECH REPUBLIC", "Czech")
         .replace("Czech Republic", "Czech")
+        .replace("Czech Republic Republic", "Czech")
         .replace("Colombian", "Colombia")
         .replace("Croatian", "Croatia")
         .replace("Cypriot", "Cyprus")
@@ -657,6 +662,7 @@ def clean_league_name(league: str) -> str:
         "Austria Regionalliga",
         "Brazil Cup",
         "Cage Warriors",
+        "CFFC",
         "Chile Primera Division",
         "Chile Segunda Division",
         "CPBL",
@@ -681,13 +687,16 @@ def clean_league_name(league: str) -> str:
         "Nations League",
         "NPB",
         "Oeiras",
+        "Oktagon",
         "Ostrava",
         "Paraguay Primera Division",
+        "PFL",  # Pro Fighters League
         "Porto Alegre",
         "Saint Malo",
         "Shenzhen",
         "Strasbourg",
         "UFC",
+        "Unified MMA",
         "USL League 1",
     ]
     for subname in league_subnames:
