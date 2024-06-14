@@ -122,6 +122,13 @@ def is_exact_value_match(line: Line, alert: PodAlert) -> bool:
 
 def get_bet_amount(line: Line, alert: PodAlert) -> float:
     """Get bet amount."""
+    # from src.bet.utils import yellow
+    # ml_logger.info(
+    #     yellow(
+    #         f"{line.book_id} - {MIN_BET_LIMIT_BY_BOOK.get(line.book_id, 0)} > {alert.bet_limit} | "
+    #         f"{MIN_BET_LIMIT_BY_BOOK.get(line.book_id, 0) > alert.bet_limit}"
+    #     )
+    # )
     if conf.USE_ML_MODEL:
         pred_proba, pred_odds, is_good_bet = ml_predict.predict(line, alert)
         if not is_good_bet:
@@ -136,13 +143,14 @@ def get_bet_amount(line: Line, alert: PodAlert) -> float:
 
     if line.event.sport_id == 1 and line.market == Market.SPREAD:
         # Soccer spreads are tricky
-        return amount * 0.2
+        amount = amount * 0.2
 
     # Add multiplier based on limit. Higher limits mean more certainty
     if alert is not None and alert.bet_limit is not None and alert.bet_limit > 0:
         if alert.bet_limit < 499:
             return 0.0
         if MIN_BET_LIMIT_BY_BOOK.get(line.book_id, 0) > alert.bet_limit:
+            # ml_logger.info(yellow("Bet limit too low"))
             return 0.0
 
         # Keep bet at $1 to collect data on outcomes.
@@ -169,9 +177,9 @@ def get_bet_amount(line: Line, alert: PodAlert) -> float:
         if alert.bet_limit >= 10000:
             amount *= 9.2
         elif alert.bet_limit >= 5000:
-            amount *= 5.5
+            amount *= 6.9  # nice
         elif alert.bet_limit >= 3000:
-            amount *= 3.3
+            amount *= 3.5
         elif alert.bet_limit > 2500:
             amount *= 2.2
         elif alert.bet_limit >= 2000:

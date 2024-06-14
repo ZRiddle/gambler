@@ -201,15 +201,20 @@ def get_balance(
     return 0
 
 
-def get_rollover_remaining(scraper = None, account_id: int = conf.Bovada.ACCOUNT_ID) -> float:
+def get_rollover_remaining(scraper=None, account_id: int = conf.Bovada.ACCOUNT_ID) -> float:
+    time.sleep(0.2)
     if not scraper:
         scraper = get_scraper(auth=True, account_id=account_id)
-    resp = scraper.get(
-        BONUS_URL.format(get_auth_token(account_id=account_id)),
-        headers=get_headers_with_auth(account_id=account_id),
-        cookies=get_cookies_with_auth(account_id=account_id),
-        proxies=get_smart_proxy_dict(conf.Bovada.USE_BET_PROXY),
-    )
+    try:
+        resp = scraper.get(
+            BONUS_URL.format(get_auth_token(account_id=account_id)),
+            headers=get_headers_with_auth(account_id=account_id),
+            cookies=get_cookies_with_auth(account_id=account_id),
+            proxies=get_smart_proxy_dict(conf.Bovada.USE_BET_PROXY),
+        )
+    except Exception as e:
+        logger.error(red(f"Failed to get rollover: {e}"))
+        return 0
     if resp.status_code != 200:
         #logger.error(f"Bad Request: {resp.status_code} - {resp.text} - {resp.reason}")
         return 0

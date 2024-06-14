@@ -146,6 +146,7 @@ def place_bet(
                 # logger.info(f"PriceId changed from {line.price_id} --> {new_price_id}")
                 line.price_id = new_price_id
                 line.last_odds = new_odds[0]
+                _LAST_BET_TIME -= 60
                 return place_bet(
                     session, line, alert, amount, wait_for_status_update, None
                 )
