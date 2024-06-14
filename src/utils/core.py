@@ -278,6 +278,8 @@ def clean_period_name(period: str, verbose: bool = True) -> str:
 
 def clean_market(market: str, sport: leagues.Sport, verbose: Union[bool, int] = True) -> str:
     """Clean market name for DB."""
+    if market[:2] == "# ":
+        market = market[2:]
     if (
         "Exact Goals Scored" in market
         or "Correct Score Group" in market

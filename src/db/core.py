@@ -1,10 +1,9 @@
 """Core database functionality."""
 import logging
 
-from sqlalchemy.ext.declarative import declarative_base
 from sqlalchemy import inspect
 from sqlalchemy import create_engine
-from sqlalchemy.orm import scoped_session, sessionmaker, Session
+from sqlalchemy.orm import declarative_base, scoped_session, sessionmaker, Session
 
 # Setup Logging
 logger = logging.getLogger(__name__)
