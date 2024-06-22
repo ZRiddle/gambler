@@ -17,13 +17,13 @@ def kelly_bet_fraction(bet_odds_american, no_vig_odds_american):
     f_star = p_win - (1 - p_win) / b
     return np.maximum(f_star, 0)
 
-def multi_kelly_bet(upcoming_df: pd.DataFrame, bet_fraction: float = 0.1):
+def multi_kelly_bet(upcoming_df: pd.DataFrame, max_bet_fraction: float = 0.1):
     """
     Calculate bet allocations for multiple upcoming bets, placed at the same time.
     Use an approximation to the Kelly criterion for concurrent bets.
 
     upcoming_df: DataFrame with columns 'bet_odds', 'no_vig_price'
-    bet_fraction: Max fraction of bankroll to spend at once
+    max_bet_fraction: Max fraction of bankroll to spend at once
     
     
     """
@@ -32,8 +32,8 @@ def multi_kelly_bet(upcoming_df: pd.DataFrame, bet_fraction: float = 0.1):
     if n_bets == 0:
         return pd.Series(0, index=upcoming_df.index)
     bet_amounts = pure_kelly_bet / n_bets
-    # total amount to spend today must be <= bet_fraction
-    if bet_amounts.sum() > bet_fraction:
-        bet_amounts = bet_amounts * bet_fraction / bet_amounts.sum()
+    # total amount to spend today must be <= max_bet_fraction
+    if bet_amounts.sum() > max_bet_fraction:
+        bet_amounts = bet_amounts * max_bet_fraction / bet_amounts.sum()
     
     return bet_amounts

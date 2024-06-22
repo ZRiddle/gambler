@@ -18,7 +18,8 @@ probs for new games, and updates accordingly.
 """
 
 import pandas as pd
-import numpy as np 
+import numpy as np
+from typing import Callable
 # import matplotlib.pyplot as plt 
 # import seaborn as sns 
 from abc import ABC, abstractmethod
@@ -28,7 +29,7 @@ from src.ml.portfolio_management import multi_kelly_bet
 
 from sklearn.metrics import log_loss, accuracy_score
 
-OUTCOME_COL = "outcome"
+BET_OUTCOME_COL = "outcome"
 WIN_OUTCOME = "win"
 LOSS_OUTCOME = "loss"
 PUSH_OUTCOME = "push" # don't like 1, 0, 0.5 because float comparison is bad
@@ -91,24 +92,25 @@ class Portfolio(object):
             "bet_amount": bet_amount,
         }
         # add new bet to .data dataframe
-        # TODO @JC: this is very inefficient - moving fast for now
+        # TODO @JC: this is very inefficient. Better implementation would be dict + heap
         new_data = pd.DataFrame([new_bet])
-        # print(new_data)
         self.data = pd.concat([self.data, new_data], ignore_index=True).reset_index(drop=True)
         self.cash -= bet_amount
         assert self.data["bet_amount"].isnull().sum() == 0, "NaNs in bet_amount column"
 
-    def del_bet(self, event_id: int, outcome_id: int, book_id: int, market: str, period: str):
+    def settle_bet(self, event_id: int, outcome_id: int, market: str, book_id: int, period: str, outcome: str):
         """
-        Removes a bet from the portfolio, and from the portfolio value. Does not
-        return the bet amount to the cash holdings - that should be done by the
-        BookSimulator.
+        Removes a bet from the portfolio, and updates the portfolio value and cash holdings.
 
-        Args:
-            event_id (int): ID of the event.
-            outcome_id (int): ID of the outcome.
-            market (str): Market for the bet.
+        Returns the payout for the bet (wager + profit, So 0 if loss).
         """
+        bet_key_dict = {
+            "event_id": event_id,
+            "outcome_id": outcome_id,
+            "market": market,
+            "book_id": book_id,
+            "period": period,
+        }
         bet_index = self.data[
             (self.data["event_id"] == event_id) &
             (self.data["outcome_id"] == outcome_id) &
@@ -117,20 +119,75 @@ class Portfolio(object):
             (self.data["period"] == period)
         ].index
         if not bet_index.empty:
-            bet_value = self.data.loc[bet_index, "bet_amount"].sum()
-            self.portfolio_value -= bet_value
+            assert len(bet_index) == 1, f"Multiple bets found for the same event {bet_key_dict}"
+            bet_value = self.data.loc[bet_index, "bet_amount"].values[0]
+            payout = 0
+            if outcome == WIN_OUTCOME:
+                bet_odds_decimal = self.data.loc[bet_index, "bet_odds_decimal"].values[0]
+                payout = bet_value * (1 + bet_odds_decimal)
+            elif outcome == LOSS_OUTCOME:
+                payout = 0
+            elif outcome == PUSH_OUTCOME:
+                payout = bet_value
+            self.cash += payout
+            self.portfolio_value += (payout - bet_value)
             self.data = self.data.drop(bet_index)
+            return payout
         else:
-            print(self.data)
-            bet_key_dict = {
-                "event_id": event_id,
-                "outcome_id": outcome_id,
-                "market": market,
-                "book_id": book_id,
-                "period": period,
-            }
             raise ValueError(f"Bet {bet_key_dict} not found in the portfolio.")
+        
+    def settle_bets(self, df: pd.DataFrame):
+        """
+        Remove bets from the portfolio that are in the input DataFrame, and update the portfolio value and cash holdings.
+        Return the DataFrame with the payouts for each bet.
 
+        Args:
+            df: DataFrame with columns event_id, outcome_id, market, book_id, period, outcome
+
+        Returns:
+            DataFrame with columns event_id, outcome_id, market, book_id, period, outcome, bet_odds_decimal, bet_amount, payout
+        """
+        settled_df = self.data.merge(
+            df[BET_KEY_COLS + [BET_OUTCOME_COL]],
+            on=BET_KEY_COLS,
+            how="inner",
+            validate="one_to_one"
+        )
+        assert settled_df.shape[0] == df.shape[0], "Mismatch in number of bets to settle."
+        if not settled_df.empty:
+            win_mask = settled_df[BET_OUTCOME_COL] == WIN_OUTCOME
+            push_mask = settled_df[BET_OUTCOME_COL] == PUSH_OUTCOME
+            loss_mask = settled_df[BET_OUTCOME_COL] == LOSS_OUTCOME
+            settled_df["payout"] = (
+                win_mask * (1 + settled_df["bet_odds_decimal"]) * settled_df["bet_amount"] +
+                push_mask * settled_df["bet_amount"] +
+                loss_mask * 0
+            )
+            assert (win_mask | loss_mask | push_mask).all(), "Invalid outcome in df"
+            self.cash += settled_df["payout"].sum()
+            self.portfolio_value += settled_df["payout"].sum() - settled_df["bet_amount"].sum()
+            # drop settled bets from self.data
+            self.data = self.data.merge(
+                settled_df[BET_KEY_COLS],
+                on=BET_KEY_COLS,
+                how="left",
+                indicator=True
+            ).query('_merge == "left_only"').drop(columns="_merge")
+
+            return settled_df
+        else:
+            raise ValueError("No bets found in the portfolio.")
+        
+        
+    def get_completed_bets(self, curr_dt: pd.Timestamp) -> pd.DataFrame:
+        """
+        Returns DataFrame of bets that should have paid out by now.
+
+        Args:
+            curr_dt (pd.Timestamp): Current datetime.
+        """
+        return self.data[self.data["payout_dt"] <= curr_dt].copy()
+    
 
 class PortfolioManager(ABC):
     """
@@ -151,6 +208,8 @@ class PortfolioManager(ABC):
         raise NotImplementedError()
 
     def place_bets(self, upcoming_df: pd.DataFrame, portfolio: Portfolio):
+        if upcoming_df.empty:
+            return
         upcoming_df = self.calculate_bets(upcoming_df)
         upcoming_df["bet_amount"] = upcoming_df["p_bankroll"] * portfolio.cash
         if upcoming_df["bet_amount"].isnull().any():
@@ -180,11 +239,11 @@ class MultiKellyPortfolioManager(PortfolioManager):
 class BookSimulator(object):
     """
     So BookSimulator iterates over times and passes upcoming 
-    fights to PortfolioManager, then calculates returns from completed 
+    matches to PortfolioManager, then calculates returns from completed 
     matches from PortfolioManager's allocations. Record returns and 
     increment PortfolioManager's bankroll accordingly.
     """
-    def __init__(self, portfolio_manager: PortfolioManager, history_df: pd.DataFrame):
+    def __init__(self, portfolio_manager: PortfolioManager, history_df: pd.DataFrame, initial_bankroll=1):
         """
         portfolio_manager: PortfolioManager object
         history_df: pd.DataFrame with historical outcome of games. Contains columns:
@@ -192,6 +251,7 @@ class BookSimulator(object):
         """
         self.pm = portfolio_manager
         self.history_df = history_df.drop_duplicates(subset=BET_KEY_COLS)
+        self.initial_bankroll = initial_bankroll
         self._time_returns = [] # list of dicts with keys dt, cash, portfolio_value
         self._bet_returns = [] # list of dicts with keys event_id, outcome_id, bet_amount, payout, etc
         self.time_returns_df = None
@@ -201,7 +261,7 @@ class BookSimulator(object):
         """
         Simulates betting and payouts over all datetimes in `history_df`.
         """
-        portfolio = Portfolio()
+        portfolio = Portfolio(self.initial_bankroll)
         dt_range = sorted(
             set(self.history_df["bet_dt"].unique()) |
             set(self.history_df["payout_dt"].unique())
@@ -229,55 +289,32 @@ class BookSimulator(object):
         This function lives with BookSimulator: nobody else gets to calculate profits.
         """
         # get games that completed <= curr_dt
-        completed_df = portfolio.data[
-            (portfolio.data["payout_dt"] <= curr_dt)
-        ]
+        completed_df = portfolio.get_completed_bets(curr_dt)
         if completed_df.empty:
             return
         # look up outcomes for completed games
         completed_df = completed_df.merge(
-            self.history_df[[*BET_KEY_COLS, OUTCOME_COL]],
+            self.history_df[[*BET_KEY_COLS, BET_OUTCOME_COL]],
             on=BET_KEY_COLS,
-            how="inner"
+            how="inner",
+            validate="one_to_one"
         )
-        win_mask = completed_df[OUTCOME_COL] == WIN_OUTCOME
-        loss_mask = completed_df[OUTCOME_COL] == LOSS_OUTCOME
-        push_mask = completed_df[OUTCOME_COL] == PUSH_OUTCOME
-        assert (win_mask | loss_mask | push_mask).all()
-        # print(completed_df)
-        # calculate payouts
-        completed_df["payout"] = (
-            win_mask * (1 + completed_df["bet_odds_decimal"]) * completed_df["bet_amount"] +
-            push_mask * completed_df["bet_amount"] +
-            loss_mask * 0
-        )
-        # update bankroll
-        portfolio.cash += completed_df["payout"].sum()
-        portfolio.portfolio_value += completed_df["payout"].sum()
-        # delete rows
         prev_portfolio_shape = portfolio.data.shape
-        for _, row in completed_df.iterrows():
-            portfolio.del_bet(**row[BET_KEY_COLS].to_dict())
+        payout_df = portfolio.settle_bets(completed_df)
+
         # check that portfolio shape is correct. We should be deleting
-        # fights that were in our portfolio that have now been paid out.
+        # games that were in our portfolio that have now been paid out.
         if portfolio.data.shape[0] != prev_portfolio_shape[0] - completed_df.shape[0]:
-            raise ValueError(f"portfolio shape mismatch: previously {portfolio.data.shape}, \
-                now {prev_portfolio_shape}, with {completed_df.shape} completed bets.")
+            raise ValueError(f"portfolio shape mismatch: previously {prev_portfolio_shape}, \
+                now {portfolio.data.shape}, with {completed_df.shape} completed bets.")
         # record returns
         self._time_returns.append({
             "dt": curr_dt,
             "cash": portfolio.cash,
             "portfolio_value": portfolio.portfolio_value,
         })
-        self._bet_returns.append(completed_df[[
+        self._bet_returns.append(payout_df[[
             *BET_KEY_COLS, "bet_amount", "payout", "payout_dt", "bet_dt"
         ]])
 
-    # def plot_returns(self):
-    #     fig, ax = plt.subplots(1, 1, figsize=(12, 8))
-    #     sns.lineplot(x="dt", y="cash", data=self.time_returns_df, ax=ax, label="Cash")
-    #     sns.lineplot(x="dt", y="portfolio_value", data=self.time_returns_df, ax=ax, label="Portfolio Value")
-    #     ax.set_title("Portfolio Returns")
-    #     ax.set_ylabel("Value")
-    #     ax.set_xlabel("Date")
-    #     plt.show()
+        assert portfolio.get_completed_bets(curr_dt).empty, "Completed bets not removed from portfolio."
