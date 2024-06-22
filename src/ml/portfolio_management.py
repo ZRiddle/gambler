@@ -1,0 +1,39 @@
+import pandas as pd
+import numpy as np
+
+# american odds, ugh
+def american_to_decimal(american_odds):
+    fav_mask = american_odds < 0
+    fav_odds = 1 + (100 / abs(american_odds))
+    dog_mask = ~fav_mask
+    dog_odds = 1 + (american_odds / 100)
+    return fav_odds * fav_mask + dog_odds * dog_mask
+
+def kelly_bet_fraction(bet_odds_american, no_vig_odds_american):
+    # https://en.wikipedia.org/wiki/Kelly_criterion#Gambling_formula
+    p_win = 1 / american_to_decimal(no_vig_odds_american) # probability of winning
+    # b is proportion of bet gained with a win. Betting $10 on a 2:1 bet would yield $20
+    b = american_to_decimal(bet_odds_american) - 1
+    f_star = p_win - (1 - p_win) / b
+    return np.maximum(f_star, 0)
+
+def multi_kelly_bet(upcoming_df: pd.DataFrame, bet_fraction: float = 0.1):
+    """
+    Calculate bet allocations for multiple upcoming bets, placed at the same time.
+    Use an approximation to the Kelly criterion for concurrent bets.
+
+    upcoming_df: DataFrame with columns 'bet_odds', 'no_vig_price'
+    bet_fraction: Max fraction of bankroll to spend at once
+    
+    
+    """
+    pure_kelly_bet = kelly_bet_fraction(upcoming_df['bet_odds'], upcoming_df['no_vig_price'])
+    n_bets = (pure_kelly_bet > 0).sum()
+    if n_bets == 0:
+        return pd.Series(0, index=upcoming_df.index)
+    bet_amounts = pure_kelly_bet / n_bets
+    # total amount to spend today must be <= bet_fraction
+    if bet_amounts.sum() > bet_fraction:
+        bet_amounts = bet_amounts * bet_fraction / bet_amounts.sum()
+    
+    return bet_amounts
