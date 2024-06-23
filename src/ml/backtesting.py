@@ -35,7 +35,7 @@ LOSS_OUTCOME = "loss"
 PUSH_OUTCOME = "push" # don't like 1, 0, 0.5 because float comparison is bad
 
 # cols that uniquely identify a bet
-BET_KEY_COLS = ["event_id", "outcome_id", "market", "book_id", "period"]
+BET_KEY_COLS = ["event_id", "outcome_id", "market", "book_id", "period", "bet_dt"]
 
 class Portfolio(object):
     """
@@ -53,7 +53,7 @@ class Portfolio(object):
         self.cash = initial_bankroll
         self.portfolio_value = initial_bankroll
         self.data = pd.DataFrame([], columns=[
-            *BET_KEY_COLS, "bet_odds_decimal", "bet_amount", "payout_dt", "bet_dt",
+            *BET_KEY_COLS, "bet_odds_decimal", "bet_amount", "payout_dt",
         ])
 
     def place_bet(self, event_id: int, outcome_id: int, market: str, book_id: int,
@@ -103,7 +103,7 @@ class Portfolio(object):
         self.cash -= bet_amount
         assert self.data["bet_amount"].isnull().sum() == 0, "NaNs in bet_amount column"
 
-    def settle_bet(self, event_id: int, outcome_id: int, market: str, book_id: int, period: str, outcome: str):
+    def settle_bet(self, event_id: int, outcome_id: int, market: str, book_id: int, period: str, bet_dt: str, outcome: str):
         """
         Removes a bet from the portfolio, and updates the portfolio value and cash holdings.
 
@@ -115,13 +115,15 @@ class Portfolio(object):
             "market": market,
             "book_id": book_id,
             "period": period,
+            "bet_dt": bet_dt,
         }
         bet_index = self.data[
             (self.data["event_id"] == event_id) &
             (self.data["outcome_id"] == outcome_id) &
             (self.data["market"] == market) &
             (self.data["book_id"] == book_id) &
-            (self.data["period"] == period)
+            (self.data["period"] == period) &
+            (self.data["bet_dt"] == bet_dt)
         ].index
         if not bet_index.empty:
             assert len(bet_index) == 1, f"Multiple bets found for the same event {bet_key_dict}"
@@ -183,7 +185,7 @@ class PortfolioManager(ABC):
             raise ValueError("NaNs in bet_amount column.")
         for _, row in upcoming_df.iterrows():
             portfolio.place_bet(**row[[
-                *BET_KEY_COLS, "bet_odds_decimal", "payout_dt", "bet_dt", "bet_amount",
+                *BET_KEY_COLS, "bet_odds_decimal", "payout_dt", "bet_amount",
             ]].to_dict())
 
 
@@ -198,6 +200,7 @@ class MultiKellyPortfolioManager(PortfolioManager):
     def calculate_bets(self, upcoming_df: pd.DataFrame, portfolio: Portfolio):
         p_bankroll = multi_kelly_bet(upcoming_df, self.max_bankroll_fraction)
         bet_amount = p_bankroll * portfolio.cash
+        bet_amount = np.minimum(bet_amount, upcoming_df["bet_limit"])
         return upcoming_df.assign(
             bet_amount=bet_amount,
             p_bankroll=p_bankroll, # for debugging
@@ -215,7 +218,7 @@ class BookSimulator(object):
         """
         portfolio_manager: PortfolioManager object
         history_df: pd.DataFrame with historical outcome of games. Contains columns:
-            event_id, outcome_id, outcome, bet_dt, payout_dt
+            event_id, outcome_id, outcome, period, bet_dt, payout_dt
         """
         self.pm = portfolio_manager
         self.history_df = history_df.drop_duplicates(subset=BET_KEY_COLS)
@@ -282,7 +285,8 @@ class BookSimulator(object):
         # payout_df = portfolio.settle_bets(completed_df)
         for _, row in completed_df.iterrows():
             curr_payout = portfolio.settle_bet(
-                row["event_id"], row["outcome_id"], row["market"], row["book_id"], row["period"], row[BET_OUTCOME_COL]
+                **row[BET_KEY_COLS + [BET_OUTCOME_COL]].to_dict()
+                # row["event_id"], row["outcome_id"], row["market"], row["book_id"], row["period"], row[BET_OUTCOME_COL]
             )
             self._bet_returns.append({
                 **row.to_dict(),
