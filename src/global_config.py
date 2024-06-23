@@ -1,8 +1,12 @@
 import json
 from src.utils.config import Config
 from src import leagues
+import os
 
-config = Config("config.toml").get_config()
+current_dir = os.path.dirname(os.path.abspath(__file__))
+root_dir = os.path.dirname(current_dir)
+config_path = os.path.join(root_dir, 'config.toml')
+config = Config(config_path).get_config()
 
 accounts = config.get("books", {})
 bets = config.get("bet_config", {})
@@ -18,7 +22,7 @@ CHECK_ALERT_SECONDS = pod.get('check_alert_seconds', 3)
 MIN_EVENT_MATCH_SCORE = pod.get('min_event_match_score', 3.2)
 MIN_PROFIT_PERCENT = pod.get('min_profit_percent', 0.0085)
 LAST_OPENING_LINE_ID = pod.get('last_opening_line_id')
-PAYMENTS_FILE = books.get('payments_path', '../data/payments.json')
+PAYMENTS_FILE = books.get('payments_path', os.path.join(root_dir, 'data/payments.json'))
 
 RE_SCRAPE_MINUTES = pod.get('re_scrape_minutes', 53)
 RE_AUTH_MINUTES = pod.get('re_auth_minutes', 4.5)
@@ -134,7 +138,7 @@ class BetNow:
 
 
 # Deposit/Withdraw info for stats
-with open('data/payments.json', "r") as f:
+with open(os.path.join(root_dir, 'data/payments.json'), "r") as f:
     payment_data = json.load(f)
     BOOK_DEPOSITS = payment_data["BOOK_DEPOSITS"]
     BOOK_WITHDRAWS = payment_data["BOOK_WITHDRAWS"]
