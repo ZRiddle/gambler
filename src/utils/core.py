@@ -282,6 +282,7 @@ def clean_market(market: str, sport: leagues.Sport, verbose: Union[bool, int] = 
         market = market[2:]
     if (
         "Exact Goals Scored" in market
+        or "parlay" in market.lower()
         or "Correct Score Group" in market
         or ("Race To" in market and "Corners" in market)
         or "Top Batsman -" in market
@@ -298,6 +299,7 @@ def clean_market(market: str, sport: leagues.Sport, verbose: Union[bool, int] = 
         or "Total Powerplay Goals" in market
         or "Who Will Score" in market
         or "- SGP -" in market
+        or "Total Passing Touchdowns -" in market
         or "Anytime Goalscorer" in market
         or "To Score A Goal In Each Period" in market
         or "To Win All Periods" in market
@@ -562,6 +564,7 @@ def clean_league_name(league: str) -> str:
         .replace("EHF ", "")
         .replace("WTA ", "")
         .replace("125k ", "")
+        .replace("125K ", "")
         .replace("125 ", "")
 
         # Bad suffixes
@@ -650,6 +653,7 @@ def clean_league_name(league: str) -> str:
         .replace("Turkish", "Turkey")
         .replace("Turkiye", "Turkey")
         .replace("Ukrainian", "Ukraine")
+        .replace("United States USA", "United States")
         .replace("Uruguayan", "Uruguay")
         .replace("Venezuelan", "Venezuela")
         .replace("Vietnamese", "Vietnam")

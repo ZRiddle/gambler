@@ -98,11 +98,11 @@ def dollar_str(value: float, n: int = 4) -> str:
     """Format a number as a dollar amount."""
     if not isinstance(value, (int, float)):
         return str(value)
-    if abs(value) > 10000:
-        if abs(value) > 1000000:
+    if abs(value) > 9500:
+        if abs(value) > 950000:
             base = '${:' + str(n-1) + '.2f}'
             return base.format(value/1000000) + "M"
-        if abs(value) < 100000:
+        if abs(value) < 200000:
             base = '${:' + str(n-1) + '.1f}'
             if value >= 0:
                 return " " + base.format(value/1000) + "k"
@@ -189,7 +189,7 @@ def print_bet_stats():
         money_table.add_column("NetDep", style="dim", width=7)
         money_table.add_column("Balance", style="cyan", width=7)
         money_table.add_column("Free", style="dim", width=7)
-        money_table.add_column("Profit", style="bold green", width=7)
+        money_table.add_column("Profit", style="bold green", width=8)
 
         net_deposit = (
             sum([sum(x) for x in conf.BOOK_DEPOSITS.values()])
@@ -286,7 +286,7 @@ def print_bet_stats():
 
                 overall_table.add_row(
                     f"{book_acc_name:<12}",
-                    f"{n_bets:5,.0f}",
+                    f"{n_bets:6,.0f}",
                     dollar_str(risked, 5),
                     dollar_str(won - risked, 5),
                     f"{(won - risked) / (risked+1):.1%}",
@@ -300,7 +300,7 @@ def print_bet_stats():
                     dollar_str(deposits - withdraws),
                     dollar_str(free_balance + open_risked, 5),
                     dollar_str(free_balance, 5),
-                    f"[bold]{dollar_str(profit - deposits + withdraws, 5)}[/bold]",
+                    f"[bold]{dollar_str(profit - deposits + withdraws, 6)}[/bold]",
                 )
         n_bets = len(bets)
         risked = sum(b.bet_amount for b in bets)
@@ -312,7 +312,7 @@ def print_bet_stats():
         money_table.add_section()
         overall_table.add_row(
             "Overall",
-            f"{n_bets:5,.0f}",
+            f"{n_bets:6,.0f}",
             dollar_str(risked, 5),
             dollar_str(won - risked, 5),
             f"{(won - risked) / (risked+1):.1%}",
@@ -326,7 +326,7 @@ def print_bet_stats():
             dollar_str(net_deposit - net_withdraw),
             dollar_str(total_balance, 5),
             dollar_str(total_free, 5),
-            dollar_str(total_balance - net_deposit + net_withdraw, 5),
+            dollar_str(total_balance - net_deposit + net_withdraw, 6),
             style="bold",
             end_section=True,
         )

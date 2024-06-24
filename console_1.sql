@@ -25,6 +25,13 @@ order by total_bet_amount desc, e.name, l.period, l.market, l.name, val
 ;
 
 
+select *
+from pod_alert
+where event_name like '%panama%'
+order by 1 desc
+
+
+
 -- Check on profit
 select
     s.name,
@@ -120,11 +127,14 @@ where b.status = 'SUCCESS'
   --and b.odds < 450
 --   and cast(p.points as float) = cast(l.value as float)
   and b.alert_id > 0
-  and b.book_id in (6)
+  and b.book_id in (1)
+  and b.account_id = 5
+--   and b.bet_amount <= 1.5
 --   and l.last_odds*1.0/p.no_vig_price - 1 < 0.10
-  and p.bet_limit >= 1500
+--   and p.bet_limit >= 1500
 --   and s.name in ('Basketball')
 --   and p.market in ('MoneyLine', 'Spread')
+  and b.created_at > datetime('now', '-14 day')
 group by
     book_name,
 --     l.period,
@@ -132,8 +142,8 @@ group by
     ,market_grp
 --     ,e.league
 --     ,limit_group
-having
-    count(1) > 10
+-- having
+--     count(1) > 10
 order by 1,2,3,  net_profit desc,
     sum(b.win_amount)/sum(b.bet_amount) desc;
 
@@ -147,7 +157,7 @@ select
     s.name,
     e.league,
 --     p.market,
-    '$' || printf("%,d", cast(sum(b.win_amount - b.bet_amount) as int)) net_profit,
+    '$' || printf("%,d", cast(sum(b.win_amount - b.bet_amount) as int)) profit,
     count(1) num_bets,
     sum(case when b.is_winner then 1 else 0 end) num_wins,
     cast(round(sum(b.win_amount)/sum(b.bet_amount)*100 - 100, 2) as text) || '%' ROI,
@@ -186,6 +196,7 @@ order by
 select *
 from pod_alert
 where id = 938763
+;
 
 
 ----------------------------------
@@ -622,7 +633,9 @@ order by
 
 
 select *
-from event
--- where league like '%valen%'
-where sport_id = 8
+from pod_alert
+where league like '%gaiba%'
+-- where sport_id = 8
 order by 1 desc
+;
+

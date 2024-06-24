@@ -20,7 +20,7 @@ from src.utils.proxy import get_smart_proxy_dict
 _RETRY_ON_ODDS_UPDATE = True
 _LAST_BET_TIME: float = 0.0
 MAX_PERC = 1.0
-MIN_AMOUNT_TO_BET = 5.0
+MIN_AMOUNT_TO_BET = 10.0
 
 
 def place_bet(

@@ -13,6 +13,7 @@ from src import leagues
 from src.bet import auth, browsers
 from src.bet.utils import red
 from src.utils.proxy import get_smart_proxy_dict
+from src.book.bovada.auth import *
 
 # Setup Logging
 logger = logging.getLogger(__name__)
@@ -175,7 +176,7 @@ def get_cookies_with_auth(account_id: int = conf.Bovada.ACCOUNT_ID) -> dict:
 def get_balance(
     log: bool = False,
     return_rollover_amount: bool = False,
-    scraper = None,
+    scraper=None,
     account_id: int = conf.Bovada.ACCOUNT_ID,
 ) -> float:
     """Get the balance."""
@@ -183,12 +184,17 @@ def get_balance(
         scraper = get_scraper(auth=True, account_id=account_id)
     if return_rollover_amount:
         return get_rollover_remaining(scraper=scraper)
-    resp = scraper.get(
-        BALANCE_URL.format(get_auth_token(account_id=account_id)),
-        headers=get_headers_with_auth(account_id=account_id),
-        cookies=get_cookies_with_auth(account_id=account_id),
-        proxies=get_smart_proxy_dict(conf.Bovada.USE_BET_PROXY),
-    )
+    if not _AUTH_TOKEN.get(account_id) or not _AUTH_TOKEN.get(account_id).get("sid"):
+        return 0
+    try:
+        resp = scraper.get(
+            BALANCE_URL.format(get_auth_token(account_id=account_id)),
+            headers=get_headers_with_auth(account_id=account_id),
+            cookies=get_cookies_with_auth(account_id=account_id),
+            proxies=get_smart_proxy_dict(conf.Bovada.USE_BET_PROXY),
+        )
+    except Exception as e:
+        logger.error(red(f"Failed to get balance {e}"))
     if resp.status_code != 200:
         #logger.error(f"Bad Request: {resp.status_code} - {resp.text} - {resp.reason}")
         return 0
@@ -205,6 +211,8 @@ def get_rollover_remaining(scraper=None, account_id: int = conf.Bovada.ACCOUNT_I
     time.sleep(0.2)
     if not scraper:
         scraper = get_scraper(auth=True, account_id=account_id)
+    if not _AUTH_TOKEN.get(account_id) or not _AUTH_TOKEN.get(account_id).get("sid"):
+        return 0
     try:
         resp = scraper.get(
             BONUS_URL.format(get_auth_token(account_id=account_id)),
@@ -228,6 +236,17 @@ def get_rollover_remaining(scraper=None, account_id: int = conf.Bovada.ACCOUNT_I
     except:
         logger.error(red(f"Failed to get rollover: {resp.text}"))
         return 0
+
+
+def update_auth(auth_cookie_str: str):
+    """Split cookie str for auth tokens and save."""
+    clear_auth_token()
+    auth_data = parse_cookies(auth_cookie_str)
+    with open(_AUTH_TOKEN_FILEPATH, "w") as f:
+        json.dump(auth_data, f, indent=4)
+    logger.info("New auth data:")
+    for k, v in auth_data.items():
+        logger.info(f"{k}: {v}")
 
 
 def get_scraper(

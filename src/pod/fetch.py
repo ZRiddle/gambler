@@ -240,7 +240,7 @@ def score_match(match: Event, alert: PodAlert, team1_name: str, team2_name: str)
     score = 0
     # If it starts at the same time then +2
     # within 2h
-    if abs(match.start_date.replace(tzinfo=dt.timezone.utc).timestamp() - alert.game_start_timestamp/1000) <= 180*60:
+    if abs(match.start_date.replace(tzinfo=dt.timezone.utc).timestamp() - alert.game_start_timestamp/1000) <= 75*60:
         score += 2.1
     # Score based on home team
     if home.lower() == team1_name.lower() or home.lower() == team2_name.lower():

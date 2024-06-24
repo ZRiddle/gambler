@@ -174,6 +174,13 @@ def _parse_money_lines(
 
     compute no-vig lines by converting to probs, then dividing by sum, then converting back
     """
+    market_name = const.Market.MONEYLINE
+    if "(Corners)" in meta_data.home_team:
+        market_name = const.Market.CORNERS_MONEYLINE
+    elif "(Shots On Goal)" in meta_data.home_team:
+        market_name = const.Market.MONEYLINE_SHOTS_ON_GOAL
+    elif "(Bookings)" in meta_data.home_team:
+        market_name = const.Market.BOOKINGS_MONEYLINE
     output = []
     if not money_lines:
         return output
@@ -194,7 +201,7 @@ def _parse_money_lines(
             league=meta_data.league_name,
             event_name=meta_data.event_name,
             period=period,
-            market=const.Market.MONEYLINE,
+            market=market_name,
             outcome=outcome,
             points="0",
             no_vig_price=no_vig,
