@@ -38,8 +38,9 @@ def place_bet(
         logger.info("BetWhale bet is not active. Skipping.")
         return
     # First check if bet exists
-    if not force and Bet.get_by_line_id(session, line, include_outcome_id=True):
-        logger.info(f"Bet already exists for line {line.id}")
+    existing_bet = Bet.get_by_line_id(session, line, include_outcome_id=True)
+    if not force and existing_bet:
+        logger.info(f"Bet already exists for line {line.id} - {existing_bet}")
         return
     # if Bet.get_time_since_last_bet(session, line) < 60:
     #     logger.info(f"Bet was placed too recently. Skipping.")
@@ -55,7 +56,8 @@ def place_bet(
         logger.info(f"Odds too low: {line.last_odds} < {MIN_ODDS}. Skipping.")
         return
     scraper = bw.get_scraper(auth=True)
-    max_amount = get_max_bet_amount(line, scraper)
+    max_amount, line_max_bet = get_max_bet_amount(line, scraper)
+    line.max_bet = line_max_bet
     # logger.info(f"Max bet amount: ${max_amount}")
     if amount > max_amount:
         logger.info(f"Bet amount (${amount}) too high. Betting max allowed: ${max_amount}")
@@ -135,13 +137,13 @@ def build_bet_payload(line: Line, amount: float) -> dict:
     }
 
 
-def get_max_bet_amount(line: Line, scraper=None) -> float:
+def get_max_bet_amount(line: Line, scraper=None) -> tuple[float, float]:
     """Get max bet amount."""
     if scraper is None:
         scraper = bw.get_scraper(auth=True)
     current_balance = bw.get_balance(scraper=scraper)
     if current_balance < MIN_BET_AMOUNT/conf.BetWhale.FRAC_MAX:
-        return 0.0
+        return 0.0, 0.0
     resp = scraper.post(
         bw.MAX_BET_URL,
         json=build_bet_payload(line, 0),
@@ -149,8 +151,11 @@ def get_max_bet_amount(line: Line, scraper=None) -> float:
     )
     if resp.status_code != 200:
         logger.error(f"Failed to get max bet amount: {resp.status_code} - {resp.text}")
-        return 0
-    return min(round(min(float(resp.json()), current_balance * conf.BetWhale.FRAC_MAX), 2), conf.BetWhale.MAX_BET)
+        return 0, 0.0
+    return (
+        min(round(min(float(resp.json()), current_balance * conf.BetWhale.FRAC_MAX), 2), conf.BetWhale.MAX_BET),
+        float(resp.json()),
+    )
 
 
 def _parse_bet_id_from_response(response: requests.Response) -> tuple[Optional[str], Optional[str]]:

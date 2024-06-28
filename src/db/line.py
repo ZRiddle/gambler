@@ -1,5 +1,5 @@
 import datetime as dt
-from sqlalchemy import Boolean, DateTime, Column, Integer, String, ForeignKey
+from sqlalchemy import Boolean, DateTime, Column, Float, Integer, String, ForeignKey
 from sqlalchemy.orm import relationship, backref
 
 from src.db import Base, BaseMixin
@@ -31,6 +31,7 @@ class Line(Base, BaseMixin):
     game_id = Column(String, nullable=True)
     outcome_id = Column(String, nullable=True)
     price_id = Column(String, nullable=True)
+    max_bet = Column(Float, nullable=True)
     created_at = Column(DateTime, default=dt.datetime.utcnow)
 
     @property

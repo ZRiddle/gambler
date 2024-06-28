@@ -20,7 +20,7 @@ from src.utils.proxy import get_smart_proxy_dict
 _RETRY_ON_ODDS_UPDATE = True
 _LAST_BET_TIME: float = 0.0
 MAX_PERC = 1.0
-MIN_AMOUNT_TO_BET = 5.0
+MIN_AMOUNT_TO_BET = 10.0
 
 
 def place_bet(
@@ -64,7 +64,8 @@ def place_bet(
     if amount < 0.50:
         logger.info(f"Bet amount too low: {amount}")
         amount = 0.50
-    max_amount = get_max_bet_amount(line, scraper)
+    max_amount, line_max_bet = get_max_bet_amount(line, scraper)
+    line.max_bet = line_max_bet
     # logger.info(f"Max bet amount: ${max_amount}")
     if amount > max_amount:
         logger.info(f"Bet amount (${amount}) too high. Betting max: ${max_amount}")
@@ -157,18 +158,18 @@ def place_bet(
     return new_bet
 
 
-def get_max_bet_amount(line: Line, scraper = None) -> float:
+def get_max_bet_amount(line: Line, scraper = None) -> tuple[float, float]:
     """Get max bet amount."""
     if time.time() - _LAST_BET_TIME < conf.Bovada.BET_TIMEOUT:
         logger.info(
             f"Another bet was placed too recently {time.time() - _LAST_BET_TIME:.1f}s/{conf.Bovada.BET_TIMEOUT}s"
         )
-        return 0
+        return 0.0, 0.0
     if not scraper:
         scraper = bv.get_scraper(auth=True)
     current_balance = bv.get_balance(scraper=scraper)
     if current_balance < 0.50:
-        return 0
+        return 0.0, 0.0
     resp = scraper.post(
         bv.MAX_BET_URL,
         json=build_payload(line, 1),
@@ -176,13 +177,13 @@ def get_max_bet_amount(line: Line, scraper = None) -> float:
     )
     if resp.status_code != 200:
         logger.error(f"Failed to get max bet amount: {resp.status_code} - {resp.text}")
-        return min(min(current_balance*MAX_PERC, 0), conf.Bovada.MAX_BET)
+        return 0.0, 0.0
     try:
         max_bet = float(resp.json().get("maxStake"))
-        return min(min(max_bet, current_balance*MAX_PERC), conf.Bovada.MAX_BET)
+        return min(min(max_bet, current_balance*MAX_PERC), conf.Bovada.MAX_BET), max_bet
     except Exception as e:
         logger.error(f"Failed to parse max bet amount: {e}. Response: {resp.json()}")
-        return min(min(current_balance*MAX_PERC, 0), conf.Bovada.MAX_BET)
+        return 0.0, 0.0
 
 
 def get_new_price_id(outcome_id: str) -> Optional[str]:

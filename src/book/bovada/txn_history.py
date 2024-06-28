@@ -81,7 +81,7 @@ def _update_bet_from_txn(bet: Bet, txn: dict) -> Bet:
 
 def update_bets_from_txns(n_pages: int = 3, update_all: bool = False):
     """Validate lines."""
-    if not conf.Bovada.IS_ACTIVE:
+    if not conf.Bovada.IS_ACTIVE or not conf.Bovada.IS_BETTING_ACTIVE:
         return
     date_filter = (dt.datetime.utcnow() - dt.timedelta(days=30)).strftime("%Y-%m-%dT%H:%M:%S.000Z")
     with get_session() as session:
@@ -96,10 +96,9 @@ def update_bets_from_txns(n_pages: int = 3, update_all: bool = False):
                 txns = {}
             update_count = 0
             time.sleep(0.3)
-            resp = requests.get(
+            scraper = bv.get_scraper(auth=True)
+            resp = scraper.get(
                 bv.TRANSACTION_HISTORY_URL.format(token=bv.get_auth_token(), date_filter=date_filter, scroll=scroll_next),
-                headers=bv.get_headers_with_auth(),
-                cookies=bv.get_cookies_with_auth(),
                 proxies=get_smart_proxy_dict(conf.Bovada.USE_BET_PROXY),
             )
             closed_txns, open_txns = _parse_txn_response(resp.json())
@@ -282,7 +281,11 @@ def validate(n_pages: int = 50, verbose: bool = True):
                 headers=bv.get_headers_with_auth(),
                 cookies=bv.get_cookies_with_auth(),
                 proxies=get_smart_proxy_dict(conf.Bovada.USE_BET_PROXY),
+                verify=False,
             )
+            if resp.status_code != 200:
+                logger.error(f"Failed to get txns: {resp.status_code} - {resp.text}")
+                return
             closed_txns, open_txns = _parse_txn_response(resp.json())
             txns.update(closed_txns)
             if verbose:

@@ -34,7 +34,7 @@ class Bet(Base, BaseMixin):
     created_at = Column(DateTime, default=dt.datetime.utcnow)
 
     @classmethod
-    def get_by_line_id(cls, session, line: Line, include_outcome_id: bool = False):
+    def get_by_line_id(cls, session, line: Line, include_outcome_id: bool = True):
         """Get bet by line id."""
         if include_outcome_id:
             return (
@@ -55,14 +55,14 @@ class Bet(Base, BaseMixin):
                     cls.book_id == line.book_id,
                     # Filter for things created recently
                     cls.created_at > dt.datetime.utcnow() - dt.timedelta(days=4),
-                ).first()
+                ).order_by(Line.id.desc()).first()
             )
         return (
             session.query(cls)
             .filter(
                 cls.line_id == line.id,
                 cls.status != "FAIL",
-            ).first()
+            ).order_by(Line.id.desc()).first()
         )
 
     @classmethod

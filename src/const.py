@@ -35,11 +35,13 @@ class Market:
     RED_CARD = "Red Card"
     OVERTIME = "Overtime"
     SHOOTOUT = "Shootout"
+    MONEYLINE_SHOTS_ON_GOAL = "MoneyLine Shots on Goal"
     TOTAL_SHOTS_ON_GOAL = "Total Shots on Goal"
     SPREAD_SHOTS_ON_GOAL = "Spread Shots on Goal"
 
     BOOKINGS_TOTAL = "Total Bookings"
     BOOKINGS_SPREAD = "Bookings Spread"
+    BOOKINGS_MONEYLINE = "Bookings MoneyLine"
     TOTAL_ATTEMPTS = "Total Attempts"
     TOTAL_ATTEMPTS_ON_TARGET = "Total Attempts on Target"
     TOTAL_TACKLES = "Total Tackles"
