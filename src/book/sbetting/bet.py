@@ -50,7 +50,8 @@ def place_bet(
     if amount < 1 or amount_win < 1:
         amount = max(1.0, odds.compute_bet_amount(1.0, line.last_odds))
         logger.info(f"Bet amount too low: (${amount}, ${amount_win}) --> {amount}")
-    max_amount = get_max_bet_amount(line)
+    max_amount, line_max_bet = get_max_bet_amount(line)
+    line.max_bet = line_max_bet
     if amount > max_amount:
         logger.info(f"Bet amount too high. Reducing to max amount: ${amount} -> ${max_amount}")
         amount = max_amount
@@ -176,7 +177,7 @@ def is_free_play_available(line: Line, scraper=None) -> bool:
         return False
 
 
-def get_max_bet_amount(line: Line) -> float:
+def get_max_bet_amount(line: Line) -> tuple[float, float]:
     """Get max bet amount.
 
     Response looks like this:
@@ -195,7 +196,6 @@ def get_max_bet_amount(line: Line) -> float:
         "reverseRiskMax": null
     }
     """
-    default_max_bet = 100.0
     current_balance = bo.get_balance() * 0.8
     payload = build_payload(line, 0)
     scraper = bo.get_scraper(auth=True)
@@ -216,13 +216,13 @@ def get_max_bet_amount(line: Line) -> float:
         )
     if resp.status_code != 200:
         logger.error(f"Failed to get max bet amount: {resp.status_code} - {resp.text}")
-        return round(min(min(default_max_bet, current_balance), conf.SBetting.MAX_BET), 2)
+        return 0.0, 0.0
     try:
         max_bet = resp.json().get("straightRiskMax")[0].get("riskMax")
-        return round(min(min(max_bet, current_balance), conf.SBetting.MAX_BET), 2)
+        return round(min(min(max_bet, current_balance), conf.SBetting.MAX_BET), 2), max_bet
     except Exception as e:
         logger.error(f"Failed to parse max bet amount: {e}. Response: {resp.json()}")
-        return 0
+        return 0.0, 0.0
 
 
 def _parse_bet_id_from_response(response: requests.Response) -> str:

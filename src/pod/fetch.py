@@ -63,7 +63,7 @@ def rerun_high_limit_alerts(min_bet_limit=_MIN_BET_LIMIT_FOR_RERUN):
         new_alerts = PodAlert.get_alerts_by_bet_limit(session, min_bet_limit)
         if len(new_alerts) == 0:
             return False
-        new_alerts = new_alerts[:10]
+        new_alerts = new_alerts[:11]
         pod.logger.info(f"Re-running {len(new_alerts)} alerts")
         _parse_alerts(new_alerts, session, place_bets=True)
     return True
@@ -78,8 +78,12 @@ def _async_place_bets(session: Session, lines: List[Union[Line, tuple[Line, PodA
         line_alert = alert
         if isinstance(line, tuple):
             line, line_alert = line
-        if Bet.get_by_line_id(session, line, include_outcome_id=True):
-            BOOK_ID_LOGGER_MAP[line.book_id].info(f"Bet already exists for line {line.outcome_id}")
+        existing_bet = Bet.get_by_line_id(session, line, include_outcome_id=True)
+        if existing_bet:
+            BOOK_ID_LOGGER_MAP[line.book_id].info(
+                f"Bet already exists for line {line.outcome_id} "
+                f"- Bet ${existing_bet.bet_amount} @ {existing_bet.line.last_odds} vs {line.last_odds}"
+            )
             continue
         session.add(line_alert)
         session.add(line)
@@ -154,9 +158,11 @@ def _parse_alerts(new_alerts: Union[List[dict], List[PodAlert]], session: Sessio
                             line_alert = new_alert
                             if isinstance(line, tuple):
                                 line, line_alert = line
-                            if Bet.get_by_line_id(session, line, include_outcome_id=True):
+                            existing_bet = Bet.get_by_line_id(session, line, include_outcome_id=True)
+                            if existing_bet:
                                 BOOK_ID_LOGGER_MAP[line.book_id].info(
-                                    f"Bet already exists for line {line.outcome_id}"
+                                    f"Bet already exists for line {line.outcome_id} "
+                                    f"- Bet ${existing_bet.bet_amount} @ {existing_bet.line.last_odds} vs {line.last_odds}"
                                 )
                                 continue
                             session.add(line_alert)

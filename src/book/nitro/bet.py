@@ -44,7 +44,8 @@ def place_bet(
         amount = MIN_BET_AMOUNT
 
     scraper = nb.get_scraper(auth=True)
-    max_amount = get_max_bet_amount(line, scraper)
+    max_amount, line_max_bet = get_max_bet_amount(line, scraper)
+    line.max_bet = line_max_bet
     if amount > max_amount:
         logger.info(f"Bet amount (${amount}) too high. Betting max: ${max_amount}")
         amount = max_amount
@@ -123,18 +124,18 @@ def build_bet_payload(line: Line, amount: float) -> dict:
     }
 
 
-def get_max_bet_amount(line: Line, scraper=None) -> float:
+def get_max_bet_amount(line: Line, scraper=None) -> tuple[float, float]:
     """Get max bet amount.
 
     Not clear how to get this.
     For now, just return 10% of balance.
     """
     if nb.get_balance(scraper=scraper) < MIN_BET_AMOUNT*2:
-        return 0.0
+        return 0.0, 0.0
     if scraper is None:
         scraper = nb.get_scraper(auth=True)
     current_balance = nb.get_balance(scraper=scraper)
-    return round(min(current_balance * 0.5, conf.Nitro.MAX_BET), 2)
+    return round(min(current_balance * 0.5, conf.Nitro.MAX_BET), 2), conf.Nitro.MAX_BET
 
 
 def _parse_bet_id_from_response(response: requests.Response) -> tuple[Optional[str], Optional[str]]:

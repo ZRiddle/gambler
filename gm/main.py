@@ -11,6 +11,7 @@ from src.utils.config import Config
 
 from src import db, async_fcns, bet_amount, global_config as conf
 from src.book.bovada import txn_history
+from src.book.bovada import core as bv
 from src.book.betwhale import core as bw
 from src.book.betonline import core as bo
 from src.book.everygame import core as eg
@@ -206,6 +207,12 @@ def db_init():
     db.init_db()
 
 
+@db_cmd.command("update")
+def db_update():
+    """Initialize the database."""
+    db.update_db()
+
+
 @config_cmd.command("show")
 def show_config(prefix: str = typer.Option(..., "--prefix", "-p", help="Config key prefix to display")):
     """Show the current configuration."""
@@ -230,6 +237,12 @@ def bw_auth(auth_token: str):
 def eg_auth(auth_token: str):
     """Update EveryGame auth token easily"""
     eg.update_auth_token(auth_token)
+
+
+@app.command("bv", rich_help_panel="Utils and Configs")
+def bv_auth(auth_token: str):
+    """Update Bovada auth token easily"""
+    bv.update_auth(auth_token)
 
 
 @app.command("eval", rich_help_panel="ML")

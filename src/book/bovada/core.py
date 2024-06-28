@@ -89,7 +89,10 @@ _AUTH_TOKEN = {}
 def clear_auth_token(account_id: int = conf.Bovada.ACCOUNT_ID):
     """Clear Bovada auth token."""
     global _AUTH_TOKEN
-    del _AUTH_TOKEN[account_id]
+    try:
+        del _AUTH_TOKEN[account_id]
+    except:
+        pass
 
 
 def refresh_auth_if_bad(account_id: int = conf.Bovada.ACCOUNT_ID, force: bool = False):
@@ -242,7 +245,7 @@ def update_auth(auth_cookie_str: str):
     """Split cookie str for auth tokens and save."""
     clear_auth_token()
     auth_data = parse_cookies(auth_cookie_str)
-    with open(_AUTH_TOKEN_FILEPATH, "w") as f:
+    with open(f"{conf.Bovada.ACCOUNT_ID}" + _AUTH_TOKEN_FILEPATH, "w") as f:
         json.dump(auth_data, f, indent=4)
     logger.info("New auth data:")
     for k, v in auth_data.items():

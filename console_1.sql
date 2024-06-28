@@ -25,13 +25,6 @@ order by total_bet_amount desc, e.name, l.period, l.market, l.name, val
 ;
 
 
-select *
-from pod_alert
-where event_name like '%panama%'
-order by 1 desc
-
-
-
 -- Check on profit
 select
     s.name,
@@ -69,11 +62,11 @@ where b.status = 'SUCCESS'
   and p.bet_limit >= 1500
   and b.is_winner is not null
 --   and e.league not in ('NHL', 'NBA', 'NFL')
-  and e.league in ('MLB')
+  and e.league in ('UEFA EURO')
   and b.alert_id > 0
---   and b.created_at > datetime('now', '-7 day')
+  and b.created_at > datetime('now', '-10 day')
 --   and e.sport_id = 1
-  and b.book_id in (1)
+--   and b.book_id in (1)
 group by
 --     book.name,
     s.name
@@ -127,14 +120,14 @@ where b.status = 'SUCCESS'
   --and b.odds < 450
 --   and cast(p.points as float) = cast(l.value as float)
   and b.alert_id > 0
-  and b.book_id in (1)
-  and b.account_id = 5
+--   and b.book_id in (1)
+--   and b.account_id = 5
 --   and b.bet_amount <= 1.5
 --   and l.last_odds*1.0/p.no_vig_price - 1 < 0.10
 --   and p.bet_limit >= 1500
 --   and s.name in ('Basketball')
 --   and p.market in ('MoneyLine', 'Spread')
-  and b.created_at > datetime('now', '-14 day')
+--   and b.created_at > datetime('now', '-14 day')
 group by
     book_name,
 --     l.period,
@@ -174,20 +167,20 @@ where b.status = 'SUCCESS'
   and p.market is not null
 --   and b.odds < 450
 --   and cast(p.points as float) = cast(l.value as float)
---   and b.alert_id > 0
+  and b.alert_id > 0
 --   and p.bet_limit > 0
 --   and b.book_id in (3, 7)
 --   and b.bet_amount >= 700
 --   and b.book_id = 1
 --   and l.last_odds*1.0/p.no_vig_price - 1 < 0.10
-  and b.created_at > '2024-04-05'
+--   and b.created_at > '2024-04-05'
   --and s.name in ('Soccer', 'Basketball')
 group by
     s.name,
     e.league
 --     ,p.market
 having
-    count(1) > 5
+    count(1) > 10
 order by
     sum(b.win_amount - b.bet_amount) desc;
 -----------------------------------------
@@ -639,3 +632,42 @@ where league like '%gaiba%'
 order by 1 desc
 ;
 
+
+
+select
+    e.name,
+    l.market,
+    l.period,
+    l.value,
+    l.outcome_id,
+
+    max(last_odds) - min(last_odds) delta,
+    min(last_odds) min_last_odds,
+    max(last_odds) max_last_odds,
+    max(b.id) bet_id,
+    max(b.status) status,
+    count(1) num_lines
+from line l
+    left join bet b on l.id = b.line_id
+    left join event e on l.event_id = e.id
+where l.book_id in (3)
+    and b.created_at > datetime('now', '-5 day')
+group by
+    e.name,
+    l.market,
+    l.period,
+    l.value,
+    l.outcome_id
+having min_last_odds <> max_last_odds
+order by delta desc
+;
+
+
+select b.status, *
+from line l
+    left join bet b on l.id = b.line_id
+    left join event e on l.event_id = e.id
+where e.name = 'Eif vs Hjk'
+    and outcome_id = 152552
+    and l.book_id in (3)
+order by l.created_at

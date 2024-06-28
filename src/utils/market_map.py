@@ -362,7 +362,7 @@ MARKET_MAP: Dict[str, str] = {
     "4th quarter odd even points": Market.EVEN_ODD_TOTAL,
     "odd/even points(inc. ot)": Market.EVEN_ODD_TOTAL,
     # Other
-    "own goal": "own goal",
+    "own goal": "Own Goal",
     "1st half - total corners": Market.CORNERS_TOTAL,
     "1st half - double chance": Market.DOUBLE_CHANCE,
     "2nd half - double chance": Market.DOUBLE_CHANCE,
@@ -378,6 +378,7 @@ MARKET_MAP: Dict[str, str] = {
     "total attempts on-target": Market.TOTAL_ATTEMPTS_ON_TARGET,
 
     # Possible Arb markets
+    "3 way handicap": "",  # TODO - sbetting/betonline - can do same thing as everygame
     "total powerplay goals": "",
     "5 inning line": "",
     "which team wins race to 3 runs?": "",
@@ -412,6 +413,7 @@ MARKET_MAP: Dict[str, str] = {
     "result at the 15 minute mark": "",  # TODO
     "will a goal be scored in both halves?": "",  # TODO
     "most aces": "",  # TODO
+    "to win the toss": "",
     "aces handicap": "",  # TODO
     "who will serve the 1st ace?": "",  # TODO
     "total aces": "",  # TODO
@@ -438,9 +440,13 @@ MARKET_MAP: Dict[str, str] = {
 
     # bad markets to ignore
     "player passes": "",
+    "correct score extra": "",
     "player shots": "",
     "player to scores both halves": "",
     "player shots on target": "",
+    "to score in first 10 mins": "",
+    "most attempts": "",
+    "most attempts on-target": "",
     "nba - sgp - orl @ cle": "",
     "inning correct score": "",
     "both teams to score x runs": "",
@@ -523,6 +529,10 @@ MARKET_MAP: Dict[str, str] = {
     "specials - bottom": "",
     "player stolen bases": "",
     "pitcher strikeouts": "",
+    "defenders or chasers to win": "",
+    "highest first 6 overs": "",
+    "squares game (top team batsman runs)": "",
+    "commissioner's cup mvp": "",
     "player sent off": "",
     "first quarter winner / match winner parlay": "",
     "caitlin clark specials": "",

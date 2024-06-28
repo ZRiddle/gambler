@@ -94,27 +94,25 @@ def save_profit_history(data: dict):
         json.dump(data, f, indent=4)
 
 
-def dollar_str(value: float, n: int = 4) -> str:
+def dollar_str(value: float, n: int = 4, has_negatives: bool = True) -> str:
     """Format a number as a dollar amount."""
+    leading = ""
+    if has_negatives:
+        leading = "-" if value < 0 else " "
+    value = abs(value)
     if not isinstance(value, (int, float)):
         return str(value)
-    if abs(value) > 9500:
-        if abs(value) > 950000:
-            base = '${:' + str(n-1) + '.2f}'
+    if value > 9500:
+        if value > 950000:
+            base = leading + '${:' + str(n-1) + '.2f}'
             return base.format(value/1000000) + "M"
-        if abs(value) < 200000:
+        if value < 200000:
             base = '${:' + str(n-1) + '.1f}'
-            if value >= 0:
-                return " " + base.format(value/1000) + "k"
-            else:
-                return "-" + base.format(abs(value)/1000) + "k"
+            return leading + base.format(value/1000) + "k"
         base = '${:' + str(n-1) + '.0f}'
-        return " " + base.format(value/1000) + "k"
+        return leading + base.format(value/1000) + "k"
     base = '${:' + str(n) + ',.0f}'
-    if value >= 0:
-        return " " + base.format(value)
-    else:
-        return "-" + base.format(abs(value))
+    return leading + base.format(value)
 
 
 def add_color(value_str: str, value: float) -> str:
@@ -175,8 +173,8 @@ def print_bet_stats():
             title_justify="center",
         )
         open_table.add_column("Bets", style="dim", width=4)
-        open_table.add_column("Risked", style="cyan", width=7)
-        open_table.add_column("RollOvr", style="dim", width=7)
+        open_table.add_column("Risked", style="cyan", width=6)
+        open_table.add_column("RollOv", style="dim", width=6)
 
         money_table = Table(
             title=":money_bag: $$$ :money_bag:",
@@ -186,9 +184,9 @@ def print_bet_stats():
             box=box.DOUBLE_EDGE,
             title_justify="center",
         )
-        money_table.add_column("NetDep", style="dim", width=7)
-        money_table.add_column("Balance", style="cyan", width=7)
-        money_table.add_column("Free", style="dim", width=7)
+        money_table.add_column("NetWithd", style="dim", width=7)
+        money_table.add_column("Balance", style="cyan", width=6)
+        money_table.add_column("Free", style="dim", width=6)
         money_table.add_column("Profit", style="bold green", width=8)
 
         net_deposit = (
@@ -287,19 +285,19 @@ def print_bet_stats():
                 overall_table.add_row(
                     f"{book_acc_name:<12}",
                     f"{n_bets:6,.0f}",
-                    dollar_str(risked, 5),
+                    dollar_str(risked, 5, has_negatives=False),
                     dollar_str(won - risked, 5),
-                    f"{(won - risked) / (risked+1):.1%}",
+                    f"{(won - risked) / (risked+1):5.1%}",
                 )
                 open_table.add_row(
                     f"{n_open_bets:3,.0f}",
-                    dollar_str(open_risked, 5),
-                    dollar_str(rollover_amount, 5),
+                    dollar_str(open_risked, 5, has_negatives=False),
+                    dollar_str(rollover_amount, 5, has_negatives=False),
                 )
                 money_table.add_row(
-                    dollar_str(deposits - withdraws),
-                    dollar_str(free_balance + open_risked, 5),
-                    dollar_str(free_balance, 5),
+                    dollar_str(withdraws - deposits),
+                    dollar_str(free_balance + open_risked, 5, has_negatives=False),
+                    dollar_str(free_balance, 5, has_negatives=False),
                     f"[bold]{dollar_str(profit - deposits + withdraws, 6)}[/bold]",
                 )
         n_bets = len(bets)
@@ -313,19 +311,19 @@ def print_bet_stats():
         overall_table.add_row(
             "Overall",
             f"{n_bets:6,.0f}",
-            dollar_str(risked, 5),
+            dollar_str(risked, 5, has_negatives=False),
             dollar_str(won - risked, 5),
-            f"{(won - risked) / (risked+1):.1%}",
+            f"{(won - risked) / (risked+1):5.1%}",
         )
         open_table.add_row(
             f"{n_open_bets:3,.0f}",
-            dollar_str(open_risked, 5),
-            dollar_str(total_rollover, 5),
+            dollar_str(open_risked, 5, has_negatives=False),
+            dollar_str(total_rollover, 5, has_negatives=False),
         )
         money_table.add_row(
-            dollar_str(net_deposit - net_withdraw),
-            dollar_str(total_balance, 5),
-            dollar_str(total_free, 5),
+            dollar_str(net_withdraw - net_deposit),
+            dollar_str(total_balance, 5, has_negatives=False),
+            dollar_str(total_free, 5, has_negatives=False),
             dollar_str(total_balance - net_deposit + net_withdraw, 6),
             style="bold",
             end_section=True,

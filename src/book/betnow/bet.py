@@ -42,7 +42,8 @@ def place_bet(
     # Add line to session
     session.add(line)
     session.commit()
-    max_bet_amount = get_max_bet_amount(line)
+    max_bet_amount, line_max_bet = get_max_bet_amount(line)
+    line.max_bet = line_max_bet
     # logger.info(f"Max bet amount: ${max_bet_amount}")
     if amount < 1:
         logger.info(f"Bet amount too low: ${amount} - setting to min: $1.00")
@@ -105,7 +106,7 @@ def place_bet(
     return new_bet
 
 
-def get_max_bet_amount(line: Line) -> float:
+def get_max_bet_amount(line: Line) -> tuple[float, float]:
     """Get max bet amount.
 
     Response looks like:
@@ -132,14 +133,14 @@ def get_max_bet_amount(line: Line) -> float:
     )
     if resp.status_code != 200:
         logger.error(f"Failed to get max bet amount: {resp.status_code} - {resp.text}")
-        return min(100.0, current_balance)
+        return 0.0, 0.0
     try:
         data = resp.json()
         max_bet = float(data.get("Stake") or data["MaxStake"])
-        return min(min(current_balance*0.4, max_bet), conf.GLOBAL_MAX_BET)
+        return min(min(current_balance*0.4, max_bet), conf.GLOBAL_MAX_BET), max_bet
     except Exception as e:
         logger.error(f"Failed to parse max bet amount: {resp.text} - {e}")
-    return min(100.0, current_balance)
+    return 0.0, 0.0
 
 
 def clear_bet_slip(s: requests.Session) -> bool:

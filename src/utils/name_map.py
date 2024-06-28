@@ -496,6 +496,7 @@ LEAGUE_NAME_MAP = {
     "Austria OFB Cup": "Austria Cup",
 
     "Bahrain Second Division": "Bahrain 2nd Division",
+    "Bad Homburg SF": "Bad Homburg",
     "Belarus Vysshaya Liga": "Belarus Premier League",
     "Belgium Reserve Pro League U21": "Belgium Reserve Pro League",
     "Belgium 1st Division B": "Belgium Pro League",
@@ -575,6 +576,7 @@ LEAGUE_NAME_MAP = {
     "FIBA Basketball Africa League": "Africa League",
     "FIBA Champions League": "Champions League",
     "Finland SM Liiga": "Finland Liiga",
+    "Finland Suomen Cup": "Finland Cup",
     "Finland Ykkosliiga": "Finland Ykkonen",
     "France Championship U21": "France LNB",
     "France Championnat Pro A": "France LNB",
@@ -606,6 +608,7 @@ LEAGUE_NAME_MAP = {
     "Hungary NB II": "Hungary NB 2",
     "Hungary NB III": "Hungary NB 3",
 
+    "Ibague Colombia Men": "Ibague",
     "Iceland Urvalsdeild": "Iceland Premier League",
     "IIHF World Championship 2024": "World Championships",
     "International Africa World Cup": "FIFA World Cup",
@@ -613,6 +616,7 @@ LEAGUE_NAME_MAP = {
     "International CEV Golden European League": "European Golden League",
     "International CEV Silver European League": "European Silver League",
     "International Club Champions League Women": "Champions League Women",
+    "International European Championship For Small Countries": "European Championship Small Countries",
     "International European Champions League": "Champions League",
     "International Friendly International Women": "World International Friendlies Women",
     "International Friendlies National Teams U19": "International Friendlies",

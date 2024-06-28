@@ -138,6 +138,7 @@ def clean_name(name: str, sport: leagues.Sport) -> str:
         name = name.split("(")[0].strip()
     name = (
         name
+        .replace("Alexander Slater", "Alexander Stater")
         .replace(" 1st Quarter", "")
         .replace(" Game 1", "")
         .replace(" Game 2", "")
@@ -554,6 +555,7 @@ def clean_league_name(league: str) -> str:
         .replace("- Women", "")
         .replace(" Singles", "")
         .replace(" Doubles", "")
+        .replace(" SF", "")  # Tennis ending
         .replace(",", "")
         .replace(" - ", " ")
 
