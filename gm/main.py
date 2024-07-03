@@ -8,6 +8,7 @@ from rich import print
 
 from src.utils.gm_logging import setup_logging
 from src.utils.config import Config
+from src.bet import browsers
 
 from src import db, async_fcns, bet_amount, global_config as conf
 from src.book.bovada import txn_history
@@ -251,3 +252,8 @@ def ml_eval(n_days: int = typer.Option(7, "--n-days", "-n", help="Days to eval m
     from src.ml.eval import evaluate_model
     evaluate_model(n_days)
 
+
+@app.command("browse", rich_help_panel="Utils and Configs")
+def browse():
+    """Open the browser with the proxy."""
+    browsers.get_browser(headless=False, proxy=True)

@@ -216,9 +216,9 @@ def get_scraper(
     """Get a cloudscraper."""
     scraper = cloudscraper.create_scraper(
         browser={
-            'browser': 'firefox',
-            'platform': 'windows',
-            "mobile": False,
+            'browser': 'chrome',
+            'platform': 'ios',
+            # "mobile": False,
         },
         **kwargs
     )

@@ -555,6 +555,7 @@ LEAGUE_NAME_MAP = {
     "Denmark 1st Division": "Denmark Division 1",
     "Denmark Denmark Series": "Denmark Series",
     "Denmark Superligaen": "Denmark Superliga",
+    "Dominican Republic Liga Nacional": "Dominican Republic LNB",
     "Dutch Women Eredivisie": "Dutch Eredivisie Women",
     "Dutch Eerste Divisie": "Dutch Eredivisie",
 
@@ -609,6 +610,7 @@ LEAGUE_NAME_MAP = {
     "Hungary NB III": "Hungary NB 3",
 
     "Ibague Colombia Men": "Ibague",
+    "Iceland Pepsideild": "Iceland Premier League",
     "Iceland Urvalsdeild": "Iceland Premier League",
     "IIHF World Championship 2024": "World Championships",
     "International Africa World Cup": "FIFA World Cup",
@@ -627,6 +629,7 @@ LEAGUE_NAME_MAP = {
     "International U23 AFC Asian Cup": "AFC U23 Cup",
     "International UEFA Euro 2024": "UEFA EURO",
     "International Womens Euro": "International Friendlies",
+    "International Women International Friendly": "International Friendlies",
 
     "Ireland 1st Division": "Ireland Division 1",
     "Iranian Pro League": "Iran Pro League",
@@ -681,6 +684,7 @@ LEAGUE_NAME_MAP = {
     "MiLB": "USA MiLB AAA",
     "Montenegro 1 CFL": "Montenegro 1st League",
     "Montenegro Prva Liga": "Montenegro 1st League",
+    "Morocco Throne Cup": "Morocco Cup",
 
     "NBA Playoffs": "NBA",
     "NHL Playoffs": "NHL",
@@ -694,6 +698,7 @@ LEAGUE_NAME_MAP = {
     "Nottingham 2": "Nottingham",
     "Nottingham Great Britain": "Nottingham",
 
+    "Olympics Basketball Men": "Olympic",
     "Olympic Safi": "Olympique Safi",
 
     "Panama Primera Division": "Panama LPF",

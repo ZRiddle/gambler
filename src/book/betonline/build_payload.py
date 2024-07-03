@@ -36,6 +36,7 @@ Goes the distance
 }
 """
 
+
 def build_payload(line: Line, amount: float, use_free_play: bool = False) -> dict:
     """Build payload to place a bet."""
     pitcher_option = -1

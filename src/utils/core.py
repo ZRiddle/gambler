@@ -706,6 +706,7 @@ def clean_league_name(league: str) -> str:
         "UFC",
         "Unified MMA",
         "USL League 1",
+        "Wimbledon",
     ]
     for subname in league_subnames:
         if subname in league_fixed:

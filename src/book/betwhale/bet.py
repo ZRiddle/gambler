@@ -41,7 +41,9 @@ def place_bet(
     existing_bet = Bet.get_by_line_id(session, line, include_outcome_id=True)
     if not force and existing_bet:
         logger.info(f"Bet already exists for line {line.id} - {existing_bet}")
-        return
+        if existing_bet.event.league != "MLB":
+            return
+        logger.info(f"But it's baseball, so we're going to ignore it.")
     # if Bet.get_time_since_last_bet(session, line) < 60:
     #     logger.info(f"Bet was placed too recently. Skipping.")
     #     return
@@ -57,7 +59,10 @@ def place_bet(
         return
     scraper = bw.get_scraper(auth=True)
     max_amount, line_max_bet = get_max_bet_amount(line, scraper)
-    line.max_bet = line_max_bet
+    try:
+        line.max_bet = line_max_bet
+    except Exception as e:
+        logger.error(f"Failed to update line max bet: {e}")
     # logger.info(f"Max bet amount: ${max_amount}")
     if amount > max_amount:
         logger.info(f"Bet amount (${amount}) too high. Betting max allowed: ${max_amount}")
