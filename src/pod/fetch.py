@@ -17,13 +17,34 @@ import src.book.betwhale.scrape
 import src.book.bovada.scrape
 import src.book.everygame.scrape
 import src.book.sbetting.scrape
-from src.utils import proxy
+from src.utils import proxy, odds
 
 _MIN_BET_LIMIT_FOR_RERUN = 1250
 
 # Cache event names to avoid duplicate bets from async bet placement
 EVENT_NAME_CACHE = {}
 EVENT_NAME_CACHE_TIME = 5
+
+
+def does_bet_exist(session: Session, line: Line, alert: PodAlert) -> bool:
+    existing_bet = Bet.get_by_line_id(session, line, include_outcome_id=True)
+    if existing_bet:
+        ev_profit_existing = odds.compute_ev_profit(existing_bet.line.last_odds, existing_bet.alert.no_vig_price)
+        ev_profit_new = odds.compute_ev_profit(line.last_odds, alert.no_vig_price)
+        BOOK_ID_LOGGER_MAP[line.book_id].info(
+            f"➡️➡️ Bet already exists for line {line.outcome_id} "
+            f"- Bet ${existing_bet.bet_amount:.2f} @ "
+            f"{existing_bet.line.last_odds}/{existing_bet.alert.no_vig_price} ({ev_profit_existing:.2%})"
+            f"vs {line.last_odds}/{alert.no_vig_price} ({ev_profit_new:.2%})"
+        )
+        # Special case for BetWhale Baseball
+        if line.book_id == 6 and existing_bet.event.league == "MLB" and ev_profit_new > ev_profit_existing:
+            BOOK_ID_LOGGER_MAP[line.book_id].info(
+                f"Overriding BetWhale Baseball bet. New EV Profit: {ev_profit_new:.2%} > {ev_profit_existing:.2%}"
+            )
+            return False
+        return True
+    return False
 
 
 def is_event_name_cached(event_name: str) -> bool:
@@ -78,12 +99,7 @@ def _async_place_bets(session: Session, lines: List[Union[Line, tuple[Line, PodA
         line_alert = alert
         if isinstance(line, tuple):
             line, line_alert = line
-        existing_bet = Bet.get_by_line_id(session, line, include_outcome_id=True)
-        if existing_bet:
-            BOOK_ID_LOGGER_MAP[line.book_id].info(
-                f"Bet already exists for line {line.outcome_id} "
-                f"- Bet ${existing_bet.bet_amount} @ {existing_bet.line.last_odds} vs {line.last_odds}"
-            )
+        if does_bet_exist(session, line, line_alert):
             continue
         session.add(line_alert)
         session.add(line)
@@ -158,12 +174,7 @@ def _parse_alerts(new_alerts: Union[List[dict], List[PodAlert]], session: Sessio
                             line_alert = new_alert
                             if isinstance(line, tuple):
                                 line, line_alert = line
-                            existing_bet = Bet.get_by_line_id(session, line, include_outcome_id=True)
-                            if existing_bet:
-                                BOOK_ID_LOGGER_MAP[line.book_id].info(
-                                    f"Bet already exists for line {line.outcome_id} "
-                                    f"- Bet ${existing_bet.bet_amount} @ {existing_bet.line.last_odds} vs {line.last_odds}"
-                                )
+                            if does_bet_exist(session, line, line_alert):
                                 continue
                             session.add(line_alert)
                             session.add(line)

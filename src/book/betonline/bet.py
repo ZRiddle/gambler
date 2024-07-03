@@ -52,7 +52,10 @@ def place_bet(
         amount = max(1.0, odds.compute_bet_amount(1.0, line.last_odds))
         logger.info(f"Bet amount too low: (${amount}, ${amount_win}) --> {amount}")
     max_amount, line_max_bet = get_max_bet_amount(line)
-    line.max_bet = line_max_bet
+    try:
+        line.max_bet = line_max_bet
+    except Exception as e:
+        logger.error(f"Failed to update line max bet: {e}")
 
     if amount > max_amount:
         logger.info(f"Bet amount too high. Reducing to max amount: ${amount} -> ${max_amount}")

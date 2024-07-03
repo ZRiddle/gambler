@@ -143,7 +143,7 @@ def get_bet_amount(line: Line, alert: PodAlert) -> float:
 
     if line.event.sport_id == 1 and (line.market == Market.SPREAD or "Corner" in line.market):
         # Soccer spreads are tricky
-        amount = amount * 0.3
+        amount = amount * 0.4
 
     # Add multiplier based on limit. Higher limits mean more certainty
     if alert is not None and alert.bet_limit is not None and alert.bet_limit > 0:
@@ -158,7 +158,7 @@ def get_bet_amount(line: Line, alert: PodAlert) -> float:
         if alert.bet_limit < sport_limit:
             return 1.0
 
-        if line.last_odds > 450:
+        if line.last_odds > 550:
             # risky business
             return 1.0
 
@@ -196,10 +196,12 @@ def get_bet_amount(line: Line, alert: PodAlert) -> float:
             amount *= 0.75
 
     # Add multiplier based on odds
-    if line.last_odds >= 400:
+    if line.last_odds >= 450:
         amount *= 0.1
-    elif line.last_odds >= 350:
+    elif line.last_odds >= 400:
         amount *= 0.2
+    elif line.last_odds >= 350:
+        amount *= 0.25
     elif line.last_odds >= 300:
         amount *= 0.3
     elif line.last_odds >= 250:

@@ -533,6 +533,7 @@ MARKET_MAP: Dict[str, str] = {
     "highest first 6 overs": "",
     "squares game (top team batsman runs)": "",
     "commissioner's cup mvp": "",
+    "to assist two or more goals ": "",
     "player sent off": "",
     "first quarter winner / match winner parlay": "",
     "caitlin clark specials": "",

@@ -9,7 +9,7 @@ def round_amount(amount: float) -> float:
     if amount < 60:
         # round to the nearest 10 that is less than the amount
         return amount - amount % 10
-    if amount < 200:
+    if amount < 400:
         # round to the nearest 25 that is less than the amount
         return amount - amount % 25
     if amount < 1000:

@@ -65,7 +65,10 @@ def place_bet(
         logger.info(f"Bet amount too low: {amount}")
         amount = 0.50
     max_amount, line_max_bet = get_max_bet_amount(line, scraper)
-    line.max_bet = line_max_bet
+    try:
+        line.max_bet = line_max_bet
+    except Exception as e:
+        logger.error(f"Failed to update line max bet: {e}")
     # logger.info(f"Max bet amount: ${max_amount}")
     if amount > max_amount:
         logger.info(f"Bet amount (${amount}) too high. Betting max: ${max_amount}")

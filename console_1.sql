@@ -20,7 +20,7 @@ where status = 'SUCCESS' and b.is_winner is null and bet_amount > 5
     and alert_id > 0
 group by
     e.name, l.market, l.name, l.value, l.period
-having amt > 100
+having amt > 99
 order by total_bet_amount desc, e.name, l.period, l.market, l.name, val
 ;
 
@@ -86,12 +86,12 @@ order by
 
 -- Check on profit
 select
-    CASE WHEN book.name = 'SBetting' THEN 'BetOnline' ELSE book.name END book_name,
+--     CASE WHEN book.name = 'SBetting' THEN 'BetOnline' ELSE book.name END book_name,
     s.name,
-    CASE
-        WHEN p.market in ('Total', 'Spread', 'MoneyLine') THEN p.market
-        WHEN p.market like '%Total -%' THEN 'Team Total'
-        ELSE p.market END market_grp,
+--     CASE
+--         WHEN p.market in ('Total', 'Spread', 'MoneyLine') THEN p.market
+--         WHEN p.market like '%Total -%' THEN 'Team Total'
+--         ELSE p.market END market_grp,
 --     l.period,
 --     e.league,
 --     CASE
@@ -117,22 +117,22 @@ from bet b
 where b.status = 'SUCCESS'
   and b.is_winner is not null
   --and p.market is not null
-  --and b.odds < 450
+  and b.odds > 450
 --   and cast(p.points as float) = cast(l.value as float)
   and b.alert_id > 0
---   and b.book_id in (1)
+--   and b.book_id in (4)
 --   and b.account_id = 5
 --   and b.bet_amount <= 1.5
 --   and l.last_odds*1.0/p.no_vig_price - 1 < 0.10
 --   and p.bet_limit >= 1500
 --   and s.name in ('Basketball')
 --   and p.market in ('MoneyLine', 'Spread')
---   and b.created_at > datetime('now', '-14 day')
+  and b.created_at > datetime('now', '-45 day')
 group by
-    book_name,
+--     book_name,
 --     l.period,
     s.name
-    ,market_grp
+--     ,market_grp
 --     ,e.league
 --     ,limit_group
 -- having
@@ -168,6 +168,7 @@ where b.status = 'SUCCESS'
 --   and b.odds < 450
 --   and cast(p.points as float) = cast(l.value as float)
   and b.alert_id > 0
+  and bet_amount > 5
 --   and p.bet_limit > 0
 --   and b.book_id in (3, 7)
 --   and b.bet_amount >= 700
@@ -181,6 +182,7 @@ group by
 --     ,p.market
 having
     count(1) > 10
+    and (sum(b.win_amount - b.bet_amount) > 2500 or sum(b.win_amount - b.bet_amount) < -2500)
 order by
     sum(b.win_amount - b.bet_amount) desc;
 -----------------------------------------
@@ -512,28 +514,6 @@ order by
 
 
 select *
-from event
-where event.name like '%san francisco%'
-order by 1 desc
-;
-
-
-select *
-from pod_alert
-where event_name like '%Akhdoud%'
-order by 1 desc
-;
--- 425644
-
-select *
-from event
--- where name like '%Veracruz%'
-where league like '%Mexico League%' or league like '%mexico lmb%'
-order by start_date desc
-;
-
-
-select *
 from bet b
     left join line l on b.line_id = l.id
     left join event e on b.event_id = e.id
@@ -546,26 +526,6 @@ select *
 from bet b left join pod_alert p on b.alert_id = p.id
 order by 1 desc
 ;
-
-
-select *
-from event
-where name like '%Minas%'
--- where league like '%nba%'
-order by 1 desc
-;
-
-
-
-/*
- TODO
-   BetOnline/SBetting
-    1. On failed bet with changing odds, check new odds
-   Bovada
-    1. Fix error messages - parse them better
-
- */
-
 
 
 -- Find most profitable games
@@ -625,13 +585,6 @@ order by
 ;
 
 
-select *
-from pod_alert
-where league like '%gaiba%'
--- where sport_id = 8
-order by 1 desc
-;
-
 
 
 select
@@ -663,11 +616,22 @@ order by delta desc
 ;
 
 
-select b.status, *
+
+-- look for bad bets
+select b.id, b.status, *
 from line l
     left join bet b on l.id = b.line_id
     left join event e on l.event_id = e.id
-where e.name = 'Eif vs Hjk'
-    and outcome_id = 152552
-    and l.book_id in (3)
-order by l.created_at
+where b.status = 'SUCCESS'
+    and is_winner is null
+order by created_at
+;
+
+
+
+select *
+from event where name like '%Fruhvirtov%'
+
+
+
+
