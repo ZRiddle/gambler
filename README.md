@@ -32,14 +32,15 @@ I use this to scrape lines from sportsbooks from a different location to avoid s
 
 1. Clone this repo locally
 2. Ensure you have Python 3.11+ installed
-3. Copy and update `.env.example` to `.env` file and update configuration values
-4. Install [poetry](https://python-poetry.org/docs/#installation)
-5. Run `poetry install` to install required dependencies. `poetry` will create a virtual environment automatically
-6. To find the binary for `gm` run `poetry run which gmbl` and add this to your $PATH variable. 
-7. To see your config for poetry, run `poetry config --list`
-8. Run `gm db init` to set up the DB
-9.  Follow the setup guides (below) for POD and any sportsbooks you are using.
-10. Run `gm scrape --async` to scrape events from the active sportsbooks
+3. Copy and update `config.toml.temp` to `config.toml` file and update configuration values
+4. Depending on the SportsBooks you want to use, you will set the `is_active` flag to `true`.  Similarly with the `is_betting_active` flag.
+5. Install [poetry](https://python-poetry.org/docs/#installation).  Follow the instructions and use `pipx` to install `poetry`.  A global install is fine.
+6. Run `poetry install` to install required dependencies. `poetry` will create a virtual environment automatically.  You can see your virtual environment by running `poetry env info` to get the path.  You can activate your virtual environment with `poetry shell` and deactivate with `exit`.
+7. To find the binary for `gm` run `poetry run which gm` and add this to your $PATH variable. 
+8. To see your config for poetry, run `poetry config --list`
+9. In your virtual envinroment, run `gm db init` to set up the DB.  Copy the `data/payments.template.json` and rename as `data/payments.json` if it throws an error.
+10.  Follow the setup guides (below) for POD and any sportsbooks you are using.
+11. Run `gm scrape --async` to scrape events from the active sportsbooks
 
 ## POD Setup
 
