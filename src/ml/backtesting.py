@@ -194,12 +194,15 @@ class MultiKellyPortfolioManager(PortfolioManager):
     Use an extension of the Kelly criterion to determine bet sizes. 
     """
 
-    def __init__(self, max_bankroll_fraction=1):
+    def __init__(self, max_bankroll_fraction=1, shrinkage=1):
         self.max_bankroll_fraction = max_bankroll_fraction
+        assert 0 < shrinkage <= 1, "Shrinkage must be between 0 and 1."
+        self.shrinkage_fraction = shrinkage
 
     def calculate_bets(self, upcoming_df: pd.DataFrame, portfolio: Portfolio):
         p_bankroll = multi_kelly_bet(upcoming_df, self.max_bankroll_fraction)
-        bet_amount = p_bankroll * portfolio.cash
+        p_bankroll_shrunk = p_bankroll * self.shrinkage_fraction
+        bet_amount = p_bankroll_shrunk * portfolio.cash
         bet_amount = np.minimum(bet_amount, upcoming_df["bet_limit"])
         return upcoming_df.assign(
             bet_amount=bet_amount,
