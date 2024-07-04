@@ -24,6 +24,8 @@ from typing import Callable
 # import seaborn as sns 
 from abc import ABC, abstractmethod
 from tqdm import tqdm
+import heapq
+import queue
 
 from src.ml.portfolio_management import multi_kelly_bet
 
@@ -34,6 +36,8 @@ WIN_OUTCOME = "win"
 LOSS_OUTCOME = "loss"
 PUSH_OUTCOME = "push" # don't like 1, 0, 0.5 because float comparison is bad
 
+BET_PAYOUT_PER_DOLLAR_COL = "actual_payout_per_dollar"
+
 # cols that uniquely identify a bet
 BET_KEY_COLS = ["event_id", "outcome_id", "market", "book_id", "period", "bet_dt"]
 
@@ -42,8 +46,9 @@ class Portfolio(object):
     Class for keeping track of the actual portfolio itself. All state information should
     be contained in the portfolio object - other objects simply reference that.
 
-    Basically just a wrapper around a pandas dataframe, with 
-    an extra attribute for cash holdings.
+    Data is stored as a dict for fast lookups. The Portfolio doesn't know when bets are 
+    due to be paid out - that's the job of the BookSimulator.
+
     Doesn't do any of the actual bet selection, nor does it track the
     full history of portfolio holdings, just keeps track of
     the current state of the portfolio.
@@ -52,9 +57,12 @@ class Portfolio(object):
     def __init__(self, initial_bankroll = 1):
         self.cash = initial_bankroll
         self.portfolio_value = initial_bankroll
-        self.data = pd.DataFrame([], columns=[
-            *BET_KEY_COLS, "bet_odds_decimal", "bet_amount", "payout_dt",
-        ])
+        # self.data = pd.DataFrame([], columns=[
+        #     *BET_KEY_COLS, "bet_odds_decimal", "bet_amount", "payout_dt",
+        # ])
+        
+        self.data = dict()
+
 
     def place_bet(self, event_id: int, outcome_id: int, market: str, book_id: int,
                   period: str, bet_odds_decimal: float, 
@@ -79,79 +87,58 @@ class Portfolio(object):
         """
         if bet_amount > self.cash:
             raise ValueError("Bet amount exceeds available cash.")
-        
-        new_bet = {
-            "event_id": event_id,
-            "outcome_id": outcome_id,
-            "market": market,
-            "book_id": book_id,
-            "period": period,
-            "bet_odds_decimal": bet_odds_decimal,
-            "payout_dt": payout_dt,
-            "bet_dt": bet_dt,
-            "bet_amount": bet_amount,
-        }
-        # add new bet to .data dataframe
-        # TODO @JC: this is very inefficient. Better implementation would be dict + heap
-        new_data = pd.DataFrame([new_bet])
-        self.data = pd.concat([self.data, new_data], ignore_index=True).reset_index(drop=True)
-        # Append new bet to the DataFrame using loc
-        # new_ind = 0
-        # if not self.data.empty:
-        #     new_ind = max(self.data.index) + 1
-        # self.data.loc[new_ind] = new_bet
+        # TODO maybe this should just be bet_id
+        self.data[(
+            event_id, outcome_id, market, book_id, period, bet_dt
+        )] = bet_amount
         self.cash -= bet_amount
-        assert self.data["bet_amount"].isnull().sum() == 0, "NaNs in bet_amount column"
 
-    def settle_bet(self, event_id: int, outcome_id: int, market: str, book_id: int, period: str, bet_dt: str, outcome: str):
+    def place_bets_batch(self, bets_df: pd.DataFrame):
+        """
+        Place multiple bets at once. This is faster than placing them one by one.
+        
+        Args:
+            bets_df: DataFrame with columns 'event_id', 'outcome_id', 'market', 'book_id',
+                'period', 'bet_odds_decimal', 'payout_dt', 'bet_dt', 'bet_amount'
+        """
+        self.data.update(
+            bets_df.set_index(BET_KEY_COLS)["bet_amount"].to_dict()
+        )
+        self.cash -= bets_df["bet_amount"].sum()
+
+    def settle_bet(self, event_id: int, outcome_id: int, market: str, book_id: int, period: str, bet_dt: str, actual_payout_per_dollar: float):
         """
         Removes a bet from the portfolio, and updates the portfolio value and cash holdings.
 
         Returns the payout for the bet (wager + profit, So 0 if loss).
         """
-        bet_key_dict = {
-            "event_id": event_id,
-            "outcome_id": outcome_id,
-            "market": market,
-            "book_id": book_id,
-            "period": period,
-            "bet_dt": bet_dt,
-        }
-        bet_index = self.data[
-            (self.data["event_id"] == event_id) &
-            (self.data["outcome_id"] == outcome_id) &
-            (self.data["market"] == market) &
-            (self.data["book_id"] == book_id) &
-            (self.data["period"] == period) &
-            (self.data["bet_dt"] == bet_dt)
-        ].index
-        if not bet_index.empty:
-            assert len(bet_index) == 1, f"Multiple bets found for the same event {bet_key_dict}"
-            bet_value = self.data.loc[bet_index, "bet_amount"].values[0]
-            payout = 0
-            if outcome == WIN_OUTCOME:
-                bet_odds_decimal = self.data.loc[bet_index, "bet_odds_decimal"].values[0]
-                payout = bet_value * bet_odds_decimal
-            elif outcome == LOSS_OUTCOME:
-                payout = 0
-            elif outcome == PUSH_OUTCOME:
-                payout = bet_value
-            self.cash += payout
-            self.portfolio_value += (payout - bet_value)
-            self.data = self.data.drop(bet_index)
-            return payout
-        else:
-            raise ValueError(f"Bet {bet_key_dict} not found in the portfolio.")
-        
-        
-    def get_completed_bets(self, curr_dt: pd.Timestamp) -> pd.DataFrame:
+        bet = self.data.pop((event_id, outcome_id, market, book_id, period, bet_dt))
+        if bet is None:
+            raise ValueError(f"Bet {event_id, outcome_id, market, book_id, period, bet_dt} not found in the portfolio.")
+
+        payout = bet * actual_payout_per_dollar
+        self.cash += payout
+        self.portfolio_value += (payout - bet)
+        return payout
+    
+    def settle_bets_batch(self, bets_df: pd.DataFrame):
         """
-        Returns DataFrame of bets that should have paid out by now.
+        Settle multiple bets at once. This is faster than settling them one by one.
 
         Args:
-            curr_dt (pd.Timestamp): Current datetime.
+            bets_df: DataFrame with columns 'event_id', 'outcome_id', 'market', 'book_id',
+                'period', 'bet_dt', 'actual_payout_per_dollar'
         """
-        return self.data[self.data["payout_dt"] <= curr_dt].copy()
+        actual_payouts = bets_df[BET_PAYOUT_PER_DOLLAR_COL] * bets_df["bet_amount"]
+        self.cash += actual_payouts.sum()
+        self.portfolio_value += (actual_payouts.sum() - bets_df["bet_amount"].sum())
+        for _, row in bets_df.iterrows():
+            self.data.pop((
+                row["event_id"], row["outcome_id"], row["market"], row["book_id"], row["period"], row["bet_dt"]
+            ))
+        return bets_df[BET_KEY_COLS + [BET_PAYOUT_PER_DOLLAR_COL]].assign(
+            payout=actual_payouts,
+        )
     
 
 class PortfolioManager(ABC):
@@ -208,7 +195,18 @@ class MultiKellyPortfolioManager(PortfolioManager):
             bet_amount=bet_amount,
             p_bankroll=p_bankroll, # for debugging
         )
+    
+from dataclasses import dataclass, field
+from typing import Any
 
+@dataclass(order=True)
+class PrioritizedItem:
+    priority: pd.Timestamp
+    item: Any=field(compare=False)
+
+    def __init__(self, priority, item):
+        self.priority = priority
+        self.item = item
 
 class BookSimulator(object):
     """
@@ -221,7 +219,7 @@ class BookSimulator(object):
         """
         portfolio_manager: PortfolioManager object
         history_df: pd.DataFrame with historical outcome of games. Contains columns:
-            event_id, outcome_id, outcome, period, bet_dt, payout_dt
+            event_id, outcome_id, period, bet_dt, payout_dt, actual_payout_per_dollar
         """
         self.pm = portfolio_manager
         self.history_df = history_df.drop_duplicates(subset=BET_KEY_COLS)
@@ -231,6 +229,19 @@ class BookSimulator(object):
         self.time_returns_df = None
         self.bet_returns_df = None
         self.daily_returns_df = None
+        # priority queue of (payout_dt, bet) tuples
+        # Use this to get bets that are due to be paid out
+        self._bet_pq = None
+
+    def _build_pq(self):
+        """
+        Build the priority queue of bets for faster access. Order bets by payout_dt.
+        """
+        self._bet_pq = list(self.history_df.groupby("payout_dt")[BET_KEY_COLS])
+        heapq.heapify(self._bet_pq)
+        # for payout_dt, grp in tqdm(self.history_df.groupby("payout_dt")):
+        #     for _, row in grp.iterrows():
+        #         self._bet_pq.put(PrioritizedItem(payout_dt, row[BET_KEY_COLS].to_dict()))
 
     def run(self):
         """
@@ -243,7 +254,8 @@ class BookSimulator(object):
         )
         upcoming_games = dict(list(self.history_df.groupby("bet_dt")))
         payout_dates = self.history_df["payout_dt"].unique()
-            
+        self._build_pq()
+
         for curr_dt in tqdm(dt_range):
             # PM places new bets on upcoming games, updating portfolio
             # TODO @JC: is there a better way to identify "upcoming" games? Maybe we would have
@@ -265,6 +277,18 @@ class BookSimulator(object):
             "portfolio_value": "last",
         }).reset_index()
 
+    def get_completed_bets(self, curr_dt) -> pd.DataFrame:
+        """
+        Yield bets that have payout_dts <= curr_dt.
+        """
+        result = []
+        while self._bet_pq and self._bet_pq[0][0] <= curr_dt:
+            # earliest bet is at the head of the pq
+            payout_dt, batch_df = heapq.heappop(self._bet_pq)
+            result.append(batch_df)
+        return pd.concat(result)
+
+
     def settle_bets(self, curr_dt: pd.Timestamp, portfolio: Portfolio):
         """
         Settles bets in portfolio for games in portfolio that completed <= curr_dt. 
@@ -274,21 +298,22 @@ class BookSimulator(object):
         This function lives with BookSimulator: nobody else gets to calculate profits.
         """
         # get games that completed <= curr_dt
-        completed_df = portfolio.get_completed_bets(curr_dt)
+        completed_df = self.get_completed_bets(curr_dt)
         if completed_df.empty:
             return
         # look up outcomes for completed games
         completed_df = completed_df.merge(
-            self.history_df[[*BET_KEY_COLS, BET_OUTCOME_COL]],
+            self.history_df[[*BET_KEY_COLS, BET_PAYOUT_PER_DOLLAR_COL]],
             on=BET_KEY_COLS,
             how="inner",
             # validate="one_to_one"
         )
-        prev_portfolio_shape = portfolio.data.shape
+        prev_portfolio_size = len(portfolio.data)
+        
         # payout_df = portfolio.settle_bets(completed_df)
         for _, row in completed_df.iterrows():
             curr_payout = portfolio.settle_bet(
-                **row[BET_KEY_COLS + [BET_OUTCOME_COL]].to_dict()
+                **row[BET_KEY_COLS + [BET_PAYOUT_PER_DOLLAR_COL]].to_dict()
                 # row["event_id"], row["outcome_id"], row["market"], row["book_id"], row["period"], row[BET_OUTCOME_COL]
             )
             self._bet_returns.append({
@@ -299,9 +324,9 @@ class BookSimulator(object):
 
         # check that portfolio shape is correct. We should be deleting
         # games that were in our portfolio that have now been paid out.
-        if portfolio.data.shape[0] != prev_portfolio_shape[0] - completed_df.shape[0]:
-            raise ValueError(f"portfolio shape mismatch: previously {prev_portfolio_shape}, \
-                now {portfolio.data.shape}, with {completed_df.shape} completed bets.")
+        if len(portfolio.data) != prev_portfolio_size - completed_df.shape[0]:
+            raise ValueError(f"portfolio shape mismatch: previously {prev_portfolio_size}, \
+                now {len(portfolio.data)}, with {completed_df.shape[0]} completed bets.")
         # record returns
         self._time_returns.append({
             "dt": curr_dt,
@@ -309,4 +334,4 @@ class BookSimulator(object):
             "portfolio_value": portfolio.portfolio_value,
         })
 
-        assert portfolio.get_completed_bets(curr_dt).empty, "Completed bets not removed from portfolio."
+        # assert len(self.get_completed_bets(curr_dt)), "Completed bets not removed."
