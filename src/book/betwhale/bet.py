@@ -11,7 +11,6 @@ from src.db import Line, Bet, PodAlert, Book
 from src.book.betwhale import core as bw
 from src.book.betwhale.core import logger
 from src.utils.amounts import round_amount
-from src.utils.proxy import get_smart_proxy_dict
 
 MIN_BET_AMOUNT = 3.0
 MIN_ODDS = -200  # Min odds while bonus is active is -200...
@@ -58,6 +57,9 @@ def place_bet(
         logger.info(f"Odds too low: {line.last_odds} < {MIN_ODDS}. Skipping.")
         return
     scraper = bw.get_scraper(auth=True)
+    del scraper.headers["Host"]
+    scraper.headers["Referer"] = "https://frame.betwhale.ag/sport"
+    scraper.headers["Origin"] = "https://frame.betwhale.ag"
     max_amount, line_max_bet = get_max_bet_amount(line, scraper)
     try:
         line.max_bet = line_max_bet
@@ -89,7 +91,7 @@ def place_bet(
     response = scraper.post(
         bw.BETSLIP_URL,
         json=build_bet_payload(line, amount),
-        proxies=get_smart_proxy_dict(conf.BetWhale.USE_BET_PROXY),
+        proxies=conf.BetWhale.PROXY.get_dict(conf.BetWhale.USE_BET_PROXY),
     )
 
     session.add(new_bet)
@@ -146,13 +148,16 @@ def get_max_bet_amount(line: Line, scraper=None) -> tuple[float, float]:
     """Get max bet amount."""
     if scraper is None:
         scraper = bw.get_scraper(auth=True)
-    current_balance = bw.get_balance(scraper=scraper)
+        del scraper.headers["Host"]
+        scraper.headers["Referer"] = "https://frame.betwhale.ag/sport"
+        scraper.headers["Origin"] = "https://frame.betwhale.ag"
+    current_balance = bw.get_balance()
     if current_balance < MIN_BET_AMOUNT/conf.BetWhale.FRAC_MAX:
         return 0.0, 0.0
     resp = scraper.post(
         bw.MAX_BET_URL,
         json=build_bet_payload(line, 0),
-        proxies=get_smart_proxy_dict(conf.BetWhale.USE_BET_PROXY),
+        proxies=conf.BetWhale.PROXY.get_dict(conf.BetWhale.USE_BET_PROXY),
     )
     if resp.status_code != 200:
         logger.error(f"Failed to get max bet amount: {resp.status_code} - {resp.text}")

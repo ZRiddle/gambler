@@ -6,6 +6,9 @@ def round_amount(amount: float) -> float:
         return amount
     if amount < 10:
         return 5.0
+    if amount < 30:
+        # round to the nearest 5 that is less than the amount
+        return amount - amount % 5
     if amount < 60:
         # round to the nearest 10 that is less than the amount
         return amount - amount % 10

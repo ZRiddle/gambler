@@ -23,8 +23,7 @@ from src.report import stats
 from src.pod import fetch as pod
 from src.pod import logger as pod_logger
 from src.pod import maps
-
-
+from src.utils.proxy import SmartProxy
 
 config = Config("../config.toml").get_config()
 logger = setup_logging()
@@ -127,12 +126,12 @@ def bet_stats(
 ):
     """Get stats on bets."""
     if not no_sync and not daily:
-        if conf.BetOnline.IS_ACTIVE:
-            bo.refresh_auth_token()
-        if conf.SBetting.IS_ACTIVE:
-            sb.refresh_auth_token()
-        if conf.Bovada.IS_ACTIVE:
-            txn_history.validate(n_pages=1, verbose=False)
+        # if conf.BetOnline.IS_ACTIVE:
+        #     bo.refresh_auth_token()
+        # if conf.SBetting.IS_ACTIVE:
+        #     sb.refresh_auth_token()
+        # if conf.Bovada.IS_ACTIVE:
+        #     txn_history.validate(n_pages=1, verbose=False)
         for site, sync_fcn in maps.SITE_SYNC_FCN.items():
             try:
                 sync_fcn(n_pages=n_pages)
@@ -254,6 +253,8 @@ def ml_eval(n_days: int = typer.Option(7, "--n-days", "-n", help="Days to eval m
 
 
 @app.command("browse", rich_help_panel="Utils and Configs")
-def browse():
+def browse(site_proxy: str = typer.Option(None, "--site-proxy", "-s", help="Site to browse with proxy.")):
     """Open the browser with the proxy."""
-    browsers.get_browser(headless=False, proxy=True)
+    from src.utils.config import Config
+    proxy = SmartProxy.from_config(conf.books[site_proxy].get("proxy", {}) if site_proxy else {})
+    browsers.get_browser(headless=False, proxy=proxy.get_dict(True))

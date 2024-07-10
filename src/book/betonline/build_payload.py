@@ -61,7 +61,7 @@ def build_payload(line: Line, amount: float, use_free_play: bool = False) -> dic
                 "marketId": market_id,  # Always 1?
                 "selectionId": outcome_id,
                 "periodId": _get_period_id(line.period, line.event.sport_id),
-                "wagerType": _get_market_id(line.market),
+                "wagerType": _get_wager_type(line.market),
                 "overUnder": over_under,
                 "marketType": 0,  # Always 0?
                 "source": 3,  # Always 3 (Desktop)
@@ -109,7 +109,7 @@ def build_addline_payload(line: Line) -> dict:
                 "marketId": market_id,  # Always 1?
                 "selectionId": outcome_id,
                 "periodId": _get_period_id(line.period, line.event.sport_id),
-                "wagerType": _get_market_id(line.market),
+                "wagerType": _get_wager_type(line.market),
                 "overUnder": over_under,
                 "marketType": 0,  # Always 0?
                 "source": 3,  # Always 3 (Desktop)
@@ -124,13 +124,22 @@ def build_addline_payload(line: Line) -> dict:
     }
 
 
-def _get_market_id(market_name) -> int:
+def _get_wager_type(market_name) -> int:
     """Get market id."""
-    if market_name in [const.Market.SPREAD, const.Market.SET_SPREAD]:
+    if market_name in [
+        const.Market.SPREAD,
+        const.Market.SET_SPREAD,
+        const.Market.MOST_CORNERS,
+    ]:
         return 1
-    if market_name in [const.Market.MONEYLINE, const.Market.GOES_THE_DISTANCE]:
+    if market_name in [const.Market.MONEYLINE]:
         return 2
-    if market_name in [const.Market.TOTAL, const.Market.TOTAL_HRE]:
+    if market_name in [
+        const.Market.TOTAL,
+        const.Market.TOTAL_HRE,
+        const.Market.CORNERS_TOTAL,
+        const.Market.BOOKINGS_TOTAL
+    ]:
         return 3
     if "Total - " in market_name:
         # Team Total

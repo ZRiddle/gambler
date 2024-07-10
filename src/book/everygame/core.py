@@ -6,7 +6,6 @@ from src.bet import auth, browsers
 from src import leagues
 from src import global_config as conf
 from src.bet.utils import red
-from src.utils.proxy import get_smart_proxy_dict
 
 # Setup Logging
 logger = logging.getLogger(__name__)
@@ -91,7 +90,7 @@ def refresh_auth_if_bad(force: bool = False):
         BALANCE_URL,
         headers=HEADERS,
         cookies=get_cookies_with_auth(),
-        proxies=get_smart_proxy_dict(conf.EveryGame.USE_BET_PROXY),
+        proxies=conf.EveryGame.PROXY.get_dict(conf.EveryGame.USE_BET_PROXY),
     )
     if resp.status_code != 200:
         logger.info(f"Bad Request: {resp.status_code} - {resp.text} - {resp.reason}")
@@ -148,7 +147,7 @@ def get_balance(
         BALANCE_URL,
         headers=HEADERS,
         cookies=get_cookies_with_auth(),
-        proxies=get_smart_proxy_dict(conf.EveryGame.USE_BET_PROXY),
+        proxies=conf.EveryGame.PROXY.get_dict(conf.EveryGame.USE_BET_PROXY),
     )
     if resp.status_code != 200:
         logger.error(f"Bad Request: {resp.status_code} - {resp.text} - {resp.reason}")

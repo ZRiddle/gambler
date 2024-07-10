@@ -9,7 +9,7 @@ import requests
 import time
 
 from src import global_config as conf
-from src.utils.proxy import get_smart_proxy_dict
+from src.bet.utils import red
 
 GMT_OFFSET = 0
 
@@ -102,7 +102,7 @@ def refresh_auth_if_bad(force: bool = False):
     logger.info("Checking SportsBetting auth token")
     # First check auth token with a txn query
     scraper = get_scraper(auth=True)
-    resp = scraper.post(BALANCE_URL, proxies=get_smart_proxy_dict(conf.SBetting.USE_BET_PROXY))
+    resp = scraper.post(BALANCE_URL, proxies=conf.SBetting.PROXY.get_dict(conf.SBetting.USE_BET_PROXY))
     # logger.debug(f"User-Agent: {scraper.headers['User-Agent']}")
     if resp.status_code == 401:
         logger.info(f"Auth token expired. Refreshing and retrying")
@@ -112,11 +112,11 @@ def refresh_auth_if_bad(force: bool = False):
         resp = scraper.post(
             TRANSACTION_HISTORY_URL,
             json=build_txn_payload(1),
-            proxies=get_smart_proxy_dict(conf.SBetting.USE_BET_PROXY),
+            proxies=conf.SBetting.PROXY.get_dict(conf.SBetting.USE_BET_PROXY),
         )
 
     if resp.status_code != 200:
-        logger.error(f"❌  Failed to refresh Auth Token: {resp.status_code} - {resp.text[:300]}")
+        logger.error(f"❌  Failed to refresh Auth Token: {resp.status_code} - {resp.text[:30]}")
         return
     logger.info("✅  Auth token is good")
     return
@@ -140,10 +140,10 @@ def refresh_auth_token():
     resp = scraper.post(
         ACCESS_TOKEN_URL,
         data=body,
-        proxies=get_smart_proxy_dict(conf.SBetting.USE_BET_PROXY),
+        proxies=conf.SBetting.PROXY.get_dict(conf.SBetting.USE_BET_PROXY),
     )
     if resp.status_code != 200:
-        logger.error(f"❌  Failed to refresh auth token: {resp.status_code} - {resp.text} - {resp.reason}")
+        logger.error(f"❌  Failed to refresh auth token: {resp.status_code} - {resp.reason} - {resp.text[:30]}")
         raise ValueError("Failed to refresh auth token")
     # Save data
     with open(_AUTH_TOKEN_FILEPATH, "w") as f:
@@ -183,7 +183,7 @@ def get_balance(
 ) -> float:
     """Get the balance."""
     scraper = get_scraper(auth=True)
-    resp = scraper.post(BALANCE_URL, proxies=get_smart_proxy_dict(conf.SBetting.USE_BET_PROXY))
+    resp = scraper.post(BALANCE_URL, proxies=conf.SBetting.PROXY.get_dict(conf.SBetting.USE_BET_PROXY))
     if resp.status_code == 401:
         logger.info(f"Auth token expired. Refreshing and retrying")
         refresh_auth_token()
@@ -191,7 +191,7 @@ def get_balance(
         scraper = get_scraper(auth=True)
         resp = scraper.post(BALANCE_URL)
     if resp.status_code != 200:
-        #logger.error(f"Bad Request: {resp.status_code} - {resp.text[:10]} - {resp.reason}")
+        logger.error(red(f"Bad Request: {resp.status_code} - {resp.reason} - {resp.text[:10]}"))
         return 0
     try:
         if return_rollover_amount:
@@ -216,9 +216,13 @@ def get_scraper(
     """Get a cloudscraper."""
     scraper = cloudscraper.create_scraper(
         browser={
+            # 'browser': 'firefox',
             'browser': 'chrome',
+            # 'platform': 'windows',
             'platform': 'ios',
-            # "mobile": False,
+            # 'platform': 'android',
+            "mobile": True,
+            # 'desktop': True,
         },
         **kwargs
     )
@@ -238,11 +242,15 @@ def get_scraper(
         scraper.headers["Utc-Offset"] = "0"
         scraper.headers["Gmt-Offset"] = "0"
     cookies = {
-        "AUTH_SESSION_ID":"fa0ab8b3-179c-4bfa-bfac-f4f86184979a.6ee9a74eb310",
+        "AUTH_SESSION_ID": "fa0ab8b3-179c-4bfa-bfac-f4f86184979a.6ee9a74eb310",
+        "KEYCLOAK_SESSION": "sportsbetting/f:ad12045f-38c6-4db5-836d-cd10f53d4276:SB1213016/fa0ab8b3-179c-4bfa-bfac-f4f86184979a",
+        "f5_cspm": "1234",
+        "CT.CONTENT.NA.STATUS": "3",
     }
     for name, value in cookies.items():
         scraper.cookies.set_cookie(requests.cookies.create_cookie(name=name, value=str(value)))
 
+    _ = scraper.get("https://www.sportsbetting.ag/sportsbook/")
     return scraper
 
 

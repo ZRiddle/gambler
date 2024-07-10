@@ -96,11 +96,20 @@ def build_addline_payload(line: Line) -> dict:
 
 def _get_wager_type(market_name) -> int:
     """Get market id."""
-    if market_name in [const.Market.SPREAD, const.Market.SET_SPREAD]:
+    if market_name in [
+        const.Market.SPREAD,
+        const.Market.SET_SPREAD,
+        const.Market.MOST_CORNERS,
+    ]:
         return 1
     if market_name in [const.Market.MONEYLINE]:
         return 2
-    if market_name in [const.Market.TOTAL, const.Market.TOTAL_HRE]:
+    if market_name in [
+        const.Market.TOTAL,
+        const.Market.TOTAL_HRE,
+        const.Market.CORNERS_TOTAL,
+        const.Market.BOOKINGS_TOTAL
+    ]:
         return 3
     if "Total - " in market_name:
         # Team Total

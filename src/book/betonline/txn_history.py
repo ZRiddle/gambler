@@ -6,7 +6,6 @@ from src import global_config as conf
 from src.book.betonline import logger
 from src.book.betonline import core as bo
 from src.db import get_session, Book, Bet
-from src.utils.proxy import get_smart_proxy_dict
 
 
 def _parse_txn_response(json_data: dict) -> Dict[str, dict]:
@@ -49,7 +48,7 @@ def _update_bets_from_txn_page(page_num: int, date_filter: int = 7):
     resp = scraper.post(
         bo.TRANSACTION_HISTORY_URL,
         json=payload,
-        proxies=get_smart_proxy_dict(conf.BetOnline.USE_BET_PROXY),
+        proxies=conf.BetOnline.PROXY.get_dict(conf.BetOnline.USE_BET_PROXY),
     )
 
     if resp.status_code == 401:
@@ -61,7 +60,7 @@ def _update_bets_from_txn_page(page_num: int, date_filter: int = 7):
         resp = scraper.post(
             bo.TRANSACTION_HISTORY_URL,
             json=payload,
-            proxies=get_smart_proxy_dict(conf.BetOnline.USE_BET_PROXY),
+            proxies=conf.BetOnline.PROXY.get_dict(conf.BetOnline.USE_BET_PROXY),
         )
 
     if not resp.ok:

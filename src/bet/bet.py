@@ -105,7 +105,7 @@ def upload_videos(
     if not browser_agent:  # user-specified browser agent
         logger.debug('Create a %s browser instance %s', browser,
                      'in headless mode' if headless else '')
-        driver = get_browser(name=browser, headless=headless, proxy=True, *args, **kwargs)
+        driver = get_browser(name=browser, headless=headless, *args, **kwargs)
     else:
         logger.debug('Using user-defined browser agent')
         driver = browser_agent

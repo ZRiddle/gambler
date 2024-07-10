@@ -530,6 +530,7 @@ LEAGUE_NAME_MAP = {
     "Champions League Asia": "Asia Champions League",
     "Chile Cup Chile": "Chile Cup",
     "China Taipei Pro League": "CPBL",
+    "Club Friendlies": "International Club Friendlie",
     "Czech 3 Liga CFL": "Czech CFL",
     "Czech 1 Liga": "Czech Liga",
     "Czech Czech Liga": "Czech Liga",
@@ -573,6 +574,8 @@ LEAGUE_NAME_MAP = {
     "Europe Champions League Women": "Champions League Women",
     "Europe Euroleague": "Euroleague",
     "Europe BNXT League": "BNXT League",
+    "European U20 Championship Division A Women": "International European Championship U20",
+    "European U20 Championship Division B Women": "International European Championship U20",
 
     "FIBA Basketball Africa League": "Africa League",
     "FIBA Champions League": "Champions League",
@@ -625,6 +628,7 @@ LEAGUE_NAME_MAP = {
     "International Friendlies National Teams": "International Friendlies",
     "International Friendlies Women": "International Friendlies",
     "International Maurice Revello Youth Tournament": "Maurice Revello Tournament",
+    "International Men's U22 European Championship": "European Championship U22",
     "International Tournoi Maurice Revello": "Maurice Revello Tournament",
     "International U23 AFC Asian Cup": "AFC U23 Cup",
     "International UEFA Euro 2024": "UEFA EURO",
@@ -655,6 +659,7 @@ LEAGUE_NAME_MAP = {
     "Jordan Premier League": "Jordan Pro Leagu",
     "Japan Pro Baseball": "NPB",
 
+    "Karlsruhe Germany": "Karlsruhe",
     "KBO League": "KBO",
     "Korea Professional Baseball": "KBO",
     "Korea Pro Baseball": "KBO",
@@ -674,6 +679,7 @@ LEAGUE_NAME_MAP = {
     "Major League Soccer": "MLS",
     "Mexico LMB": "Mexico League",
     "Mexico Mexico League": "Mexico League",
+    "Mexico Liga MX Apertura": "Mexico Primera Division",
     "Mexico Liga MX, Women, Clausura": "Mexico Liga MX Women",
     "Mexico Liga de Expansion MX Clausura": "Mexico Liga de Expansion",
     "Mexico Segunda Division": "Mexico Liga Premier",
@@ -698,6 +704,7 @@ LEAGUE_NAME_MAP = {
     "Nottingham 2": "Nottingham",
     "Nottingham Great Britain": "Nottingham",
 
+    "Olympic Basketball Men": "Olympic",
     "Olympics Basketball Men": "Olympic",
     "Olympic Safi": "Olympique Safi",
 
@@ -768,6 +775,7 @@ LEAGUE_NAME_MAP = {
     "Turkey TFF 2 Lig": "Turkey 2nd League",
 
     "U20 World Championship Women": "World Championships U20",
+    "U22 European Championship": "European Championship U22",
     "UAE Arabia Gulf League": "UAE Pro League",
     "UEFA EURO Women": "International Friendlies",
     "UEFA EURO 2024": "UEFA EURO",
@@ -785,6 +793,7 @@ LEAGUE_NAME_MAP = {
     "USA Major League Soccer": "MLS",
     "United States MLS": "MLS",
 
+    "Winnipeg Canada": "Winnipeg",
     "World Championship Division IA": "World Championships Division 1",
     "World Cup CAF": "FIFA World Cup",
     "World Cup CONCACAF": "FIFA World Cup",

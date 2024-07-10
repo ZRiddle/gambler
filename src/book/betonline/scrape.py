@@ -18,7 +18,6 @@ from src.book.betonline import core as bo
 from src.db import get_session, Book, Sport, Event, Line, Team, PodAlert, get_matching_lines
 from src.pod import pod_scraper
 from src.utils import odds
-from src.utils.proxy import get_smart_proxy_dict
 from src.bet.browsers import get_browser, shutdown
 
 _USE_BROWSER_PROXY = conf.BetOnline.USE_PROXY
@@ -91,7 +90,7 @@ def _fetch_league_api(league: _MenuLeague):
         return scraper.post(
             league.post_url,
             json=league.payload,
-            proxies=get_smart_proxy_dict(conf.BetOnline.USE_PROXY),
+            proxies=conf.BetOnline.PROXY.get_dict(conf.BetOnline.USE_PROXY),
             timeout=2,
         )
     except Exception as e:
@@ -119,7 +118,7 @@ def scrape_sport(
     ]
     data = []
 
-    driver = get_browser(proxy=_USE_BROWSER_PROXY)
+    driver = get_browser(proxy=conf.BetOnline.PROXY.get_dict(conf.BetOnline.USE_PROXY))
     if 'betonline' not in driver.current_url:
         driver.get("https://sports.betonline.eu/sportsbook")
 
@@ -235,7 +234,7 @@ def get_menu() -> List[dict]:
     resp = scraper.post(
         bo.MENU_URL,
         json=0,
-        proxies=get_smart_proxy_dict(conf.BetOnline.USE_PROXY),
+        proxies=conf.BetOnline.PROXY.get_dict(conf.BetOnline.USE_PROXY),
     )
 
     if not resp.ok:
@@ -530,7 +529,7 @@ def get_event_data(link: str) -> dict:
     scraper = bo.get_scraper(add_time=True)
     resp = scraper.post(
         bo.EVENT_URL,
-        proxies=get_smart_proxy_dict(conf.BetOnline.USE_PROXY),
+        proxies=conf.BetOnline.PROXY.get_dict(conf.BetOnline.USE_PROXY),
         json=payload,
     )
     if resp.status_code != 200:

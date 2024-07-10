@@ -12,7 +12,6 @@ from src.db import Line, Bet, PodAlert, Book
 from src.book.everygame import logger
 from src.book.everygame import core as eg
 from src.utils.amounts import round_amount
-from src.utils.proxy import get_smart_proxy_dict
 
 _HEADERS = {k: v for k,v in eg.HEADERS.items()}
 _HEADERS["Content-Type"] = "application/x-www-form-urlencoded; charset=UTF-8"
@@ -91,7 +90,7 @@ def place_bet(
     response = s.post(
         eg.BETSLIP_URL,
         headers=eg.HEADERS,
-        proxies=get_smart_proxy_dict(conf.EveryGame.USE_BET_PROXY),
+        proxies=conf.EveryGame.PROXY.get_dict(conf.EveryGame.USE_BET_PROXY),
     )
     session.commit()
 
@@ -145,7 +144,7 @@ def get_max_bet_amount(line: Line) -> tuple[float, float]:
         eg.BETSLIP_SET_STAKE_URL,
         data=payload,
         headers=_HEADERS,
-        proxies=get_smart_proxy_dict(conf.EveryGame.USE_BET_PROXY),
+        proxies=conf.EveryGame.PROXY.get_dict(conf.EveryGame.USE_BET_PROXY),
     )
     if resp.status_code != 200:
         logger.error(f"Failed to get max bet amount: {resp.status_code} - {resp.text}")
@@ -166,7 +165,7 @@ def clear_bet_slip(s: requests.Session) -> bool:
         eg.BETSLIP_CLEAR_URL,
         headers=_HEADERS,
         cookies=eg.get_cookies_with_auth(),
-        proxies=get_smart_proxy_dict(conf.EveryGame.USE_BET_PROXY),
+        proxies=conf.EveryGame.PROXY.get_dict(conf.EveryGame.USE_BET_PROXY),
     )
     if resp.status_code != 200:
         logger.error(f"Failed to clear bet slip: {resp.status_code} - {resp.text}")
@@ -190,7 +189,7 @@ def add_to_betslip(
         data=payload,
         headers=_HEADERS,
         cookies=eg.get_cookies_with_auth(),
-        proxies=get_smart_proxy_dict(conf.EveryGame.USE_BET_PROXY),
+        proxies=conf.EveryGame.PROXY.get_dict(conf.EveryGame.USE_BET_PROXY),
     )
 
     if resp.status_code != 200:

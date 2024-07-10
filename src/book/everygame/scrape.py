@@ -18,8 +18,7 @@ from src.book.everygame import logger
 from src.book.everygame import core as eg
 from src.db import get_session, Book, Sport, Event, Line, Team, PodAlert, get_matching_lines
 from src.pod import pod_scraper
-from src.utils import MLB_ACCRONYM_MAP, odds
-from src.utils.proxy import get_smart_proxy_dict
+from src.utils import MLB_ACCRONYM_MAP
 
 _SPORTS_TO_SCRAPE = [
     # POD sports
@@ -57,7 +56,7 @@ def _fetch_leagues_from_menu() -> List[_League]:
     resp = requests.get(
         eg.BASE_URL,
         headers=eg.HEADERS,
-        proxies=get_smart_proxy_dict(conf.EveryGame.USE_PROXY),
+        proxies=conf.EveryGame.PROXY.get_dict(conf.EveryGame.USE_PROXY),
     )
     soup = bs4.BeautifulSoup(resp.text, "html.parser")
     league_list = soup.find_all(class_="cl-c")
@@ -116,7 +115,7 @@ def _async_fetch_urls(url_list: List[str]) -> List[requests.Response]:
         sublist = url_list[:MAX_CONNECTIONS]
         del url_list[:MAX_CONNECTIONS]
         rs = (grequests.get(
-            u, headers=eg.HEADERS, timeout=5, proxies=get_smart_proxy_dict(conf.EveryGame.USE_PROXY)
+            u, headers=eg.HEADERS, timeout=5, proxies=conf.EveryGame.PROXY.get_dict(conf.EveryGame.USE_PROXY)
         ) for u in sublist)
         results.extend(grequests.map(rs))
     return results
@@ -270,7 +269,7 @@ def get_event_lines(
 @cachetools.func.ttl_cache(maxsize=conf.CACHE_MAX_SIZE, ttl=conf.CACHE_TTL)
 def get_event_data(web_url: str) -> Optional[bs4.BeautifulSoup]:
     """Get lines for a specific event."""
-    resp = requests.get(web_url, headers=eg.HEADERS, proxies=get_smart_proxy_dict(conf.EveryGame.USE_PROXY))
+    resp = requests.get(web_url, headers=eg.HEADERS, proxies=conf.EveryGame.PROXY.get_dict(conf.EveryGame.USE_PROXY))
     if resp.status_code != 200:
         raise ValueError(f"Failed [{resp.status_code}] ({resp.reason}) to get event lines for {web_url}")
     return bs4.BeautifulSoup(resp.text, "html.parser")

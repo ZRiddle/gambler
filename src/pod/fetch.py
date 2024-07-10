@@ -300,7 +300,7 @@ def run(place_bets: bool = False, sleep_time: int = conf.CHECK_ALERT_SECONDS):
     time_since_log = time.time() - 120
     time_since_proxy_check = time.time() - 60*60
     while True:
-        if time.time() - time_since_proxy_check >= conf.Proxy.KEEP_ALIVE_SECONDS:
+        if time.time() - time_since_proxy_check >= conf.PROXY_KEEP_ALIVE_SECONDS:
             time_since_proxy_check = time.time()
             proxy.keep_alive()
         if time.time() - time_since_auth >= conf.RE_AUTH_MINUTES*60:
@@ -329,17 +329,17 @@ def run(place_bets: bool = False, sleep_time: int = conf.CHECK_ALERT_SECONDS):
         if time.time() - time_since_scrape >= conf.RE_SCRAPE_MINUTES*60:
             time_since_scrape = time.time()
             if conf.BetWhale.IS_ACTIVE:
-                async_fcns.scrape(src.book.betwhale.SITE_NAME.lower(), all_sports=True)
+                async_fcns.scrape(src.book.betwhale.SITE_NAME.lower())
             if conf.Nitro.IS_ACTIVE:
-                async_fcns.scrape(src.book.nitro.SITE_NAME.lower(), all_sports=True)
+                async_fcns.scrape(src.book.nitro.SITE_NAME.lower())
             if conf.EveryGame.IS_ACTIVE:
-                async_fcns.scrape(src.book.everygame.SITE_NAME.lower(), all_sports=True)
+                async_fcns.scrape(src.book.everygame.SITE_NAME.lower())
             if conf.BetOnline.IS_ACTIVE:
-                async_fcns.scrape(src.book.betonline.SITE_NAME.lower(), all_sports=True)
+                async_fcns.scrape(src.book.betonline.SITE_NAME.lower())
             if conf.SBetting.IS_ACTIVE:
-                async_fcns.scrape(src.book.sbetting.SITE_NAME.lower(), all_sports=True)
+                async_fcns.scrape(src.book.sbetting.SITE_NAME.lower())
             if conf.Bovada.IS_ACTIVE:
-                async_fcns.scrape(src.book.bovada.SITE_NAME.lower(), all_sports=True)
+                async_fcns.scrape(src.book.bovada.SITE_NAME.lower())
         try:
             if get_alerts(place_bets):
                 time_since_log = time.time()

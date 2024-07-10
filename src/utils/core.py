@@ -340,6 +340,7 @@ def clean_market(market: str, sport: leagues.Sport, verbose: Union[bool, int] = 
         or "Total Goals Against -" in market
         or "- LV @" in market
         or "Batsman Total Runs " in market
+        or "squares game" in market.lower()
         or "Total Points, " in market
         or "to be Scored in the Match" in market
         or "Total Rebounds and Assists" in market
@@ -373,6 +374,9 @@ def clean_market(market: str, sport: leagues.Sport, verbose: Union[bool, int] = 
         or "player to have " in market.lower()
         or "Total Number Of Wickets" in market
         or "Odd/Even Runs in Over" in market
+        or " To Win A Set" in market
+        or " To Win Two Sets" in market
+        or " To Win From Behind" in market
         or "Lowest Scoring Quarter" in market
         or "Highest Scoring Quarter" in market
         or "Most Runs In A Single Over" in market
@@ -589,6 +593,7 @@ def clean_league_name(league: str) -> str:
         .replace(" Coupe", " Cup")
         .replace(" Kupa", " Cup")
         .replace(" Kupasi", " Cup")
+        .replace(" K-League", " K League")
         .replace(" Oro", " Gold")
         .replace("Professional", "Pro")
 

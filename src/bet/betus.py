@@ -51,7 +51,7 @@ class BetUsWebPage:
             password=os.environ[_BETUS_PASSWORD],
         )
         logger.debug("Setting up browser...")
-        driver = browsers.get_browser(headless=False, proxy=False)
+        driver = browsers.get_browser(headless=False)
         logger.debug("Logging in...")
         return authb.authenticate_agent(driver)
 
@@ -99,7 +99,7 @@ def place_bet(
         password=os.environ[_BETUS_PASSWORD],
     )
     logger.debug("Setting up browser...")
-    driver = browsers.get_browser(headless=False, proxy=False)
+    driver = browsers.get_browser(headless=False)
     logger.debug("Logging in...")
     driver = authb.authenticate_agent(driver)
 

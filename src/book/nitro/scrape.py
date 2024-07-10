@@ -15,7 +15,6 @@ from src.bet.utils import red
 from src.book.nitro import logger
 from src.book.nitro import core as nb
 from src.db import get_session, Book, Sport, Event, Line, Team, PodAlert, get_matching_lines
-from src.utils.proxy import get_smart_proxy_dict
 
 _USE_PROXY = conf.Nitro.USE_PROXY
 _BATCH_SIZE = 500
@@ -47,7 +46,7 @@ def _fetch_events() -> List[dict]:
     """Fetch all events."""
     scraper = nb.get_scraper()
     if _USE_PROXY:
-        resp = scraper.get(nb.EVENTS_URL, proxies=get_smart_proxy_dict())
+        resp = scraper.get(nb.EVENTS_URL, proxies=conf.Nitro.PROXY.get_dict(conf.Nitro.USE_PROXY))
     else:
         resp = scraper.get(nb.EVENTS_URL)
     if resp.status_code != 200:
@@ -297,7 +296,7 @@ def get_data_by_tournament_id(tournament_id: int) -> Dict[int, dict]:
     # Need to get
     scraper = nb.get_scraper()
     if _USE_PROXY:
-        proxies = get_smart_proxy_dict()
+        proxies = conf.Nitro.PROXY.get_dict(conf.Nitro.USE_PROXY)
     else:
         proxies = None
     resp = scraper.get(

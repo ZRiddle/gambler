@@ -18,7 +18,6 @@ from src import global_config as conf
 from src.book.bovada import logger
 from src.book.bovada import core as bv
 from src.db import get_session, Book, Sport, Event, Line, Team, PodAlert, get_matching_lines
-from src.utils.proxy import get_smart_proxy_dict
 
 _SCRAPE_LINES = False
 _BATCH_SIZE = 500
@@ -78,7 +77,7 @@ def fetch_league_list(sport: leagues.Sport) -> List[League]:
     resp = requests.get(
         url,
         headers=bv.HEADERS,
-        proxies=get_smart_proxy_dict(conf.Bovada.USE_PROXY),
+        proxies=conf.Bovada.PROXY.get_dict(conf.Bovada.USE_PROXY),
         verify=False,
     )
     if not resp.ok:
@@ -104,7 +103,7 @@ def _fetch_num_events(sport: leagues.Sport) -> int:
     resp = requests.get(
         url,
         headers=bv.HEADERS,
-        proxies=get_smart_proxy_dict(conf.Bovada.USE_PROXY),
+        proxies=conf.Bovada.PROXY.get_dict(conf.Bovada.USE_PROXY),
         verify=False,
     )
     if not resp.ok:
@@ -123,7 +122,7 @@ def _fetch_data(url) -> requests.Response:
     return requests.get(
         url,
         headers=bv.HEADERS,
-        proxies=get_smart_proxy_dict(conf.Bovada.USE_PROXY),
+        proxies=conf.Bovada.PROXY.get_dict(conf.Bovada.USE_PROXY),
         verify=False,
     )
 
@@ -412,7 +411,7 @@ def get_event_data(web_url: str) -> list:
         url,
         headers=bv.HEADERS,
         cookies=bv.get_cookies_with_auth(),
-        proxies=get_smart_proxy_dict(conf.Bovada.USE_PROXY),
+        proxies=conf.Bovada.PROXY.get_dict(conf.Bovada.USE_PROXY),
     )
     if resp.status_code != 200:
         raise ValueError(f"({resp.reason}) {url.split('/')[-1]}")

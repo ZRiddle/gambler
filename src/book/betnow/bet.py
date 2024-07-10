@@ -149,7 +149,7 @@ def get_max_bet_amount(line: Line) -> tuple[float, float]:
 def clear_bet_slip(s: requests.Session) -> bool:
     """Clear bet slip."""
     time.sleep(0.3)
-    resp = s.post(bn.BETSLIP_CLEAR_URL, headers=_HEADERS, cookies=eg.get_cookies_with_auth())
+    resp = s.post(bn.BETSLIP_CLEAR_URL, headers=_HEADERS, cookies=bn.get_cookies_with_auth())
     if resp.status_code != 200:
         logger.error(f"Failed to clear bet slip: {resp.status_code} - {resp.text}")
         return False

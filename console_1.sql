@@ -59,14 +59,14 @@ from bet b
     left join pod_alert p on b.alert_id = p.id
 
 where b.status = 'SUCCESS'
-  and p.bet_limit >= 1500
+--   and p.bet_limit >= 1500
   and b.is_winner is not null
 --   and e.league not in ('NHL', 'NBA', 'NFL')
-  and e.league in ('UEFA EURO')
+--   and e.league in ('UEFA EURO')
   and b.alert_id > 0
-  and b.created_at > datetime('now', '-10 day')
+  and b.created_at > datetime('now', '-14 day')
 --   and e.sport_id = 1
---   and b.book_id in (1)
+  and b.book_id in (1)
 group by
 --     book.name,
     s.name
@@ -117,17 +117,17 @@ from bet b
 where b.status = 'SUCCESS'
   and b.is_winner is not null
   --and p.market is not null
-  and b.odds > 450
+--   and b.odds > 450
 --   and cast(p.points as float) = cast(l.value as float)
   and b.alert_id > 0
---   and b.book_id in (4)
+  and b.book_id in (1)
 --   and b.account_id = 5
 --   and b.bet_amount <= 1.5
 --   and l.last_odds*1.0/p.no_vig_price - 1 < 0.10
 --   and p.bet_limit >= 1500
 --   and s.name in ('Basketball')
 --   and p.market in ('MoneyLine', 'Spread')
-  and b.created_at > datetime('now', '-45 day')
+  and b.created_at > datetime('now', '-20 day')
 group by
 --     book_name,
 --     l.period,
@@ -631,7 +631,5 @@ order by created_at
 
 select *
 from event where name like '%Fruhvirtov%'
-
-
 
 

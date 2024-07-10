@@ -184,8 +184,8 @@ def print_bet_stats():
             box=box.DOUBLE_EDGE,
             title_justify="center",
         )
-        money_table.add_column("NetWithd", style="dim", width=7)
-        money_table.add_column("Balance", style="cyan", width=6)
+        money_table.add_column("NetWith", style="dim", width=7)
+        money_table.add_column("Balance", style="cyan", width=7)
         money_table.add_column("Free", style="dim", width=6)
         money_table.add_column("Profit", style="bold green", width=8)
 

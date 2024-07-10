@@ -65,8 +65,8 @@ BET_FCN_BY_BOOK_ID = {
 }
 
 FIND_LINES_FCN_BY_BOOK = {
+sbetting.SITE_NAME.lower(): src.book.sbetting.scrape.find_event_lines,
     betonline.SITE_NAME.lower(): src.book.betonline.scrape.find_event_lines,
-    sbetting.SITE_NAME.lower(): src.book.sbetting.scrape.find_event_lines,
     bovada.SITE_NAME.lower(): src.book.bovada.scrape.find_event_lines,
     everygame.SITE_NAME.lower(): src.book.everygame.scrape.find_event_lines,
     betwhale.SITE_NAME.lower(): src.book.betwhale.scrape.find_event_lines,

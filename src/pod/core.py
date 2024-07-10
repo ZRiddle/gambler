@@ -22,7 +22,7 @@ from src.db.pod_alert import PodAlert, get_period
 _USER_ID = os.environ.get("POD_USER_ID")
 ALERT_URL = "https://pod-dolphin.fly.dev/alerts/{user_id}"
 EVENT_URL = 'https://www.pinnacleoddsdropper.com/api/trpc/events.getEvent?batch=1&input=%7B%220%22%3A%7B%22json%22%3A%22events%3A{event_id}%22%7D%7D'
-TOKEN_URL = "https://clerk.pinnacleoddsdropper.com/v1/client/sessions/{sess_id}/tokens?_clerk_js_version=4.73.2"
+TOKEN_URL = "https://clerk.pinnacleoddsdropper.com/v1/client/sessions/{sess_id}/tokens?_clerk_js_version=4.73.3"
 
 if not _USER_ID:
     print(red(f"env variable 'POD_USER_ID' not found. Please export it."))

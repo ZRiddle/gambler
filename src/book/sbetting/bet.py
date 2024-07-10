@@ -13,7 +13,6 @@ from src.book.sbetting import logger
 from src.book.sbetting.build_payload import build_payload, build_addline_payload
 from src.book.sbetting import core as bo
 from src.utils.amounts import round_amount
-from src.utils.proxy import get_smart_proxy_dict
 
 _RETRY_ON_ODDS_UPDATE = True
 
@@ -24,6 +23,7 @@ def place_bet(
     alert: PodAlert = None,
     amount: float = 1.0,
     force: bool = False,
+    retry: bool = False,
     **kwargs,
 ) -> Bet:
     """Place a bet.
@@ -34,6 +34,7 @@ def place_bet(
         amount: Bet amount.
         alert: Alert associated with bet.
         force: Force bet placement and ignore existing bets.
+        retry: If this is a retry already
     """
     if not conf.SBetting.IS_BETTING_ACTIVE:
         logger.info("SBetting bet is not active. Skipping.")
@@ -95,7 +96,7 @@ def place_bet(
     resp = scraper.post(
         bo.BETSLIP_URL,
         json=payload,
-        proxies=get_smart_proxy_dict(conf.SBetting.USE_BET_PROXY),
+        proxies=conf.SBetting.PROXY.get_dict(conf.SBetting.USE_BET_PROXY),
     )
     session.commit()
 
@@ -107,7 +108,7 @@ def place_bet(
         resp = scraper.post(
             bo.BETSLIP_URL,
             json=payload,
-            proxies=get_smart_proxy_dict(conf.SBetting.USE_BET_PROXY),
+            proxies=conf.SBetting.PROXY.get_dict(conf.SBetting.USE_BET_PROXY),
         )
 
     if resp.status_code != 200:
@@ -126,6 +127,11 @@ def place_bet(
             red(f"Failure to place bet: {resp_json.get('errors')[0]['description']} - {line.event.betonline_link}")
         )
         logger.error(cyan(f"Bet failed: {new_bet}"))
+
+        if new_bet.fail_reason == "The line is not available." and not retry:
+            logger.info("Retrying bet placement.")
+            time.sleep(5)
+            return place_bet(session, line, alert, amount, force, retry=True)
 
         if _RETRY_ON_ODDS_UPDATE and "Odds change from" in new_bet.fail_reason:
             # Parse new odds from text "Odds change from +117 to +113"
@@ -158,7 +164,7 @@ def is_free_play_available(line: Line, scraper=None) -> bool:
     resp = scraper.post(
         bo.BETSLIP_INFO_URL,
         json=payload,
-        proxies=get_smart_proxy_dict(conf.SBetting.USE_BET_PROXY),
+        proxies=conf.SBetting.PROXY.get_dict(conf.SBetting.USE_BET_PROXY),
     )
     if resp.status_code == 401:
         logger.info(f"Auth token expired. Refreshing and retrying")
@@ -168,7 +174,7 @@ def is_free_play_available(line: Line, scraper=None) -> bool:
         resp = scraper.post(
             bo.BETSLIP_INFO_URL,
             json=payload,
-            proxies=get_smart_proxy_dict(conf.SBetting.USE_BET_PROXY),
+            proxies=conf.SBetting.PROXY.get_dict(conf.SBetting.USE_BET_PROXY),
         )
     if resp.status_code != 200:
         logger.error(f"Failed to check free play: {resp.status_code} - {resp.text[:200]}")
@@ -205,7 +211,7 @@ def get_max_bet_amount(line: Line) -> tuple[float, float]:
     resp = scraper.post(
         bo.BETSLIP_MAX_URL,
         json=payload,
-        proxies=get_smart_proxy_dict(conf.SBetting.USE_BET_PROXY),
+        proxies=conf.SBetting.PROXY.get_dict(conf.SBetting.USE_BET_PROXY),
     )
     if resp.status_code == 401:
         logger.info(f"Auth token expired. Refreshing and retrying")
@@ -215,7 +221,7 @@ def get_max_bet_amount(line: Line) -> tuple[float, float]:
         resp = scraper.post(
             bo.BETSLIP_MAX_URL,
             json=payload,
-            proxies=get_smart_proxy_dict(conf.SBetting.USE_BET_PROXY),
+            proxies=conf.SBetting.PROXY.get_dict(conf.SBetting.USE_BET_PROXY),
         )
     if resp.status_code != 200:
         logger.error(f"Failed to get max bet amount: {resp.status_code} - {resp.text}")

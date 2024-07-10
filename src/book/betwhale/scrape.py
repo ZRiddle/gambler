@@ -15,7 +15,6 @@ from src.bet.utils import red
 from src.book.betwhale import logger
 from src.book.betwhale import core as bw
 from src.db import get_session, Book, Sport, Event, Line, Team, PodAlert, get_matching_lines
-from src.utils.proxy import get_smart_proxy_dict
 
 _BATCH_SIZE = 500
 
@@ -47,12 +46,15 @@ def _create_url(
 def _fetch_events() -> List[dict]:
     """Fetch all events."""
     scraper = bw.get_scraper()
+    scraper.headers["Accept"] = "application/json, text/plain, */*"
+    scraper.headers["Host"] = "frame.betwhale.ag"
+    scraper.headers["Referer"] = "https://frame.betwhale.ag/sport"
     resp = scraper.get(
         bw.EVENTS_URL,
-        proxies=get_smart_proxy_dict(conf.BetWhale.USE_PROXY),
+        proxies=conf.BetWhale.PROXY.get_dict(conf.BetWhale.USE_PROXY),
     )
     if resp.status_code != 200:
-        logger.error(f"Failed to get events: {resp.status_code} - {resp.text[:50]}")
+        logger.error(red(f"Failed to get events: {resp.status_code} - {resp.text[:50]}"))
         # raise error to avoid caching bad data
         raise ValueError(f"Failed to get events: {resp.status_code} - {resp.text[:50]}")
     return resp.json()
@@ -297,9 +299,12 @@ def get_data_by_tournament_id(tournament_id: int) -> Dict[int, dict]:
     """Get data by tournament id."""
     # Need to get
     scraper = bw.get_scraper()
+    scraper.headers["Accept"] = "application/json, text/plain, */*"
+    scraper.headers["Host"] = "frame.betwhale.ag"
+    scraper.headers["Referer"] = "https://frame.betwhale.ag/sport"
     resp = scraper.get(
         bw.TOURNAMENT_URL.format(tournament_id),
-        proxies=get_smart_proxy_dict(conf.BetWhale.USE_PROXY),
+        proxies=conf.BetWhale.PROXY.get_dict(conf.BetWhale.USE_PROXY),
     )
 
     if resp.status_code != 200:
@@ -313,10 +318,13 @@ def get_data_by_tournament_id(tournament_id: int) -> Dict[int, dict]:
 def get_data_by_game(game_id: int) -> dict:
     """Get data by global id."""
     scraper = bw.get_scraper()
+    scraper.headers["Accept"] = "application/json, text/plain, */*"
+    scraper.headers["Host"] = "frame.betwhale.ag"
+    scraper.headers["Referer"] = "https://frame.betwhale.ag/sport"
 
     resp = scraper.get(
         bw.GAME_URL.format(game_id),
-        proxies=get_smart_proxy_dict(conf.BetWhale.USE_PROXY),
+        proxies=conf.BetWhale.PROXY.get_dict(conf.BetWhale.USE_PROXY),
     )
     if resp.status_code == 429:
         logger.error(f"Rate limited: {resp.status_code} - {resp.text[:50]}")

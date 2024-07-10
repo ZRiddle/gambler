@@ -1,5 +1,6 @@
 import json
 from src.utils.config import Config
+from src.utils.proxy import SmartProxy
 from src import leagues
 
 config = Config("config.toml").get_config()
@@ -53,13 +54,7 @@ MIN_PINNACLE_LIMIT = {
 
 
 # Proxy
-class Proxy:
-    IS_ACTIVE = config['proxy'].get('is_active', False)
-    KEEP_ALIVE_SECONDS = config['proxy'].get('keep_alive_seconds', 30)
-    URL = config['proxy'].get('url')
-    USERNAME = config['proxy'].get('username')
-    PASSWORD = config['proxy'].get('password')
-    PORT = config['proxy'].get('port')
+PROXY_KEEP_ALIVE_SECONDS = config['scrape_config'].get('proxy_keep_alive_seconds', 30)
 
 
 ALLOW_PARTIAL_VALUE_MATCH = config['debug'].get('allow_partial_value_match', False)
@@ -78,6 +73,7 @@ class Bovada:
     BET_TIMEOUT = books['bovada'].get('bet_timeout', 20)
     MAX_BET = books['bovada'].get('max_bet', GLOBAL_MAX_BET)
     BAD_LEAGUES = books['bovada'].get('bad_leagues', [])
+    PROXY = SmartProxy.from_config(books['bovada'].get('proxy', {}))
 
 
 class BetOnline:
@@ -88,6 +84,7 @@ class BetOnline:
     USE_BET_PROXY = books['betonline'].get('use_bet_proxy', False)
     MAX_BET = books['betonline'].get('max_bet', GLOBAL_MAX_BET)
     BAD_LEAGUES = books['betonline'].get('bad_leagues', [])
+    PROXY = SmartProxy.from_config(books['betonline'].get('proxy', {}))
 
 
 class SBetting:
@@ -98,6 +95,7 @@ class SBetting:
     USE_BET_PROXY = books['sbetting'].get('use_bet_proxy', False)
     MAX_BET = books['sbetting'].get('max_bet', GLOBAL_MAX_BET)
     BAD_LEAGUES = books['sbetting'].get('bad_leagues', [])
+    PROXY = SmartProxy.from_config(books['sbetting'].get('proxy', {}))
 
 
 class EveryGame:
@@ -108,6 +106,7 @@ class EveryGame:
     USE_BET_PROXY = books['everygame'].get('use_bet_proxy', False)
     MAX_BET = books['everygame'].get('max_bet', GLOBAL_MAX_BET)
     BAD_LEAGUES = books['everygame'].get('bad_leagues', [])
+    PROXY = SmartProxy.from_config(books['everygame'].get('proxy', {}))
 
 
 class BetWhale:
@@ -121,6 +120,7 @@ class BetWhale:
     # otherwise $3 will work.
     MIN_BET_AMOUNT = books['betwhale'].get('min_bet_amount', 3.0)
     BAD_LEAGUES = books['betwhale'].get('bad_leagues', [])
+    PROXY = SmartProxy.from_config(books['betwhale'].get('proxy', {}))
 
 
 class Nitro:
@@ -131,6 +131,7 @@ class Nitro:
     USE_BET_PROXY = books['nitro'].get('use_bet_proxy', False)
     MAX_BET = books['nitro'].get('max_bet', 25)
     BAD_LEAGUES = books['nitro'].get('bad_leagues', [])
+    PROXY = SmartProxy.from_config(books['nitro'].get('proxy', {}))
 
 
 # --------- Not Implemented ---------
@@ -150,6 +151,7 @@ class BetNow:
     USE_PROXY = books['betnow'].get('use_proxy', False)
     USE_BET_PROXY = books['betnow'].get('use_bet_proxy', False)
     MAX_BET = books['betnow'].get('max_bet', GLOBAL_MAX_BET)
+    PROXY = SmartProxy.from_config(books['betnow'].get('proxy', {}))
 
 
 # Deposit/Withdraw info for stats

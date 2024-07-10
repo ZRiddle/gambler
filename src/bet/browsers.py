@@ -5,12 +5,11 @@ from selenium_profiles.profiles import profiles
 from seleniumwire.webdriver import ChromeOptions
 
 from src.bet import config
-from src.utils.proxy import get_smart_proxy_url
 
 _DRIVER: Chrome = None
 
 
-def get_new_browser(headless: bool = True, proxy: bool = False, *args, **kwargs) -> Chrome:
+def get_new_browser(headless: bool = True, proxy: dict = None, *args, **kwargs) -> Chrome:
     """Kill the old one and get a new one."""
     global _DRIVER
     if _DRIVER is not None:
@@ -18,17 +17,19 @@ def get_new_browser(headless: bool = True, proxy: bool = False, *args, **kwargs)
     return get_browser(headless, proxy, args, kwargs)
 
 
-def get_browser(headless: bool = True, proxy: bool = False, *args, **kwargs) -> Chrome:
+def get_browser(headless: bool = True, proxy: dict = None, *args, **kwargs) -> Chrome:
     """
     Gets a browser based on the name with the ability to pass in additional arguments
     """
+    if proxy is None:
+        proxy = {}
     global _DRIVER
     if _DRIVER is not None and _DRIVER.service.is_connectable():
         return _DRIVER
     profile = profiles.Windows()
     if proxy:
         profile["proxy"] = {
-            "proxy": get_smart_proxy_url()
+            "proxy": proxy
         }
     options = ChromeOptions()
     if headless:

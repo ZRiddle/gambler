@@ -19,7 +19,6 @@ from src.book.betus import logger
 from src.book.betus import core as bu
 from src.book.betus.parse_lines import parse_lines
 from src.db import get_session, Sport, Event, Team, PodAlert, Book, get_matching_lines, Line
-from src.utils.proxy import get_smart_proxy_dict
 
 _USE_PROXY = False
 _ASYNC_CALLS = False
@@ -49,8 +48,6 @@ class MenuLeague:
 @functools.lru_cache
 def _fetch_menu_soup() -> bs4.BeautifulSoup:
     proxies = {}
-    if _USE_PROXY:
-        proxies = get_smart_proxy_dict()
     resp = requests.get(bu.URL.format("nhl"), headers=bu.HEADERS, proxies=proxies)
 
     if not resp.ok:
@@ -263,8 +260,6 @@ def get_event_lines(
 def get_event_data(web_url: str) -> bs4.BeautifulSoup:
     """Get lines for a specific event."""
     proxies = {}
-    if _USE_PROXY:
-        proxies = get_smart_proxy_dict()
     resp = requests.get(web_url, headers=bu.HEADERS, proxies=proxies)
     if not resp.ok:
         raise Exception((f"Failed to fetch event link: {resp.reason} - {resp.text[:300]}"))
