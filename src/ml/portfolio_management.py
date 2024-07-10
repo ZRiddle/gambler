@@ -2,7 +2,8 @@ import pandas as pd
 import numpy as np
 
 # american odds, ugh
-def american_to_decimal(american_odds):
+def american_to_decimal(american_odds: pd.Series):
+    # vectorized, should be equiv to src.utils.odds.american_to_perc
     fav_mask = american_odds < 0
     fav_odds = 1 + (100 / abs(american_odds))
     dog_mask = ~fav_mask
@@ -24,7 +25,7 @@ def kelly_bet_fraction(bet_odds_american, no_vig_odds_american=None, p_win=None)
 def multi_kelly_bet(upcoming_df: pd.DataFrame, max_bet_fraction: float = 0.1):
     """
     Calculate bet allocations for multiple upcoming bets, placed at the same time.
-    Use an approximation to the Kelly criterion for concurrent bets.
+    Use a sloppy approximation to the Kelly criterion for concurrent bets.
 
     upcoming_df: DataFrame with columns 'bet_odds', 'p_win'
     max_bet_fraction: Max fraction of bankroll to spend at once
