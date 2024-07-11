@@ -20,7 +20,6 @@ from src.book.bovada import core as bv
 from src.db import get_session, Book, Sport, Event, Line, Team, PodAlert, get_matching_lines
 from src.utils.proxy import get_smart_proxy_dict
 
-_USE_PROXY = conf.Bovada.USE_PROXY
 _SCRAPE_LINES = False
 _BATCH_SIZE = 500
 
@@ -76,10 +75,12 @@ def fetch_league_list(sport: leagues.Sport) -> List[League]:
     url = bv.LEAGUE_LIST_URL.format(sport.name.lower())
     if sport == leagues.Sport.MMA:
         url = bv.LEAGUE_LIST_URL.format("ufc-mma")
-    if _USE_PROXY:
-        resp = requests.get(url, headers=bv.HEADERS, proxies=get_smart_proxy_dict(), verify=False)
-    else:
-        resp = requests.get(url, headers=bv.HEADERS, verify=False)
+    resp = requests.get(
+        url,
+        headers=bv.HEADERS,
+        proxies=get_smart_proxy_dict(conf.Bovada.USE_PROXY),
+        verify=False,
+    )
     if not resp.ok:
         logger.error(f"Failed to get leagues for {sport}")
         return []
@@ -100,10 +101,12 @@ def _fetch_num_events(sport: leagues.Sport) -> int:
     url = bv.INFO_URL.format(sport.name.lower().replace("_", "-"))
     if sport == leagues.Sport.MMA:
         url = bv.INFO_URL.format("ufc-mma")
-    if _USE_PROXY:
-        resp = requests.get(url, headers=bv.HEADERS, proxies=get_smart_proxy_dict(), verify=False)
-    else:
-        resp = requests.get(url, headers=bv.HEADERS, verify=False)
+    resp = requests.get(
+        url,
+        headers=bv.HEADERS,
+        proxies=get_smart_proxy_dict(conf.Bovada.USE_PROXY),
+        verify=False,
+    )
     if not resp.ok:
         logger.error(f"Failed to get data for {sport} - {resp.status_code} - {resp.reason} - {url}")
         return 500
@@ -115,11 +118,14 @@ def _fetch_num_events(sport: leagues.Sport) -> int:
         raise ZeroDivisionError
 
 
-def _fetch_data(url, use_proxy: bool = _USE_PROXY) -> requests.Response:
+def _fetch_data(url) -> requests.Response:
     """Fetch data for a list of sports."""
-    if use_proxy:
-        return requests.get(url, headers=bv.HEADERS, proxies=get_smart_proxy_dict(), verify=False)
-    return requests.get(url, headers=bv.HEADERS, verify=False)
+    return requests.get(
+        url,
+        headers=bv.HEADERS,
+        proxies=get_smart_proxy_dict(conf.Bovada.USE_PROXY),
+        verify=False,
+    )
 
 
 def scrape_lines(commit: bool = True, all_sports: bool = False) -> List[Line]:
@@ -175,7 +181,7 @@ def _scrape_league(
     league: League,
 ) -> List[Line]:
     logger.debug(f"{sport.capitalize()}: [{league.name}] Parsing {league.num_events} events")
-    resp = _fetch_data(bv.BASE_URL.format(league.link), use_proxy=False)
+    resp = _fetch_data(bv.BASE_URL.format(league.link))
     if resp is None or not resp.ok:
         logger.error(f"{sport.capitalize()}:\t[{league.name}] Failed to get data")
         return []
@@ -406,6 +412,7 @@ def get_event_data(web_url: str) -> list:
         url,
         headers=bv.HEADERS,
         cookies=bv.get_cookies_with_auth(),
+        proxies=get_smart_proxy_dict(conf.Bovada.USE_PROXY),
     )
     if resp.status_code != 200:
         raise ValueError(f"({resp.reason}) {url.split('/')[-1]}")

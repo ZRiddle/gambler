@@ -138,6 +138,7 @@ def clean_name(name: str, sport: leagues.Sport) -> str:
         name = name.split("(")[0].strip()
     name = (
         name
+        .replace("Alexander Slater", "Alexander Stater")
         .replace(" 1st Quarter", "")
         .replace(" Game 1", "")
         .replace(" Game 2", "")
@@ -278,8 +279,11 @@ def clean_period_name(period: str, verbose: bool = True) -> str:
 
 def clean_market(market: str, sport: leagues.Sport, verbose: Union[bool, int] = True) -> str:
     """Clean market name for DB."""
+    if market[:2] == "# ":
+        market = market[2:]
     if (
         "Exact Goals Scored" in market
+        or "parlay" in market.lower()
         or "Correct Score Group" in market
         or ("Race To" in market and "Corners" in market)
         or "Top Batsman -" in market
@@ -296,6 +300,7 @@ def clean_market(market: str, sport: leagues.Sport, verbose: Union[bool, int] = 
         or "Total Powerplay Goals" in market
         or "Who Will Score" in market
         or "- SGP -" in market
+        or "Total Passing Touchdowns -" in market
         or "Anytime Goalscorer" in market
         or "To Score A Goal In Each Period" in market
         or "To Win All Periods" in market
@@ -330,6 +335,10 @@ def clean_market(market: str, sport: leagues.Sport, verbose: Union[bool, int] = 
         or "Total Rebounds" in market
         or "Total Points and" in market
         or "Total Runs In Over " in market
+        or "Total Fouls Committed -" in market
+        or "- Blocked Shots" in market
+        or "Total Goals Against -" in market
+        or "- LV @" in market
         or "Batsman Total Runs " in market
         or "Total Points, " in market
         or "to be Scored in the Match" in market
@@ -367,6 +376,9 @@ def clean_market(market: str, sport: leagues.Sport, verbose: Union[bool, int] = 
         or "Lowest Scoring Quarter" in market
         or "Highest Scoring Quarter" in market
         or "Most Runs In A Single Over" in market
+        or "Player to score 1st Touchdown" in market
+        or "Player to score last Touchdown" in market
+        or "Total Receptions -" in market
         or "Total Fouls Committed  " in market  # TODO - can be arbed
         or "Race To " in market  # TODO - can be arbed
         or "Record A Shutout?" in market  # TODO - can be arbed
@@ -543,6 +555,7 @@ def clean_league_name(league: str) -> str:
         .replace("- Women", "")
         .replace(" Singles", "")
         .replace(" Doubles", "")
+        .replace(" SF", "")  # Tennis ending
         .replace(",", "")
         .replace(" - ", " ")
 
@@ -552,6 +565,9 @@ def clean_league_name(league: str) -> str:
         .replace("CONMEBOL ", "")
         .replace("EHF ", "")
         .replace("WTA ", "")
+        .replace("125k ", "")
+        .replace("125K ", "")
+        .replace("125 ", "")
 
         # Bad suffixes
         .replace(" Qualifiers", "")
@@ -590,6 +606,7 @@ def clean_league_name(league: str) -> str:
         .replace("Chilean", "Chile")
         .replace("Chinese", "China")
         .replace("Czech Republic", "Czech")
+        .replace("Czech Republic Republic", "Czech")
         .replace("Colombian", "Colombia")
         .replace("Croatian", "Croatia")
         .replace("Cypriot", "Cyprus")
@@ -607,11 +624,13 @@ def clean_league_name(league: str) -> str:
         .replace("Indian", "India")
         .replace("India India", "India")
         .replace("Indonesian", "Indonesia")
+        .replace("International National", "International")
         .replace("Iranian", "Iran")
         .replace("Irish", "Ireland")
         .replace("Italian", "Italy")
         .replace("Japanese", "Japan")
         .replace("Korean", "Korea")
+        .replace("Korea Republic", "South Korea")
         .replace("Kuwaiti", "Kuwait")
         .replace("Latvian", "Latvia")
         .replace("Lithuanian", "Lithuania")
@@ -636,6 +655,7 @@ def clean_league_name(league: str) -> str:
         .replace("Turkish", "Turkey")
         .replace("Turkiye", "Turkey")
         .replace("Ukrainian", "Ukraine")
+        .replace("United States USA", "United States")
         .replace("Uruguayan", "Uruguay")
         .replace("Venezuelan", "Venezuela")
         .replace("Vietnamese", "Vietnam")
@@ -650,11 +670,14 @@ def clean_league_name(league: str) -> str:
         "Austria Regionalliga",
         "Brazil Cup",
         "Cage Warriors",
+        "CFFC",
         "Chile Primera Division",
         "Chile Segunda Division",
         "CPBL",
         "Egypt 2nd Division",
         "El Salvador Primera Division",
+        "FIFA World Cup",
+        "Finland Kakkonen",
         "France LNB",
         "France Open",
         "Francavilla",
@@ -665,20 +688,25 @@ def clean_league_name(league: str) -> str:
         "Italy Primavera 2",
         "ITF",
         "LFA",
+        "Makarska",
         "Mexico Liga de Expansion",
         "Mexico Liga Premier",
         "Mexico U23 League",
         "Nations League",
         "NPB",
         "Oeiras",
+        "Oktagon",
         "Ostrava",
         "Paraguay Primera Division",
+        "PFL",  # Pro Fighters League
         "Porto Alegre",
         "Saint Malo",
         "Shenzhen",
         "Strasbourg",
         "UFC",
+        "Unified MMA",
         "USL League 1",
+        "Wimbledon",
     ]
     for subname in league_subnames:
         if subname in league_fixed:

@@ -2,6 +2,7 @@
 from src import global_config as conf
 from src.const import Market
 from src.db import Line, PodAlert
+from src.leagues import Sport
 from src.ml import predict as ml_predict
 from src.ml.core import logger as ml_logger
 from src.utils import odds
@@ -15,30 +16,33 @@ sports = config.get("sports", {})
 DEFAULT_BET_AMOUNT = bet_config.get("default_bet_amount", 1.0)
 GOOD_LEAGUE_MULTIPLIER = bet_config.get("good_league_multiplier", 1.3)
 BET_MULT_BY_SPORT_ID = {
-    1: sports['soccer'].get('multiplier', 1.0),  # Soccer
-    2: sports['tennis'].get('multiplier', 1.0),  # Tennis
-    3: sports['basketball'].get('multiplier', 1.0),  # Basketball
-    4: sports['hockey'].get('multiplier', 1.0),  # Hockey
-    5: sports['volleyball'].get('multiplier', 1.0),  # Volleyball
-    9: sports['baseball'].get('multiplier', 1.0),  # Baseball
+    1: sports['soccer'].get('multiplier', 1.0),
+    2: sports['tennis'].get('multiplier', 1.0),
+    3: sports['basketball'].get('multiplier', 1.0),
+    4: sports['hockey'].get('multiplier', 1.0),
+    5: sports['volleyball'].get('multiplier', 1.0),
+    6: sports['handball'].get('multiplier', 1.0),
+    7: sports['football'].get('multiplier', 1.0),
+    8: sports['mma'].get('multiplier', 1.0),
+    9: sports['baseball'].get('multiplier', 1.0),
 }
 
 BOOK_MULTIPLIER = {
-    1: books['bovada'].get('multiplier', 1.0),  # Bovada
-    3: books['betonline'].get('multiplier', 1.0),  # BetOnline
-    4: books['everygame'].get('multiplier', 1.0),  # Everygame
-    5: books['nitro'].get('multiplier', 1.0),  # Nitro
-    6: books['betwhale'].get('multiplier', 1.0),  # BetWhale
-    7: books['betonline'].get('multiplier', 1.0),  # BetOnline
+    1: books['bovada'].get('multiplier', 1.0),
+    3: books['betonline'].get('multiplier', 1.0),
+    4: books['everygame'].get('multiplier', 1.0),
+    5: books['nitro'].get('multiplier', 1.0),
+    6: books['betwhale'].get('multiplier', 1.0),
+    7: books['betonline'].get('multiplier', 1.0),
 }
 
 MIN_BET_LIMIT_BY_BOOK = {
-    1: books['bovada'].get('min_bet_limit', 999),  # Bovada
-    3: books['betonline'].get('min_bet_limit', 999),  # BetOnline
-    4: books['everygame'].get('min_bet_limit', 999),  # Everygame
-    5: books['nitro'].get('min_bet_limit', 999),  # Nitro
-    6: books['betwhale'].get('min_bet_limit', 999),  # BetWhale
-    7: books['betonline'].get('min_bet_limit', 999),  # BetOnline
+    1: books['bovada'].get('bet_limit', 999),
+    3: books['betonline'].get('bet_limit', 999),
+    4: books['everygame'].get('bet_limit', 999),
+    5: books['nitro'].get('bet_limit', 999),
+    6: books['betwhale'].get('bet_limit', 999),
+    7: books['betonline'].get('bet_limit', 999),
 }
 
 
@@ -118,35 +122,47 @@ def is_exact_value_match(line: Line, alert: PodAlert) -> bool:
 
 def get_bet_amount(line: Line, alert: PodAlert) -> float:
     """Get bet amount."""
-    if line.last_odds > 450:
-        # Assume this is bad scraping
-        return 1.0
-
+    # from src.bet.utils import yellow
+    # ml_logger.info(
+    #     yellow(
+    #         f"{line.book_id} - {MIN_BET_LIMIT_BY_BOOK.get(line.book_id, 0)} > {alert.bet_limit} | "
+    #         f"{MIN_BET_LIMIT_BY_BOOK.get(line.book_id, 0) > alert.bet_limit}"
+    #     )
+    # )
     if conf.USE_ML_MODEL:
         pred_proba, pred_odds, is_good_bet = ml_predict.predict(line, alert)
         if not is_good_bet:
             ml_logger.info(f"Bad Bet. Predicted odds {pred_odds} vs {line.last_odds}")
             return 1.0
 
-
     ev = odds.compute_ev_profit(int(line.last_odds), int(alert.no_vig_price))
     amount = BET_MULT_BY_SPORT_ID.get(alert.sport_id, 1.0) * DEFAULT_BET_AMOUNT
-
-    if line.event.sport_id == 1 and (line.market == Market.SPREAD or line.market == Market.MONEYLINE):
-        # Soccer spreads/MoneyLines have sucked
-        amount = amount * 0.10
 
     if line.event.league not in GOOD_LEAGUES:
         amount *= GOOD_LEAGUE_MULTIPLIER
 
+    if line.event.sport_id == 1 and (line.market == Market.SPREAD or "Corner" in line.market):
+        # Soccer spreads are tricky
+        amount = amount * 0.4
+
     # Add multiplier based on limit. Higher limits mean more certainty
     if alert is not None and alert.bet_limit is not None and alert.bet_limit > 0:
-        # Filter out low lift/limits
-        # Keep bet at $1 to collect data on outcomes.
         if alert.bet_limit < 499:
             return 0.0
         if MIN_BET_LIMIT_BY_BOOK.get(line.book_id, 0) > alert.bet_limit:
+            # ml_logger.info(yellow("Bet limit too low"))
             return 0.0
+
+        # Keep bet at $1 to collect data on outcomes.
+        sport_limit = conf.MIN_PINNACLE_LIMIT.get(Sport.from_id(line.event.sport_id), [2000, 2000])[1]
+        if alert.bet_limit < sport_limit:
+            return 1.0
+
+        if line.last_odds > 550:
+            # risky business
+            return 1.0
+
+        # Filter out low lift/limits
         if alert.bet_limit <= 750 and ev < 0.05:
             return 1.0
         elif alert.bet_limit <= 1000 and ev < 0.029:
@@ -158,16 +174,18 @@ def get_bet_amount(line: Line, alert: PodAlert) -> float:
         elif alert.bet_limit <= 3500 and ev < 0.01:
             return 1.0
 
-        if alert.bet_limit >= 10000:
+        if alert.bet_limit > 20000:
             amount *= 9.2
+        if alert.bet_limit >= 10000:
+            amount *= 8.0
         elif alert.bet_limit >= 5000:
             amount *= 5.5
         elif alert.bet_limit >= 3000:
-            amount *= 3.3
+            amount *= 3.5
         elif alert.bet_limit > 2500:
             amount *= 2.2
         elif alert.bet_limit >= 2000:
-            amount *= 1.1
+            amount *= 1.5
         elif alert.bet_limit <= 500:
             amount *= 0.05
         elif alert.bet_limit <= 850:
@@ -178,10 +196,12 @@ def get_bet_amount(line: Line, alert: PodAlert) -> float:
             amount *= 0.75
 
     # Add multiplier based on odds
-    if line.last_odds >= 400:
+    if line.last_odds >= 450:
         amount *= 0.1
-    elif line.last_odds >= 350:
+    elif line.last_odds >= 400:
         amount *= 0.2
+    elif line.last_odds >= 350:
+        amount *= 0.25
     elif line.last_odds >= 300:
         amount *= 0.3
     elif line.last_odds >= 250:

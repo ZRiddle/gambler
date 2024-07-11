@@ -14,10 +14,13 @@ from src.db import Line, Bet, PodAlert, Book
 from src.book.bovada import logger
 from src.book.bovada.build_payload import build_payload
 from src.book.bovada import core as bv
+from src.utils.amounts import round_amount
+from src.utils.proxy import get_smart_proxy_dict
 
 _RETRY_ON_ODDS_UPDATE = True
 _LAST_BET_TIME: float = 0.0
 MAX_PERC = 1.0
+MIN_AMOUNT_TO_BET = 10.0
 
 
 def place_bet(
@@ -61,19 +64,26 @@ def place_bet(
     if amount < 0.50:
         logger.info(f"Bet amount too low: {amount}")
         amount = 0.50
-    max_amount = get_max_bet_amount(line, scraper)
+    max_amount, line_max_bet = get_max_bet_amount(line, scraper)
+    try:
+        line.max_bet = line_max_bet
+    except Exception as e:
+        logger.error(f"Failed to update line max bet: {e}")
     # logger.info(f"Max bet amount: ${max_amount}")
     if amount > max_amount:
         logger.info(f"Bet amount (${amount}) too high. Betting max: ${max_amount}")
         amount = max_amount
-    if amount < 0.50:
+    else:
+        old_amount = amount
+        amount = round_amount(amount)
+        logger.info(f"Rounded bet amount from ${old_amount} -> ${amount}")
+    if amount < MIN_AMOUNT_TO_BET:
         return
     scraper.headers["Content-Type"] = "application/json"
     response = scraper.post(
         bv.BETSLIP_URL,
         json=build_payload(line, amount),
-        # headers=bv.get_headers_with_auth(),
-        # cookies=bv.get_cookies_with_auth(),
+        proxies=get_smart_proxy_dict(conf.Bovada.USE_BET_PROXY),
     )
     _LAST_BET_TIME = time.time()
 
@@ -102,8 +112,7 @@ def place_bet(
         response = scraper.post(
             bv.BETSLIP_URL,
             json=build_payload(line, amount),
-            # headers=bv.get_headers_with_auth(),
-            # cookies=bv.get_cookies_with_auth(),
+            proxies=get_smart_proxy_dict(conf.Bovada.USE_BET_PROXY),
         )
 
     if response.status_code != 200:
@@ -141,6 +150,7 @@ def place_bet(
                 # logger.info(f"PriceId changed from {line.price_id} --> {new_price_id}")
                 line.price_id = new_price_id
                 line.last_odds = new_odds[0]
+                _LAST_BET_TIME -= 60
                 return place_bet(
                     session, line, alert, amount, wait_for_status_update, None
                 )
@@ -151,31 +161,32 @@ def place_bet(
     return new_bet
 
 
-def get_max_bet_amount(line: Line, scraper = None) -> float:
+def get_max_bet_amount(line: Line, scraper = None) -> tuple[float, float]:
     """Get max bet amount."""
     if time.time() - _LAST_BET_TIME < conf.Bovada.BET_TIMEOUT:
         logger.info(
             f"Another bet was placed too recently {time.time() - _LAST_BET_TIME:.1f}s/{conf.Bovada.BET_TIMEOUT}s"
         )
-        return 0
+        return 0.0, 0.0
     if not scraper:
         scraper = bv.get_scraper(auth=True)
     current_balance = bv.get_balance(scraper=scraper)
     if current_balance < 0.50:
-        return 0
+        return 0.0, 0.0
     resp = scraper.post(
         bv.MAX_BET_URL,
         json=build_payload(line, 1),
+        proxies=get_smart_proxy_dict(conf.Bovada.USE_BET_PROXY),
     )
     if resp.status_code != 200:
         logger.error(f"Failed to get max bet amount: {resp.status_code} - {resp.text}")
-        return min(min(current_balance*MAX_PERC, 0), conf.Bovada.MAX_BET)
+        return 0.0, 0.0
     try:
         max_bet = float(resp.json().get("maxStake"))
-        return min(min(max_bet, current_balance*MAX_PERC), conf.Bovada.MAX_BET)
+        return min(min(max_bet, current_balance*MAX_PERC), conf.Bovada.MAX_BET), max_bet
     except Exception as e:
         logger.error(f"Failed to parse max bet amount: {e}. Response: {resp.json()}")
-        return min(min(current_balance*MAX_PERC, 0), conf.Bovada.MAX_BET)
+        return 0.0, 0.0
 
 
 def get_new_price_id(outcome_id: str) -> Optional[str]:
@@ -226,12 +237,12 @@ def _get_bet_status_update(bet_id: str, scraper = None) -> (str, str, int, str):
     fail_reason = None
     url = bv.BETSLIP_STATUS_URL.format(bet_id)
     scraper.headers["Content-Type"] = "application/json"
-    response = scraper.get(url)
+    response = scraper.get(url, proxies=get_smart_proxy_dict(conf.Bovada.USE_BET_PROXY))
     if response.status_code == 401:
         logger.info(f"Auth token expired. Refreshing and retrying")
         bv.refresh_auth_token()
         scraper = bv.get_scraper(auth=True)
-        response = scraper.get(url)
+        response = scraper.get(url, proxies=get_smart_proxy_dict(conf.Bovada.USE_BET_PROXY))
 
     if response.status_code != 200:
         logger.error(red(f"Failed to get bet status for bet {bet_id}: {response.status_code} - {response.text}"))
@@ -244,6 +255,7 @@ def _get_bet_status_update(bet_id: str, scraper = None) -> (str, str, int, str):
         if status == "FAIL":
             fail_reason = None
             try:
+                print(resp_json)
                 fail_reason = resp_json.get("bets").get("bet").get("response").get("error").get("message")
                 args = resp_json.get("bets").get("bet").get("response").get("error").get("args", {})
                 new_price_id = resp_json.get("selections", {}).get("selection", {}).get("priceId")
@@ -259,7 +271,7 @@ def _get_bet_status_update(bet_id: str, scraper = None) -> (str, str, int, str):
                 fail_reason = fail_reason or "Unknown"
                 args = None
 
-            logger.error(red(f"Failed to place bet: {fail_reason}"))
+            logger.error(red(f"Failed to place bet: {fail_reason} - {new_odds}"))
         return status, betref, new_odds, fail_reason
     except Exception as e:
         logger.error(f"Failed to parse bet status: {e}. Response: {resp_json}")

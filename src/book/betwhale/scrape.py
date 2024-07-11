@@ -17,7 +17,6 @@ from src.book.betwhale import core as bw
 from src.db import get_session, Book, Sport, Event, Line, Team, PodAlert, get_matching_lines
 from src.utils.proxy import get_smart_proxy_dict
 
-_USE_PROXY = conf.BetWhale.USE_PROXY
 _BATCH_SIZE = 500
 
 
@@ -31,7 +30,7 @@ def _create_url(
     event_id: int,
 ) -> str:
     """Create the URL to get events."""
-    sport_name = sport.name.lower().replace(" ", "-")
+    sport_name = sport.name.lower().replace(" ", "_")
     if sport_name == "hockey":
         sport_name = "ice-hockey"
     return bw.SINGLE_EVENT_URL.format(
@@ -48,10 +47,10 @@ def _create_url(
 def _fetch_events() -> List[dict]:
     """Fetch all events."""
     scraper = bw.get_scraper()
-    if _USE_PROXY:
-        resp = scraper.get(bw.EVENTS_URL, proxies=get_smart_proxy_dict())
-    else:
-        resp = scraper.get(bw.EVENTS_URL)
+    resp = scraper.get(
+        bw.EVENTS_URL,
+        proxies=get_smart_proxy_dict(conf.BetWhale.USE_PROXY),
+    )
     if resp.status_code != 200:
         logger.error(f"Failed to get events: {resp.status_code} - {resp.text[:50]}")
         # raise error to avoid caching bad data
@@ -298,13 +297,9 @@ def get_data_by_tournament_id(tournament_id: int) -> Dict[int, dict]:
     """Get data by tournament id."""
     # Need to get
     scraper = bw.get_scraper()
-    if _USE_PROXY:
-        proxies = get_smart_proxy_dict()
-    else:
-        proxies = None
     resp = scraper.get(
         bw.TOURNAMENT_URL.format(tournament_id),
-        proxies = proxies,
+        proxies=get_smart_proxy_dict(conf.BetWhale.USE_PROXY),
     )
 
     if resp.status_code != 200:
@@ -317,14 +312,11 @@ def get_data_by_tournament_id(tournament_id: int) -> Dict[int, dict]:
 @cachetools.func.ttl_cache(maxsize=conf.CACHE_MAX_SIZE, ttl=conf.CACHE_TTL)
 def get_data_by_game(game_id: int) -> dict:
     """Get data by global id."""
-    proxies = None
     scraper = bw.get_scraper()
-    # if _USE_PROXY:
-    #     proxies = get_smart_proxy_dict()
 
     resp = scraper.get(
         bw.GAME_URL.format(game_id),
-        proxies = proxies,
+        proxies=get_smart_proxy_dict(conf.BetWhale.USE_PROXY),
     )
     if resp.status_code == 429:
         logger.error(f"Rate limited: {resp.status_code} - {resp.text[:50]}")

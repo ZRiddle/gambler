@@ -5,37 +5,13 @@ import logging
 import os
 
 import cloudscraper
+import requests
 import time
 
 from src import global_config as conf
+from src.utils.proxy import get_smart_proxy_dict
 
 GMT_OFFSET = 0
-
-LOGIN_URL = ""
-HEADERS = {
-    "Accept": "application/json",
-    "Accept-Language": "en-US,en;q=0.9",
-    "Content-Type": "application/json",
-    "Dnt": "1",
-    "Connection": "keep-alive",
-    # "Cache-Control": "max-age=0",
-    "contests": "na",
-    "Gsetting": "sbnasite",
-    "Origin": "https://sports.sportsbetting.eu",
-    "Host": "api.sportsbetting.ag",
-    "sec-ch-ua": '"Chromium";v="122", "Not(A:Brand";v="24", "Google Chrome";v="122"',
-    "sec-ch-ua-mobile": "?0",
-    "sec-ch-ua-platform": "\"macOS\"",
-    "Sec-Fetch-Dest": "empty",
-    "Sec-Fetch-Mode": "cors",
-    "Referer": "https://www.sportsbetting.ag/",
-    "Sec-Fetch-User": "?1",
-    "Sec-Fetch-Site": "same-site",
-    # "Upgrade-Insecure-Requests": "1",
-    "User-Agent": "Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/122.0.0.0 Safari/537.36",
-    "Utc-Offset": f"{int(abs(GMT_OFFSET*60))}",
-    "Gmt-Offset": f"{GMT_OFFSET}",
-}
 
 _BASE_SPORT_URL = "https://api-offering.sportsbetting.ag/api/offering/Sports/"
 
@@ -65,12 +41,6 @@ ALT_BASEBALL_LINKS = [
     "r%2Bh%2Be",
 ]
 
-_BAD_LEAGUE_MATCHES = [
-    "props", "divisions", "conferences", "draft",
-    "specials", "outrights", "futures", "mlb series",
-    "nhl 3 way", "adj run line", "alt run line",
-    "r+h+e", "nhl series", "nba series",
-]
 # Setup Logging
 logger = logging.getLogger(__name__)
 logger.setLevel(logging.DEBUG)
@@ -93,7 +63,7 @@ _AUTH_DATA: dict = None
 
 
 def is_bad_league(league_name: str) -> bool:
-    for match in _BAD_LEAGUE_MATCHES:
+    for match in conf.SBetting.BAD_LEAGUES:
         if match.lower() in league_name.lower():
             return True
     return False
@@ -132,7 +102,7 @@ def refresh_auth_if_bad(force: bool = False):
     logger.info("Checking SportsBetting auth token")
     # First check auth token with a txn query
     scraper = get_scraper(auth=True)
-    resp = scraper.post(BALANCE_URL)
+    resp = scraper.post(BALANCE_URL, proxies=get_smart_proxy_dict(conf.SBetting.USE_BET_PROXY))
     # logger.debug(f"User-Agent: {scraper.headers['User-Agent']}")
     if resp.status_code == 401:
         logger.info(f"Auth token expired. Refreshing and retrying")
@@ -142,6 +112,7 @@ def refresh_auth_if_bad(force: bool = False):
         resp = scraper.post(
             TRANSACTION_HISTORY_URL,
             json=build_txn_payload(1),
+            proxies=get_smart_proxy_dict(conf.SBetting.USE_BET_PROXY),
         )
 
     if resp.status_code != 200:
@@ -169,6 +140,7 @@ def refresh_auth_token():
     resp = scraper.post(
         ACCESS_TOKEN_URL,
         data=body,
+        proxies=get_smart_proxy_dict(conf.SBetting.USE_BET_PROXY),
     )
     if resp.status_code != 200:
         logger.error(f"❌  Failed to refresh auth token: {resp.status_code} - {resp.text} - {resp.reason}")
@@ -211,7 +183,7 @@ def get_balance(
 ) -> float:
     """Get the balance."""
     scraper = get_scraper(auth=True)
-    resp = scraper.post(BALANCE_URL)
+    resp = scraper.post(BALANCE_URL, proxies=get_smart_proxy_dict(conf.SBetting.USE_BET_PROXY))
     if resp.status_code == 401:
         logger.info(f"Auth token expired. Refreshing and retrying")
         refresh_auth_token()
@@ -246,14 +218,16 @@ def get_scraper(
         browser={
             'browser': 'chrome',
             'platform': 'ios',
-            'mobile': True
+            # "mobile": False,
         },
         **kwargs
     )
+    scraper.headers["Accept"] = "application/json, text/plain, */*"
     scraper.headers["Contests"] = "na"
     scraper.headers["gsetting"] = "sbnasite"
     scraper.headers["Dnt"] = "1"
     scraper.headers["Updatetoken"] = "1"
+    scraper.headers["Priority"] = "u=1, i"
     if auth:
         auth_data = get_auth_data()
         scraper.headers["Authorization"] = f"Bearer {auth_data['access_token']}"
@@ -263,6 +237,12 @@ def get_scraper(
         scraper.headers["Utc-time"] = f"{dt.datetime.utcnow().strftime('%a, %d %b %Y %H:%M:%S GMT')}"
         scraper.headers["Utc-Offset"] = "0"
         scraper.headers["Gmt-Offset"] = "0"
+    cookies = {
+        "AUTH_SESSION_ID":"fa0ab8b3-179c-4bfa-bfac-f4f86184979a.6ee9a74eb310",
+    }
+    for name, value in cookies.items():
+        scraper.cookies.set_cookie(requests.cookies.create_cookie(name=name, value=str(value)))
+
     return scraper
 
 

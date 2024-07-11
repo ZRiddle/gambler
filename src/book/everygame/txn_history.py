@@ -11,7 +11,7 @@ from src import global_config as conf
 from src.book.everygame import logger
 from src.book.everygame import core as eg
 from src.db import get_session, Book, Bet
-
+from src.utils.proxy import get_smart_proxy_dict
 
 TXN_HISTORY_URL = "https://sports.everygame.eu/en/History/SportsBets?page={page_num}&loadPartial=true&from={start_date}&to={end_date}&pending=false&url=%2Fen%2FHistory%2FSportsBets"
 
@@ -87,7 +87,12 @@ def update_bets_from_txns(n_pages: int = 3, **kwargs):
             start_date=start_date.replace(":", "%3A"),
             end_date=end_date.replace(":", "%3A"),
         )
-        resp = requests.get(url, headers=eg.HEADERS, cookies=eg.get_cookies_with_auth())
+        resp = requests.get(
+            url,
+            headers=eg.HEADERS,
+            cookies=eg.get_cookies_with_auth(),
+            proxies=get_smart_proxy_dict(conf.EveryGame.USE_BET_PROXY),
+        )
         if not resp.ok:
             logger.error(f"Failed to get transaction history: {resp.status_code} - {resp.reason} - {resp.text[:200]}")
             continue

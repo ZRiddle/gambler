@@ -26,7 +26,7 @@ PROFIT_HISTORY_FILE = "../../data/profit_history.json"
 
 
 DAILY_QUERY = """
-select date(created_at) as 'date',
+select date(b.created_at) as 'date',
        count(1) num_bets,
     --sum(case when is_winner then 1 else 0 end) num_wins,
     sum(bet_amount) total_bet_amount,
@@ -37,6 +37,24 @@ where status = 'SUCCESS'
     and is_winner is not null
 group by 1
 order by 1
+;
+
+"""
+
+DAILY_QUERY_BY_BOOK = """
+select 
+    bk.name,
+    date(b.created_at) as 'date',
+    count(1) num_bets,
+    --sum(case when is_winner then 1 else 0 end) num_wins,
+    sum(bet_amount) total_bet_amount,
+    sum(win_amount - bet_amount) net_profit,
+    sum(win_amount - b.bet_amount)/sum(b.bet_amount) roi
+from bet b left join book bk on b.book_id = bk.id
+where status = 'SUCCESS'
+    and is_winner is not null
+group by 1, 2
+order by 1, 2
 ;
 
 """
@@ -76,27 +94,34 @@ def save_profit_history(data: dict):
         json.dump(data, f, indent=4)
 
 
-def dollar_str(value: float, n: int = 4) -> str:
+def dollar_str(value: float, n: int = 4, has_negatives: bool = True) -> str:
     """Format a number as a dollar amount."""
+    leading = ""
+    if has_negatives:
+        leading = "-" if value < 0 else " "
+    value = abs(value)
     if not isinstance(value, (int, float)):
         return str(value)
-    if abs(value) > 10000:
-        if abs(value) > 1000000:
-            base = '${:' + str(n-1) + '.2f}'
+    if value > 9500:
+        if value > 950000:
+            base = leading + '${:' + str(n-1) + '.2f}'
             return base.format(value/1000000) + "M"
-        if abs(value) < 100000:
+        if value < 200000:
             base = '${:' + str(n-1) + '.1f}'
-            if value >= 0:
-                return " " + base.format(value/1000) + "k"
-            else:
-                return "-" + base.format(abs(value)/1000) + "k"
+            return leading + base.format(value/1000) + "k"
         base = '${:' + str(n-1) + '.0f}'
-        return " " + base.format(value/1000) + "k"
-    base = '${:' + str(n) + '.0f}'
-    if value >= 0:
-        return " " + base.format(value)
-    else:
-        return "-" + base.format(abs(value))
+        return leading + base.format(value/1000) + "k"
+    base = '${:' + str(n) + ',.0f}'
+    return leading + base.format(value)
+
+
+def add_color(value_str: str, value: float) -> str:
+    """Print a number with color."""
+    if value < 0:
+        return red(value_str)
+    if value > 0:
+        return green(value_str)
+    return value_str
 
 
 def get_book_balance(
@@ -107,56 +132,63 @@ def get_book_balance(
     fcn = maps.BALANCE_FCN_BY_BOOK[book_name.lower()]
     return fcn(return_rollover_amount=return_rollover_amount, account_id=account_id)
 
-def bet_table() -> Table:
-    table = Table(
-        title="Bet Stats",
-        show_header=True,
-        header_style="bold magenta"
-    )
-    table.add_column("Book", style="dim", width=12)
-    table.add_column("Bets", style="dim", width=5)
-    table.add_column("Risked", style="dim", width=10)
-    table.add_column("Profit", style="dim", width=10)
-    table.add_column("EV", style="dim", width=10)
-    table.add_column("Open", style="dim", width=5)
-    table.add_column("Risked", style="dim", width=10)
-    table.add_column("RollOver", style="dim", width=10)
-    table.add_column("NetDep", style="dim", width=10)
-    table.add_column("Balance", style="dim", width=10)
-    table.add_column("Free", style="dim", width=10)
-    table.add_column("Profit", style="dim", width=10)
-
-    table.add_row("BetNow", "12", "$1,000", "$100", "10%", "2", "$200", "$100", "$1,000", "$100", "$100")
-    return table
-
 
 def print_bet_stats():
-    """
-    Print the bet stats.
-    """
+    """Print the bet stats."""
     profit_history = load_profit_history()
     with get_session() as session:
-        table = Table(
-            title=f"Bet Stats {dt.datetime.now().isoformat()}",
+        big_table = Table(
+            title=f"Bet Stats {dt.datetime.now().isoformat()[:-7]}",
+            title_style="bold underline magenta",
+            show_header=False,
+            header_style="bold center magenta",
+            box=box.SIMPLE,
+            title_justify="center",
+        )
+        big_table.add_column("Overall")
+        big_table.add_column("Open")
+        big_table.add_column("$$$")
+
+        overall_table = Table(
+            title=":fire: Overall :fire:",
+            title_style="bold underline",
             show_header=True,
             header_style="bold magenta",
             box=box.DOUBLE_EDGE,
             title_justify="center",
         )
-        table.add_column("Book", style="cyan", width=12)
-        table.add_column("Bets", style="dim", width=6)
-        table.add_column("Risked", style="dim", width=10)
-        table.add_column("Profit", style="dim", width=10)
-        table.add_column("EV", style="dim", width=10)
-        table.add_column("Open", style="dim", width=5)
-        table.add_column("Risked", style="cyan", width=10)
-        table.add_column("RollOver", style="dim", width=10)
-        table.add_column("NetDep", style="dim", width=10)
-        table.add_column("Balance", style="cyan", width=10)
-        table.add_column("Free", style="dim", width=10)
-        table.add_column("Profit", style="bold green", width=10)
-        # TODO - change back to total_deposits
-        #  and add on withdraws for profit calc
+        overall_table.add_column("Book", style="cyan", width=10)
+        overall_table.add_column("Bets", style="dim", width=6)
+        overall_table.add_column("Risked", style="dim", width=7)
+        overall_table.add_column("Profit", style="dim", width=7)
+        overall_table.add_column("EV", style="dim", width=5)
+
+        # Make the title large
+        open_table = Table(
+            title=":game_die: Open Bets :game_die:",
+            title_style="bold underline",
+            show_header=True,
+            header_style="bold magenta",
+            box=box.DOUBLE_EDGE,
+            title_justify="center",
+        )
+        open_table.add_column("Bets", style="dim", width=4)
+        open_table.add_column("Risked", style="cyan", width=6)
+        open_table.add_column("RollOv", style="dim", width=6)
+
+        money_table = Table(
+            title=":money_bag: $$$ :money_bag:",
+            title_style="bold underline",
+            show_header=True,
+            header_style="bold magenta",
+            box=box.DOUBLE_EDGE,
+            title_justify="center",
+        )
+        money_table.add_column("NetWithd", style="dim", width=7)
+        money_table.add_column("Balance", style="cyan", width=6)
+        money_table.add_column("Free", style="dim", width=6)
+        money_table.add_column("Profit", style="bold green", width=8)
+
         net_deposit = (
             sum([sum(x) for x in conf.BOOK_DEPOSITS.values()])
         )
@@ -208,7 +240,7 @@ def print_bet_stats():
                     else:
                         book_bets = [b for b in all_book_bets if b.account_id < conf.Bovada.ACCOUNT_ID]
                         book_open_bets = [b for b in all_book_open_bets if b.account_id < conf.Bovada.ACCOUNT_ID]
-                        free_balance = 0
+                        free_balance = 0.01
                         rollover_amount = 0
                         # initial_deposit = 0
                         deposits = withdraws = 0
@@ -250,46 +282,59 @@ def print_bet_stats():
                 total_rollover += rollover_amount
                 total_free += free_balance
 
-                table.add_row(
+                overall_table.add_row(
                     f"{book_acc_name:<12}",
-                    f"{n_bets:5,.0f}", dollar_str(risked, 5),
-                    dollar_str(won - risked,5),
-                    f"{(won - risked) / (risked+1):6.1%}",
+                    f"{n_bets:6,.0f}",
+                    dollar_str(risked, 5, has_negatives=False),
+                    dollar_str(won - risked, 5),
+                    f"{(won - risked) / (risked+1):5.1%}",
+                )
+                open_table.add_row(
                     f"{n_open_bets:3,.0f}",
-                    dollar_str(open_risked, 5),
-                    dollar_str(rollover_amount, 5),
-                    dollar_str(deposits - withdraws),
-                    dollar_str(free_balance + open_risked, 5),
-                    dollar_str(free_balance, 5),
-                    f"[bold]{dollar_str(profit - deposits + withdraws, 5)}[/bold]",
+                    dollar_str(open_risked, 5, has_negatives=False),
+                    dollar_str(rollover_amount, 5, has_negatives=False),
+                )
+                money_table.add_row(
+                    dollar_str(withdraws - deposits),
+                    dollar_str(free_balance + open_risked, 5, has_negatives=False),
+                    dollar_str(free_balance, 5, has_negatives=False),
+                    f"[bold]{dollar_str(profit - deposits + withdraws, 6)}[/bold]",
                 )
         n_bets = len(bets)
         risked = sum(b.bet_amount for b in bets)
         won = sum(b.win_amount for b in bets)
         n_open_bets = len(open_bets)
         open_risked = sum(b.bet_amount for b in open_bets)
-        table.add_section()
-        table.add_row(
+        overall_table.add_section()
+        open_table.add_section()
+        money_table.add_section()
+        overall_table.add_row(
             "Overall",
-            f"{n_bets:5,.0f}",
-            dollar_str(risked, 5),
+            f"{n_bets:6,.0f}",
+            dollar_str(risked, 5, has_negatives=False),
             dollar_str(won - risked, 5),
-            f"{(won - risked) / (risked+1):6.1%}",
-            f"{n_open_bets:3,.0f}", dollar_str(open_risked, 5),
-            dollar_str(total_rollover, 5),
-            dollar_str(net_deposit - net_withdraw),
-            dollar_str(total_balance, 5),
-            dollar_str(total_free, 5),
-            dollar_str(total_balance - net_deposit + net_withdraw, 5),
+            f"{(won - risked) / (risked+1):5.1%}",
+        )
+        open_table.add_row(
+            f"{n_open_bets:3,.0f}",
+            dollar_str(open_risked, 5, has_negatives=False),
+            dollar_str(total_rollover, 5, has_negatives=False),
+        )
+        money_table.add_row(
+            dollar_str(net_withdraw - net_deposit),
+            dollar_str(total_balance, 5, has_negatives=False),
+            dollar_str(total_free, 5, has_negatives=False),
+            dollar_str(total_balance - net_deposit + net_withdraw, 6),
             style="bold",
             end_section=True,
         )
-
+        print()
+        big_table.add_row(overall_table, open_table, money_table)
         console = Console()
-        console.print(table, markup=True)
+        console.print(big_table, markup=True)
         profit_history[dt.datetime.utcnow().isoformat()[:10]] = round(total_balance - net_deposit + net_withdraw, 2)
         save_profit_history(profit_history)
-        
+
 
 def print_daily_bet_stats(last_n_days: int = 10):
     sep = "≡"*78
@@ -324,6 +369,34 @@ def print_daily_bet_stats(last_n_days: int = 10):
                         f" {dollar_str(profit_hist, 5)}"
                     )
                 )
+        logger.info(sep)
+
+
+def print_daily_bet_stats_by_book(last_n_days: int = 10):
+    sep = "≡"*81
+    header = "Date\t    ‖  Bovada\tBetOnline\tEveryGame\tBetWhale\tSBetting"
+
+    with get_session() as session:
+        data = session.execute(sqla.text(DAILY_QUERY_BY_BOOK)).all()
+        df = pd.DataFrame(data)
+        grp = df.groupby(["date", "name"])["net_profit"].sum().unstack(level=1)
+        grp.fillna(0, inplace=True)
+        grp = grp[["Bovada", "BetOnline", "EveryGame", "BetWhale", "SBetting"]]
+
+        logger.info(sep)
+        logger.info(header)
+        logger.info(sep)
+        for idx, row in grp[-last_n_days:].iterrows():
+            print_str = f"{row.name}   ‖ "
+            for col in row:
+                print_str += f"{add_color(dollar_str(col, 5), col)}  \t"
+            logger.info(print_str)
+        logger.info(sep)
+        row = grp[-last_n_days:].sum(axis=0)
+        print_str = f"Last {last_n_days:2.0f} Days ‖ "
+        for col in row:
+            print_str += f"{add_color(dollar_str(col, 5), col)}  \t"
+        logger.info(print_str)
         logger.info(sep)
 
 

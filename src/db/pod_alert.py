@@ -134,6 +134,8 @@ class PodAlert(Base, BaseMixin):
                 market_name = const.Market.CORNERS_TOTAL
             elif alert["lineType"] == "spread":
                 market_name = const.Market.CORNERS_SPREAD
+            elif alert["lineType"] == "money_line":
+                market_name = const.Market.CORNERS_MONEYLINE
             else:
                 print(yellow(f"Unknown market type: {alert['home']} - {alert['lineType']}"))
         if "(Shots On Goal)" in alert['home']:
@@ -148,6 +150,8 @@ class PodAlert(Base, BaseMixin):
                 market_name = const.Market.BOOKINGS_TOTAL
             elif alert["lineType"] == "spread":
                 market_name = const.Market.BOOKINGS_SPREAD
+            elif alert["lineType"] == "money_line":
+                market_name = const.Market.BOOKINGS_MONEYLINE
             else:
                 print(yellow(f"Unknown market type: {alert['home']} - {alert['lineType']}"))
         if "(Hits+Runs+Errors)" in alert['home']:
@@ -248,5 +252,7 @@ def get_period(period: str, sport: leagues.Sport, league: str = "") -> str:
         return "Q3"
     if period == "8":
         return "Qual"
+    if period == "39":
+        return "WinFnl"
     print(red(f"Warning - Unknown period: {period}"))
     return period

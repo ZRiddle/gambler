@@ -7,43 +7,10 @@ import os
 import cloudscraper
 import requests
 import time
-
-# from http.client import HTTPConnection
-# HTTPConnection.debuglevel = 1
-# logging.basicConfig()
-# logging.getLogger().setLevel(logging.DEBUG)
-# requests_log = logging.getLogger("requests.packages.urllib3")
-# requests_log.setLevel(logging.DEBUG)
-# requests_log.propagate = True
-
+from src import global_config as conf
+from src.utils.proxy import get_smart_proxy_dict
 
 GMT_OFFSET = 0
-
-LOGIN_URL = ""
-HEADERS = {
-    "Accept": "application/json",
-    "Accept-Language": "en-US,en;q=0.9",
-    "Content-Type": "application/json",
-    "Dnt": "1",
-    "Connection": "keep-alive",
-    # "Cache-Control": "max-age=0",
-    "contests": "na",
-    "Gsetting": "bolnasite",
-    "Origin": "https://sports.betonline.eu",
-    "Host": "api.betonline.ag",
-    "sec-ch-ua": '"Chromium";v="122", "Not(A:Brand";v="24", "Google Chrome";v="122"',
-    "sec-ch-ua-mobile": "?0",
-    "sec-ch-ua-platform": "\"macOS\"",
-    "Sec-Fetch-Dest": "empty",
-    "Sec-Fetch-Mode": "cors",
-    "Referer": "https://www.betonline.ag/",
-    "Sec-Fetch-User": "?1",
-    "Sec-Fetch-Site": "same-site",
-    # "Upgrade-Insecure-Requests": "1",
-    "User-Agent": "Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/122.0.0.0 Safari/537.36",
-    "Utc-Offset": f"{int(abs(GMT_OFFSET*60))}",
-    "Gmt-Offset": f"{GMT_OFFSET}",
-}
 
 _BASE_SPORT_URL = "https://api-offering.betonline.ag/api/offering/Sports/"
 
@@ -72,12 +39,6 @@ ALT_BASEBALL_LINKS = [
 TOURNAMENT_URL = "https://ultraplay.betonline.eu/api/bettingfeed/preview/markets/bytournament?LangCode=en-US&TournamentId={}"
 EVENTS_URL = "https://ultraplay.betonline.eu/api/bettingfeed/prematch/events?LangCode=en-US"
 
-_BAD_LEAGUE_MATCHES = [
-    "props", "divisions", "conferences", "draft",
-    "specials", "outrights", "futures", "mlb series",
-    "nhl 3 way", "adj run line", "alt run line",
-    "r+h+e", "nhl series", "nba series",
-]
 # Setup Logging
 logger = logging.getLogger(__name__)
 logger.setLevel(logging.DEBUG)
@@ -102,7 +63,7 @@ _AUTH_DATA: dict = None
 
 
 def is_bad_league(league_name: str) -> bool:
-    for match in _BAD_LEAGUE_MATCHES:
+    for match in conf.BetOnline.BAD_LEAGUES:
         if match.lower() in league_name.lower():
             return True
     return False
@@ -139,7 +100,7 @@ def refresh_auth_if_bad(force: bool = False):
     logger.info("Checking BetOnline auth token")
     # First check auth token with a txn query
     scraper = get_scraper(auth=True)
-    resp = scraper.post(BALANCE_URL)
+    resp = scraper.post(BALANCE_URL, proxies=get_smart_proxy_dict(conf.BetOnline.USE_BET_PROXY))
     # logger.debug(f"User-Agent: {scraper.headers['User-Agent']}")
     if resp.status_code == 401:
         logger.info(f"Auth token expired. Refreshing and retrying")
@@ -149,6 +110,7 @@ def refresh_auth_if_bad(force: bool = False):
         resp = scraper.post(
             TRANSACTION_HISTORY_URL,
             json=build_txn_payload(1),
+            proxies=get_smart_proxy_dict(conf.BetOnline.USE_BET_PROXY),
         )
 
     if resp.status_code != 200:
@@ -176,6 +138,7 @@ def refresh_auth_token(force: bool = False):
     resp = scraper.post(
         ACCESS_TOKEN_URL,
         data=body,
+        proxies=get_smart_proxy_dict(conf.BetOnline.USE_BET_PROXY),
     )
     if resp.status_code != 200:
         logger.error(f"❌  Failed to refresh auth token: {resp.status_code} - {resp.text} - {resp.reason}")
@@ -218,13 +181,13 @@ def get_balance(
 ) -> float:
     """Get the balance."""
     scraper = get_scraper(auth=True)
-    resp = scraper.post(BALANCE_URL)
+    resp = scraper.post(BALANCE_URL, proxies=get_smart_proxy_dict(conf.BetOnline.USE_BET_PROXY))
     if resp.status_code == 401:
         logger.info(f"Auth token expired. Refreshing and retrying")
         refresh_auth_token()
         time.sleep(0.4)
         scraper = get_scraper(auth=True)
-        resp = scraper.post(BALANCE_URL)
+        resp = scraper.post(BALANCE_URL, proxies=get_smart_proxy_dict(conf.BetOnline.USE_BET_PROXY))
     if resp.status_code != 200:
         logger.error(f"Bad Request: {resp.status_code} - {resp.reason} - {resp.text[:200]}")
         return 0
@@ -250,9 +213,9 @@ def get_scraper(
     """Get a cloudscraper."""
     scraper = cloudscraper.create_scraper(
         browser={
-            'browser': 'chrome',
-            'platform': 'ios',
-            'mobile': True
+            'browser': 'firefox',
+            'platform': 'windows',
+            "mobile": False,
         },
         **kwargs
     )

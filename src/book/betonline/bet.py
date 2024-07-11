@@ -12,6 +12,8 @@ from src.db import Line, Bet, PodAlert, Book
 from src.book.betonline import logger
 from src.book.betonline.build_payload import build_payload, build_addline_payload
 from src.book.betonline import core as bo
+from src.utils.amounts import round_amount
+from src.utils.proxy import get_smart_proxy_dict
 
 _RETRY_ON_ODDS_UPDATE = True
 
@@ -37,8 +39,9 @@ def place_bet(
         logger.info("BetOnline bet is not active. Skipping.")
         return
     # First check if bet exists
-    if not force and Bet.get_by_line_id(session, line, include_outcome_id=True):
-        logger.info(f"Bet already exists for line {line.id}")
+    existing_bet = Bet.get_by_line_id(session, line, include_outcome_id=True)
+    if not force and existing_bet:
+        logger.info(f"Bet already exists for line {line.id} - {existing_bet}")
         return
     # Add line to session
     session.add(line)
@@ -48,10 +51,19 @@ def place_bet(
     if amount < 1 or amount_win < 1:
         amount = max(1.0, odds.compute_bet_amount(1.0, line.last_odds))
         logger.info(f"Bet amount too low: (${amount}, ${amount_win}) --> {amount}")
-    max_amount = get_max_bet_amount(line)
+    max_amount, line_max_bet = get_max_bet_amount(line)
+    try:
+        line.max_bet = line_max_bet
+    except Exception as e:
+        logger.error(f"Failed to update line max bet: {e}")
+
     if amount > max_amount:
         logger.info(f"Bet amount too high. Reducing to max amount: ${amount} -> ${max_amount}")
         amount = max_amount
+    else:
+        old_amount = amount
+        amount = round_amount(amount)
+        logger.info(f"Rounded bet amount from ${old_amount} -> ${amount}")
     if amount < 1:
         return
 
@@ -82,7 +94,11 @@ def place_bet(
     logger.info(f"Placing bet {new_bet} with amount {amount}")
 
     # logger.info(f"Max bet amount: {max_amount}")
-    resp = scraper.post(bo.BETSLIP_URL, json=payload)
+    resp = scraper.post(
+        bo.BETSLIP_URL,
+        json=payload,
+        proxies=get_smart_proxy_dict(conf.BetOnline.USE_BET_PROXY),
+    )
     session.commit()
 
     if resp.status_code == 401:
@@ -90,7 +106,11 @@ def place_bet(
         bo.refresh_auth_token()
         time.sleep(1)
         scraper = bo.get_scraper(auth=True)
-        resp = scraper.post(bo.BETSLIP_URL, json=payload)
+        resp = scraper.post(
+            bo.BETSLIP_URL,
+            json=payload,
+            proxies=get_smart_proxy_dict(conf.BetOnline.USE_BET_PROXY),
+        )
 
     if resp.status_code != 200:
         logger.error(red(f"Failed to place bet: {resp.status_code} - {resp.text}"))
@@ -137,13 +157,21 @@ def is_free_play_available(line: Line, scraper=None) -> bool:
     if not scraper:
         scraper = bo.get_scraper(auth=True)
     payload = build_addline_payload(line)
-    resp = scraper.post(bo.BETSLIP_INFO_URL, json=payload)
+    resp = scraper.post(
+        bo.BETSLIP_INFO_URL,
+        json=payload,
+        proxies=get_smart_proxy_dict(conf.BetOnline.USE_BET_PROXY),
+    )
     if resp.status_code == 401:
         logger.info(f"Auth token expired. Refreshing and retrying")
         bo.refresh_auth_token()
         time.sleep(0.4)
         scraper = bo.get_scraper(auth=True)
-        resp = scraper.post(bo.BETSLIP_INFO_URL, json=payload)
+        resp = scraper.post(
+            bo.BETSLIP_INFO_URL,
+            json=payload,
+            proxies=get_smart_proxy_dict(conf.BetOnline.USE_BET_PROXY),
+        )
     if resp.status_code != 200:
         logger.error(f"Failed to check free play: {resp.status_code} - {resp.text[:200]}")
         return False
@@ -154,7 +182,7 @@ def is_free_play_available(line: Line, scraper=None) -> bool:
         return False
 
 
-def get_max_bet_amount(line: Line) -> float:
+def get_max_bet_amount(line: Line) -> tuple[float, float]:
     """Get max bet amount.
 
     Response looks like this:
@@ -177,22 +205,30 @@ def get_max_bet_amount(line: Line) -> float:
     current_balance = bo.get_balance()
     payload = build_payload(line, 0)
     scraper = bo.get_scraper(auth=True)
-    resp = scraper.post(bo.BETSLIP_MAX_URL, json=payload)
+    resp = scraper.post(
+        bo.BETSLIP_MAX_URL,
+        json=payload,
+        proxies=get_smart_proxy_dict(conf.BetOnline.USE_BET_PROXY),
+    )
     if resp.status_code == 401:
         logger.info(f"Auth token expired. Refreshing and retrying")
         bo.refresh_auth_token()
         time.sleep(0.4)
         scraper = bo.get_scraper(auth=True)
-        resp = scraper.post(bo.BETSLIP_MAX_URL, json=payload)
+        resp = scraper.post(
+            bo.BETSLIP_MAX_URL,
+            json=payload,
+            proxies=get_smart_proxy_dict(conf.BetOnline.USE_BET_PROXY),
+        )
     if resp.status_code != 200:
         logger.error(f"Failed to get max bet amount: {resp.status_code} - {resp.text}")
-        return round(min(min(default_max_bet, current_balance*0.4), conf.BetOnline.MAX_BET), 2)
+        return 0.0, 0.0
     try:
         max_bet = resp.json().get("straightRiskMax")[0].get("riskMax")
-        return round(min(min(max_bet, current_balance*0.4), conf.BetOnline.MAX_BET), 2)
+        return round(min(min(max_bet, current_balance*0.5), conf.BetOnline.MAX_BET), 2), max_bet
     except Exception as e:
         logger.error(f"Failed to parse max bet amount: {e}. Response: {resp.json()}")
-        return round(min(min(default_max_bet, current_balance*0.4), conf.BetOnline.MAX_BET), 2)
+        return 0.0, 0.0
 
 
 def _parse_bet_id_from_response(response: requests.Response) -> str:

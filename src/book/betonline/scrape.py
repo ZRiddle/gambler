@@ -21,7 +21,6 @@ from src.utils import odds
 from src.utils.proxy import get_smart_proxy_dict
 from src.bet.browsers import get_browser, shutdown
 
-_USE_PROXY = conf.BetOnline.USE_PROXY
 _USE_BROWSER_PROXY = conf.BetOnline.USE_PROXY
 
 _SPORTS_TO_SCRAPE = [
@@ -92,7 +91,7 @@ def _fetch_league_api(league: _MenuLeague):
         return scraper.post(
             league.post_url,
             json=league.payload,
-            # proxies=get_smart_proxy_dict(),
+            proxies=get_smart_proxy_dict(conf.BetOnline.USE_PROXY),
             timeout=2,
         )
     except Exception as e:
@@ -233,14 +232,11 @@ def get_leagues_from_menu(sport: leagues.Sport) -> List[_MenuLeague]:
 @functools.lru_cache
 def get_menu() -> List[dict]:
     scraper = bo.get_scraper()
-    if _USE_PROXY:
-        resp = scraper.post(
-            bo.MENU_URL,
-            json=0,
-            proxies=get_smart_proxy_dict(),
-        )
-    else:
-        resp = scraper.post(bo.MENU_URL, json=0)
+    resp = scraper.post(
+        bo.MENU_URL,
+        json=0,
+        proxies=get_smart_proxy_dict(conf.BetOnline.USE_PROXY),
+    )
 
     if not resp.ok:
         raise ValueError(f"Failed to get menu: {resp.reason}")
@@ -406,7 +402,7 @@ def _get_grand_salami_extra_lines(
 ) -> List[Line]:
     output = []
     # We want to subtract 1 from the game id to get the moneyline lines
-    base_url, game_id = event.sbetting_link.rsplit("/", 1)
+    base_url, game_id = event.betonline_link.rsplit("/", 1)
     if last_market == const.Market.MONEYLINE:
         # Add 1 to game id for MoneyLines
         url = f"{base_url}/{int(game_id) + 1}"
@@ -438,10 +434,14 @@ def _get_mlb_extra_lines(
     for url_replace, alt_line_name in zip(
         bo.ALT_BASEBALL_LINKS, ["adj-run-line", "alt-run-line", "r+h+e"]
     ):
-        base_game_id = int(event.sbetting_link.split("/")[-1])
-        alt_game_id = mlb_event_map[base_game_id][alt_line_name]
-        if alt_game_id is None:
-            # logger.info(f"Missing {alt_line_name} for {event.name} - {base_game_id}")
+        base_game_id = int(event.betonline_link.split("/")[-1])
+        try:
+            alt_game_id = mlb_event_map[base_game_id][alt_line_name]
+            if alt_game_id is None:
+                # logger.info(f"Missing {alt_line_name} for {event.name} - {base_game_id}")
+                continue
+        except:
+            logger.error(f"Bad MLB data for event: {event.name} - {base_game_id} - {alt_line_name}")
             continue
         url = "https://sports.betonline.ag/sportsbook/baseball/{}/game/{}".format(
             url_replace, alt_game_id
@@ -530,6 +530,7 @@ def get_event_data(link: str) -> dict:
     scraper = bo.get_scraper(add_time=True)
     resp = scraper.post(
         bo.EVENT_URL,
+        proxies=get_smart_proxy_dict(conf.BetOnline.USE_PROXY),
         json=payload,
     )
     if resp.status_code != 200:
@@ -700,7 +701,7 @@ def parse_prop_lines(
                 new_line.value = float(period_data["Description"].split(" ")[1])
             elif "Over / Under" in period_data["Description"] and "Goals" in period_data["Description"]:
                 # Parse out line - "Over / Under 1.5 Goals"
-                new_line.value = float(period_data["Description"].split()[3])
+                new_line.value = float(period_data["Description"].replace("Goals - ", "").split()[3])
             else:
                 new_line.value = row.get("ThresholdLine", 0.0)
             if commit:

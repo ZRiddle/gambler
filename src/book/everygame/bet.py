@@ -11,6 +11,8 @@ from src.utils import odds
 from src.db import Line, Bet, PodAlert, Book
 from src.book.everygame import logger
 from src.book.everygame import core as eg
+from src.utils.amounts import round_amount
+from src.utils.proxy import get_smart_proxy_dict
 
 _HEADERS = {k: v for k,v in eg.HEADERS.items()}
 _HEADERS["Content-Type"] = "application/x-www-form-urlencoded; charset=UTF-8"
@@ -43,7 +45,11 @@ def place_bet(
     # Add line to session
     session.add(line)
     session.commit()
-    max_bet_amount = get_max_bet_amount(line)
+    max_bet_amount, line_max_bet = get_max_bet_amount(line)
+    try:
+        line.max_bet = line_max_bet
+    except Exception as e:
+        logger.error(f"Failed to update line max bet: {e}")
     # logger.info(f"Max bet amount: ${max_bet_amount}")
     if amount < 1:
         logger.info(f"Bet amount too low: ${amount} - setting to min: $1.00")
@@ -51,6 +57,11 @@ def place_bet(
     if amount > max_bet_amount:
         logger.info(f"Bet amount too high: ${amount} - setting to max: ${max_bet_amount}")
         amount = max_bet_amount
+    else:
+        old_amount = amount
+        amount = round_amount(amount)
+        logger.info(f"Rounded bet amount from ${old_amount} -> ${amount}")
+
     if amount < 1:
         return
 
@@ -77,7 +88,11 @@ def place_bet(
         name=".ASPXFORMSAUTH",
         value=eg.get_cookies_with_auth()[".ASPXFORMSAUTH"]
     ))
-    response = s.post(eg.BETSLIP_URL, headers=eg.HEADERS)
+    response = s.post(
+        eg.BETSLIP_URL,
+        headers=eg.HEADERS,
+        proxies=get_smart_proxy_dict(conf.EveryGame.USE_BET_PROXY),
+    )
     session.commit()
 
     if response.status_code == 401:
@@ -106,7 +121,7 @@ def place_bet(
     return new_bet
 
 
-def get_max_bet_amount(line: Line) -> float:
+def get_max_bet_amount(line: Line) -> tuple[float, float]:
     """Get max bet amount.
 
     Response looks like:
@@ -130,23 +145,29 @@ def get_max_bet_amount(line: Line) -> float:
         eg.BETSLIP_SET_STAKE_URL,
         data=payload,
         headers=_HEADERS,
+        proxies=get_smart_proxy_dict(conf.EveryGame.USE_BET_PROXY),
     )
     if resp.status_code != 200:
         logger.error(f"Failed to get max bet amount: {resp.status_code} - {resp.text}")
-        return min(100.0, current_balance)
+        return 0.0, 0.0
     try:
         data = resp.json()
         max_bet = float(data.get("Stake") or data["MaxStake"])
-        return min(min(current_balance*0.4, max_bet), conf.EveryGame.MAX_BET)
+        return min(min(current_balance*0.5, max_bet), conf.EveryGame.MAX_BET), max_bet
     except Exception as e:
         logger.error(f"Failed to parse max bet amount: {resp.text} - {e}")
-    return min(100.0, current_balance)
+    return 0.0, 0.0
 
 
 def clear_bet_slip(s: requests.Session) -> bool:
     """Clear bet slip."""
     time.sleep(0.3)
-    resp = s.post(eg.BETSLIP_CLEAR_URL, headers=_HEADERS, cookies=eg.get_cookies_with_auth())
+    resp = s.post(
+        eg.BETSLIP_CLEAR_URL,
+        headers=_HEADERS,
+        cookies=eg.get_cookies_with_auth(),
+        proxies=get_smart_proxy_dict(conf.EveryGame.USE_BET_PROXY),
+    )
     if resp.status_code != 200:
         logger.error(f"Failed to clear bet slip: {resp.status_code} - {resp.text}")
         return False
@@ -169,6 +190,7 @@ def add_to_betslip(
         data=payload,
         headers=_HEADERS,
         cookies=eg.get_cookies_with_auth(),
+        proxies=get_smart_proxy_dict(conf.EveryGame.USE_BET_PROXY),
     )
 
     if resp.status_code != 200:

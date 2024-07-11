@@ -6,6 +6,7 @@ from src.bet import auth, browsers
 from src import leagues
 from src import global_config as conf
 from src.bet.utils import red
+from src.utils.proxy import get_smart_proxy_dict
 
 # Setup Logging
 logger = logging.getLogger(__name__)
@@ -86,7 +87,12 @@ def refresh_auth_if_bad(force: bool = False):
     """Refresh auth token if it's bad."""
     clear_auth_token()
     logger.info("Checking EveryGame auth token")
-    resp = requests.get(BALANCE_URL, headers=HEADERS, cookies=get_cookies_with_auth())
+    resp = requests.get(
+        BALANCE_URL,
+        headers=HEADERS,
+        cookies=get_cookies_with_auth(),
+        proxies=get_smart_proxy_dict(conf.EveryGame.USE_BET_PROXY),
+    )
     if resp.status_code != 200:
         logger.info(f"Bad Request: {resp.status_code} - {resp.text} - {resp.reason}")
         return
@@ -99,7 +105,7 @@ def refresh_auth_if_bad(force: bool = False):
             username=os.environ[EVERYGAME_USERNAME],
             password=os.environ[EVERYGAME_PASSWORD],
         )
-        driver = browsers.get_browser(headless=False, proxy=False)
+        driver = browsers.get_browser(headless=False, proxy=conf.EveryGame.USE_BET_PROXY)
         driver = authb.authenticate_agent(driver)
         driver.quit()
         return
@@ -138,7 +144,12 @@ def get_balance(
     """Get the balance."""
     if return_rollover_amount:
         return 0  # TODO
-    resp = requests.get(BALANCE_URL, headers=HEADERS, cookies=get_cookies_with_auth())
+    resp = requests.get(
+        BALANCE_URL,
+        headers=HEADERS,
+        cookies=get_cookies_with_auth(),
+        proxies=get_smart_proxy_dict(conf.EveryGame.USE_BET_PROXY),
+    )
     if resp.status_code != 200:
         logger.error(f"Bad Request: {resp.status_code} - {resp.text} - {resp.reason}")
         return 0

@@ -1,3 +1,5 @@
+import os
+
 import numpy as np
 import pandas as pd
 from joblib import load
@@ -5,29 +7,42 @@ from joblib import load
 from src.db import Line, PodAlert, ALL_SPORTS
 from src.utils import odds
 from src.ml.core import logger
-from src.ml.train import DataPreprocessor, custom_objective_top_perc_bets
 
-_MODEL_FILENAME = 'tools/ml/model.joblib'
-_MODEL_OBJECT = None
+_MODEL_FILENAME = "src/ml/model_{}.joblib"
+_BOOK_MODEL_FILENAMES = {
+    5: 6,  # Map Nitro to BetWhale
+    7: 3,  # Map SBetting to BetOnline
+}
+_MODEL_OBJECTS = {}
 
 
-def get_model():
-    global _MODEL_OBJECT
-    if _MODEL_OBJECT is None:
-        logger.info(f"Loading model from {_MODEL_FILENAME}")
-        _MODEL_OBJECT = load(_MODEL_FILENAME)
+def get_model(book_id: int):
+    global _MODEL_OBJECTS
+    filename_id = _BOOK_MODEL_FILENAMES.get(book_id, book_id)
+
+    if _MODEL_OBJECTS.get(filename_id) is None:
+        filename = _MODEL_FILENAME.format(filename_id)
+        logger.info(f"Loading model from {filename}")
+        # If file is not found, return None
+        if not os.path.exists(filename):
+            logger.warning(f"Model file not found: {filename}, book_id: {book_id}")
+            return None
+        _MODEL_OBJECTS[filename_id] = load(filename)
         logger.info(f"Model Loaded.")
-    return _MODEL_OBJECT
+    return _MODEL_OBJECTS[filename_id]
 
 
-def get_threshold():
-    model = get_model()
+def get_threshold(model=None, book_id: int = None):
+    if not model:
+        model = get_model(book_id)
     return model.steps[1][1].kwargs["threshold"]
 
 
 def predict(line: Line, alert: PodAlert) -> tuple[float, float, bool]:
     """Predict the outcome of the alert."""
-    model = get_model()
+    model = get_model(line.book_id)
+    if model is None:
+        return 1, line.last_odds, True
     data = {
         "event_id": 0,
         "outcome_id": 0,
@@ -47,7 +62,7 @@ def predict(line: Line, alert: PodAlert) -> tuple[float, float, bool]:
     proba = model.predict(
         df, output_margin=True, base_margin=np.array([bet_proba])
     )[0]
-    is_good_bet = proba - bet_proba > get_threshold()
+    is_good_bet = proba - bet_proba > get_threshold(model)
     return proba, odds.perc_to_american(proba), is_good_bet
 
 

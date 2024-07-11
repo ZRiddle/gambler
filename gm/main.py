@@ -6,11 +6,13 @@ import typer
 
 from rich import print
 
-from src.utils.logging import setup_logging
+from src.utils.gm_logging import setup_logging
 from src.utils.config import Config
+from src.bet import browsers
 
 from src import db, async_fcns, bet_amount, global_config as conf
 from src.book.bovada import txn_history
+from src.book.bovada import core as bv
 from src.book.betwhale import core as bw
 from src.book.betonline import core as bo
 from src.book.everygame import core as eg
@@ -22,9 +24,6 @@ from src.pod import fetch as pod
 from src.pod import logger as pod_logger
 from src.pod import maps
 
-if conf.USE_ML_MODEL:
-    # TODO - Fix this so I don't need to import it...
-    pass
 
 
 config = Config("../config.toml").get_config()
@@ -143,7 +142,7 @@ def bet_stats(
     if daily:
         if n_pages == 1:
             n_pages = 10
-        return stats.print_daily_bet_stats(n_pages)
+        return stats.print_daily_bet_stats_by_book(n_pages)
     return stats.print_bet_stats()
 
 
@@ -196,9 +195,9 @@ def inspect_bets():
             db.Bet.created_at.desc()
         ).limit(10).all()
         for bet in bets[::-1]:
-            #color = green if bet.status == "SUCCESS" else red
+            color = "green" if bet.status == "SUCCESS" else "red"
             print(
-                f"[{bet.created_at}] {bet.__repr__()} - {bet.fail_reason[:50] if bet.fail_reason else ''}"
+                f"[{color}][{bet.created_at}] {bet.__repr__()} - {bet.fail_reason[:50] if bet.fail_reason else ''}[/{color}]"
             )
         print(f"[{dt.datetime.utcnow()}] <-- Current Time")
 
@@ -207,6 +206,12 @@ def inspect_bets():
 def db_init():
     """Initialize the database."""
     db.init_db()
+
+
+@db_cmd.command("update")
+def db_update():
+    """Initialize the database."""
+    db.update_db()
 
 
 @config_cmd.command("show")
@@ -233,3 +238,22 @@ def bw_auth(auth_token: str):
 def eg_auth(auth_token: str):
     """Update EveryGame auth token easily"""
     eg.update_auth_token(auth_token)
+
+
+@app.command("bv", rich_help_panel="Utils and Configs")
+def bv_auth(auth_token: str):
+    """Update Bovada auth token easily"""
+    bv.update_auth(auth_token)
+
+
+@app.command("eval", rich_help_panel="ML")
+def ml_eval(n_days: int = typer.Option(7, "--n-days", "-n", help="Days to eval model.")):
+    """Run ML eval on last n days."""
+    from src.ml.eval import evaluate_model
+    evaluate_model(n_days)
+
+
+@app.command("browse", rich_help_panel="Utils and Configs")
+def browse():
+    """Open the browser with the proxy."""
+    browsers.get_browser(headless=False, proxy=True)

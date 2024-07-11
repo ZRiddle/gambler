@@ -22,7 +22,7 @@ from src.db.pod_alert import PodAlert, get_period
 _USER_ID = os.environ.get("POD_USER_ID")
 ALERT_URL = "https://pod-dolphin.fly.dev/alerts/{user_id}"
 EVENT_URL = 'https://www.pinnacleoddsdropper.com/api/trpc/events.getEvent?batch=1&input=%7B%220%22%3A%7B%22json%22%3A%22events%3A{event_id}%22%7D%7D'
-TOKEN_URL = "https://clerk.pinnacleoddsdropper.com/v1/client/sessions/{sess_id}/tokens?_clerk_js_version=4.73.0"
+TOKEN_URL = "https://clerk.pinnacleoddsdropper.com/v1/client/sessions/{sess_id}/tokens?_clerk_js_version=4.73.2"
 
 if not _USER_ID:
     print(red(f"env variable 'POD_USER_ID' not found. Please export it."))
@@ -138,7 +138,7 @@ class PodScraper:
             rows = _parse_rows(meta_data, period, period_data)
             output.extend(rows)
 
-        min_limit = conf.MIN_PINNACLE_LIMIT[sport]
+        min_limit = conf.MIN_PINNACLE_LIMIT[sport][0]
         return [pa for pa in output if pa.bet_limit >= min_limit]
 
 
@@ -174,6 +174,13 @@ def _parse_money_lines(
 
     compute no-vig lines by converting to probs, then dividing by sum, then converting back
     """
+    market_name = const.Market.MONEYLINE
+    if "(Corners)" in meta_data.home_team:
+        market_name = const.Market.CORNERS_MONEYLINE
+    elif "(Shots On Goal)" in meta_data.home_team:
+        market_name = const.Market.MONEYLINE_SHOTS_ON_GOAL
+    elif "(Bookings)" in meta_data.home_team:
+        market_name = const.Market.BOOKINGS_MONEYLINE
     output = []
     if not money_lines:
         return output
@@ -194,7 +201,7 @@ def _parse_money_lines(
             league=meta_data.league_name,
             event_name=meta_data.event_name,
             period=period,
-            market=const.Market.MONEYLINE,
+            market=market_name,
             outcome=outcome,
             points="0",
             no_vig_price=no_vig,
@@ -350,7 +357,6 @@ def _parse_totals(
             )
         )
     return output
-
 
 
 def _parse_team_totals(

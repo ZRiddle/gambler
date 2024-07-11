@@ -24,9 +24,9 @@ from src.book.nitro import bet as nitro_bet
 # This determines which sites will get run in the main loop
 SITE_SCRAPE_FCN: Dict[str, callable] = {}
 for is_active, site_name, fcn in [
+    (conf.Bovada.IS_ACTIVE, bovada.SITE_NAME.lower(), src.book.bovada.scrape.scrape_lines),
     (conf.BetOnline.IS_ACTIVE, betonline.SITE_NAME.lower(), src.book.betonline.scrape.scrape_lines),
     (conf.BetWhale.IS_ACTIVE, betwhale.SITE_NAME.lower(), src.book.betwhale.scrape.scrape_games),
-    (conf.Bovada.IS_ACTIVE, bovada.SITE_NAME.lower(), src.book.bovada.scrape.scrape_lines),
     (conf.EveryGame.IS_ACTIVE, everygame.SITE_NAME.lower(), src.book.everygame.scrape.scrape_lines),
     (conf.BetUS.IS_ACTIVE, betus.SITE_NAME.lower(), src.book.betus.scrape.scrape_lines),
     (conf.SBetting.IS_ACTIVE, sbetting.SITE_NAME.lower(), src.book.sbetting.scrape.scrape_lines),
@@ -47,10 +47,10 @@ SITE_SYNC_FCN: Dict[str, callable] = {
 BET_FCN_BY_BOOK = {
     sbetting.SITE_NAME.lower(): sbetting_bet.place_bet,
     betonline.SITE_NAME.lower(): betonline_bet.place_bet,
+    bovada.SITE_NAME.lower(): bovada_bet.place_bet,
     betwhale.SITE_NAME.lower(): betwhale_bet.place_bet,
     everygame.SITE_NAME.lower(): everygame_bet.place_bet,
     betus.SITE_NAME.lower(): betus_bet.place_bet,
-    bovada.SITE_NAME.lower(): bovada_bet.place_bet,
     nitro.SITE_NAME.lower(): nitro_bet.place_bet,
 }
 
@@ -65,9 +65,9 @@ BET_FCN_BY_BOOK_ID = {
 }
 
 FIND_LINES_FCN_BY_BOOK = {
-    bovada.SITE_NAME.lower(): src.book.bovada.scrape.find_event_lines,
     betonline.SITE_NAME.lower(): src.book.betonline.scrape.find_event_lines,
     sbetting.SITE_NAME.lower(): src.book.sbetting.scrape.find_event_lines,
+    bovada.SITE_NAME.lower(): src.book.bovada.scrape.find_event_lines,
     everygame.SITE_NAME.lower(): src.book.everygame.scrape.find_event_lines,
     betwhale.SITE_NAME.lower(): src.book.betwhale.scrape.find_event_lines,
     # betus.SITE_NAME.lower(): betus.scrape.find_event_lines,

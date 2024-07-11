@@ -12,6 +12,7 @@ from src.bet.utils import yellow, green
 from src.book.bovada import logger
 from src.book.bovada import core as bv
 from src.db import get_session, Book, Bet
+from src.utils.proxy import get_smart_proxy_dict
 
 _ALLOW_PARTIAL_MATCH = False
 _ADD_MISSING_BETS = False  # Add missing bets to db
@@ -55,8 +56,10 @@ _IGNORE_BET_IDS = [  # Wales game...
     "24041933532068", "24051937336468", "24051937332336", "24051937331714",
     "24051937335708", "24051937332205", "24051937346609", "24051937346963",
     "24051937701398", "24051937701780", "24051937701936", "24051937845820",
-    "24051937846678",
+    "24051937846678", "24051948853974", "24051948778901", "24051948854023",
+    "123",
 ]
+
 
 def _update_bet_from_txn(bet: Bet, txn: dict) -> Bet:
     """Update bet from txn."""
@@ -78,7 +81,7 @@ def _update_bet_from_txn(bet: Bet, txn: dict) -> Bet:
 
 def update_bets_from_txns(n_pages: int = 3, update_all: bool = False):
     """Validate lines."""
-    if not conf.Bovada.IS_ACTIVE:
+    if not conf.Bovada.IS_ACTIVE or not conf.Bovada.IS_BETTING_ACTIVE:
         return
     date_filter = (dt.datetime.utcnow() - dt.timedelta(days=30)).strftime("%Y-%m-%dT%H:%M:%S.000Z")
     with get_session() as session:
@@ -93,10 +96,10 @@ def update_bets_from_txns(n_pages: int = 3, update_all: bool = False):
                 txns = {}
             update_count = 0
             time.sleep(0.3)
-            resp = requests.get(
+            scraper = bv.get_scraper(auth=True)
+            resp = scraper.get(
                 bv.TRANSACTION_HISTORY_URL.format(token=bv.get_auth_token(), date_filter=date_filter, scroll=scroll_next),
-                headers=bv.get_headers_with_auth(),
-                cookies=bv.get_cookies_with_auth(),
+                proxies=get_smart_proxy_dict(conf.Bovada.USE_BET_PROXY),
             )
             closed_txns, open_txns = _parse_txn_response(resp.json())
             txns.update(closed_txns)
@@ -183,6 +186,9 @@ def _parse_txn_response(json_data: dict) -> tuple[Dict[str, dict], Dict[str, dic
                     .replace("}", "")
                     .replace("- S1", "")
                     .replace("- Q1", "")
+                    .replace("- Q2", "")
+                    .replace("- Q3", "")
+                    .replace("- Q4", "")
                     .replace("- 1I ", "")
                     .replace("- LQ1", "")
                     .replace("- LQ2", "")
@@ -208,6 +214,9 @@ def _parse_txn_response(json_data: dict) -> tuple[Dict[str, dict], Dict[str, dic
                     .replace("}", "")
                     .replace("- S1", "")
                     .replace("- Q1", "")
+                    .replace("- Q2", "")
+                    .replace("- Q3", "")
+                    .replace("- Q4", "")
                     .strip()
                 )
         elif market == const.Market.MONEYLINE:
@@ -271,7 +280,12 @@ def validate(n_pages: int = 50, verbose: bool = True):
                 ),
                 headers=bv.get_headers_with_auth(),
                 cookies=bv.get_cookies_with_auth(),
+                proxies=get_smart_proxy_dict(conf.Bovada.USE_BET_PROXY),
+                verify=False,
             )
+            if resp.status_code != 200:
+                logger.error(f"Failed to get txns: {resp.status_code} - {resp.text}")
+                return
             closed_txns, open_txns = _parse_txn_response(resp.json())
             txns.update(closed_txns)
             if verbose:
@@ -282,7 +296,7 @@ def validate(n_pages: int = 50, verbose: bool = True):
                 if idx not in all_bet_ids:
                     if idx in _IGNORE_BET_IDS:
                         continue
-                    logger.info(f"Txn {idx} not found in bets. {txn}")
+                    #logger.info(f"Txn {idx} not found in bets")#. {txn}")
                     match = search_for_failed_bet_match(txn, failed_bets)
                     if match:
                         # Update bet with info from txn

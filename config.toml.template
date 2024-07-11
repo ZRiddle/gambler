@@ -5,22 +5,25 @@ re_sync_minutes = 12
 cli_print_minutes = 2
 check_alert_seconds = 3
 min_event_match_score = 3.2
-min_profit_percent = 0.0085
+min_profit_percent = 0.001
 last_opening_line_id = ""
 
 [proxy]
 is_active = false
+keep_alive_seconds=30
+url="gate.smartproxy.com"
 username = ""
 password = ""
+port = "10001"
 
 [bet_config]
-default_bet_amount = 12
+default_bet_amount = 1.0
 global_max_bet = 20
 good_league_multiplier = 1.3
 use_ml_model = false
 
 [scrape_config]
-max_event_start_offset_hours = 72
+max_event_start_offset_hours = 48
 cache_ttl = 20
 cache_ttl_short = 10
 cache_max_size = 1024
@@ -31,21 +34,21 @@ print_all_lines = false
 print_all_events = false
 
 [books]
-async_bet_books = ["everygame"]
+async_bet_books = []
 payments_path = "/data/payments.json"
 profit_history_path = "/data/profit_history.json"
 
 [books.bovada]
 id = 1  # DO NOT CHANGE
 site_name = "Bovada"  # DO NOT CHANGE
-account_id = 0
+account_id = 1
 is_active = false
 is_betting_active = false
 use_proxy = false
 fetch_by_league = false
 bet_timeout = 20
 max_bet = 20
-bet_limit = 100
+bet_limit = 2000
 multiplier = 1.0
 bad_league_matches = []
 
@@ -56,7 +59,7 @@ is_active = false
 is_betting_active = false
 use_proxy = false
 max_bet = 20
-bet_limit = 450
+bet_limit = 2000
 multiplier = 1.0
 bad_league_matches = [
   "awards",
@@ -107,12 +110,12 @@ alert_user_if_failed = true
 [books.betonline]
 id = 3  # DO NOT CHANGE
 site_name = "BetOnline"  # DO NOT CHANGE
-is_active = true
-is_betting_active = true
+is_active = false
+is_betting_active = false
 use_proxy = false
 max_bet = 20
-bet_limit = 450
-multiplier = 1.8
+bet_limit = 2000
+multiplier = 1.1
 bad_league_matches = [
   "props",
   "divisions",
@@ -147,8 +150,8 @@ is_active = false
 is_betting_active = false
 use_proxy = false
 max_bet = 20
-bet_limit = 450
-multiplier = 1.5
+bet_limit = 2000
+multiplier = 1.1
 bad_league_matches = [
   "props",
   "divisions",
@@ -180,7 +183,7 @@ is_active = false
 is_betting_active = false
 use_proxy = false
 max_bet = 20
-bet_limit = 450
+bet_limit = 2000
 multiplier = 0.1
 bad_league_matches = []
 
@@ -192,8 +195,8 @@ is_betting_active = false
 use_proxy = false
 frac_max = 1.0
 max_bet = 20
-bet_limit = 1500
-multiplier = 1.0
+bet_limit = 2000
+multiplier = 1.1
 bad_league_matches = []
 
 [books.betwhale.login]
@@ -209,11 +212,11 @@ cookie_of_interest = ".ASPXAUTH"
 id = 7  # DO NOT CHANGE
 site_name = "SBetting"  # DO NOT CHANGE
 is_active = false
-is_betting_active = true
+is_betting_active = false
 use_proxy = false
 max_bet = 20
-bet_limit = 999
-multiplier = 2.1
+bet_limit = 2000
+multiplier = 1.1
 bad_league_matches = [
   "props",
   "divisions",
@@ -239,7 +242,7 @@ is_active = false
 is_betting_active = false
 use_proxy = false
 max_bet = 20
-bet_limit = 450
+bet_limit = 2000
 multiplier = 1.0
 bad_league_matches = [
   "props",
@@ -283,9 +286,21 @@ TABLE_TENNIS = "TABLE TENNIS"
 VOLLEYBALL = "VOLLEYBALL"
 OTHER = "OTHER"
 
+[sports.bet_limits]
+# The 1st number is for collecting data, i.e. placing $1 bets
+# the 2nd number is for betting
+baseball = [2000, 2000]
+basketball = [2000, 2000]
+tennis = [2000, 2000]
+hockey = [2000, 2000]
+volleyball = [1000, 1000]
+handball = [1000, 1000]
+football = [1500, 1500]
+mma = [3000, 3000]
+soccer = [2000, 2000]
+
 [sports.baseball]
 sport = "BASEBALL"
-min_bet_limit = 750
 multiplier = 1.4  # bet multiplier
 good_leagues = [
   "MLB",
@@ -297,7 +312,6 @@ good_leagues = [
 
 [sports.basketball]
 sport = "BASKETBALL"
-min_bet_limit = 750
 multiplier = 1.1
 good_leagues = [
   "Japan B League",
@@ -314,43 +328,36 @@ good_leagues = [
 
 [sports.tennis]
 sport = "TENNIS"
-min_bet_limit = 1000
 multiplier = 1.0
 good_leagues = ["Sarasota"]
 
 [sports.hockey]
 sport = "HOCKEY"
-min_bet_limit = 500
 multiplier = 0.5
 good_leagues = ["NHL"]
 
 [sports.volleyball]
 sport = "VOLLEYBALL"
-min_bet_limit = 500
 multiplier = 0.9
 good_leagues = []
 
 [sports.handball]
 sport = "HANDBALL"
-min_bet_limit = 300
 multiplier = 1.0
 good_leagues = []
 
 [sports.football]
 sport = "FOOTBALL"
-min_bet_limit = 750
 multiplier = 1.0
 good_leagues = []
 
 [sports.mma]
 sport = "MMA"
-min_bet_limit = 750
 multiplier = 1.0
 good_leagues = []
 
 [sports.soccer]
 sport = "SOCCER"
-min_bet_limit = 1000
 multiplier = 1.0
 good_leagues = [
   "Italy Serie A",
