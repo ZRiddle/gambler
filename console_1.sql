@@ -1,5 +1,6 @@
 
 
+
 -- Inspect open bets
 select
     e.name, round(max(t.total_bet_amount), 2) bet_amt, round(sum(b.bet_amount), 2) amt,

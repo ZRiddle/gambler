@@ -192,7 +192,7 @@ def inspect_bets():
             db.Bet.alert_id > 0
         ).order_by(
             db.Bet.created_at.desc()
-        ).limit(10).all()
+        ).limit(20).all()
         for bet in bets[::-1]:
             color = "green" if bet.status == "SUCCESS" else "red"
             print(

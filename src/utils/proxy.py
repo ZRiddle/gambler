@@ -65,7 +65,11 @@ class SmartProxy:
         if not proxies:
             return None
         try:
-            resp = requests.get("https://jsonip.com", proxies=proxies)
+            resp = requests.get(
+                "https://jsonip.com",
+                proxies=proxies,
+                verify=False,
+            )
             return resp.json()["ip"]
         except Exception as e:
             self.logger.error(red(f"Failed to get proxy public IP: {e}"))

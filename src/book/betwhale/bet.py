@@ -13,7 +13,7 @@ from src.book.betwhale.core import logger
 from src.utils.amounts import round_amount
 
 MIN_BET_AMOUNT = 3.0
-MIN_ODDS = -200  # Min odds while bonus is active is -200...
+MIN_ODDS = -500  # Min odds while bonus is active is -200...
 
 
 def place_bet(

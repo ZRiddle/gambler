@@ -2,6 +2,7 @@ import datetime as dt
 import json
 import logging
 import os
+from typing import Optional
 
 import grequests
 import cloudscraper
@@ -160,9 +161,15 @@ def get_auth_data(account_id: int = conf.Bovada.ACCOUNT_ID) -> dict:
     return _AUTH_TOKEN[account_id]
 
 
-def get_headers_with_auth(account_id: int = conf.Bovada.ACCOUNT_ID) -> dict:
+def get_headers_with_auth(
+    account_id: int = conf.Bovada.ACCOUNT_ID,
+    base_headers: Optional[dict] = None,
+) -> dict:
     """Get headers for Bovada API."""
-    headers = {k: v for k, v in HEADERS.items()}
+    if base_headers:
+        headers = {k: v for k, v in base_headers.items()}
+    else:
+        headers = {k: v for k, v in HEADERS.items()}
     auth_token = get_auth_token(account_id=account_id)
     headers["Authorization"] = f"Bearer {auth_token}"
     headers["X-Session-Id"] = f"Bearer {auth_token}"
@@ -188,12 +195,16 @@ def get_balance(
         return get_rollover_remaining(scraper=scraper)
     if not _AUTH_TOKEN.get(account_id) or not _AUTH_TOKEN.get(account_id).get("sid"):
         return 0
+    # headers = scraper.headers
+    # for k, v in get_headers_with_auth(account_id=account_id).items():
+    #     headers[k] = v
     try:
-        resp = scraper.get(
+        resp = requests.get(
             BALANCE_URL.format(get_auth_token(account_id=account_id)),
             headers=get_headers_with_auth(account_id=account_id),
             cookies=get_cookies_with_auth(account_id=account_id),
             proxies=conf.Bovada.PROXY.get_dict(conf.Bovada.USE_BET_PROXY),
+            verify=False,
         )
     except Exception as e:
         logger.error(red(f"Failed to get balance {e}"))
@@ -216,11 +227,12 @@ def get_rollover_remaining(scraper=None, account_id: int = conf.Bovada.ACCOUNT_I
     if not _AUTH_TOKEN.get(account_id) or not _AUTH_TOKEN.get(account_id).get("sid"):
         return 0
     try:
-        resp = scraper.get(
+        resp = requests.get(
             BONUS_URL.format(get_auth_token(account_id=account_id)),
             headers=get_headers_with_auth(account_id=account_id),
             cookies=get_cookies_with_auth(account_id=account_id),
             proxies=conf.Bovada.PROXY.get_dict(conf.Bovada.USE_BET_PROXY),
+            verify=False,
         )
     except Exception as e:
         logger.error(red(f"Failed to get rollover: {e}"))
@@ -287,4 +299,4 @@ def get_scraper(
 
 
 if __name__ == "__main__":
-    refresh_auth_token()
+    print(get_balance())

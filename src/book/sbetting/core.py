@@ -219,13 +219,16 @@ def get_scraper(
             # 'browser': 'firefox',
             'browser': 'chrome',
             # 'platform': 'windows',
-            'platform': 'ios',
-            # 'platform': 'android',
-            "mobile": True,
-            # 'desktop': True,
+            # 'platform': 'ios',
+            'platform': 'android',
+            # "mobile": True,
+            'desktop': False,
         },
         **kwargs
     )
+    scraper.headers["Access-Control-Allow-Origin"] = "https://api.sportsbetting.ag/customer/api/customer/update-balance"
+    scraper.headers["Referer"] = "https://www.sportsbetting.ag/"
+    scraper.headers["Origin"] = "https://www.sportsbetting.ag"
     scraper.headers["Accept"] = "application/json, text/plain, */*"
     scraper.headers["Contests"] = "na"
     scraper.headers["gsetting"] = "sbnasite"
@@ -241,12 +244,7 @@ def get_scraper(
         scraper.headers["Utc-time"] = f"{dt.datetime.utcnow().strftime('%a, %d %b %Y %H:%M:%S GMT')}"
         scraper.headers["Utc-Offset"] = "0"
         scraper.headers["Gmt-Offset"] = "0"
-    cookies = {
-        "AUTH_SESSION_ID": "fa0ab8b3-179c-4bfa-bfac-f4f86184979a.6ee9a74eb310",
-        "KEYCLOAK_SESSION": "sportsbetting/f:ad12045f-38c6-4db5-836d-cd10f53d4276:SB1213016/fa0ab8b3-179c-4bfa-bfac-f4f86184979a",
-        "f5_cspm": "1234",
-        "CT.CONTENT.NA.STATUS": "3",
-    }
+    cookies = {}
     for name, value in cookies.items():
         scraper.cookies.set_cookie(requests.cookies.create_cookie(name=name, value=str(value)))
 

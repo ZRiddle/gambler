@@ -96,9 +96,11 @@ def update_bets_from_txns(n_pages: int = 3, update_all: bool = False):
             update_count = 0
             time.sleep(0.3)
             scraper = bv.get_scraper(auth=True)
-            resp = scraper.get(
+            resp = requests.get(
                 bv.TRANSACTION_HISTORY_URL.format(token=bv.get_auth_token(), date_filter=date_filter, scroll=scroll_next),
+                headers=bv.get_headers_with_auth(base_headers=scraper.headers),
                 proxies=conf.Bovada.PROXY.get_dict(conf.Bovada.USE_BET_PROXY),
+                verify=False,
             )
             closed_txns, open_txns = _parse_txn_response(resp.json())
             txns.update(closed_txns)

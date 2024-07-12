@@ -339,6 +339,7 @@ def clean_market(market: str, sport: leagues.Sport, verbose: Union[bool, int] = 
         or "- Blocked Shots" in market
         or "Total Goals Against -" in market
         or "- LV @" in market
+        or " its+Runs+RBIs" in market
         or "Batsman Total Runs " in market
         or "squares game" in market.lower()
         or "Total Points, " in market

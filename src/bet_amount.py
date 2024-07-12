@@ -183,9 +183,9 @@ def get_bet_amount(line: Line, alert: PodAlert) -> float:
         elif alert.bet_limit >= 3000:
             amount *= 3.5
         elif alert.bet_limit > 2500:
-            amount *= 2.2
+            amount *= 2.0
         elif alert.bet_limit >= 2000:
-            amount *= 1.5
+            amount *= 1.2
         elif alert.bet_limit <= 500:
             amount *= 0.05
         elif alert.bet_limit <= 850:
