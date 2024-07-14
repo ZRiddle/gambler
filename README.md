@@ -60,8 +60,9 @@ It's easier to find if you sort the calls (step 3 below).
 ![](img/pod-setup-2.png)
 
 The `sess_id` can be found in the url for the call.  
-The other 3 variables `__client_uat`, `__client`, and `__session` can
+There are 2 other variables, `__client_uat` and `__client`, that can 
 be found in the request cookies for this api call.
+`__session` will be set later on by the service.
 
 #### Setting up POD Alerts
 

@@ -110,8 +110,8 @@ alert_user_if_failed = true
 [books.betonline]
 id = 3  # DO NOT CHANGE
 site_name = "BetOnline"  # DO NOT CHANGE
-is_active = false
-is_betting_active = false
+is_active = true
+is_betting_active = true
 use_proxy = false
 max_bet = 20
 bet_limit = 2000
