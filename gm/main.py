@@ -8,9 +8,11 @@ from rich import print
 
 from src.utils.gm_logging import setup_logging
 from src.utils.config import Config
+from src.bet import browsers
 
 from src import db, async_fcns, bet_amount, global_config as conf
 from src.book.bovada import txn_history
+from src.book.bovada import core as bv
 from src.book.betwhale import core as bw
 from src.book.betonline import core as bo
 from src.book.everygame import core as eg
@@ -206,6 +208,12 @@ def db_init():
     db.init_db()
 
 
+@db_cmd.command("update")
+def db_update():
+    """Initialize the database."""
+    db.update_db()
+
+
 @config_cmd.command("show")
 def show_config(prefix: str = typer.Option(..., "--prefix", "-p", help="Config key prefix to display")):
     """Show the current configuration."""
@@ -232,9 +240,20 @@ def eg_auth(auth_token: str):
     eg.update_auth_token(auth_token)
 
 
+@app.command("bv", rich_help_panel="Utils and Configs")
+def bv_auth(auth_token: str):
+    """Update Bovada auth token easily"""
+    bv.update_auth(auth_token)
+
+
 @app.command("eval", rich_help_panel="ML")
 def ml_eval(n_days: int = typer.Option(7, "--n-days", "-n", help="Days to eval model.")):
     """Run ML eval on last n days."""
     from src.ml.eval import evaluate_model
     evaluate_model(n_days)
 
+
+@app.command("browse", rich_help_panel="Utils and Configs")
+def browse():
+    """Open the browser with the proxy."""
+    browsers.get_browser(headless=False, proxy=True)

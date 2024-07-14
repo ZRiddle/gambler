@@ -12,32 +12,6 @@ from src.utils.proxy import get_smart_proxy_dict
 
 GMT_OFFSET = 0
 
-LOGIN_URL = ""
-HEADERS = {
-    "Accept": "application/json",
-    "Accept-Language": "en-US,en;q=0.9",
-    "Content-Type": "application/json",
-    "Dnt": "1",
-    "Connection": "keep-alive",
-    # "Cache-Control": "max-age=0",
-    "contests": "na",
-    "Gsetting": "bolnasite",
-    "Origin": "https://sports.betonline.eu",
-    "Host": "api.betonline.ag",
-    "sec-ch-ua": '"Chromium";v="122", "Not(A:Brand";v="24", "Google Chrome";v="122"',
-    "sec-ch-ua-mobile": "?0",
-    "sec-ch-ua-platform": "\"macOS\"",
-    "Sec-Fetch-Dest": "empty",
-    "Sec-Fetch-Mode": "cors",
-    "Referer": "https://www.betonline.ag/",
-    "Sec-Fetch-User": "?1",
-    "Sec-Fetch-Site": "same-site",
-    # "Upgrade-Insecure-Requests": "1",
-    "User-Agent": "Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/122.0.0.0 Safari/537.36",
-    "Utc-Offset": f"{int(abs(GMT_OFFSET*60))}",
-    "Gmt-Offset": f"{GMT_OFFSET}",
-}
-
 _BASE_SPORT_URL = "https://api-offering.betonline.ag/api/offering/Sports/"
 
 BASE_ADDRESS_RAW = "sports.betonline.ag"
@@ -239,9 +213,9 @@ def get_scraper(
     """Get a cloudscraper."""
     scraper = cloudscraper.create_scraper(
         browser={
-            'browser': 'chrome',
-            'platform': 'ios',
-            'mobile': True
+            'browser': 'firefox',
+            'platform': 'windows',
+            "mobile": False,
         },
         **kwargs
     )

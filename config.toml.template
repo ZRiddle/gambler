@@ -41,7 +41,7 @@ profit_history_path = "/data/profit_history.json"
 [books.bovada]
 id = 1  # DO NOT CHANGE
 site_name = "Bovada"  # DO NOT CHANGE
-account_id = 0
+account_id = 1
 is_active = false
 is_betting_active = false
 use_proxy = false

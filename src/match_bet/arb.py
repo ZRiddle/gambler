@@ -71,8 +71,8 @@ def compute_max_bet_amounts(match_pair: MatchPair) -> (float, float):
     """Get the max bet amounts"""
     site1 = match_pair.line1.book.name.lower()
     site2 = match_pair.line2.book.name.lower()
-    max_bet1 = maps.MAX_BET_AMOUNT_FCN_BY_BOOK[site1](match_pair.line1)
-    max_bet2 = maps.MAX_BET_AMOUNT_FCN_BY_BOOK[site2](match_pair.line2)
+    max_bet1, _ = maps.MAX_BET_AMOUNT_FCN_BY_BOOK[site1](match_pair.line1)
+    max_bet2, _ = maps.MAX_BET_AMOUNT_FCN_BY_BOOK[site2](match_pair.line2)
 
     # Balance bets for arb
     bet1 = round(max_bet2 * match_pair.perc1/match_pair.perc2, 2)

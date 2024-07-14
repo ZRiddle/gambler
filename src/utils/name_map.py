@@ -3,6 +3,8 @@
 NAME_MAP = {
     "Ahly": "Ahli",
     "Akhdoud": "Akhdood",
+    "Aguascalientes": "Aguascaliente",
+    "Andijan": "Andijon",
     "Azzurri": "Blues",
     "Baladiyat": "Baladiyet",
     "Bney": "Bnei",
@@ -478,6 +480,7 @@ LEAGUE_NAME_MAP = {
     "AFC U23 Championship": "AFC U23 Cup",
     "Argentina Cup Argentina": "Argentina Cup",
     "Argentina Primera B Nacional": "Argentina Primera Nacional",
+    "Argentina Prim B Metro": "Argentina Primera B",
     "Argentina Primera B Metropolitana": "Argentina Primera B",
     "Argentina Liga A": "Argentina Liga Nacional",
     "Argentina Liga Pro Reserves": "Argentina Primera Division Reserves",
@@ -493,6 +496,7 @@ LEAGUE_NAME_MAP = {
     "Austria OFB Cup": "Austria Cup",
 
     "Bahrain Second Division": "Bahrain 2nd Division",
+    "Bad Homburg SF": "Bad Homburg",
     "Belarus Vysshaya Liga": "Belarus Premier League",
     "Belgium Reserve Pro League U21": "Belgium Reserve Pro League",
     "Belgium 1st Division B": "Belgium Pro League",
@@ -500,6 +504,7 @@ LEAGUE_NAME_MAP = {
     "Belgium Challenger Pro League": "Belgium Pro League",
     "Belgium 1st Division A": "Belgium Pro League",
     "Belgium 1st Amateur Division": "Belgium Nationale 1",
+    "Birmingham Great Britain": "Birmingham",
     "Bolivia Division Profesional": "Bolivia Primera Division",
     "Bolivia Liga Profesional": "Bolivia Primera Division",
     "Bosnia and Herzegovina Premier Liga": "Bosnia-Herzegovina Premijer Liga",
@@ -523,6 +528,7 @@ LEAGUE_NAME_MAP = {
     "CEV Golden European League": "European Golden League",
     "Challenger Acapulco": "Acapulco",
     "Champions League Asia": "Asia Champions League",
+    "Chile Cup Chile": "Chile Cup",
     "China Taipei Pro League": "CPBL",
     "Czech 3 Liga CFL": "Czech CFL",
     "Czech 1 Liga": "Czech Liga",
@@ -539,6 +545,7 @@ LEAGUE_NAME_MAP = {
     "Colombia Liga Profesional de Basketball": "Colombia LBP",
     "Conception": "Concepcion",
     "CONMEBOL Cup Libertadores": "Copa Libertadores",
+    "Copa America": "International Cup America",
     "Copa Argentina": "Argentina Cup",
     "Copa Colombia": "Colombia Cup",
     "Coppa Italia": "Italy Cup",
@@ -548,6 +555,7 @@ LEAGUE_NAME_MAP = {
     "Denmark 1st Division": "Denmark Division 1",
     "Denmark Denmark Series": "Denmark Series",
     "Denmark Superligaen": "Denmark Superliga",
+    "Dominican Republic Liga Nacional": "Dominican Republic LNB",
     "Dutch Women Eredivisie": "Dutch Eredivisie Women",
     "Dutch Eerste Divisie": "Dutch Eredivisie",
 
@@ -569,6 +577,7 @@ LEAGUE_NAME_MAP = {
     "FIBA Basketball Africa League": "Africa League",
     "FIBA Champions League": "Champions League",
     "Finland SM Liiga": "Finland Liiga",
+    "Finland Suomen Cup": "Finland Cup",
     "Finland Ykkosliiga": "Finland Ykkonen",
     "France Championship U21": "France LNB",
     "France Championnat Pro A": "France LNB",
@@ -577,6 +586,7 @@ LEAGUE_NAME_MAP = {
     "France National 1": "France National",
     "France Starligue LNH": "France Starligue",
 
+    "Gaiba Italy": "Gaiba",
     "Germany 2 Bundesliga": "Germany Bundesliga 2",
     "Germany 2 Bundesliga Women": "Germany Bundesliga 2 Women",
     "Germany 3 Liga": "Germany Bundesliga 3",
@@ -599,6 +609,8 @@ LEAGUE_NAME_MAP = {
     "Hungary NB II": "Hungary NB 2",
     "Hungary NB III": "Hungary NB 3",
 
+    "Ibague Colombia Men": "Ibague",
+    "Iceland Pepsideild": "Iceland Premier League",
     "Iceland Urvalsdeild": "Iceland Premier League",
     "IIHF World Championship 2024": "World Championships",
     "International Africa World Cup": "FIFA World Cup",
@@ -606,6 +618,7 @@ LEAGUE_NAME_MAP = {
     "International CEV Golden European League": "European Golden League",
     "International CEV Silver European League": "European Silver League",
     "International Club Champions League Women": "Champions League Women",
+    "International European Championship For Small Countries": "European Championship Small Countries",
     "International European Champions League": "Champions League",
     "International Friendly International Women": "World International Friendlies Women",
     "International Friendlies National Teams U19": "International Friendlies",
@@ -616,6 +629,7 @@ LEAGUE_NAME_MAP = {
     "International U23 AFC Asian Cup": "AFC U23 Cup",
     "International UEFA Euro 2024": "UEFA EURO",
     "International Womens Euro": "International Friendlies",
+    "International Women International Friendly": "International Friendlies",
 
     "Ireland 1st Division": "Ireland Division 1",
     "Iranian Pro League": "Iran Pro League",
@@ -670,6 +684,7 @@ LEAGUE_NAME_MAP = {
     "MiLB": "USA MiLB AAA",
     "Montenegro 1 CFL": "Montenegro 1st League",
     "Montenegro Prva Liga": "Montenegro 1st League",
+    "Morocco Throne Cup": "Morocco Cup",
 
     "NBA Playoffs": "NBA",
     "NHL Playoffs": "NHL",
@@ -683,6 +698,7 @@ LEAGUE_NAME_MAP = {
     "Nottingham 2": "Nottingham",
     "Nottingham Great Britain": "Nottingham",
 
+    "Olympics Basketball Men": "Olympic",
     "Olympic Safi": "Olympique Safi",
 
     "Panama Primera Division": "Panama LPF",
@@ -708,6 +724,7 @@ LEAGUE_NAME_MAP = {
     "Qatar 1st Division": "Qatar Division 1",
     "Qatar 2nd Division": "Qatar Division 2",
     "Qatar Emir Cup": "Qatar Amir Cup",
+    "Queens": "London",
 
     "Romania Liga I": "Romania Liga 1",
     "Rome SF": "Rome",
@@ -716,6 +733,7 @@ LEAGUE_NAME_MAP = {
 
     "S-Hertogenbosch": "Hertogenbosch",
     "Saint-Malo": "Saint Malo",
+    "Santa Cruz 2": "Santa Cruz",
     "Saudi Arabia Saudi Pro League": "Saudi Arabia Pro League",
     "Savannah Final": "Savannah",
     "Savannah SF": "Savannah",
@@ -749,6 +767,7 @@ LEAGUE_NAME_MAP = {
     "Turkey Super Ligi": "Turkey Super League",
     "Turkey TFF 2 Lig": "Turkey 2nd League",
 
+    "U20 World Championship Women": "World Championships U20",
     "UAE Arabia Gulf League": "UAE Pro League",
     "UEFA EURO Women": "International Friendlies",
     "UEFA EURO 2024": "UEFA EURO",
@@ -759,7 +778,8 @@ LEAGUE_NAME_MAP = {
     "United States USL Championship": "USL Championship",
     "Uruguay Liga Uruguaya": "Uruguay Liga",
     "Uruguay Liga Metro": "Uruguay Metro League",
-    "USA MLS Next Pro League": "United States MLS Next Pro",
+    "USA MLS Next Pro League": "MLS",
+    "United States MLS Next Pro": "MLS",
     "USA National Womens Soccer League": "United States NWSL",
     "USA USL Championship": "USL Championship",
     "USA Major League Soccer": "MLS",

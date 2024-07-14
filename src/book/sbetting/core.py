@@ -5,38 +5,13 @@ import logging
 import os
 
 import cloudscraper
+import requests
 import time
 
 from src import global_config as conf
 from src.utils.proxy import get_smart_proxy_dict
 
 GMT_OFFSET = 0
-
-LOGIN_URL = ""
-HEADERS = {
-    "Accept": "application/json",
-    "Accept-Language": "en-US,en;q=0.9",
-    "Content-Type": "application/json",
-    "Dnt": "1",
-    "Connection": "keep-alive",
-    # "Cache-Control": "max-age=0",
-    "contests": "na",
-    "Gsetting": "sbnasite",
-    "Origin": "https://sports.sportsbetting.eu",
-    "Host": "api.sportsbetting.ag",
-    "sec-ch-ua": '"Chromium";v="122", "Not(A:Brand";v="24", "Google Chrome";v="122"',
-    "sec-ch-ua-mobile": "?0",
-    "sec-ch-ua-platform": "\"macOS\"",
-    "Sec-Fetch-Dest": "empty",
-    "Sec-Fetch-Mode": "cors",
-    "Referer": "https://www.sportsbetting.ag/",
-    "Sec-Fetch-User": "?1",
-    "Sec-Fetch-Site": "same-site",
-    # "Upgrade-Insecure-Requests": "1",
-    "User-Agent": "Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/122.0.0.0 Safari/537.36",
-    "Utc-Offset": f"{int(abs(GMT_OFFSET*60))}",
-    "Gmt-Offset": f"{GMT_OFFSET}",
-}
 
 _BASE_SPORT_URL = "https://api-offering.sportsbetting.ag/api/offering/Sports/"
 
@@ -243,14 +218,16 @@ def get_scraper(
         browser={
             'browser': 'chrome',
             'platform': 'ios',
-            'mobile': True
+            # "mobile": False,
         },
         **kwargs
     )
+    scraper.headers["Accept"] = "application/json, text/plain, */*"
     scraper.headers["Contests"] = "na"
     scraper.headers["gsetting"] = "sbnasite"
     scraper.headers["Dnt"] = "1"
     scraper.headers["Updatetoken"] = "1"
+    scraper.headers["Priority"] = "u=1, i"
     if auth:
         auth_data = get_auth_data()
         scraper.headers["Authorization"] = f"Bearer {auth_data['access_token']}"
@@ -260,6 +237,12 @@ def get_scraper(
         scraper.headers["Utc-time"] = f"{dt.datetime.utcnow().strftime('%a, %d %b %Y %H:%M:%S GMT')}"
         scraper.headers["Utc-Offset"] = "0"
         scraper.headers["Gmt-Offset"] = "0"
+    cookies = {
+        "AUTH_SESSION_ID":"fa0ab8b3-179c-4bfa-bfac-f4f86184979a.6ee9a74eb310",
+    }
+    for name, value in cookies.items():
+        scraper.cookies.set_cookie(requests.cookies.create_cookie(name=name, value=str(value)))
+
     return scraper
 
 

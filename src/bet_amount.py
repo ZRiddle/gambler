@@ -141,9 +141,9 @@ def get_bet_amount(line: Line, alert: PodAlert) -> float:
     if line.event.league not in GOOD_LEAGUES:
         amount *= GOOD_LEAGUE_MULTIPLIER
 
-    if line.event.sport_id == 1 and line.market == Market.SPREAD:
+    if line.event.sport_id == 1 and (line.market == Market.SPREAD or "Corner" in line.market):
         # Soccer spreads are tricky
-        amount = amount * 0.2
+        amount = amount * 0.4
 
     # Add multiplier based on limit. Higher limits mean more certainty
     if alert is not None and alert.bet_limit is not None and alert.bet_limit > 0:
@@ -158,7 +158,7 @@ def get_bet_amount(line: Line, alert: PodAlert) -> float:
         if alert.bet_limit < sport_limit:
             return 1.0
 
-        if line.last_odds > 450:
+        if line.last_odds > 550:
             # risky business
             return 1.0
 
@@ -174,10 +174,12 @@ def get_bet_amount(line: Line, alert: PodAlert) -> float:
         elif alert.bet_limit <= 3500 and ev < 0.01:
             return 1.0
 
-        if alert.bet_limit >= 10000:
+        if alert.bet_limit > 20000:
             amount *= 9.2
+        if alert.bet_limit >= 10000:
+            amount *= 8.0
         elif alert.bet_limit >= 5000:
-            amount *= 6.9  # nice
+            amount *= 5.5
         elif alert.bet_limit >= 3000:
             amount *= 3.5
         elif alert.bet_limit > 2500:
@@ -194,10 +196,12 @@ def get_bet_amount(line: Line, alert: PodAlert) -> float:
             amount *= 0.75
 
     # Add multiplier based on odds
-    if line.last_odds >= 400:
+    if line.last_odds >= 450:
         amount *= 0.1
-    elif line.last_odds >= 350:
+    elif line.last_odds >= 400:
         amount *= 0.2
+    elif line.last_odds >= 350:
+        amount *= 0.25
     elif line.last_odds >= 300:
         amount *= 0.3
     elif line.last_odds >= 250:
