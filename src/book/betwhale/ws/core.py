@@ -1,0 +1,392 @@
+"""Handle BetWhale WebSocket.
+
+Possible keys in payload/data:
+- restrictions = max_bet
+- gambler = player id
+- sportEventListByFilters = scrape games
+- onUpdateBet = bet status update
+- bets = place bet response with bet id
+
+"""
+import asyncio
+import time
+from typing import Optional, Callable, Dict, List
+
+import websockets
+import json
+import ssl
+
+from sqlalchemy.orm import Session
+
+from src import global_config as conf
+from src.bet.utils import yellow, red, cyan
+from src.book.betwhale import logger
+from src.book.betwhale import core as bw
+from src.book.betwhale.ws import place_bet, restrictions, scrape_games, scrape_lines, update_bet
+from src.book.betwhale.ws.resp_register import Register
+from src.db import get_session, Bet, Event, Line, PodAlert, Book
+from src.utils import odds
+from src.utils.amounts import round_amount
+
+WS_URL = "wss://betwhale-gql.databet.cloud/graphql"
+WS_HEADERS = {
+    "Host": "betwhale-gql.databet.cloud",
+    "Origin": "https://betwhale.ag",
+    "Pragma": "no-cache",
+    "Sec-Websocket-Protocol": "graphql-ws",
+    "Sec-Websocket-Version": "13",
+    "Upgrade": "websocket",
+    "User-Agent": "Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/126.0.0.0 Safari/537.36",
+}
+
+
+MIN_BET_AMOUNT = 3.0
+MIN_ODDS = -200  # Min odds while bonus is active is -200...
+_LAST_BET_TIME: Dict[int, float] = {}
+
+
+_PLAYER_ID = None
+
+
+def get_init_payload(account_id: int = conf.BetWhale.ACCOUNT_ID):
+    auth_data = bw.get_auth_data(account_id)
+    return {
+        "type": "connection_init",
+        "payload": {
+            "headers": {
+                "X-Auth-Token": auth_data["X-Auth-Token"]
+            }
+        }
+    }
+
+
+def get_player_id_payload():
+    return {
+        "type": "start",
+        "payload": {
+            "variables": {},
+            "extensions": {},
+            "operationName": "GetGambler",
+            "query": "query GetGambler {\n  gambler {\n    ...Gambler\n  }\n}\n\nfragment Gambler on Gambler {\n  id\n  settings {\n    name\n    value\n  }\n}",
+        }
+    }
+
+
+async def parse_player_id(resp: dict) -> Optional[str]:
+    """Parse player id
+
+    {"payload":{"data":{"gambler":{"id":"PLAYER_ID","settings":[{"name":"betslipOddUpdateStrategy","value":"\"acceptHigher\""},{"name":"matchView","value":"\"column\""}]}}},"id":"1","type":"data"}
+    """
+    global _PLAYER_ID
+    try:
+        msg_num = int(resp.get("id", 0))
+        _PLAYER_ID = resp["payload"]["data"]["gambler"]["id"]
+        logger.info(f"[WS][{msg_num}] < Got player_id: {_PLAYER_ID}")
+    except:
+        logger.error(f"Failed to parse player id: {resp}")
+        return None
+
+
+class BetWhaleWebSocket:
+    def __init__(self, account_id: int = conf.BetWhale.ACCOUNT_ID):
+        self.account_id = account_id
+        self.msg_num: int = -1
+        self.register: Register = Register()
+
+    async def __aenter__(self):
+        ssl_context = ssl.SSLContext()
+        ssl_context.verify_mode = ssl.CERT_NONE
+        ssl_context.check_hostname = False
+
+        self._conn = websockets.connect(
+            WS_URL,
+            extra_headers=WS_HEADERS,
+            subprotocols=["graphql-ws"],
+            ssl=ssl_context,
+        )
+        self.websocket = await self._conn.__aenter__()
+
+        await self.init_conn()
+        await self.get_player_id()
+        await self.subscribe_to_bet_updates()
+        return self
+
+    async def __aexit__(self, *args, **kwargs):
+        await self._conn.__aexit__(*args, **kwargs)
+
+    async def send(
+        self,
+        message: dict,
+        log_msg: str = None,
+        register_fn: Optional[Callable] = None,
+        register_kwargs: Optional[Dict] = None,
+    ) -> int:
+        if "id" not in message:
+            self.msg_num += 1
+            message["id"] = str(self.msg_num)
+        if log_msg:
+            logger.info(f"[WS][{self.msg_num}] > {log_msg}")
+        if register_fn:
+            self.register.add(self.msg_num, register_fn, register_kwargs)
+        await self.websocket.send(json.dumps(message))
+        return self.msg_num
+
+    async def receive(self):
+        return await self.websocket.recv()
+
+    async def stop(self, idx: int):
+        await self.send({"id": str(idx), "type": "stop"}, log_msg="Stop")
+
+    async def init_conn(self):
+        await self.send(get_init_payload(self.account_id), log_msg="Init")
+
+    async def get_player_id(self):
+        await self.send(
+            get_player_id_payload(),
+            log_msg="Get player_id",
+            register_fn=parse_player_id,
+        )
+
+    async def subscribe_to_bet_updates(self):
+        await self.send(
+            update_bet.get_payload(),
+            log_msg="Subscribe to bet updates",
+            register_fn=update_bet.handle_resp,
+        )
+
+    async def handle_complete(self, idx: int):
+        """Remove the idx from the register."""
+        self.register.remove(idx)
+
+    async def handle_all_messages(self):
+        """Handle all messages."""
+        await asyncio.sleep(2)
+        msg = await self.receive()
+        await self.on_message(msg)
+
+        while len(self.websocket.messages) > 0:
+            await self.on_message(self.websocket.messages.popleft())
+
+    async def _wait_for_message_id(self, idx: int) -> dict:
+        """Wait for a specific message."""
+        while True:
+            msg = await self.receive()
+            msg_json = json.loads(msg)
+            if msg_json.get("id", "0") != str(idx):
+                await self.on_message(msg)
+                continue
+            return msg_json
+
+    async def on_message(self, message: str):
+        """Handle a generic response by checking the message id and type."""
+        msg_json = json.loads(message)
+        msg_type = msg_json["type"]
+        idx = int(msg_json.get("id", "0"))
+        if msg_type == "complete":
+            logger.info(f"[WS][{idx}] < {msg_type}")
+            return await self.handle_complete(idx)
+        if msg_type in ["connection_ack", "ka", "bannerZones", "categorizer"]:
+            logger.info(f"[WS][{idx}] < {msg_type}")
+            return
+
+        # Check if we have a function registered for this id
+        if self.register.has_idx(idx):
+            return await self.register(idx, resp=msg_json)
+
+        logger.warning(yellow(f"[WS][{idx}] < Unknown message handling, type='{msg_type}', {message}"))
+
+    async def scrape_games(self, session):
+        """Scrape games for all sports."""
+        offset = 0
+        total_games = 1
+        while offset < total_games:
+            msg_idx = await self.send(
+                scrape_games.get_payload(offset,),
+                log_msg=f"Get games - offset={offset}")
+            await asyncio.sleep(0.5)
+
+            msg_json = await self._wait_for_message_id(msg_idx)
+            total_games = await scrape_games.handle_resp(msg_json, session, offset=offset)
+            offset += 50
+
+    async def scrape_lines(
+        self,
+        session: Session,
+        event: Event,
+        commit: bool = False,
+        **kwargs,
+    ) -> List[Line]:
+        """Scrape lines for an event.
+
+        To scrape lines, you first have to get available markets.
+        Then query the lines for those markets.
+        """
+        msg_idx = await self.send(
+            scrape_lines.get_payload(event.bw_id),
+            log_msg=f"Get lines for event={event.bw_id}",
+        )
+        await asyncio.sleep(0.5)
+
+        msg_json = await self._wait_for_message_id(msg_idx)
+        # Stop the subscription after getting data
+        await self.stop(msg_idx)
+
+        return await scrape_lines.handle_resp(msg_json, session, event, commit=commit, **kwargs)
+
+    async def get_max_bet(self, line: Line) -> tuple[float, float]:
+        current_balance = bw.get_balance()
+        if current_balance < MIN_BET_AMOUNT/conf.BetWhale.FRAC_MAX:
+            return 0.0, 0.0
+
+        msg_idx = await self.send(
+            restrictions.get_payload(
+                line.event.bw_id,
+                line.game_id,  # This is market_id for bw
+                line.outcome_id,  # This is odds_id for bw
+                line.price_id,  # This is the decimal odds as a str
+            ),
+            log_msg=f"Get max bet for line={line}"
+        )
+        await asyncio.sleep(0.5)
+        msg_json = await self._wait_for_message_id(msg_idx)
+        max_bet_allowed = await restrictions.handle_resp(msg_json)
+        return (
+            min(round(min(float(max_bet_allowed), current_balance * conf.BetWhale.FRAC_MAX), 2), conf.BetWhale.MAX_BET),
+            max_bet_allowed
+        )
+
+    async def place_bet(
+        self,
+        session: Session,
+        line: Line,
+        alert: PodAlert = None,
+        amount: float = 1.0,
+        force: bool = False,
+        **kwargs,
+    ) -> Optional[Bet]:
+        """Place a bet."""
+        global _LAST_BET_TIME
+        last_bet_time = _LAST_BET_TIME.get(self.account_id, 0)
+        if not conf.BetWhale.IS_BETTING_ACTIVE:
+            logger.info("BetWhale bet is not active. Skipping.")
+            return
+        # First check if bet exists
+        existing_bet = Bet.get_by_line_id(session, line, include_outcome_id=True)
+        if not force and existing_bet:
+            logger.info(f"Bet already exists for line {line.id} - {existing_bet}")
+            return
+        if time.time() - last_bet_time < conf.BetWhale.BET_TIMEOUT:
+            logger.info(
+                f"Another bet was placed too recently {time.time() - last_bet_time:.1f}s/{conf.BetWhale.BET_TIMEOUT}s"
+            )
+            return
+
+        session.add(line)
+        session.commit()
+        if amount < MIN_BET_AMOUNT:
+            logger.info(f"Bet amount too low: {amount}")
+            amount = MIN_BET_AMOUNT
+
+        if line.last_odds < MIN_ODDS:
+            logger.info(f"Odds too low: {line.last_odds} < {MIN_ODDS}. Skipping.")
+            return
+
+        max_amount, line_max_bet = await self.get_max_bet(line)
+        try:
+            line.max_bet = line_max_bet
+        except Exception as e:
+            logger.error(f"Failed to update line max bet: {e}")
+
+        if amount > max_amount:
+            logger.info(f"Bet amount (${amount}) too high. Betting max allowed: ${max_amount}")
+            amount = max_amount
+        else:
+            old_amount = amount
+            amount = round_amount(amount)
+            logger.info(f"Rounded bet amount from ${old_amount} -> ${amount}")
+
+        if amount < conf.BetWhale.MIN_BET_AMOUNT:
+            logger.info(f"Bet amount too low: {amount}. skipping.")
+            return
+
+        book_id = Book.get_id_by_name(session, bw.SITE_NAME)
+        new_bet = Bet(
+            book_id=book_id,
+            event_id=line.event_id,
+            line_id=line.id,
+            alert_id=alert.id if alert else 0,
+            bet_amount=amount,
+            to_win=odds.compute_win_amount(amount, line.last_odds),
+            odds=line.last_odds,
+            account_id=self.account_id,
+        )
+        # Place bet
+        msg_idx = await self.send(
+            place_bet.get_payload(
+                amount,
+                line.event.bw_id,
+                line.game_id,  # This is market_id for bw
+                line.outcome_id,  # This is odds_id for bw
+                line.price_id,  # This is the decimal odds as a str
+            ),
+            log_msg=f"Placing bet {new_bet} with amount {amount}",
+        )
+        _LAST_BET_TIME[self.account_id] = time.time()
+        session.add(new_bet)
+        session.commit()
+        await asyncio.sleep(0.5)
+        msg_json = await self._wait_for_message_id(msg_idx)
+        bet_id, bet_status, decline_reason = await place_bet.handle_resp(msg_json)
+        new_bet.bet_id = bet_id
+        new_bet.status = bet_status
+        if not new_bet.bet_id:
+            logger.error(red(f"Failed to place bet: {bet_status} - {decline_reason}"))
+            new_bet.status = bet_status
+            new_bet.fail_reason = json.dumps(decline_reason)
+            session.commit()
+            return new_bet
+        new_bet.status = "SUCCESS"
+        session.commit()
+
+        logger.info(cyan(f"Bet placed: {new_bet}"))
+        return new_bet
+
+
+async def main(session, event: Event):
+    async with BetWhaleWebSocket(account_id=conf.BetWhale.ACCOUNT_ID) as ws:
+        lines = await ws.scrape_lines(session, event, commit=False)
+        print(len(lines))
+        # Test getting max bet
+        max_bet, max_bet_allowed = await ws.get_max_bet(lines[1])
+        print(f"Max bet: ${max_bet} / ${max_bet_allowed} - {lines[1]}")
+
+
+async def _scrape_games(session):
+    async with BetWhaleWebSocket(account_id=conf.BetWhale.ACCOUNT_ID) as ws:
+        await ws.scrape_games(session)
+
+
+if __name__ == "__main__":
+    import datetime as dt
+    import sys
+    match_name = sys.argv[1]
+    try:
+        commit = sys.argv[2] == "commit"
+    except IndexError:
+        commit = False
+    if match_name == "scrape":
+        with get_session() as sess:
+            asyncio.get_event_loop().run_until_complete(_scrape_games(sess))
+    else:
+        # find events matching name and get lines
+        conf.PRINT_ALL_LINES = True
+        print(f"Match name: {match_name}")
+        with get_session() as sess:
+            events = sess.query(Event).filter(
+                Event.name.ilike(f"%{match_name}%"),
+                Event.betwhale_link.isnot(None),
+                Event.start_date > dt.datetime.utcnow(),
+            ).all()
+            for event in events:
+                print(event)
+                asyncio.get_event_loop().run_until_complete(main(sess, event))

@@ -72,7 +72,7 @@ def _update_bets_from_txns(txns: dict, page_num: Optional[int] = None):
         logger.info(f"{update_count} rows updated")
 
 
-def update_bets_from_txns(n_pages: int = 3, **kwargs):
+def update_bets_from_txns(n_pages: int = 3, account_id: int = conf.EveryGame.ACCOUNT_ID, **kwargs):
     if not conf.EveryGame.IS_ACTIVE:
         return
     start_date = (dt.datetime.utcnow() - dt.timedelta(days=30)).strftime("%Y-%m-%dT%H:%M:%S")
@@ -89,7 +89,7 @@ def update_bets_from_txns(n_pages: int = 3, **kwargs):
         resp = requests.get(
             url,
             headers=eg.HEADERS,
-            cookies=eg.get_cookies_with_auth(),
+            cookies=eg.get_cookies_with_auth(account_id),
             proxies=conf.EveryGame.PROXY.get_dict(conf.EveryGame.USE_BET_PROXY),
         )
         if not resp.ok:

@@ -6,7 +6,9 @@ from src.db import get_session, logger
 # New Columns to add
 # Should be table name, col name, col type
 _NEW_COLS = [
-    ("line", "max_bet", "FLOAT")
+    ("line", "max_bet", "FLOAT"),
+    ("event", "busr_link", "TEXT"),
+    ("event", "bw_id", "TEXT"),
 ]
 
 

@@ -63,7 +63,7 @@ PRINT_ALL_EVENTS = config['debug'].get('print_all_events', False)
 
 
 class Bovada:
-    ACCOUNT_ID = books['bovada'].get('account_id', 4)
+    ACCOUNT_ID = books['bovada'].get('account_id', 0)
     SITE_NAME = books['bovada'].get('site_name', 'Bovada')
     IS_ACTIVE = books['bovada'].get('is_active', False)
     IS_BETTING_ACTIVE = books['bovada'].get('is_betting_active', False)
@@ -77,6 +77,7 @@ class Bovada:
 
 
 class BetOnline:
+    ACCOUNT_ID = books['betonline'].get('account_id', 0)
     SITE_NAME = books['betonline'].get('site_name', 'BetOnline')
     IS_ACTIVE = books['betonline'].get('is_active', False)
     IS_BETTING_ACTIVE = books['betonline'].get('is_betting_active', False)
@@ -88,6 +89,7 @@ class BetOnline:
 
 
 class SBetting:
+    ACCOUNT_ID = books['sbetting'].get('account_id', 0)
     SITE_NAME = books['sbetting'].get('site_name', 'SportsBetting')
     IS_ACTIVE = books['sbetting'].get('is_active', False)
     IS_BETTING_ACTIVE = books['sbetting'].get('is_betting_active', False)
@@ -99,6 +101,7 @@ class SBetting:
 
 
 class EveryGame:
+    ACCOUNT_ID = books['everygame'].get('account_id', 0)
     SITE_NAME = books['everygame'].get('site_name', 'EveryGame')
     IS_ACTIVE = books['everygame'].get('is_active', False)
     IS_BETTING_ACTIVE = books['everygame'].get('is_betting_active', False)
@@ -110,11 +113,13 @@ class EveryGame:
 
 
 class BetWhale:
+    ACCOUNT_ID = books['betwhale'].get('account_id', 0)
     IS_ACTIVE = books['betwhale'].get('is_active', False)
     IS_BETTING_ACTIVE = books['betwhale'].get('is_betting_active', False)
     USE_PROXY = books['betwhale'].get('use_proxy', False)
     USE_BET_PROXY = books['betwhale'].get('use_bet_proxy', False)
     FRAC_MAX = books['betwhale'].get('frac_max', 1.0)
+    BET_TIMEOUT = books['betwhale'].get('bet_timeout', 4)
     MAX_BET = books['betwhale'].get('max_bet', GLOBAL_MAX_BET)
     # If you have a rollover the min is $10,
     # otherwise $3 will work.
@@ -124,6 +129,7 @@ class BetWhale:
 
 
 class Nitro:
+    ACCOUNT_ID = books['nitro'].get('account_id', 0)
     SITE_NAME = books['nitro'].get('site_name', 'Nitro')
     IS_ACTIVE = books['nitro'].get('is_active', False)
     IS_BETTING_ACTIVE = books['nitro'].get('is_betting_active', False)
@@ -132,6 +138,17 @@ class Nitro:
     MAX_BET = books['nitro'].get('max_bet', 25)
     BAD_LEAGUES = books['nitro'].get('bad_leagues', [])
     PROXY = SmartProxy.from_config(books['nitro'].get('proxy', {}))
+
+
+class BUSR:
+    ACCOUNT_ID = books['busr'].get('account_id', 0)
+    SITE_NAME = books['busr'].get('site_name', 'BUSR')
+    IS_ACTIVE = books['busr'].get('is_active', False)
+    IS_BETTING_ACTIVE = books['busr'].get('is_betting_active', False)
+    USE_PROXY = books['busr'].get('use_proxy', False)
+    USE_BET_PROXY = books['busr'].get('use_bet_proxy', False)
+    MAX_BET = books['busr'].get('max_bet', GLOBAL_MAX_BET)
+    PROXY = SmartProxy.from_config(books['busr'].get('proxy', {}))
 
 
 # --------- Not Implemented ---------

@@ -18,19 +18,10 @@ from src.db.pod_alert import PodAlert
 from src.db.updater import update_db
 from src import global_config as conf
 from src.leagues import ALL_SPORTS
+from src.const import ALL_BOOKS
 
 _LINE_NAME_LEN = 15
 
-_ALL_BOOKS = [
-    "Bovada",
-    "BetUS",
-    "BetOnline",
-    "EveryGame",
-    "Nitro",
-    "BetWhale",
-    "SBetting",
-    "BetNow",
-]
 
 _AUTH_DATA_INIT = {
     "Bovada": {"sid": "", "JSESSIONID": "", "TS018b8cb2": ""},
@@ -58,6 +49,7 @@ _AUTH_DATA_INIT = {
     },
     "BetWhale": {".ASPXAUTH": "", "ASP.NET_SessionId": "", "ClientId": 0, "PartnerId": 7, "Token": ""},
     "Nitro": {".ASPXAUTH": "", "ASP.NET_SessionId": "", "ClientId": 0, "PartnerId": 7, "Token": ""},
+    "BUSR": {"TOKEN": ""},
 }
 
 _POD_AUTH_DATA_INIT = {
@@ -176,7 +168,7 @@ def get_matching_lines(
 
 def _init_auth_token_files():
     """Init token files if they don't exist."""
-    for sitename in _ALL_BOOKS:
+    for sitename in ALL_BOOKS:
         filename = f".{sitename.lower()}_auth_token"
         if not os.path.exists(filename):
             logger.info(f"Initializing auth token file for {sitename}")
@@ -213,7 +205,7 @@ def init_db():
         for sp in ALL_SPORTS:
             if sp not in all_sports:
                 session.add(Sport(name=sp))
-        for bk in _ALL_BOOKS:
+        for bk in ALL_BOOKS:
             if bk not in all_books:
                 session.add(Book(name=bk))
 

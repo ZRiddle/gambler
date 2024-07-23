@@ -1,4 +1,5 @@
 import os
+import datetime as dt
 import logging
 import requests
 
@@ -6,6 +7,8 @@ from src.bet import auth, browsers
 from src import leagues
 from src import global_config as conf
 from src.bet.utils import red
+from src.utils import auth as auth_utils
+from src.utils.scraper import CustomCloudScraper
 
 # Setup Logging
 logger = logging.getLogger(__name__)
@@ -63,11 +66,6 @@ SPORT_LOOKUP = {
     "Volleyball":  leagues.Sport.VOLLEYBALL,
 }
 
-EVERYGAME_USERNAME = "EVERYGAME_USERNAME"
-EVERYGAME_PASSWORD = "EVERYGAME_PASSWORD"
-_AUTH_TOKEN = None
-_AUTH_TOKEN_FILEPATH = ".everygame_auth_token"
-
 
 def is_bad_league(league_name: str) -> bool:
     for match in conf.EveryGame.BAD_LEAGUES:
@@ -76,20 +74,14 @@ def is_bad_league(league_name: str) -> bool:
     return False
 
 
-def clear_auth_token():
-    """Clear the auth token."""
-    global _AUTH_TOKEN
-    _AUTH_TOKEN = None
-
-
-def refresh_auth_if_bad(force: bool = False):
+def refresh_auth_if_bad(force: bool = False, account_id: int = conf.EveryGame.ACCOUNT_ID):
     """Refresh auth token if it's bad."""
-    clear_auth_token()
+    auth_utils.clear_auth_data(SITE_NAME, account_id)
     logger.info("Checking EveryGame auth token")
     resp = requests.get(
         BALANCE_URL,
         headers=HEADERS,
-        cookies=get_cookies_with_auth(),
+        cookies=get_cookies_with_auth(account_id=account_id),
         proxies=conf.EveryGame.PROXY.get_dict(conf.EveryGame.USE_BET_PROXY),
     )
     if resp.status_code != 200:
@@ -99,46 +91,42 @@ def refresh_auth_if_bad(force: bool = False):
         logger.info(f"❌  Auth token expired!")
         if not force:
             return
-        authb = auth.AuthBackend(
-            site=SITE_NAME.lower(),
-            username=os.environ[EVERYGAME_USERNAME],
-            password=os.environ[EVERYGAME_PASSWORD],
-        )
-        driver = browsers.get_browser(headless=False, proxy=conf.EveryGame.USE_BET_PROXY)
-        driver = authb.authenticate_agent(driver)
-        driver.quit()
+        # authb = auth.AuthBackend(
+        #     site=SITE_NAME.lower(),
+        #     username=os.environ[EVERYGAME_USERNAME],
+        #     password=os.environ[EVERYGAME_PASSWORD],
+        # )
+        # driver = browsers.get_browser(headless=False, proxy=conf.EveryGame.USE_BET_PROXY)
+        # driver = authb.authenticate_agent(driver)
+        # driver.quit()
         return
     logger.info("✅  Auth token is good")
 
 
-def update_auth_token(auth_token: str):
+def update_auth_token(auth_token: str, account_id: int = conf.EveryGame.ACCOUNT_ID):
     """Overwrite auth token file."""
-    clear_auth_token()
-    with open(_AUTH_TOKEN_FILEPATH, "w") as f:
-        f.write(auth_token)
-    logger.info(f"Updated {_AUTH_TOKEN_FILEPATH}")
+    auth_utils.clear_auth_data(SITE_NAME, account_id)
+    auth_data = {".ASPXFORMSAUTH": auth_token}
+    auth_utils.set_auth_data(SITE_NAME, account_id, auth_data)
+    logger.info("New auth data:")
+    for k, v in auth_data.items():
+        logger.info(f"{k}: {v}")
 
 
-def get_auth_token() -> str:
+def get_auth_token(account_id: int = conf.EveryGame.ACCOUNT_ID) -> str:
     """Get Bovada auth token."""
-    global _AUTH_TOKEN
-    if _AUTH_TOKEN is None:
-        if not os.path.exists(_AUTH_TOKEN_FILEPATH):
-            raise ValueError(f"Auth token file not found: {_AUTH_TOKEN_FILEPATH}")
-        with open(_AUTH_TOKEN_FILEPATH, "r") as f:
-            _AUTH_TOKEN = f.read().strip()
-    return _AUTH_TOKEN
+    return auth_utils.get_auth_data(SITE_NAME, account_id)[".ASPXFORMSAUTH"]
 
 
-def get_cookies_with_auth() -> dict:
+def get_cookies_with_auth(account_id: int = conf.EveryGame.ACCOUNT_ID) -> dict:
     """Get cookies for Bovada API."""
-    return {".ASPXFORMSAUTH": get_auth_token()}
+    return {".ASPXFORMSAUTH": get_auth_token(account_id)}
 
 
 def get_balance(
     log: bool = False,
     return_rollover_amount: bool = False,
-    account_id: int = 0,
+    account_id: int = conf.EveryGame.ACCOUNT_ID,
 ) -> float:
     """Get the balance."""
     if return_rollover_amount:
@@ -146,7 +134,7 @@ def get_balance(
     resp = requests.get(
         BALANCE_URL,
         headers=HEADERS,
-        cookies=get_cookies_with_auth(),
+        cookies=get_cookies_with_auth(account_id=account_id),
         proxies=conf.EveryGame.PROXY.get_dict(conf.EveryGame.USE_BET_PROXY),
     )
     if resp.status_code != 200:
@@ -160,3 +148,15 @@ def get_balance(
         logger.error(red(f"Failed to parse balance: {resp.text}"))
         return 0
 
+
+def get_scraper(
+    auth: bool = False,
+    account_id: int = conf.EveryGame.ACCOUNT_ID,
+    **kwargs
+):
+    """Get a cloudscraper."""
+    scraper = CustomCloudScraper(base_headers=HEADERS, **kwargs)
+    if auth:
+        scraper.add_cookies(get_cookies_with_auth(account_id=account_id))
+
+    return scraper

@@ -28,6 +28,7 @@ ALL_SPORTS = [
     "Floorball",
     "Nascar",
     "Horse Racing",
+    "Waterpolo",
 ]
 
 
@@ -59,6 +60,7 @@ class Sport(Enum):
     TABLE_TENNIS = "TABLE TENNIS"
     VOLLEYBALL = "VOLLEYBALL"
     OTHER = "OTHER"
+    WATERPOLO = "WATERPOLO"
 
     def __repr__(self):
         return self.value.capitalize()
@@ -83,16 +85,21 @@ class Sport(Enum):
 
     @classmethod
     def get_sport(cls, sport: str) -> "Sport":
+        sport = sport.replace("_", " ").replace("-", " ")
+        if sport.upper() == "BASKETBALL 3X3":
+            return cls.BASKETBALL
         if sport.upper() == "FORMULA 1":
             return cls.NASCAR
         if sport.upper() == "AMERICAN FOOTBALL":
             return cls.FOOTBALL
         if sport.upper() == "FIGHTING":
             return cls.MMA
-        if sport.upper() == "ICE HOCKEY":
+        if sport.upper() in ["ICE HOCKEY", "INTERNATIONAL HOCKEY"]:
             return cls.HOCKEY
         if sport.upper() == "RUGBY":
             return cls.RUGBY_UNION
+        if sport.upper() in ["BEACH VOLLEY", "BEACH VOLLEYBALL", "VOLLEY"]:
+            return cls.VOLLEYBALL
         for s in cls:
             if s.value == sport.upper():
                 return s

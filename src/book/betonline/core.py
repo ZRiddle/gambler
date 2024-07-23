@@ -8,6 +8,7 @@ import cloudscraper
 import requests
 import time
 from src import global_config as conf
+from src.utils import auth as auth_utils
 
 GMT_OFFSET = 0
 
@@ -57,8 +58,6 @@ SITE_NAME = "BetOnline"
 
 BETONLINE_USERNAME = "BETONLINE_USERNAME"
 BETONLINE_PASSWORD = "BETONLINE_PASSWORD"
-_AUTH_TOKEN_FILEPATH = ".betonline_auth_token"
-_AUTH_DATA: dict = None
 
 
 def is_bad_league(league_name: str) -> bool:
@@ -66,12 +65,6 @@ def is_bad_league(league_name: str) -> bool:
         if match.lower() in league_name.lower():
             return True
     return False
-
-
-def clear_auth_data():
-    """Clear auth data."""
-    global _AUTH_DATA
-    _AUTH_DATA = None
 
 
 def build_txn_payload(n_days: int = 7, page_num: int = 0) -> dict:
@@ -91,21 +84,20 @@ def build_txn_payload(n_days: int = 7, page_num: int = 0) -> dict:
     }
 
 
-def refresh_auth_if_bad(force: bool = False):
+def refresh_auth_if_bad(force: bool = False, account_id: int = conf.BetOnline.ACCOUNT_ID):
     """Refresh BetOnline auth token if bad."""
-    clear_auth_data()
     if force:
-        return refresh_auth_token()
+        return refresh_auth_token(account_id=account_id)
     logger.info("Checking BetOnline auth token")
     # First check auth token with a txn query
-    scraper = get_scraper(auth=True)
+    scraper = get_scraper(auth=True, account_id=account_id)
     resp = scraper.post(BALANCE_URL, proxies=conf.BetOnline.PROXY.get_dict(conf.BetOnline.USE_BET_PROXY))
     # logger.debug(f"User-Agent: {scraper.headers['User-Agent']}")
     if resp.status_code == 401:
         logger.info(f"Auth token expired. Refreshing and retrying")
-        refresh_auth_token()
+        refresh_auth_token(force=force, account_id=account_id)
         time.sleep(0.4)
-        scraper = get_scraper(auth=True, add_time=True)
+        scraper = get_scraper(auth=True, add_time=True, account_id=account_id)
         resp = scraper.post(
             TRANSACTION_HISTORY_URL,
             json=build_txn_payload(1),
@@ -119,17 +111,14 @@ def refresh_auth_if_bad(force: bool = False):
     return
 
 
-def refresh_auth_token(force: bool = False):
+def refresh_auth_token(force: bool = False, account_id: int = conf.BetOnline.ACCOUNT_ID):
     """Refresh BetOnline auth token file."""
     logger.debug("Refreshing BetOnline auth token")
-    global _AUTH_DATA
-    _AUTH_DATA = None
 
     # Get the refresh token
-    with open(_AUTH_TOKEN_FILEPATH, "r") as f:
-        data = json.load(f)
+    data = auth_utils.get_auth_data(SITE_NAME, account_id)
     body = f"grant_type=refresh_token&refresh_token={data['refresh_token']}&client_id=betonline-web"
-    scraper = get_scraper()
+    scraper = get_scraper(account_id=account_id)
     scraper.headers["Content-type"] = "application/x-www-form-urlencoded"
     scraper.headers["Origin"] = "https://www.betonline.ag"
     scraper.headers["Accept"] = "*/*"
@@ -143,22 +132,13 @@ def refresh_auth_token(force: bool = False):
         logger.error(f"❌  Failed to refresh auth token: {resp.status_code} - {resp.text} - {resp.reason}")
         raise ValueError("Failed to refresh auth token")
     # Save data
-    with open(_AUTH_TOKEN_FILEPATH, "w") as f:
-        json.dump(resp.json(), f, indent=4)
-
-    _AUTH_DATA = get_auth_data()
+    auth_utils.set_auth_data(SITE_NAME, account_id, resp.json())
     logger.debug("✅  Auth token refreshed")
 
 
-def get_auth_data() -> str:
+def get_auth_data(account_id: int = conf.BetOnline.ACCOUNT_ID) -> dict:
     """Get BetOnline auth token."""
-    global _AUTH_DATA
-    if _AUTH_DATA is None:
-        if not os.path.exists(_AUTH_TOKEN_FILEPATH):
-            raise ValueError(f"Auth token file does not exist: {_AUTH_TOKEN_FILEPATH}")
-        with open(_AUTH_TOKEN_FILEPATH, "r") as f:
-            _AUTH_DATA = json.load(f)
-    return _AUTH_DATA
+    return auth_utils.get_auth_data(SITE_NAME, account_id)
 
 
 def build_js_request(url, headers: dict, payload: dict) -> str:
@@ -179,13 +159,13 @@ def get_balance(
     account_id: int = 0,
 ) -> float:
     """Get the balance."""
-    scraper = get_scraper(auth=True)
+    scraper = get_scraper(auth=True, account_id=account_id)
     resp = scraper.post(BALANCE_URL, proxies=conf.BetOnline.PROXY.get_dict(conf.BetOnline.USE_BET_PROXY))
     if resp.status_code == 401:
         logger.info(f"Auth token expired. Refreshing and retrying")
-        refresh_auth_token()
+        refresh_auth_token(account_id=account_id)
         time.sleep(0.4)
-        scraper = get_scraper(auth=True)
+        scraper = get_scraper(auth=True, account_id=account_id)
         resp = scraper.post(BALANCE_URL, proxies=conf.BetOnline.PROXY.get_dict(conf.BetOnline.USE_BET_PROXY))
     if resp.status_code != 200:
         logger.error(f"Bad Request: {resp.status_code} - {resp.reason} - {resp.text[:200]}")
@@ -207,6 +187,7 @@ def get_balance(
 def get_scraper(
     auth: bool = False,
     add_time: bool = True,
+    account_id: int = conf.BetOnline.ACCOUNT_ID,
     **kwargs
 ):
     """Get a cloudscraper."""
@@ -223,7 +204,7 @@ def get_scraper(
     scraper.headers["gsetting"] = "bolnasite"
     scraper.headers["Dnt"] = "1"
     if auth:
-        auth_data = get_auth_data()
+        auth_data = get_auth_data(account_id=account_id)
         scraper.headers["Authorization"] = f"Bearer {auth_data['access_token']}"
     if add_time:
         scraper.headers["Actual-time"] = str(int(dt.datetime.utcnow().replace(tzinfo=dt.timezone.utc).timestamp()*1000))

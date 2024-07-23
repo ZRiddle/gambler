@@ -78,7 +78,7 @@ def _update_bet_from_txn(bet: Bet, txn: dict) -> Bet:
     return bet
 
 
-def update_bets_from_txns(n_pages: int = 3, update_all: bool = False):
+def update_bets_from_txns(n_pages: int = 3, update_all: bool = False, account_id: int = conf.Bovada.ACCOUNT_ID):
     """Validate lines."""
     if not conf.Bovada.IS_ACTIVE or not conf.Bovada.IS_BETTING_ACTIVE:
         return
@@ -95,10 +95,14 @@ def update_bets_from_txns(n_pages: int = 3, update_all: bool = False):
                 txns = {}
             update_count = 0
             time.sleep(0.3)
-            scraper = bv.get_scraper(auth=True)
+            scraper = bv.get_scraper(auth=True, account_id=account_id)
             resp = requests.get(
-                bv.TRANSACTION_HISTORY_URL.format(token=bv.get_auth_token(), date_filter=date_filter, scroll=scroll_next),
-                headers=bv.get_headers_with_auth(base_headers=scraper.headers),
+                bv.TRANSACTION_HISTORY_URL.format(
+                    token=bv.get_auth_token(account_id=account_id),
+                    date_filter=date_filter,
+                    scroll=scroll_next,
+                ),
+                headers=bv.get_headers_with_auth(base_headers=scraper.headers, account_id=account_id),
                 proxies=conf.Bovada.PROXY.get_dict(conf.Bovada.USE_BET_PROXY),
                 verify=False,
             )
@@ -170,6 +174,9 @@ def _parse_txn_response(json_data: dict) -> tuple[Dict[str, dict], Dict[str, dic
         sep = " @ "
         if " vs " in event_name:
             sep = " vs "
+        if sep not in event_name:
+            logger.info(f"Bad event: {event_name}")
+            continue
         team1, team2 = event_name.split(sep)
         team1 = utils.clean_name(team1[1:].split("/*")[0].strip(), sport)
         team2 = utils.clean_name(team2[1:].split("/*")[0].strip(), sport)
@@ -261,7 +268,7 @@ def _parse_txn_response(json_data: dict) -> tuple[Dict[str, dict], Dict[str, dic
     return output, open_bets
 
 
-def validate(n_pages: int = 50, verbose: bool = True):
+def validate(n_pages: int = 50, verbose: bool = True, account_id: int = conf.Bovada.ACCOUNT_ID):
     date_filter = (dt.datetime.utcnow() - dt.timedelta(days=16)).strftime("%Y-%m-%dT%H:%M:%S.000Z")
     with get_session() as session:
         book = Book.get_by_name(session, name=bv.SITE_NAME)
@@ -277,10 +284,10 @@ def validate(n_pages: int = 50, verbose: bool = True):
             time.sleep(0.3)
             resp = requests.get(
                 bv.TRANSACTION_HISTORY_URL.format(
-                    token=bv.get_auth_token(), date_filter=date_filter, scroll=scroll_next
+                    token=bv.get_auth_token(account_id=account_id), date_filter=date_filter, scroll=scroll_next
                 ),
-                headers=bv.get_headers_with_auth(),
-                cookies=bv.get_cookies_with_auth(),
+                headers=bv.get_headers_with_auth(account_id=account_id),
+                cookies=bv.get_cookies_with_auth(account_id=account_id),
                 proxies=conf.Bovada.PROXY.get_dict(conf.Bovada.USE_BET_PROXY),
                 verify=False,
             )

@@ -18,10 +18,6 @@ def scrape(sitename: str, all_sports: bool = False):
 
 def auth(sitename: Optional[str] = None):
     """Scrape the lines in a subprocess."""
-    if sitename.lower() == "betonline":
-        bo.clear_auth_data()
-    elif sitename.lower() == "sbetting":
-        sb.clear_auth_data()
     if sitename:
         return Popen(["poetry", "run", "gm", "auth", "-s", sitename.lower()])
     return Popen(["poetry", "run", "gm", "auth"])

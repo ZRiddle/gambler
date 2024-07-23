@@ -1,7 +1,5 @@
 import datetime as dt
-import json
 import logging
-import os
 from typing import Optional
 
 import grequests
@@ -11,9 +9,8 @@ import time
 
 from src import global_config as conf
 from src import leagues
-from src.bet import auth, browsers
 from src.bet.utils import red
-from src.book.bovada.auth import *
+from src.utils import auth as auth_utils
 
 # Setup Logging
 logger = logging.getLogger(__name__)
@@ -80,24 +77,10 @@ HEADERS = {
     "Gsetting": "bolnasite",
 }
 
-BOVADA_USERNAME = "BOVADA_USERNAME"
-BOVADA_PASSWORD = "BOVADA_PASSWORD"
-_AUTH_TOKEN_FILEPATH = ".bovada_auth_token"
-_AUTH_TOKEN = {}
-
-
-def clear_auth_token(account_id: int = conf.Bovada.ACCOUNT_ID):
-    """Clear Bovada auth token."""
-    global _AUTH_TOKEN
-    try:
-        del _AUTH_TOKEN[account_id]
-    except:
-        pass
-
 
 def refresh_auth_if_bad(account_id: int = conf.Bovada.ACCOUNT_ID, force: bool = False):
     """Refresh Bovada auth token if bad."""
-    clear_auth_token(account_id=account_id)
+    auth_utils.clear_auth_data(SITE_NAME, account_id=account_id)
     logger.info("Checking Bovada auth token")
     # First check auth token with a txn query
     date_filter = (dt.datetime.utcnow() - dt.timedelta(days=1)).strftime("%Y-%m-%dT%H:%M:%S.000Z")
@@ -110,7 +93,6 @@ def refresh_auth_if_bad(account_id: int = conf.Bovada.ACCOUNT_ID, force: bool = 
     )
     if resp.status_code == 401:
         logger.info(f"Auth token expired. Refreshing and retrying")
-        refresh_auth_token(account_id=account_id)
         time.sleep(1)
         resp = requests.get(
             url,
@@ -126,39 +108,13 @@ def refresh_auth_if_bad(account_id: int = conf.Bovada.ACCOUNT_ID, force: bool = 
     return
 
 
-def refresh_auth_token(account_id: int = conf.Bovada.ACCOUNT_ID):
-    """Refresh Bovada auth token file."""
-    logger.debug("Refreshing Bovada auth token")
-    clear_auth_token(account_id=account_id)
-    authb = auth.AuthBackend(
-        site=SITE_NAME.lower(),
-        username=os.environ[BOVADA_USERNAME+str(account_id)],
-        password=os.environ[BOVADA_PASSWORD],
-    )
-    driver = browsers.get_browser(headless=True, proxy=conf.Bovada.PROXY.get_dict(conf.Bovada.USE_BET_PROXY))
-    driver = authb.authenticate_agent(driver)
-    driver.quit()
-    global _AUTH_TOKEN
-    _AUTH_TOKEN[account_id] = get_auth_data(account_id=account_id)
-    logger.debug("Auth token refreshed")
-
-
 def get_auth_token(account_id: int = conf.Bovada.ACCOUNT_ID) -> str:
     return get_auth_data(account_id)["sid"]
 
 
 def get_auth_data(account_id: int = conf.Bovada.ACCOUNT_ID) -> dict:
     """Get Bovada auth token."""
-    global _AUTH_TOKEN
-    if _AUTH_TOKEN.get(account_id) is None:
-        filepath = _AUTH_TOKEN_FILEPATH
-        if account_id > 0:
-            filepath = f"{conf.Bovada.ACCOUNT_ID}" + _AUTH_TOKEN_FILEPATH
-        if not os.path.exists(filepath):
-            refresh_auth_token(account_id=account_id)
-        with open(filepath, "r") as f:
-            _AUTH_TOKEN[account_id] = json.load(f)
-    return _AUTH_TOKEN[account_id]
+    return auth_utils.get_auth_data(SITE_NAME, account_id=account_id)
 
 
 def get_headers_with_auth(
@@ -193,11 +149,9 @@ def get_balance(
         scraper = get_scraper(auth=True, account_id=account_id)
     if return_rollover_amount:
         return get_rollover_remaining(scraper=scraper)
-    if not _AUTH_TOKEN.get(account_id) or not _AUTH_TOKEN.get(account_id).get("sid"):
+    auth_data = get_auth_data(account_id)
+    if not auth_data or not auth_data.get("sid"):
         return 0
-    # headers = scraper.headers
-    # for k, v in get_headers_with_auth(account_id=account_id).items():
-    #     headers[k] = v
     try:
         resp = requests.get(
             BALANCE_URL.format(get_auth_token(account_id=account_id)),
@@ -208,14 +162,15 @@ def get_balance(
         )
     except Exception as e:
         logger.error(red(f"Failed to get balance {e}"))
+        return 0
     if resp.status_code != 200:
-        #logger.error(f"Bad Request: {resp.status_code} - {resp.text} - {resp.reason}")
+        # logger.error(f"1. Failed to get balance. Bad Request: {resp.status_code} - {resp.text} - {resp.reason}")
         return 0
     for row in resp.json()[::-1]:
         if row["type"] == "Total":
             if log:
                 logger.info(f"Balance: ${row['amount']}")
-            return float(row["amount"])
+            return float(row["amount"]) - 9304.53
     logger.error(f"Failed to get balance: {resp.text}")
     return 0
 
@@ -224,7 +179,8 @@ def get_rollover_remaining(scraper=None, account_id: int = conf.Bovada.ACCOUNT_I
     time.sleep(0.2)
     if not scraper:
         scraper = get_scraper(auth=True, account_id=account_id)
-    if not _AUTH_TOKEN.get(account_id) or not _AUTH_TOKEN.get(account_id).get("sid"):
+    auth_data = get_auth_data(account_id)
+    if not auth_data or not auth_data.get("sid"):
         return 0
     try:
         resp = requests.get(
@@ -252,12 +208,11 @@ def get_rollover_remaining(scraper=None, account_id: int = conf.Bovada.ACCOUNT_I
         return 0
 
 
-def update_auth(auth_cookie_str: str):
+def update_auth(auth_cookie_str: str, account_id: int = conf.Bovada.ACCOUNT_ID):
     """Split cookie str for auth tokens and save."""
-    clear_auth_token()
-    auth_data = parse_cookies(auth_cookie_str)
-    with open(f"{conf.Bovada.ACCOUNT_ID}" + _AUTH_TOKEN_FILEPATH, "w") as f:
-        json.dump(auth_data, f, indent=4)
+    auth_utils.clear_auth_data(SITE_NAME, account_id)
+    auth_data = auth_utils.parse_cookies(auth_cookie_str, good_cookies=["sid", "JSESSIONID"])
+    auth_utils.set_auth_data(SITE_NAME, account_id, auth_data)
     logger.info("New auth data:")
     for k, v in auth_data.items():
         logger.info(f"{k}: {v}")

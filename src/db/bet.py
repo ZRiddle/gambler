@@ -44,6 +44,7 @@ class Bet(Base, BaseMixin):
                     or_(
                         cls.line_id == line.id,
                         and_(
+                            #cls.account_id == account_id  # TODO
                             cls.book_id == line.book_id,
                             Line.outcome_id == line.outcome_id,
                             Line.market == line.market,

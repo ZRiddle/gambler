@@ -304,6 +304,38 @@ username = ""
 password = ""
 port = "10001"
 
+[books.busr]
+id = 9
+site_name = "BUSR"
+is_active = false
+is_betting_active = false
+use_proxy = false
+use_bet_proxy = false
+max_bet = 100
+bet_limit = 2000
+multiplier = 1.0
+bad_leagues = [
+  "props",
+  "divisions",
+  "conferences",
+  "darft",
+  "team totals",
+  "us politics",
+  "nascar",
+  "specials",
+  "outrights",
+  "odds to win",
+  "mlb series",
+  "mlb winning margin",
+]
+
+[books.busr.proxy]
+is_active = false
+url = ""
+username = ""
+password = ""
+port = 10002
+
 [sports]
 AUSSIE_RULES = "AUSSIE RULES"
 BADMINTON = "BADMINTON"

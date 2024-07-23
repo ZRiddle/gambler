@@ -30,7 +30,9 @@ class Event(Base, BaseMixin):
     betwhale_link = Column(String)
     sbetting_link = Column(String)
     betnow_link = Column(String)
+    busr_link = Column(String)
     global_id = Column(Integer, nullable=True)
+    bw_id = Column(String, nullable=True)
     bovada_event_id = Column(String, nullable=True)
     created_at = Column(DateTime, default=dt.datetime.utcnow)
 
@@ -71,9 +73,11 @@ class Event(Base, BaseMixin):
             elif start_date.minute > 0:
                 start_date = start_date.replace(minute=15)
         kwargs["start_date"] = start_date
-        # First try to get by global id if it exists
-        if kwargs.get("global_id"):
-            instance = session.query(cls).filter_by(global_id=kwargs["global_id"]).first()
+        start_date_m30 = start_date - dt.timedelta(minutes=31)
+        start_date_p30 = start_date + dt.timedelta(minutes=31)
+        # First try to get by bw id if it exists
+        if kwargs.get("bw_id"):
+            instance = session.query(cls).filter_by(bw_id=kwargs["bw_id"]).first()
             if instance:
                 # Update the start date in case it changed,
                 #  but keep everything else the same.
@@ -82,7 +86,7 @@ class Event(Base, BaseMixin):
                 if commit:
                     session.commit()
                 return instance
-        # First try to get by bovada id if it exists
+        # Then try to get by bovada id if it exists
         if kwargs.get("bovada_event_id"):
             instance = session.query(cls).filter_by(bovada_event_id=kwargs["bovada_event_id"]).first()
             if instance:
@@ -93,31 +97,31 @@ class Event(Base, BaseMixin):
                 if commit:
                     session.commit()
                 return instance
-        instance = session.query(cls).filter_by(
-            start_date=kwargs.get("start_date"),
-            sport_id=kwargs.get("sport_id"),
-            team1_id=kwargs["team1_id"],
-            team2_id=kwargs["team2_id"],
-            # If there is one with a global id or bovada_event_id, use that one
-        ).order_by(cls.global_id.desc(), cls.bovada_event_id.desc()).first()
+        instance = session.query(cls).filter(
+            cls.start_date.between(start_date_m30, start_date_p30),
+            cls.sport_id == kwargs.get("sport_id"),
+            cls.team1_id == kwargs["team1_id"],
+            cls.team2_id == kwargs["team2_id"],
+            # If there is one with a bw id or bovada_event_id, use that one
+        ).order_by(cls.bw_id.desc(), cls.bovada_event_id.desc()).first()
         if instance:
-            if kwargs.get("global_id"):
-                instance.global_id = kwargs["global_id"]
+            if kwargs.get("bw_id"):
+                instance.bw_id = kwargs["bw_id"]
             if kwargs.get("bovada_event_id"):
                 instance.bovada_event_id = kwargs["bovada_event_id"]
             return instance
 
         # Also try switching team1 and team2
         instance = session.query(cls).filter_by(
-            start_date=kwargs.get("start_date"),
-            sport_id=kwargs.get("sport_id"),
-            team1_id=kwargs["team2_id"],
-            team2_id=kwargs["team1_id"],
-            # If there is one with a global id, use that one
-        ).order_by(cls.global_id.desc(), cls.bovada_event_id.desc()).first()
+            cls.start_date.between(start_date_m30, start_date_p30),
+            cls.sport_id == kwargs.get("sport_id"),
+            cls.team1_id == kwargs["team2_id"],
+            cls.team2_id == kwargs["team1_id"],
+            # If there is one with a bw id, use that one
+        ).order_by(cls.bw_id.desc(), cls.bovada_event_id.desc()).first()
         if instance:
-            if kwargs.get("global_id"):
-                instance.global_id = kwargs["global_id"]
+            if kwargs.get("bw_id"):
+                instance.bw_id = kwargs["bw_id"]
             if kwargs.get("bovada_event_id"):
                 instance.bovada_event_id = kwargs["bovada_event_id"]
             return instance

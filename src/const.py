@@ -1,5 +1,17 @@
 
 
+ALL_BOOKS = [
+    "Bovada",
+    "BetUS",
+    "BetOnline",
+    "EveryGame",
+    "Nitro",
+    "BetWhale",
+    "SBetting",
+    "BetNow",
+    "BUSR",
+]
+
 class Market:
     SPREAD = "Spread"
     MONEYLINE = "MoneyLine"

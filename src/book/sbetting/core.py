@@ -86,17 +86,10 @@ def build_txn_payload(n_days: int = 7, page_num: int = 0) -> dict:
     }
 
 
-def clear_auth_data():
-    """Clear auth data."""
-    global _AUTH_DATA
-    _AUTH_DATA = None
-
-
 def refresh_auth_if_bad(force: bool = False):
     """Refresh sportsbetting auth token if bad."""
     if not conf.SBetting.IS_ACTIVE:
         return
-    clear_auth_data()
     if force:
         return refresh_auth_token()
     logger.info("Checking SportsBetting auth token")

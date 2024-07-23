@@ -23,6 +23,7 @@ def place_bet(
     alert: PodAlert = None,
     amount: float = 1.0,
     force: bool = False,
+    account_id: int = conf.EveryGame.ACCOUNT_ID,
     **kwargs,
 ) -> Bet:
     """Place a bet.
@@ -33,6 +34,7 @@ def place_bet(
         amount: Bet amount.
         alert: Alert associated with bet.
         force: Force bet placement and ignore existing bets.
+        account_id: Account ID.
     """
     if not conf.EveryGame.IS_BETTING_ACTIVE:
         logger.info("EveryGame bet is not active. Skipping.")
@@ -44,7 +46,7 @@ def place_bet(
     # Add line to session
     session.add(line)
     session.commit()
-    max_bet_amount, line_max_bet = get_max_bet_amount(line)
+    max_bet_amount, line_max_bet = get_max_bet_amount(line, account_id=account_id)
     try:
         line.max_bet = line_max_bet
     except Exception as e:
@@ -64,10 +66,10 @@ def place_bet(
     if amount < 1:
         return
 
-    s = requests.session()
-    if not clear_bet_slip(s):
+    scraper = eg.get_scraper(auth=True, account_id=account_id)
+    if not clear_bet_slip(scraper):
         return
-    if not add_to_betslip(s, line, amount):
+    if not add_to_betslip(scraper, line, amount):
         return
     book_id = Book.get_id_by_name(session, eg.SITE_NAME)
     new_bet = Bet(
@@ -78,18 +80,14 @@ def place_bet(
         bet_amount=amount,
         to_win=odds.compute_win_amount(amount, line.last_odds),
         odds=line.last_odds,
+        account_id=account_id,
     )
     session.add(new_bet)
     session.commit()
     time.sleep(0.3)
     logger.info(f"Placing bet {new_bet} with amount {amount}")
-    s.cookies.set_cookie(requests.cookies.create_cookie(
-        name=".ASPXFORMSAUTH",
-        value=eg.get_cookies_with_auth()[".ASPXFORMSAUTH"]
-    ))
-    response = s.post(
+    response = scraper.post(
         eg.BETSLIP_URL,
-        headers=eg.HEADERS,
         proxies=conf.EveryGame.PROXY.get_dict(conf.EveryGame.USE_BET_PROXY),
     )
     session.commit()
@@ -120,7 +118,7 @@ def place_bet(
     return new_bet
 
 
-def get_max_bet_amount(line: Line) -> tuple[float, float]:
+def get_max_bet_amount(line: Line, account_id: int = conf.EveryGame.ACCOUNT_ID) -> tuple[float, float]:
     """Get max bet amount.
 
     Response looks like:
@@ -132,18 +130,13 @@ def get_max_bet_amount(line: Line) -> tuple[float, float]:
         "Stake": 1250.00,
     }
     """
-    current_balance = eg.get_balance()
-    req_session = requests.session()
-    req_session.cookies.set_cookie(requests.cookies.create_cookie(
-        name=".ASPXFORMSAUTH",
-        value=eg.get_cookies_with_auth()[".ASPXFORMSAUTH"]
-    ))
-    add_to_betslip(req_session, line, 0, verbose=False)
+    scraper = eg.get_scraper(auth=True, account_id=account_id)
+    current_balance = eg.get_balance(account_id=account_id)
+    add_to_betslip(scraper, line, 0, verbose=False)
     payload = "stake=&max=true&exceeded="
-    resp = req_session.post(
+    resp = scraper.post(
         eg.BETSLIP_SET_STAKE_URL,
         data=payload,
-        headers=_HEADERS,
         proxies=conf.EveryGame.PROXY.get_dict(conf.EveryGame.USE_BET_PROXY),
     )
     if resp.status_code != 200:
@@ -158,13 +151,11 @@ def get_max_bet_amount(line: Line) -> tuple[float, float]:
     return 0.0, 0.0
 
 
-def clear_bet_slip(s: requests.Session) -> bool:
+def clear_bet_slip(scraper: requests.Session) -> bool:
     """Clear bet slip."""
     time.sleep(0.3)
-    resp = s.post(
+    resp = scraper.post(
         eg.BETSLIP_CLEAR_URL,
-        headers=_HEADERS,
-        cookies=eg.get_cookies_with_auth(),
         proxies=conf.EveryGame.PROXY.get_dict(conf.EveryGame.USE_BET_PROXY),
     )
     if resp.status_code != 200:
@@ -174,7 +165,7 @@ def clear_bet_slip(s: requests.Session) -> bool:
 
 
 def add_to_betslip(
-    s: requests.Session,
+    scraper: requests.Session,
     line: Line,
     amount: float,
     verbose: bool = True,
@@ -184,11 +175,9 @@ def add_to_betslip(
     if not points:
         points = "NaN"
     payload = f"stake={amount}&odds={line.price_id}&points={points}"
-    resp = s.post(
+    resp = scraper.post(
         eg.BETSLIP_ADD_URL.format(line.outcome_id),
         data=payload,
-        headers=_HEADERS,
-        cookies=eg.get_cookies_with_auth(),
         proxies=conf.EveryGame.PROXY.get_dict(conf.EveryGame.USE_BET_PROXY),
     )
 

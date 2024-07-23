@@ -10,6 +10,7 @@ import requests
 from src import global_config as conf
 from src.bet import auth, browsers
 from src.bet.utils import red
+from src.utils.scraper import CustomCloudScraper
 
 # Setup Logging
 logger = logging.getLogger(__name__)
@@ -58,35 +59,44 @@ HEADERS = {
 BETWHALE_USERNAME = "BETWHALE_USERNAME"
 BETWHALE_PASSWORD = "BETWHALE_PASSWORD"
 _AUTH_TOKEN_FILEPATH = ".betwhale_auth_token"
-_AUTH_DATA = None
+_AUTH_DATA = {}
 
 
-def clear_auth_token():
+def clear_auth_token(account_id: int = conf.BetWhale.ACCOUNT_ID):
     """Clear auth token."""
     global _AUTH_DATA
-    _AUTH_DATA = None
+    try:
+        del _AUTH_DATA[account_id]
+    except:
+        pass
 
 
-def update_auth_token(auth_token: str):
-    """Read auth data and update '.ASPXAUTH'."""
-    clear_auth_token()
-    with open(_AUTH_TOKEN_FILEPATH, "r") as f:
+def update_auth_token(
+    auth_token: str,
+    key: str = "X-Auth-Token",
+    account_id: int = conf.BetWhale.ACCOUNT_ID,
+):
+    """Read auth data and update a key."""
+    clear_auth_token(account_id=account_id)
+    filepath = _AUTH_TOKEN_FILEPATH
+    if account_id > 0:
+        filepath = f"{account_id}" + _AUTH_TOKEN_FILEPATH
+    with open(filepath, "r") as f:
         auth_data = json.load(f)
-    auth_data[".ASPXAUTH"] = auth_token
-    with open(_AUTH_TOKEN_FILEPATH, "w") as f:
+    auth_data[key] = auth_token
+    with open(filepath, "w") as f:
         json.dump(auth_data, f, indent=4)
-    logger.info(f"Updated '.ASPXAUTH'")
+    logger.info(f"Updated '{key}'")
 
 
-def refresh_auth_if_bad(force: bool = False):
+def refresh_auth_if_bad(force: bool = False, account_id: int = conf.BetWhale.ACCOUNT_ID):
     """Refresh auth token if it's bad."""
-    clear_auth_token()
+    clear_auth_token(account_id=account_id)
     logger.info("Checking BetWhale auth token")
     scraper = get_scraper()
     resp = scraper.post(
         BALANCE_URL,
         json=get_balance_payload(),
-        # headers=HEADERS,
         proxies=conf.BetWhale.PROXY.get_dict(conf.BetWhale.USE_BET_PROXY),
     )
     if resp.status_code != 200 or force:
@@ -99,27 +109,30 @@ def refresh_auth_if_bad(force: bool = False):
         driver = browsers.get_browser(headless=True)
         driver = authb.authenticate_agent(driver)
         driver.quit()
-        clear_auth_token()
+        clear_auth_token(account_id=account_id)
         return
 
     logger.info("✅  Auth token is good")
     return
 
 
-def get_auth_data() -> dict:
+def get_auth_data(account_id: int = conf.BetWhale.ACCOUNT_ID) -> dict:
     """Get auth token."""
     global _AUTH_DATA
-    if _AUTH_DATA is None:
-        if not os.path.exists(_AUTH_TOKEN_FILEPATH):
-            raise ValueError(f"Auth token file not found: {_AUTH_TOKEN_FILEPATH}")
-        with open(_AUTH_TOKEN_FILEPATH, "r") as f:
-            _AUTH_DATA = json.load(f)
-    return _AUTH_DATA
+    if _AUTH_DATA.get(account_id) is None:
+        filepath = _AUTH_TOKEN_FILEPATH
+        if account_id > 0:
+            filepath = f"{account_id}" + _AUTH_TOKEN_FILEPATH
+        if not os.path.exists(filepath):
+            raise ValueError(f"Auth token file not found: {filepath}")
+        with open(filepath, "r") as f:
+            _AUTH_DATA[account_id] = json.load(f)
+    return _AUTH_DATA[account_id]
 
 
-def get_cookies_with_auth() -> dict:
+def get_cookies_with_auth(account_id: int = conf.BetWhale.ACCOUNT_ID) -> dict:
     """Get cookies for API."""
-    data = {k: v for k, v in get_auth_data().items()}
+    data = {k: v for k, v in get_auth_data(account_id=account_id).items()}
     data["_device_type"] = "mobile"
     data["activeLocale"] = "en"
     data["SERVERID"] = "N1"
@@ -136,7 +149,7 @@ def get_cookies_with_auth() -> dict:
 def get_balance(
     scraper=None,
     return_rollover_amount: bool = False,
-    account_id: int = 0,
+    account_id: int = conf.BetWhale.ACCOUNT_ID,
 ) -> float:
     """Get the balance.
 
@@ -165,8 +178,7 @@ def get_balance(
         scraper = get_scraper()
     resp = scraper.post(
         BALANCE_URL,
-        json=get_balance_payload(),
-        # headers=HEADERS,
+        json=get_balance_payload(account_id=account_id),
         proxies=conf.BetWhale.PROXY.get_dict(conf.BetWhale.USE_BET_PROXY),
     )
     if resp.status_code != 200:
@@ -182,8 +194,8 @@ def get_balance(
         return 0
 
 
-def get_balance_payload():
-    auth_data = get_auth_data()
+def get_balance_payload(account_id: int = conf.BetWhale.ACCOUNT_ID):
+    auth_data = get_auth_data(account_id=account_id)
     return {
         "ClientId": auth_data["ClientId"],
         "PartnerId": auth_data["PartnerId"],
@@ -192,40 +204,30 @@ def get_balance_payload():
     }
 
 
-def get_prolong_auth_payload():
-    auth_data = get_auth_data()
+def get_prolong_auth_payload(account_id: int = conf.BetWhale.ACCOUNT_ID,):
+    auth_data = get_auth_data(account_id=account_id)
     return {"token": auth_data["Token"]}
 
 
 def get_scraper(
     auth: bool = False,
+    account_id: int = conf.BetWhale.ACCOUNT_ID,
     **kwargs
 ):
     """Get a cloudscraper."""
-    scraper = cloudscraper.create_scraper(
-        browser={
-            'browser': 'chrome',
-            'platform': 'ios',
-            'mobile': True
-        },
-        **kwargs
-    )
-    scraper.headers["Dnt"] = "1"
-    scraper.headers["Host"] = "wwa.betwhale.ag"
-    scraper.headers["Origin"] = "https://betwhale.ag"
-    scraper.headers["Referer"] = "https://betwhale.ag/"
-    scraper.headers["Gsetting"] = "bolnasite"
-    scraper.headers["Priority"] = "u=1, i"
-    scraper.headers["If-Modified-Since"] = dt.datetime.now().strftime("%a, %d %b %Y %H:%M:%S %Z")
-    scraper.headers["If-None-Match"] = "3194ad36-4867-429c-a954-da0a22de8347"
-
+    base_headers = {
+        "Dnt": "1",
+        "Host": "wwa.betwhale.ag",
+        "Origin": "https://betwhale.ag",
+        "Referer": "https://betwhale.ag/",
+        "Gsetting": "bolnasite",
+        "Priority": "u=1, i",
+        "If-Modified-Since": dt.datetime.now().strftime("%a, %d %b %Y %H:%M:%S %Z"),
+    }
+    scraper = CustomCloudScraper(base_headers=base_headers, **kwargs)
     if auth:
-        auth_data = get_cookies_with_auth()
-        # Add cookies to cloudscraper
-        for name, value in auth_data.items():
-            scraper.cookies.set_cookie(requests.cookies.create_cookie(name=name, value=str(value)))
+        scraper.add_cookies(get_cookies_with_auth(account_id=account_id))
 
-    _ = scraper.get("https://betwhale.ag/bets/sports")
     return scraper
 
 

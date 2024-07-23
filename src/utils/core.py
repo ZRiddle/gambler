@@ -242,7 +242,7 @@ def clean_period_name(period: str, verbose: bool = True) -> str:
     if (
         period.lower() in [
             "q2", "2nd quarter", "second quarter", "second set", "s2", "second period",
-        "p2", "2nd period", "2nd inning", "2nd",
+            "p2", "2nd period", "2nd inning", "2nd",
         ]
         or "2nd quarter" in period.lower()
         or "2nd period" in period.lower()
@@ -368,10 +368,12 @@ def clean_market(market: str, sport: leagues.Sport, verbose: Union[bool, int] = 
         or " specials" in market.lower()
         or "both teams to score " in market.lower()
         or " and O/U " in market
+        or "Total Outs Recorded " in market
         or "Score In The First " in market
         or "Total Receiving Yards -" in market
         or "Total Rushing Yards -" in market
         or "Total Passing Yards -" in market
+        or "Total Walks - " in market
         or "player to have " in market.lower()
         or "Total Number Of Wickets" in market
         or "Odd/Even Runs in Over" in market

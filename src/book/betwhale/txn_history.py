@@ -69,18 +69,15 @@ from src.book.betwhale import core as bw
 from src.db import get_session, Book, Bet
 
 
-def update_bets_from_txns(n_pages=1, date_filter: int = 7):
+def update_bets_from_txns(n_pages=1, date_filter: int = 7, account_id: int = conf.BetWhale.ACCOUNT_ID):
     """Get bet status update."""
     if not conf.BetWhale.IS_ACTIVE:
         return
-    # if not bw.refresh_auth():
-    #     logger.error(red("Failed to refresh auth"))
-    #     return
     from_date = (dt.datetime.utcnow() - dt.timedelta(days=date_filter)).strftime("%Y-%m-%d")
     # Just add a day to now
     to_date = (dt.datetime.utcnow() + dt.timedelta(hours=24)).strftime("%Y-%m-%d")
     url = bw.TRANSACTION_HISTORY_URL.format(from_date=from_date, to_date=to_date)
-    scraper = bw.get_scraper(auth=True)
+    scraper = bw.get_scraper(auth=True, account_id=account_id)
     # delete Host and Origin headers
     del scraper.headers["Host"]
     del scraper.headers["Origin"]

@@ -1,4 +1,5 @@
-from typing import Optional
+import time
+from typing import Optional, Dict
 
 import requests
 
@@ -13,7 +14,8 @@ from src.book.betwhale.core import logger
 from src.utils.amounts import round_amount
 
 MIN_BET_AMOUNT = 3.0
-MIN_ODDS = -500  # Min odds while bonus is active is -200...
+MIN_ODDS = -200  # Min odds while bonus is active is -200...
+_LAST_BET_TIME: Dict[int, float] = {}
 
 
 def place_bet(
@@ -22,6 +24,7 @@ def place_bet(
     alert: PodAlert = None,
     amount: float = 1.0,
     force: bool = False,
+    account_id: int = conf.BetWhale.ACCOUNT_ID,
     **kwargs,
 ) -> Bet:
     """Place a bet.
@@ -32,7 +35,10 @@ def place_bet(
         amount: Bet amount.
         alert: Alert associated with bet.
         force: Force bet placement and ignore existing bets.
+        account_id: Account ID to use for bet placement.
     """
+    global _LAST_BET_TIME
+    last_bet_time = _LAST_BET_TIME.get(account_id, 0)
     if not conf.BetWhale.IS_BETTING_ACTIVE:
         logger.info("BetWhale bet is not active. Skipping.")
         return
@@ -43,10 +49,11 @@ def place_bet(
         if existing_bet.event.league != "MLB":
             return
         logger.info(f"But it's baseball, so we're going to ignore it.")
-    # if Bet.get_time_since_last_bet(session, line) < 60:
-    #     logger.info(f"Bet was placed too recently. Skipping.")
-    #     return
-    # Add line to session
+    if time.time() - last_bet_time < conf.BetWhale.BET_TIMEOUT:
+        logger.info(
+            f"Another bet was placed too recently {time.time() - last_bet_time:.1f}s/{conf.BetWhale.BET_TIMEOUT}s"
+        )
+        return
     session.add(line)
     session.commit()
     if amount < MIN_BET_AMOUNT:
@@ -60,7 +67,7 @@ def place_bet(
     del scraper.headers["Host"]
     scraper.headers["Referer"] = "https://frame.betwhale.ag/sport"
     scraper.headers["Origin"] = "https://frame.betwhale.ag"
-    max_amount, line_max_bet = get_max_bet_amount(line, scraper)
+    max_amount, line_max_bet = get_max_bet_amount(line, scraper, account_id)
     try:
         line.max_bet = line_max_bet
     except Exception as e:
@@ -87,12 +94,14 @@ def place_bet(
         bet_amount=amount,
         to_win=odds.compute_win_amount(amount, line.last_odds),
         odds=line.last_odds,
+        account_id=account_id,
     )
     response = scraper.post(
         bw.BETSLIP_URL,
         json=build_bet_payload(line, amount),
         proxies=conf.BetWhale.PROXY.get_dict(conf.BetWhale.USE_BET_PROXY),
     )
+    _LAST_BET_TIME[account_id] = time.time()
 
     session.add(new_bet)
     session.commit()
@@ -103,6 +112,7 @@ def place_bet(
         new_bet.status = "FAIL"
         new_bet.fail_reason = f"{response.status_code} - {response.text[:30]}"
         session.commit()
+        _LAST_BET_TIME[account_id] = _LAST_BET_TIME.get(account_id, 0) - 10
         return new_bet
 
     new_bet.bet_id, error_message = _parse_bet_id_from_response(response)
@@ -110,6 +120,7 @@ def place_bet(
         new_bet.status = "FAIL"
         new_bet.fail_reason = error_message
         session.commit()
+        _LAST_BET_TIME[account_id] = _LAST_BET_TIME.get(account_id, 0) - 10
         return new_bet
     new_bet.status = "SUCCESS"
     session.commit()
@@ -144,14 +155,19 @@ def build_bet_payload(line: Line, amount: float) -> dict:
     }
 
 
-def get_max_bet_amount(line: Line, scraper=None) -> tuple[float, float]:
+def get_max_bet_amount(line: Line, scraper=None, account_id: int = conf.BetWhale.ACCOUNT_ID) -> tuple[float, float]:
     """Get max bet amount."""
+    if time.time() - _LAST_BET_TIME.get(account_id, 0) < conf.BetWhale.BET_TIMEOUT:
+        logger.info(
+            f"Another bet was placed too recently {time.time() - _LAST_BET_TIME.get(account_id, 0):.1f}s/{conf.BetWhale.BET_TIMEOUT}s"
+        )
+        return 0.0, 0.0
     if scraper is None:
         scraper = bw.get_scraper(auth=True)
         del scraper.headers["Host"]
         scraper.headers["Referer"] = "https://frame.betwhale.ag/sport"
         scraper.headers["Origin"] = "https://frame.betwhale.ag"
-    current_balance = bw.get_balance()
+    current_balance = bw.get_balance(account_id=account_id)
     if current_balance < MIN_BET_AMOUNT/conf.BetWhale.FRAC_MAX:
         return 0.0, 0.0
     resp = scraper.post(

@@ -78,6 +78,15 @@ _BOOK_NAME_LOOKUP = {
     7: "SBetting",
 }
 
+_MAX_ACCOUNT_ID_LOOKUP = {
+    1: conf.Bovada.ACCOUNT_ID,
+    3: conf.BetOnline.ACCOUNT_ID,
+    4: conf.EveryGame.ACCOUNT_ID,
+    5: conf.Nitro.ACCOUNT_ID,
+    6: conf.BetWhale.ACCOUNT_ID,
+    7: conf.SBetting.ACCOUNT_ID,
+}
+
 
 def load_profit_history():
     try:
@@ -209,15 +218,19 @@ def print_bet_stats():
             book_name = _BOOK_NAME_LOOKUP[book_id]
             all_book_bets = [b for b in bets if b.book_id == book_id]
             all_book_open_bets = [b for b in open_bets if b.book_id == book_id]
-            accounts = [0, conf.Bovada.ACCOUNT_ID]
+            accounts = [0, conf.BetWhale.ACCOUNT_ID, conf.Bovada.ACCOUNT_ID]
             for account in accounts:
+                if account not in (0, _MAX_ACCOUNT_ID_LOOKUP[book_id]):
+                    continue
                 book_acc_name = book_name
                 book_bets = [b for b in all_book_bets if b.account_id == account]
                 book_open_bets = [b for b in all_book_open_bets if b.account_id == account]
-                free_balance = get_book_balance(book_name.lower(), account_id=account)
-                rollover_amount = get_book_balance(
-                    book_name.lower(), return_rollover_amount=True, account_id=account
-                )
+                free_balance = rollover_amount = 0
+                if account == _MAX_ACCOUNT_ID_LOOKUP[book_id]:
+                    free_balance = get_book_balance(book_name.lower(), account_id=account)
+                    rollover_amount = get_book_balance(
+                        book_name.lower(), return_rollover_amount=True, account_id=account
+                    )
 
                 deposits = sum(
                     conf.BOOK_DEPOSITS.get(book_acc_name.lower(), conf.BOOK_DEPOSITS.get(book_name.lower(), [0]))
@@ -226,11 +239,10 @@ def print_bet_stats():
                     conf.BOOK_WITHDRAWS.get(book_acc_name.lower(), conf.BOOK_WITHDRAWS.get(book_name.lower(), [0]))
                 )
 
-                # Handle Bovada multi-account
-                if book_id == 1:
-                    if account == conf.Bovada.ACCOUNT_ID:
+                # Handle multi-accounts
+                if book_id in (1, 6):
+                    if account == _MAX_ACCOUNT_ID_LOOKUP[book_id]:
                         book_acc_name = book_name + '-' + str(account)
-                        # initial_deposit = conf.BOOK_BASE_DEPOSITS.get(book_acc_name.lower())
                         deposits = sum(
                             conf.BOOK_DEPOSITS.get(book_acc_name.lower())
                         )
@@ -238,18 +250,12 @@ def print_bet_stats():
                             conf.BOOK_WITHDRAWS.get(book_acc_name.lower())
                         )
                     else:
-                        book_bets = [b for b in all_book_bets if b.account_id < conf.Bovada.ACCOUNT_ID]
-                        book_open_bets = [b for b in all_book_open_bets if b.account_id < conf.Bovada.ACCOUNT_ID]
+                        book_bets = [b for b in all_book_bets if b.account_id < _MAX_ACCOUNT_ID_LOOKUP[book_id]]
+                        book_open_bets = [b for b in all_book_open_bets if b.account_id < _MAX_ACCOUNT_ID_LOOKUP[book_id]]
                         free_balance = 0.01
                         rollover_amount = 0
-                        # initial_deposit = 0
                         deposits = withdraws = 0
-                        for ii in range(conf.Bovada.ACCOUNT_ID):
-                            # initial_deposit += (
-                            #     conf.BOOK_BASE_DEPOSITS.get(
-                            #         book_acc_name.lower(), conf.BOOK_BASE_DEPOSITS.get(book_name.lower() + f"-{ii}", 1)
-                            #     )
-                            # )
+                        for ii in range(_MAX_ACCOUNT_ID_LOOKUP[book_id]):
                             deposits += sum(
                                 conf.BOOK_DEPOSITS.get(
                                     book_acc_name.lower(), conf.BOOK_DEPOSITS.get(book_name.lower() + f"-{ii}", [0])

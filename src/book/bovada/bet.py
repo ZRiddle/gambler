@@ -1,6 +1,6 @@
 import json
 import time
-from typing import Optional
+from typing import Optional, Dict
 
 import requests
 import xmltodict
@@ -17,7 +17,7 @@ from src.book.bovada import core as bv
 from src.utils.amounts import round_amount
 
 _RETRY_ON_ODDS_UPDATE = True
-_LAST_BET_TIME: float = 0.0
+_LAST_BET_TIME: Dict[int, float] = {}
 MAX_PERC = 1.0
 MIN_AMOUNT_TO_BET = 10.0
 
@@ -30,6 +30,7 @@ def place_bet(
     wait_for_status_update: bool = True,
     min_odds: Optional[int] = None,
     force: bool = False,
+    account_id: int = conf.Bovada.ACCOUNT_ID,
     **kwargs,
 ) -> Bet:
     """Place a bet.
@@ -42,8 +43,10 @@ def place_bet(
         wait_for_status_update: Wait for status update.
         min_odds: min odds change to still bet.
         force: Force bet placement and ignore existing bets.
+        account_id: Account ID to use.
     """
     global _LAST_BET_TIME
+    last_bet_time = _LAST_BET_TIME.get(account_id, 0)
     if not conf.Bovada.IS_BETTING_ACTIVE:
         logger.info("Bovada bet is not active. Skipping.")
         return
@@ -51,19 +54,19 @@ def place_bet(
     if not force and Bet.get_by_line_id(session, line, include_outcome_id=True):
         logger.info(f"Bet already exists for line {line.id}")
         return
-    if time.time() - _LAST_BET_TIME < conf.Bovada.BET_TIMEOUT:
+    if time.time() - last_bet_time < conf.Bovada.BET_TIMEOUT:
         logger.info(
-            f"Another bet was placed too recently {time.time() - _LAST_BET_TIME:.1f}s/{conf.Bovada.BET_TIMEOUT}s"
+            f"Another bet was placed too recently {time.time() - last_bet_time:.1f}s/{conf.Bovada.BET_TIMEOUT}s"
         )
         return
     # Add line to session
     session.add(line)
     session.commit()
-    scraper = bv.get_scraper(auth=True)
+    scraper = bv.get_scraper(auth=True, account_id=account_id)
     if amount < 0.50:
         logger.info(f"Bet amount too low: {amount}")
         amount = 0.50
-    max_amount, line_max_bet = get_max_bet_amount(line, scraper)
+    max_amount, line_max_bet = get_max_bet_amount(line, scraper, account_id=account_id)
     try:
         line.max_bet = line_max_bet
     except Exception as e:
@@ -81,12 +84,12 @@ def place_bet(
     scraper.headers["Content-Type"] = "application/json"
     response = requests.post(
         bv.BETSLIP_URL,
-        headers=bv.get_headers_with_auth(base_headers=scraper.headers),
+        headers=bv.get_headers_with_auth(base_headers=scraper.headers, account_id=account_id),
         json=build_payload(line, amount),
         proxies=conf.Bovada.PROXY.get_dict(conf.Bovada.USE_BET_PROXY),
         verify=False,
     )
-    _LAST_BET_TIME = time.time()
+    _LAST_BET_TIME[account_id] = time.time()
 
     book_id = Book.get_id_by_name(session, bv.SITE_NAME)
     new_bet = Bet(
@@ -97,33 +100,32 @@ def place_bet(
         bet_amount=amount,
         to_win=odds.compute_win_amount(amount, line.last_odds),
         odds=line.last_odds,
-        account_id=conf.Bovada.ACCOUNT_ID,
+        account_id=account_id,
     )
 
     session.add(new_bet)
     session.commit()
     logger.info(f"Placing bet {new_bet} with amount {amount}")
 
-    if response.status_code == 401:
-        logger.info(f"Auth token expired. Refreshing and retrying")
-        bv.refresh_auth_token()
-        time.sleep(0.2)
-        scraper = bv.get_scraper(auth=True)
-        scraper.headers["Content-Type"] = "application/json"
-        response = requests.post(
-            bv.BETSLIP_URL,
-            headers=bv.get_headers_with_auth(base_headers=scraper.headers),
-            json=build_payload(line, amount),
-            proxies=conf.Bovada.PROXY.get_dict(conf.Bovada.USE_BET_PROXY),
-            verify=False
-        )
+    # if response.status_code == 401:
+    #     logger.info(f"Auth token expired. Refreshing and retrying")
+    #     time.sleep(0.2)
+    #     scraper = bv.get_scraper(auth=True, account_id=account_id)
+    #     scraper.headers["Content-Type"] = "application/json"
+    #     response = requests.post(
+    #         bv.BETSLIP_URL,
+    #         headers=bv.get_headers_with_auth(base_headers=scraper.headers),
+    #         json=build_payload(line, amount),
+    #         proxies=conf.Bovada.PROXY.get_dict(conf.Bovada.USE_BET_PROXY),
+    #         verify=False
+    #     )
 
     if response.status_code != 200:
         logger.error(red(f"Failed to place bet: {response.status_code} - {response.text}"))
         new_bet.status = "FAIL"
         new_bet.fail_reason = f"{response.status_code} - {response.text}"
         session.commit()
-        _LAST_BET_TIME -= 10
+        _LAST_BET_TIME[account_id] = _LAST_BET_TIME.get(account_id, 0) - 10
         return new_bet
 
     bet_id = _parse_bet_id_from_response(response)
@@ -142,7 +144,7 @@ def place_bet(
         new_bet.ref_id = ref_id
         new_bet.fail_reason = fail_reason
         if status != "SUCCESS":
-            _LAST_BET_TIME -= 10
+            _LAST_BET_TIME[account_id] = _LAST_BET_TIME.get(account_id, 0) - 10
         session.commit()
         if _RETRY_ON_ODDS_UPDATE and new_odds and min_odds and new_odds[0] > min_odds and new_odds[1] is not None:
             # Retry with new odds
@@ -153,9 +155,9 @@ def place_bet(
                 # logger.info(f"PriceId changed from {line.price_id} --> {new_price_id}")
                 line.price_id = new_price_id
                 line.last_odds = new_odds[0]
-                _LAST_BET_TIME -= 60
+                _LAST_BET_TIME[account_id] = _LAST_BET_TIME.get(account_id, 0) - 60
                 return place_bet(
-                    session, line, alert, amount, wait_for_status_update, None
+                    session, line, alert, amount, wait_for_status_update, None, account_id=account_id
                 )
 
     session.commit()
@@ -164,21 +166,21 @@ def place_bet(
     return new_bet
 
 
-def get_max_bet_amount(line: Line, scraper = None) -> tuple[float, float]:
+def get_max_bet_amount(line: Line, scraper = None, account_id: int = conf.Bovada.ACCOUNT_ID) -> tuple[float, float]:
     """Get max bet amount."""
-    if time.time() - _LAST_BET_TIME < conf.Bovada.BET_TIMEOUT:
+    if time.time() - _LAST_BET_TIME.get(account_id, 0) < conf.Bovada.BET_TIMEOUT:
         logger.info(
-            f"Another bet was placed too recently {time.time() - _LAST_BET_TIME:.1f}s/{conf.Bovada.BET_TIMEOUT}s"
+            f"Another bet was placed too recently {time.time() - _LAST_BET_TIME.get(account_id, 0):.1f}s/{conf.Bovada.BET_TIMEOUT}s"
         )
         return 0.0, 0.0
     if not scraper:
-        scraper = bv.get_scraper(auth=True)
-    current_balance = bv.get_balance(scraper=scraper)
+        scraper = bv.get_scraper(auth=True, account_id=account_id)
+    current_balance = bv.get_balance(scraper=scraper, account_id=account_id)
     if current_balance < 0.50:
         return 0.0, 0.0
     resp = requests.post(
         bv.MAX_BET_URL,
-        headers=bv.get_headers_with_auth(base_headers=scraper.headers),
+        headers=bv.get_headers_with_auth(base_headers=scraper.headers, account_id=account_id),
         json=build_payload(line, 1),
         proxies=conf.Bovada.PROXY.get_dict(conf.Bovada.USE_BET_PROXY),
         verify=False,
@@ -219,10 +221,12 @@ def _parse_bet_id_from_response(response: requests.Response) -> any:
             return ""
 
 
-def get_bet_status_update(bet_id: str, scraper = None, n_tries: int = 2) -> (str, str, str, str):
+def get_bet_status_update(
+    bet_id: str, scraper = None, n_tries: int = 2, account_id: int = conf.Bovada.ACCOUNT_ID
+) -> (str, str, str, str):
     """Get bet status update."""
     if not scraper:
-        scraper = bv.get_scraper(auth=True)
+        scraper = bv.get_scraper(auth=True, account_id=account_id)
     status, ref_id, new_odds, fail_reason = _get_bet_status_update(bet_id, scraper)
     for _ in range(n_tries):
         if status in ["PENDING", "PLACING"]:
@@ -233,31 +237,21 @@ def get_bet_status_update(bet_id: str, scraper = None, n_tries: int = 2) -> (str
     return status, ref_id, new_odds, fail_reason
 
 
-def _get_bet_status_update(bet_id: str, scraper = None) -> (str, str, int, str):
+def _get_bet_status_update(bet_id: str, scraper = None, account_id: int = conf.Bovada.ACCOUNT_ID) -> (str, str, int, str):
     """Get bet status update."""
     time.sleep(0.1)
     if not scraper:
-        scraper = bv.get_scraper(auth=True)
+        scraper = bv.get_scraper(auth=True, account_id=account_id)
     new_odds = []
     fail_reason = None
     url = bv.BETSLIP_STATUS_URL.format(bet_id)
     scraper.headers["Content-Type"] = "application/json"
     response = requests.get(
         url,
-        headers=bv.get_headers_with_auth(base_headers=scraper.headers),
+        headers=bv.get_headers_with_auth(base_headers=scraper.headers, account_id=account_id),
         proxies=conf.Bovada.PROXY.get_dict(conf.Bovada.USE_BET_PROXY),
         verify=False,
     )
-    if response.status_code == 401:
-        logger.info(f"Auth token expired. Refreshing and retrying")
-        bv.refresh_auth_token()
-        scraper = bv.get_scraper(auth=True)
-        response = scraper.get(
-            url,
-            headers=bv.get_headers_with_auth(base_headers=scraper.headers),
-            proxies=conf.Bovada.PROXY.get_dict(conf.Bovada.USE_BET_PROXY),
-            verify=False,
-        )
 
     if response.status_code != 200:
         logger.error(red(f"Failed to get bet status for bet {bet_id}: {response.status_code} - {response.text}"))

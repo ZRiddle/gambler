@@ -1,5 +1,8 @@
 
 
+select *
+from event where name like '%dodig%'
+order by 1 desc
 
 -- Inspect open bets
 select
@@ -65,9 +68,9 @@ where b.status = 'SUCCESS'
 --   and e.league not in ('NHL', 'NBA', 'NFL')
 --   and e.league in ('UEFA EURO')
   and b.alert_id > 0
-  and b.created_at > datetime('now', '-14 day')
+  and b.created_at > datetime('now', '-30 day')
 --   and e.sport_id = 1
-  and b.book_id in (1)
+  and b.book_id in (4)
 group by
 --     book.name,
     s.name
