@@ -1,4 +1,5 @@
 """Scrape data from Bovada's website."""
+import asyncio
 import dataclasses as dc
 import datetime as dt
 import functools
@@ -121,7 +122,7 @@ def _async_fetch_urls(url_list: List[str]) -> List[requests.Response]:
     return results
 
 
-def scrape_lines(commit: bool = True, all_sports: bool = False):
+async def scrape_lines(commit: bool = True, all_sports: bool = False):
     """Scrape lines from EveryGames's website."""
     sports_to_scrape = _SPORTS_TO_SCRAPE
     if all_sports:
@@ -218,7 +219,7 @@ def _parse_data(
     return
 
 
-def find_event_lines(
+async def find_event_lines(
     session: Session,
     event: Event,
     alert: PodAlert,
@@ -228,9 +229,9 @@ def find_event_lines(
     if not conf.EveryGame.IS_ACTIVE:
         return []
     output = []
-    lines = get_event_lines(session, event, commit=commit)
+    lines = await get_event_lines(session, event, commit=commit)
     # if check all lines
-    all_alerts = pod_scraper.get_event_data(alert.pod_event_id)
+    all_alerts = await pod_scraper.get_event_data(alert.pod_event_id)
     for alt_alert in all_alerts:
         matches = get_matching_lines(lines, alt_alert, logger, only_return_profitable, print_alert=False)
         output.extend([(match, alt_alert) for match in matches])
@@ -242,7 +243,7 @@ def find_event_lines(
     return output
 
 
-def get_event_lines(
+async def get_event_lines(
     session: Session,
     event: Event,
     commit: bool = False,
@@ -529,5 +530,5 @@ if __name__ == "__main__":
         ).all()
         for event in events:
             print(event)
-            lines = get_event_lines(session, event, commit=commit, ignore_time_filter=True)
+            lines = asyncio.get_event_loop().run_until_complete(get_event_lines(session, event, commit=commit))
 

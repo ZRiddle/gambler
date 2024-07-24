@@ -274,6 +274,7 @@ def _parse_json_data(
             new_event.name = event_name
             session.add(new_event)
             session.commit()
+            session.refresh(new_event)
             if _SCRAPE_LINES:
                 output.extend(parse_lines(session, event_data, new_event, book))
     logger.debug(f"{sport.capitalize()}: Parsed {num_events} events")

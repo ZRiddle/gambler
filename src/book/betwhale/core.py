@@ -146,7 +146,7 @@ def get_cookies_with_auth(account_id: int = conf.BetWhale.ACCOUNT_ID) -> dict:
     return data
 
 
-def get_balance(
+async def get_balance(
     scraper=None,
     return_rollover_amount: bool = False,
     account_id: int = conf.BetWhale.ACCOUNT_ID,

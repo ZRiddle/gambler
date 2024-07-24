@@ -1,4 +1,4 @@
-
+import asyncio
 import datetime as dt
 import time
 from typing import Optional, Dict, List
@@ -78,7 +78,7 @@ def _update_bet_from_txn(bet: Bet, txn: dict) -> Bet:
     return bet
 
 
-def update_bets_from_txns(n_pages: int = 3, update_all: bool = False, account_id: int = conf.Bovada.ACCOUNT_ID):
+async def update_bets_from_txns(n_pages: int = 3, update_all: bool = False, account_id: int = conf.Bovada.ACCOUNT_ID):
     """Validate lines."""
     if not conf.Bovada.IS_ACTIVE or not conf.Bovada.IS_BETTING_ACTIVE:
         return
@@ -268,7 +268,7 @@ def _parse_txn_response(json_data: dict) -> tuple[Dict[str, dict], Dict[str, dic
     return output, open_bets
 
 
-def validate(n_pages: int = 50, verbose: bool = True, account_id: int = conf.Bovada.ACCOUNT_ID):
+async def validate(n_pages: int = 50, verbose: bool = True, account_id: int = conf.Bovada.ACCOUNT_ID):
     date_filter = (dt.datetime.utcnow() - dt.timedelta(days=16)).strftime("%Y-%m-%dT%H:%M:%S.000Z")
     with get_session() as session:
         book = Book.get_by_name(session, name=bv.SITE_NAME)
@@ -327,6 +327,7 @@ def validate(n_pages: int = 50, verbose: bool = True, account_id: int = conf.Bov
                         new_bet = _update_bet_from_txn(new_bet, txn)
                         session.add(new_bet)
                         session.commit()
+                        session.refresh(new_bet)
 
             try:
                 scroll_next = resp.json().get("scroll").get("next").replace("#", "%23")
@@ -359,6 +360,6 @@ def search_for_failed_bet_match(txn: dict, failed_bets: List[Bet]) -> Optional[B
 
 
 if __name__ == "__main__":
-    validate(20)
+    asyncio.get_event_loop().run_until_complete(validate(20))
     # update_bets_from_txns(15)
     logger.info("Done!")

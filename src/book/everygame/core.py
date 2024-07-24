@@ -74,7 +74,7 @@ def is_bad_league(league_name: str) -> bool:
     return False
 
 
-def refresh_auth_if_bad(force: bool = False, account_id: int = conf.EveryGame.ACCOUNT_ID):
+async def refresh_auth_if_bad(force: bool = False, account_id: int = conf.EveryGame.ACCOUNT_ID):
     """Refresh auth token if it's bad."""
     auth_utils.clear_auth_data(SITE_NAME, account_id)
     logger.info("Checking EveryGame auth token")
@@ -123,7 +123,7 @@ def get_cookies_with_auth(account_id: int = conf.EveryGame.ACCOUNT_ID) -> dict:
     return {".ASPXFORMSAUTH": get_auth_token(account_id)}
 
 
-def get_balance(
+async def get_balance(
     log: bool = False,
     return_rollover_amount: bool = False,
     account_id: int = conf.EveryGame.ACCOUNT_ID,

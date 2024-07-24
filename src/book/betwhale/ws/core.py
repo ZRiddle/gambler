@@ -22,9 +22,10 @@ from src import global_config as conf
 from src.bet.utils import yellow, red, cyan
 from src.book.betwhale import logger
 from src.book.betwhale import core as bw
-from src.book.betwhale.ws import place_bet, restrictions, scrape_games, scrape_lines, update_bet
+from src.book.betwhale.ws import place_bet, restrictions, scrape_games, scrape_lines, txn_history, update_bet
 from src.book.betwhale.ws.resp_register import Register
-from src.db import get_session, Bet, Event, Line, PodAlert, Book
+from src.db import get_session, Bet, Event, Line, PodAlert, Book, get_matching_lines
+from src.pod import pod_scraper
 from src.utils import odds
 from src.utils.amounts import round_amount
 
@@ -92,6 +93,7 @@ class BetWhaleWebSocket:
         self.account_id = account_id
         self.msg_num: int = -1
         self.register: Register = Register()
+        self.msg_todo: Dict[int, dict] = {}
 
     async def __aenter__(self):
         ssl_context = ssl.SSLContext()
@@ -135,7 +137,10 @@ class BetWhaleWebSocket:
         return await self.websocket.recv()
 
     async def stop(self, idx: int):
-        await self.send({"id": str(idx), "type": "stop"}, log_msg="Stop")
+        await self.send(
+            {"id": str(idx), "type": "stop"},
+            # log_msg="Stop",
+        )
 
     async def init_conn(self):
         await self.send(get_init_payload(self.account_id), log_msg="Init")
@@ -170,6 +175,8 @@ class BetWhaleWebSocket:
     async def _wait_for_message_id(self, idx: int) -> dict:
         """Wait for a specific message."""
         while True:
+            if idx in self.msg_todo:
+                return self.msg_todo.pop(idx)
             msg = await self.receive()
             msg_json = json.loads(msg)
             if msg_json.get("id", "0") != str(idx):
@@ -183,31 +190,33 @@ class BetWhaleWebSocket:
         msg_type = msg_json["type"]
         idx = int(msg_json.get("id", "0"))
         if msg_type == "complete":
-            logger.info(f"[WS][{idx}] < {msg_type}")
+            # logger.info(f"[WS][{idx}] < {msg_type}")
             return await self.handle_complete(idx)
         if msg_type in ["connection_ack", "ka", "bannerZones", "categorizer"]:
-            logger.info(f"[WS][{idx}] < {msg_type}")
+            # logger.info(f"[WS][{idx}] < {msg_type}")
             return
 
         # Check if we have a function registered for this id
         if self.register.has_idx(idx):
             return await self.register(idx, resp=msg_json)
 
-        logger.warning(yellow(f"[WS][{idx}] < Unknown message handling, type='{msg_type}', {message}"))
+        logger.warning(yellow(f"[WS][{idx}] < Unknown message handling, type='{msg_type}', {message[:100]}"))
+        self.msg_todo[idx] = msg_json
 
-    async def scrape_games(self, session):
+    async def scrape_games(self):
         """Scrape games for all sports."""
         offset = 0
         total_games = 1
-        while offset < total_games:
-            msg_idx = await self.send(
-                scrape_games.get_payload(offset,),
-                log_msg=f"Get games - offset={offset}")
-            await asyncio.sleep(0.5)
+        with get_session() as session:
+            while offset < total_games:
+                msg_idx = await self.send(
+                    scrape_games.get_payload(offset,),
+                    log_msg=f"Get games - offset={offset}")
+                await asyncio.sleep(0.5)
 
-            msg_json = await self._wait_for_message_id(msg_idx)
-            total_games = await scrape_games.handle_resp(msg_json, session, offset=offset)
-            offset += 50
+                msg_json = await self._wait_for_message_id(msg_idx)
+                total_games = await scrape_games.handle_resp(msg_json, session, offset=offset)
+                offset += 50
 
     async def scrape_lines(
         self,
@@ -221,9 +230,11 @@ class BetWhaleWebSocket:
         To scrape lines, you first have to get available markets.
         Then query the lines for those markets.
         """
+        if event.bw_id is None:
+            return
         msg_idx = await self.send(
             scrape_lines.get_payload(event.bw_id),
-            log_msg=f"Get lines for event={event.bw_id}",
+            # log_msg=f"Get lines for event={event.bw_id}",
         )
         await asyncio.sleep(0.5)
 
@@ -233,8 +244,32 @@ class BetWhaleWebSocket:
 
         return await scrape_lines.handle_resp(msg_json, session, event, commit=commit, **kwargs)
 
-    async def get_max_bet(self, line: Line) -> tuple[float, float]:
-        current_balance = bw.get_balance()
+    async def find_event_lines(
+        self,
+        session: Session,
+        event: Event,
+        alert: PodAlert,
+        only_return_profitable: bool = False,
+        commit: bool = False,
+    ):
+        output = []
+        if not conf.BetWhale.IS_ACTIVE or not conf.BetWhale.IS_BETTING_ACTIVE:
+            return output
+        lines = await self.scrape_lines(session, event, commit=commit)
+        # if check all lines
+        all_alerts = await pod_scraper.get_event_data(alert.pod_event_id)
+        for alt_alert in all_alerts:
+            matches = get_matching_lines(lines, alt_alert, logger, only_return_profitable, print_alert=False)
+            output.extend([(match, alt_alert) for match in matches])
+        # output.extend(get_matching_lines(lines, alert, logger, only_return_profitable))
+        # Sort by EV
+        output = sorted(
+            output, key=lambda x: odds.compute_ev_profit(int(x[0].last_odds), int(x[1].no_vig_price)), reverse=True
+        )
+        return output
+
+    async def get_max_bet_amount(self, line: Line) -> tuple[float, float]:
+        current_balance = await bw.get_balance()
         if current_balance < MIN_BET_AMOUNT/conf.BetWhale.FRAC_MAX:
             return 0.0, 0.0
 
@@ -283,6 +318,7 @@ class BetWhaleWebSocket:
 
         session.add(line)
         session.commit()
+        session.refresh(line)
         if amount < MIN_BET_AMOUNT:
             logger.info(f"Bet amount too low: {amount}")
             amount = MIN_BET_AMOUNT
@@ -291,7 +327,7 @@ class BetWhaleWebSocket:
             logger.info(f"Odds too low: {line.last_odds} < {MIN_ODDS}. Skipping.")
             return
 
-        max_amount, line_max_bet = await self.get_max_bet(line)
+        max_amount, line_max_bet = await self.get_max_bet_amount(line)
         try:
             line.max_bet = line_max_bet
         except Exception as e:
@@ -329,11 +365,12 @@ class BetWhaleWebSocket:
                 line.outcome_id,  # This is odds_id for bw
                 line.price_id,  # This is the decimal odds as a str
             ),
-            log_msg=f"Placing bet {new_bet} with amount {amount}",
+            log_msg=f"Placing bet with amount {amount}",
         )
         _LAST_BET_TIME[self.account_id] = time.time()
         session.add(new_bet)
         session.commit()
+        session.refresh(new_bet)
         await asyncio.sleep(0.5)
         msg_json = await self._wait_for_message_id(msg_idx)
         bet_id, bet_status, decline_reason = await place_bet.handle_resp(msg_json)
@@ -351,19 +388,34 @@ class BetWhaleWebSocket:
         logger.info(cyan(f"Bet placed: {new_bet}"))
         return new_bet
 
+    async def update_bets_from_txns(self, offset: int = 0, limit: int = 50):
+        msg_idx = await self.send(
+            txn_history.get_payload(offset=offset, limit=limit),
+            log_msg="Get txns",
+        )
+        await asyncio.sleep(0.5)
+        msg_json = await self._wait_for_message_id(msg_idx)
+        with get_session() as session:
+            return await txn_history.handle_resp(msg_json, session)
+
 
 async def main(session, event: Event):
     async with BetWhaleWebSocket(account_id=conf.BetWhale.ACCOUNT_ID) as ws:
         lines = await ws.scrape_lines(session, event, commit=False)
         print(len(lines))
         # Test getting max bet
-        max_bet, max_bet_allowed = await ws.get_max_bet(lines[1])
+        max_bet, max_bet_allowed = await ws.get_max_bet_amount(lines[1])
         print(f"Max bet: ${max_bet} / ${max_bet_allowed} - {lines[1]}")
 
 
-async def _scrape_games(session):
+async def _scrape_games():
     async with BetWhaleWebSocket(account_id=conf.BetWhale.ACCOUNT_ID) as ws:
-        await ws.scrape_games(session)
+        await ws.scrape_games()
+
+
+async def _txns():
+    async with BetWhaleWebSocket(account_id=conf.BetWhale.ACCOUNT_ID) as ws:
+        await ws.update_bets_from_txns()
 
 
 if __name__ == "__main__":
@@ -376,7 +428,10 @@ if __name__ == "__main__":
         commit = False
     if match_name == "scrape":
         with get_session() as sess:
-            asyncio.get_event_loop().run_until_complete(_scrape_games(sess))
+            asyncio.get_event_loop().run_until_complete(_scrape_games())
+    elif match_name == "txns":
+        with get_session() as sess:
+            asyncio.get_event_loop().run_until_complete(_txns())
     else:
         # find events matching name and get lines
         conf.PRINT_ALL_LINES = True

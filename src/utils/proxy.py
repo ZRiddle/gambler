@@ -75,7 +75,7 @@ class SmartProxy:
             self.logger.error(red(f"Failed to get proxy public IP: {e}"))
             return None
 
-    def keep_alive(self):
+    async def keep_alive(self):
         """Use the proxy to keep the connection alive."""
         current_ip = self.get_public_ip()
         if not self.get_dict():
@@ -106,7 +106,7 @@ class SmartProxy:
         return f"Proxy: {self.get_url()}"
 
 
-def keep_alive():
+async def keep_alive():
     """Use the proxy to keep the connection alive."""
     for proxy in _ALL_PROXIES:
-        proxy.keep_alive()
+        await proxy.keep_alive()

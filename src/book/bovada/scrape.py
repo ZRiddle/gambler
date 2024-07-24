@@ -1,4 +1,5 @@
 """Scrape data from Bovada's website."""
+import asyncio
 import dataclasses as dc
 import datetime as dt
 import cachetools.func
@@ -127,7 +128,7 @@ def _fetch_data(url) -> requests.Response:
     )
 
 
-def scrape_lines(commit: bool = True, all_sports: bool = False) -> List[Line]:
+async def scrape_lines(commit: bool = True, all_sports: bool = False) -> List[Line]:
     """Scrape lines from Bovada's website."""
     output = []
     sports_to_scrape = _SPORTS_TO_SCRAPE
@@ -291,6 +292,7 @@ def _parse_json_data(
             new_event.name = event_name
             session.add(new_event)
             session.commit()
+            session.refresh(new_event)
             if _SCRAPE_LINES:
                 output.extend(parse_lines(session, event_data, new_event, book))
     logger.debug(f"{sport.capitalize()}: Parsed {num_events} events")
@@ -418,7 +420,7 @@ def get_event_data(web_url: str) -> list:
     return resp.json()
 
 
-def find_event_lines(
+async def find_event_lines(
     session: Session,
     event: Event,
     alert: PodAlert,
@@ -428,9 +430,9 @@ def find_event_lines(
     output = []
     if not conf.Bovada.IS_ACTIVE or not conf.Bovada.IS_BETTING_ACTIVE:
         return output
-    lines = get_event_lines(session, event, commit=commit)
+    lines = await get_event_lines(session, event, commit=commit)
     # if check all lines
-    all_alerts = pod_scraper.get_event_data(alert.pod_event_id)
+    all_alerts = await pod_scraper.get_event_data(alert.pod_event_id)
     for alt_alert in all_alerts:
         matches = get_matching_lines(lines, alt_alert, logger, only_return_profitable, print_alert=False)
         output.extend([(match, alt_alert) for match in matches])
@@ -442,7 +444,7 @@ def find_event_lines(
     return output
 
 
-def get_event_lines(
+async def get_event_lines(
     session: Session,
     event: Event,
     commit: bool = False,
@@ -491,4 +493,4 @@ if __name__ == "__main__":
         ).all()
         for event in events:
             print(event)
-            lines = get_event_lines(session, event, commit=commit)
+            lines = asyncio.get_event_loop().run_until_complete(get_event_lines(session, event, commit=commit))

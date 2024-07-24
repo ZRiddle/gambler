@@ -42,6 +42,7 @@ def place_bet(
     # Add line to session
     session.add(line)
     session.commit()
+    session.refresh(line)
     max_bet_amount, line_max_bet = get_max_bet_amount(line)
     try:
         line.max_bet = line_max_bet
@@ -74,6 +75,7 @@ def place_bet(
     )
     session.add(new_bet)
     session.commit()
+    session.refresh(new_bet)
     time.sleep(0.3)
     logger.info(f"Placing bet {new_bet} with amount {amount}")
     s.cookies.set_cookie(requests.cookies.create_cookie(

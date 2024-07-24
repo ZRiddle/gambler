@@ -492,7 +492,8 @@ LEAGUE_NAME_MAP = {
     "Australia A-League": "Australia A League",
     "Australia A-League Women": "Australia W-League",
     "Australia NBL1": "Australia NBL 1",
-    "Australia NPL Queensland": "",
+    "Australia NPL Queensland": "Australia",
+    "Australia FFA Cup": "Australia Cup",
     "Austria Bundesliga": "Austria Superliga",
     "Austria OFB Cup": "Austria Cup",
 
@@ -717,6 +718,10 @@ LEAGUE_NAME_MAP = {
     "Olympic Basketball Men": "Olympic",
     "Olympics Basketball Men": "Olympic",
     "Olympic Safi": "Olympique Safi",
+    "Olympic Men": "Olympic",
+    "Olympic 2024 Men": "Olympic",
+    "Olympics 2024 Men": "Olympic",
+    "Olympic Men U23": "Olympic",
 
     "Palermo Italy": "Palermo",
     "Panama Primera Division": "Panama LPF",

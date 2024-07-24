@@ -33,16 +33,16 @@ def _parse_txn_response(json_data: dict) -> Dict[str, dict]:
     return output
 
 
-def update_bets_from_txns(n_pages=2, date_filter: int = 7, account_id: int = conf.BetOnline.ACCOUNT_ID):
+async def update_bets_from_txns(n_pages=2, date_filter: int = 7, account_id: int = conf.BetOnline.ACCOUNT_ID):
     """Get bet status update."""
     if not conf.BetOnline.IS_ACTIVE:
         return
     for page_num in range(n_pages):
-        _update_bets_from_txn_page(page_num, date_filter)
+        await _update_bets_from_txn_page(page_num, date_filter)
         time.sleep(1)
 
 
-def _update_bets_from_txn_page(page_num: int, date_filter: int = 7, account_id: int = conf.BetOnline.ACCOUNT_ID):
+async def _update_bets_from_txn_page(page_num: int, date_filter: int = 7, account_id: int = conf.BetOnline.ACCOUNT_ID):
     payload = bo.build_txn_payload(date_filter, page_num=page_num)
     scraper = bo.get_scraper(auth=True, add_time=True, account_id=account_id)
     resp = scraper.post(
@@ -53,7 +53,7 @@ def _update_bets_from_txn_page(page_num: int, date_filter: int = 7, account_id: 
 
     if resp.status_code == 401:
         logger.info(f"Auth token expired. Refreshing and retrying")
-        bo.refresh_auth_token(account_id=account_id)
+        await bo.refresh_auth_token(account_id=account_id)
         time.sleep(1)
         # Get new scraper with updated auth token
         scraper = bo.get_scraper(auth=True, add_time=True, account_id=account_id)

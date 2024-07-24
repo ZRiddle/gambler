@@ -56,6 +56,7 @@ def place_bet(
         return
     session.add(line)
     session.commit()
+    session.refresh(line)
     if amount < MIN_BET_AMOUNT:
         logger.info(f"Bet amount too low: {amount}")
         amount = MIN_BET_AMOUNT
@@ -105,6 +106,7 @@ def place_bet(
 
     session.add(new_bet)
     session.commit()
+    session.refresh(new_bet)
     logger.info(f"Placing bet {new_bet} with amount {amount}")
 
     if response.status_code != 200:
@@ -167,7 +169,7 @@ def get_max_bet_amount(line: Line, scraper=None, account_id: int = conf.BetWhale
         del scraper.headers["Host"]
         scraper.headers["Referer"] = "https://frame.betwhale.ag/sport"
         scraper.headers["Origin"] = "https://frame.betwhale.ag"
-    current_balance = bw.get_balance(account_id=account_id)
+    current_balance = await bw.get_balance(account_id=account_id)
     if current_balance < MIN_BET_AMOUNT/conf.BetWhale.FRAC_MAX:
         return 0.0, 0.0
     resp = scraper.post(

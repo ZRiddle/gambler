@@ -492,6 +492,7 @@ SPECIAL_TEAM_MAP = {
     "Dire Dawa Kenema": "Dire Dawa",
     "Djurgaardens": "Djurgardens",
     "Djurgarden": "Djurgardens",
+    "Dominican Republic Olympic Team": "Dominican Republic",
     "Doncaster Rovers": "Doncaster",
     "Dorados Chihuahua": "Chihuahua",
     "Dorados Sinaloa": "Dorados",

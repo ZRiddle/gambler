@@ -112,7 +112,7 @@ class Event(Base, BaseMixin):
             return instance
 
         # Also try switching team1 and team2
-        instance = session.query(cls).filter_by(
+        instance = session.query(cls).filter(
             cls.start_date.between(start_date_m30, start_date_p30),
             cls.sport_id == kwargs.get("sport_id"),
             cls.team1_id == kwargs["team2_id"],
@@ -133,6 +133,7 @@ class Event(Base, BaseMixin):
         session.add(instance)
         if commit:
             session.commit()
+            session.refresh(instance)
         return instance
 
     def __repr__(self):

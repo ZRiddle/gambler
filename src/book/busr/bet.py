@@ -59,6 +59,7 @@ def place_bet(
     # Add line to session
     session.add(line)
     session.commit()
+    session.refresh(line)
     scraper = bv.get_scraper(auth=True)
     if amount < 0.50:
         logger.info(f"Bet amount too low: {amount}")
@@ -102,6 +103,7 @@ def place_bet(
 
     session.add(new_bet)
     session.commit()
+    session.refresh(new_bet)
     logger.info(f"Placing bet {new_bet} with amount {amount}")
 
     if response.status_code == 401:

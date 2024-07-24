@@ -209,6 +209,7 @@ class PodAlert(Base, BaseMixin):
         )
         session.add(pod_alert)
         session.commit()
+        session.refresh(pod_alert)
         return pod_alert
 
     def __repr__(self):

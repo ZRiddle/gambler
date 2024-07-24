@@ -84,10 +84,10 @@ def build_txn_payload(n_days: int = 7, page_num: int = 0) -> dict:
     }
 
 
-def refresh_auth_if_bad(force: bool = False, account_id: int = conf.BetOnline.ACCOUNT_ID):
+async def refresh_auth_if_bad(force: bool = False, account_id: int = conf.BetOnline.ACCOUNT_ID):
     """Refresh BetOnline auth token if bad."""
     if force:
-        return refresh_auth_token(account_id=account_id)
+        return await refresh_auth_token(account_id=account_id)
     logger.info("Checking BetOnline auth token")
     # First check auth token with a txn query
     scraper = get_scraper(auth=True, account_id=account_id)
@@ -95,7 +95,7 @@ def refresh_auth_if_bad(force: bool = False, account_id: int = conf.BetOnline.AC
     # logger.debug(f"User-Agent: {scraper.headers['User-Agent']}")
     if resp.status_code == 401:
         logger.info(f"Auth token expired. Refreshing and retrying")
-        refresh_auth_token(force=force, account_id=account_id)
+        await refresh_auth_token(force=force, account_id=account_id)
         time.sleep(0.4)
         scraper = get_scraper(auth=True, add_time=True, account_id=account_id)
         resp = scraper.post(
@@ -111,7 +111,7 @@ def refresh_auth_if_bad(force: bool = False, account_id: int = conf.BetOnline.AC
     return
 
 
-def refresh_auth_token(force: bool = False, account_id: int = conf.BetOnline.ACCOUNT_ID):
+async def refresh_auth_token(force: bool = False, account_id: int = conf.BetOnline.ACCOUNT_ID):
     """Refresh BetOnline auth token file."""
     logger.debug("Refreshing BetOnline auth token")
 
@@ -152,7 +152,7 @@ def build_js_request(url, headers: dict, payload: dict) -> str:
     return jsrequest
 
 
-def get_balance(
+async def get_balance(
     log: bool = False,
     return_rollover_amount: bool = False,
     return_fp_amount: bool = False,
@@ -163,7 +163,7 @@ def get_balance(
     resp = scraper.post(BALANCE_URL, proxies=conf.BetOnline.PROXY.get_dict(conf.BetOnline.USE_BET_PROXY))
     if resp.status_code == 401:
         logger.info(f"Auth token expired. Refreshing and retrying")
-        refresh_auth_token(account_id=account_id)
+        await refresh_auth_token(account_id=account_id)
         time.sleep(0.4)
         scraper = get_scraper(auth=True, account_id=account_id)
         resp = scraper.post(BALANCE_URL, proxies=conf.BetOnline.PROXY.get_dict(conf.BetOnline.USE_BET_PROXY))

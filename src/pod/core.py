@@ -113,7 +113,7 @@ class PodScraper:
             return {}
         return resp.json()[0]["result"]["data"]["json"]["document"]["value"]
 
-    def get_event_data(self, event_id: int) -> List[PodAlert]:
+    async def get_event_data(self, event_id: int) -> List[PodAlert]:
         """Get event data."""
         output = []
         data = self._get_event_data(event_id)

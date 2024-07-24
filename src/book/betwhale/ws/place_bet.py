@@ -4,7 +4,7 @@ from src.book.betwhale import logger
 _STATUS_MAP = {
     "INIT": "PENDING",
     "ACCEPTED": "SUCCESS",
-    "PLACE_ERROR": "FAILED",
+    "PLACE_ERROR": "FAIL",
 }
 
 

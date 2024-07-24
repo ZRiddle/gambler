@@ -79,6 +79,7 @@ def place_bet(
 
     session.add(new_bet)
     session.commit()
+    session.refresh(new_bet)
     logger.info(f"Placing bet {new_bet} with amount {amount}")
 
     if response.status_code != 200:

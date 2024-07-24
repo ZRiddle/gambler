@@ -1,3 +1,4 @@
+import asyncio
 import datetime as dt
 import logging
 from typing import Optional
@@ -78,7 +79,7 @@ HEADERS = {
 }
 
 
-def refresh_auth_if_bad(account_id: int = conf.Bovada.ACCOUNT_ID, force: bool = False):
+async def refresh_auth_if_bad(account_id: int = conf.Bovada.ACCOUNT_ID, force: bool = False):
     """Refresh Bovada auth token if bad."""
     auth_utils.clear_auth_data(SITE_NAME, account_id=account_id)
     logger.info("Checking Bovada auth token")
@@ -138,7 +139,7 @@ def get_cookies_with_auth(account_id: int = conf.Bovada.ACCOUNT_ID) -> dict:
     return get_auth_data(account_id)
 
 
-def get_balance(
+async def get_balance(
     log: bool = False,
     return_rollover_amount: bool = False,
     scraper=None,
@@ -148,7 +149,7 @@ def get_balance(
     if not scraper:
         scraper = get_scraper(auth=True, account_id=account_id)
     if return_rollover_amount:
-        return get_rollover_remaining(scraper=scraper)
+        return await get_rollover_remaining(scraper=scraper)
     auth_data = get_auth_data(account_id)
     if not auth_data or not auth_data.get("sid"):
         return 0
@@ -175,7 +176,7 @@ def get_balance(
     return 0
 
 
-def get_rollover_remaining(scraper=None, account_id: int = conf.Bovada.ACCOUNT_ID) -> float:
+async def get_rollover_remaining(scraper=None, account_id: int = conf.Bovada.ACCOUNT_ID) -> float:
     time.sleep(0.2)
     if not scraper:
         scraper = get_scraper(auth=True, account_id=account_id)
@@ -254,4 +255,4 @@ def get_scraper(
 
 
 if __name__ == "__main__":
-    print(get_balance())
+    print(asyncio.get_event_loop().run_until_complete(get_balance()))

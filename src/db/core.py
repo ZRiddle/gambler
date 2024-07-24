@@ -47,6 +47,7 @@ class BaseMixin:
             if commit:
                 session.add(instance)
                 session.commit()
+                session.refresh(instance)
             return instance
 
     def get(self, name, default=Ellipsis):
@@ -63,7 +64,9 @@ def get_engine():
     return create_engine(f"sqlite:///{_SQLITE_DB_FILENAME}")
 
 
-SessionLocal = scoped_session(sessionmaker(autocommit=False, autoflush=True, bind=get_engine()))
+SessionLocal = scoped_session(
+    sessionmaker(autocommit=False, autoflush=True, bind=get_engine(), expire_on_commit=False)
+)
 
 
 def get_session() -> Session:

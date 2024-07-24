@@ -111,10 +111,13 @@ def parse_lines(
 
     # Try to get team names from 1st thing in list
     market_idx_for_names = 0
-    while True:
-        if "total" not in market_list[market_idx_for_names]["name"].lower():
-            break
-        market_idx_for_names += 1
+    try:
+        while True:
+            if "total" not in market_list[market_idx_for_names]["name"].lower():
+                break
+            market_idx_for_names += 1
+    except:
+        market_idx_for_names = 0
     team_names = [row["name"] for row in market_list[market_idx_for_names]["odds"] if row["name"] not in ["draw"]]
     if len(team_names) != 2:
         logger.error(red(f"Failed to get team names for event: {match_event} - {team_names}"))
@@ -139,7 +142,7 @@ def parse_lines(
         ):
             period = "Reg"
 
-        for line in market_data["odds"]:
+        for i, line in enumerate(market_data["odds"]):
             odds_decimal_str = line["value"]
             odds_decimal = float(odds_decimal_str)
             odds_id = line["id"]
@@ -196,7 +199,12 @@ def parse_lines(
             new_line.game_id = market_id  # Needs to be market id
             new_line.outcome_id = odds_id  # OddId (usually "1", "2", or "3")
             new_line.price_id = odds_decimal_str  # Needs to be a string of decimal odds
-            new_line.value = value
+
+            # Fix value for away team
+            value_fixed = value
+            if "spread" in market_name.lower() and i != 0:
+                value_fixed = -value
+            new_line.value = value_fixed
             if commit:
                 session.commit()
             else:
@@ -275,7 +283,6 @@ def _get_market(market_name: str, teams: List[str], sport: leagues.Sport) -> str
         if f"{team_name} score in both halves" in market_name:
             return f"{utils.clean_name(team_name, sport)} To Score In Both Halves"
     return utils.clean_market(market_name, sport, verbose=2)
-
 
 
 def _get_value(specifiers: List[dict]) -> float:

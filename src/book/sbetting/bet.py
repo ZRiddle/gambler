@@ -1,4 +1,5 @@
 import time
+from typing import Optional
 
 import requests
 import re
@@ -17,7 +18,7 @@ from src.utils.amounts import round_amount
 _RETRY_ON_ODDS_UPDATE = True
 
 
-def place_bet(
+async def place_bet(
     session: Session,
     line: Line,
     alert: PodAlert = None,
@@ -25,7 +26,7 @@ def place_bet(
     force: bool = False,
     retry: bool = False,
     **kwargs,
-) -> Bet:
+) -> Optional[Bet]:
     """Place a bet.
 
     Args:
@@ -46,12 +47,13 @@ def place_bet(
     # Add line to session
     session.add(line)
     session.commit()
+    session.refresh(line)
     # If positive odds, reduce bet amount so that the to_win amount = amount
     amount_win = odds.compute_win_amount(amount, line.last_odds)
     if amount < 1 or amount_win < 1:
         amount = max(1.0, odds.compute_bet_amount(1.0, line.last_odds))
         logger.info(f"Bet amount too low: (${amount}, ${amount_win}) --> {amount}")
-    max_amount, line_max_bet = get_max_bet_amount(line)
+    max_amount, line_max_bet = await get_max_bet_amount(line)
     try:
         line.max_bet = line_max_bet
     except Exception as e:
@@ -69,8 +71,8 @@ def place_bet(
 
     scraper = bo.get_scraper(auth=True)
     use_fp = False
-    if is_free_play_available(line, scraper=scraper):
-        fp_balance = bo.get_balance(return_fp_amount=True)
+    if await is_free_play_available(line, scraper=scraper):
+        fp_balance = await bo.get_balance(return_fp_amount=True)
         if fp_balance >= 1.0:
             if amount > fp_balance:
                 amount = fp_balance
@@ -91,6 +93,7 @@ def place_bet(
     )
     session.add(new_bet)
     session.commit()
+    session.refresh(new_bet)
     logger.info(f"Placing bet {new_bet} with amount {amount}")
 
     resp = scraper.post(
@@ -102,7 +105,7 @@ def place_bet(
 
     if resp.status_code == 401:
         logger.info(f"Auth token expired. Refreshing and retrying")
-        bo.refresh_auth_token()
+        await bo.refresh_auth_token()
         time.sleep(1)
         scraper = bo.get_scraper(auth=True)
         resp = scraper.post(
@@ -131,7 +134,7 @@ def place_bet(
         if new_bet.fail_reason == "The line is not available." and not retry:
             logger.info("Retrying bet placement.")
             time.sleep(5)
-            return place_bet(session, line, alert, amount, force, retry=True)
+            return await place_bet(session, line, alert, amount, force, retry=True)
 
         if _RETRY_ON_ODDS_UPDATE and "Odds change from" in new_bet.fail_reason:
             # Parse new odds from text "Odds change from +117 to +113"
@@ -140,7 +143,7 @@ def place_bet(
             if new_odds > alert.no_vig_price + 2:
                 logger.info(f"New Odds {new_odds} > {alert.no_vig_price} No-Vig. Retrying.")
                 line.last_odds = new_odds
-                return place_bet(session, line, alert, amount)
+                return await place_bet(session, line, alert, amount)
         return new_bet
 
     new_bet.bet_id = _parse_bet_id_from_response(resp)
@@ -156,7 +159,7 @@ def place_bet(
     return new_bet
 
 
-def is_free_play_available(line: Line, scraper=None) -> bool:
+async def is_free_play_available(line: Line, scraper=None) -> bool:
     """Check if free play is available."""
     if not scraper:
         scraper = bo.get_scraper(auth=True)
@@ -168,7 +171,7 @@ def is_free_play_available(line: Line, scraper=None) -> bool:
     )
     if resp.status_code == 401:
         logger.info(f"Auth token expired. Refreshing and retrying")
-        bo.refresh_auth_token()
+        await bo.refresh_auth_token()
         time.sleep(0.4)
         scraper = bo.get_scraper(auth=True)
         resp = scraper.post(
@@ -186,7 +189,7 @@ def is_free_play_available(line: Line, scraper=None) -> bool:
         return False
 
 
-def get_max_bet_amount(line: Line) -> tuple[float, float]:
+async def get_max_bet_amount(line: Line) -> tuple[float, float]:
     """Get max bet amount.
 
     Response looks like this:
@@ -205,7 +208,7 @@ def get_max_bet_amount(line: Line) -> tuple[float, float]:
         "reverseRiskMax": null
     }
     """
-    current_balance = bo.get_balance() * 0.8
+    current_balance = await bo.get_balance() * 0.8
     payload = build_payload(line, 0)
     scraper = bo.get_scraper(auth=True)
     resp = scraper.post(
@@ -215,7 +218,7 @@ def get_max_bet_amount(line: Line) -> tuple[float, float]:
     )
     if resp.status_code == 401:
         logger.info(f"Auth token expired. Refreshing and retrying")
-        bo.refresh_auth_token()
+        await bo.refresh_auth_token()
         time.sleep(0.4)
         scraper = bo.get_scraper(auth=True)
         resp = scraper.post(

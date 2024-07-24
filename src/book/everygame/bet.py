@@ -1,5 +1,6 @@
 import json
 import time
+from typing import Optional
 
 import requests
 
@@ -17,7 +18,7 @@ _HEADERS = {k: v for k,v in eg.HEADERS.items()}
 _HEADERS["Content-Type"] = "application/x-www-form-urlencoded; charset=UTF-8"
 
 
-def place_bet(
+async def place_bet(
     session: Session,
     line: Line,
     alert: PodAlert = None,
@@ -25,7 +26,7 @@ def place_bet(
     force: bool = False,
     account_id: int = conf.EveryGame.ACCOUNT_ID,
     **kwargs,
-) -> Bet:
+) -> Optional[Bet]:
     """Place a bet.
 
     Args:
@@ -46,7 +47,8 @@ def place_bet(
     # Add line to session
     session.add(line)
     session.commit()
-    max_bet_amount, line_max_bet = get_max_bet_amount(line, account_id=account_id)
+    session.refresh(line)
+    max_bet_amount, line_max_bet = await get_max_bet_amount(line, account_id=account_id)
     try:
         line.max_bet = line_max_bet
     except Exception as e:
@@ -84,6 +86,7 @@ def place_bet(
     )
     session.add(new_bet)
     session.commit()
+    session.refresh(new_bet)
     time.sleep(0.3)
     logger.info(f"Placing bet {new_bet} with amount {amount}")
     response = scraper.post(
@@ -118,7 +121,7 @@ def place_bet(
     return new_bet
 
 
-def get_max_bet_amount(line: Line, account_id: int = conf.EveryGame.ACCOUNT_ID) -> tuple[float, float]:
+async def get_max_bet_amount(line: Line, account_id: int = conf.EveryGame.ACCOUNT_ID) -> tuple[float, float]:
     """Get max bet amount.
 
     Response looks like:

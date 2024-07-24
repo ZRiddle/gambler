@@ -5,7 +5,7 @@ from src.db import get_session, Bet
 _STATUS_MAP = {
     "INIT": "PENDING",
     "ACCEPTED": "SUCCESS",
-    "PLACE_ERROR": "FAILED",
+    "PLACE_ERROR": "FAIL",
 }
 
 

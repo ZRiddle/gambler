@@ -22,7 +22,7 @@ MAX_PERC = 1.0
 MIN_AMOUNT_TO_BET = 10.0
 
 
-def place_bet(
+async def place_bet(
     session: Session,
     line: Line,
     alert: PodAlert = None,
@@ -32,7 +32,7 @@ def place_bet(
     force: bool = False,
     account_id: int = conf.Bovada.ACCOUNT_ID,
     **kwargs,
-) -> Bet:
+) -> Optional[Bet]:
     """Place a bet.
 
     Args:
@@ -62,11 +62,12 @@ def place_bet(
     # Add line to session
     session.add(line)
     session.commit()
+    session.refresh(line)
     scraper = bv.get_scraper(auth=True, account_id=account_id)
     if amount < 0.50:
         logger.info(f"Bet amount too low: {amount}")
         amount = 0.50
-    max_amount, line_max_bet = get_max_bet_amount(line, scraper, account_id=account_id)
+    max_amount, line_max_bet = await get_max_bet_amount(line, scraper, account_id=account_id)
     try:
         line.max_bet = line_max_bet
     except Exception as e:
@@ -105,6 +106,7 @@ def place_bet(
 
     session.add(new_bet)
     session.commit()
+    session.refresh(new_bet)
     logger.info(f"Placing bet {new_bet} with amount {amount}")
 
     # if response.status_code == 401:
@@ -156,7 +158,7 @@ def place_bet(
                 line.price_id = new_price_id
                 line.last_odds = new_odds[0]
                 _LAST_BET_TIME[account_id] = _LAST_BET_TIME.get(account_id, 0) - 60
-                return place_bet(
+                return await place_bet(
                     session, line, alert, amount, wait_for_status_update, None, account_id=account_id
                 )
 
@@ -166,7 +168,7 @@ def place_bet(
     return new_bet
 
 
-def get_max_bet_amount(line: Line, scraper = None, account_id: int = conf.Bovada.ACCOUNT_ID) -> tuple[float, float]:
+async def get_max_bet_amount(line: Line, scraper = None, account_id: int = conf.Bovada.ACCOUNT_ID) -> tuple[float, float]:
     """Get max bet amount."""
     if time.time() - _LAST_BET_TIME.get(account_id, 0) < conf.Bovada.BET_TIMEOUT:
         logger.info(
@@ -175,7 +177,7 @@ def get_max_bet_amount(line: Line, scraper = None, account_id: int = conf.Bovada
         return 0.0, 0.0
     if not scraper:
         scraper = bv.get_scraper(auth=True, account_id=account_id)
-    current_balance = bv.get_balance(scraper=scraper, account_id=account_id)
+    current_balance = await bv.get_balance(scraper=scraper, account_id=account_id)
     if current_balance < 0.50:
         return 0.0, 0.0
     resp = requests.post(

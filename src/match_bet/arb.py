@@ -1,5 +1,5 @@
 """Find Arb lines and place bets."""
-
+import asyncio
 import datetime as dt
 import time
 import warnings
@@ -15,7 +15,7 @@ from src.pod import maps, fetch
 from src.book.bovada import scrape as bv
 from src.book.betonline import scrape as bo
 from src.book.nitro import scrape as nb
-from src.book.betwhale import scrape as bw
+# from src.book.betwhale import scrape as bw
 from src.book.everygame import scrape as eg
 from src.book.sbetting import scrape as sb
 
@@ -30,13 +30,15 @@ _IGNORE_TEAM_TO_SCORE_ARBS = True
 MIN_PROFIT = -0.01
 
 
-def handle_arb_pair(session: Session, match_pair: MatchPair, max_bet: bool = False) -> bool:
+async def handle_arb_pair(session: Session, match_pair: MatchPair, max_bet: bool = False) -> bool:
     match_pair.log()
-    max_bet1, max_bet2 = compute_max_bet_amounts(match_pair)
+    max_bet1, max_bet2 = await compute_max_bet_amounts(match_pair)
     if _PLACE_BETS or max_bet:
         session.add(match_pair.line1)
         session.add(match_pair.line2)
         session.commit()
+        session.refresh(match_pair.line1)
+        session.refresh(match_pair.line2)
 
         bet_fcn1 = maps.BET_FCN_BY_BOOK[match_pair.line1.book.name.lower()]
         bet_fcn2 = maps.BET_FCN_BY_BOOK[match_pair.line2.book.name.lower()]
@@ -67,7 +69,7 @@ def handle_arb_pair(session: Session, match_pair: MatchPair, max_bet: bool = Fal
         return True
 
 
-def compute_max_bet_amounts(match_pair: MatchPair) -> (float, float):
+async def compute_max_bet_amounts(match_pair: MatchPair) -> (float, float):
     """Get the max bet amounts"""
     site1 = match_pair.line1.book.name.lower()
     site2 = match_pair.line2.book.name.lower()
@@ -85,7 +87,7 @@ def compute_max_bet_amounts(match_pair: MatchPair) -> (float, float):
 
 
 
-def search_event(session: Session, event: Event, max_bet: bool = False, verbose: bool = False) -> List[MatchPair]:
+async def search_event(session: Session, event: Event, max_bet: bool = False, verbose: bool = False) -> List[MatchPair]:
     """Search event for arb opportunities."""
     pos_ev_pairs = []
     bv_color = green if event.bovada_link else red
@@ -98,9 +100,9 @@ def search_event(session: Session, event: Event, max_bet: bool = False, verbose:
     logger.info(f"Searching Event: {info_str} {event}")
 
     line_list = [
-        bw.get_event_lines(
-            session, event, commit=False, ignore_time_filter=True, all_lines=True,
-        ),
+        # bw.get_event_lines(
+        #     session, event, commit=False, ignore_time_filter=True, all_lines=True,
+        # ),
         sb.get_event_lines(
             session, event, commit=False, ignore_time_filter=True, all_lines=True,
         ),
@@ -135,13 +137,13 @@ def search_event(session: Session, event: Event, max_bet: bool = False, verbose:
                     print()
                     match_pair.log()
                 if match_pair.profit >= MIN_PROFIT:
-                    success = handle_arb_pair(session, match_pair, max_bet=max_bet)
+                    success = await handle_arb_pair(session, match_pair, max_bet=max_bet)
                     pos_ev_pairs.append(match_pair)
 
     return pos_ev_pairs
 
 
-def run_once(
+async def run_once(
     n_hour_offset: int = 5,
     match_string: Optional[str] = None,
     max_bet: bool = False,
@@ -197,7 +199,7 @@ def run_once(
         pos_ev_matches = []
         for event in events:
             time.sleep(_SLEEP_TIME)
-            pos_ev_matches.extend(search_event(session, event, max_bet=max_bet, verbose=verbose))
+            pos_ev_matches.extend(await search_event(session, event, max_bet=max_bet, verbose=verbose))
 
         if print_matches:
             print("")
@@ -205,7 +207,8 @@ def run_once(
             for match_pair in pos_ev_matches:
                 match_pair.log()
 
-def monitor_alerts(limit_alerts: int = 100):
+
+async def monitor_alerts(limit_alerts: int = 100):
     """Get recent alerts, find matching events, and monitor for arb opportunities."""
     events_to_monitor = set()
     with get_session() as session:
@@ -218,11 +221,10 @@ def monitor_alerts(limit_alerts: int = 100):
                     events_to_monitor.add(event)
         for event in events_to_monitor:
             try:
-                search_event(session, event)
+                await search_event(session, event)
             except Exception as e:
                 logger.error(f"Failed to search event: {event}: {e}")
 
 
 if __name__ == "__main__":
-    while True:
-        run_once()
+    asyncio.get_event_loop().run_until_complete(run_once())

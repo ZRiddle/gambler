@@ -135,6 +135,8 @@ def clean_db_event_leagues(batch_size: int = 5000):
                     leagues_cleaned += 1
                     new_cleaned += 1
                     session.add(event)
+                    session.commit()
+                    session.refresh(event)
             session.commit()
             total_count += len(events)
             logger.info(f"Updated {new_cleaned}/{len(events)} events.")
@@ -171,7 +173,8 @@ def clean_db_alert_leagues(batch_size: int = 5000):
                     leagues_cleaned += 1
                     new_cleaned += 1
                     session.add(alert)
-            session.commit()
+                    session.commit()
+                    session.refresh(alert)
             total_count += len(alerts)
             logger.info(f"Updated {new_cleaned}/{len(alerts)} alerts.")
         logger.info(f"Finished. Updated league for {leagues_cleaned}/{total_count} alerts.")

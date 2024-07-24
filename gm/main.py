@@ -1,5 +1,7 @@
 """Cli entry point for everything."""
+import asyncio
 import datetime as dt
+import time
 
 import caffeine
 import typer
@@ -10,18 +12,14 @@ from src.utils.gm_logging import setup_logging
 from src.utils.config import Config
 from src.bet import browsers
 
-from src import db, async_fcns, bet_amount, global_config as conf
-from src.book.bovada import txn_history
+from src import db, global_config as conf, bet_amount
 from src.book.bovada import core as bv
 from src.book.betwhale import core as bw
-from src.book.betonline import core as bo
 from src.book.everygame import core as eg
-from src.book.sbetting import core as sb
 from src.db.cleanup import find_similar_teams
 from src.match_bet import arb
 from src.report import stats
 from src.pod import fetch as pod
-from src.pod import logger as pod_logger
 from src.pod import maps
 from src.utils.proxy import SmartProxy
 
@@ -41,10 +39,10 @@ def auth(site: str = typer.Option(None, "--site", "-s", help="The site to sync."
     """Authenticate to various sites."""
     if site:
         auth_fcn = maps.SITE_AUTH_FCN[site.strip().lower()]
-        auth_fcn(force=True)
+        asyncio.get_event_loop().run_until_complete(auth_fcn(force=True))
     else:
         for site, auth_fcn in maps.SITE_AUTH_FCN.items():
-            auth_fcn()
+            asyncio.get_event_loop().run_until_complete(auth_fcn())
 
 
 @app.command("run", rich_help_panel="Main Commands")
@@ -52,7 +50,16 @@ def run(no_bet: bool = typer.Option(False, "--no-bet", "-b", help="Whether to pl
     """Run the main loop."""
     try:
         caffeine.on(display=False)
-        pod.run(place_bets=not no_bet)
+        while True:
+            try:
+                asyncio.get_event_loop().run_until_complete(pod.run(place_bets=not no_bet))
+            except KeyboardInterrupt:
+                caffeine.off()
+                break
+            except Exception as e:
+                logger.error(f"Error in main loop: {e}")
+                time.sleep(5)
+
     except KeyboardInterrupt:
         caffeine.off()
 
@@ -65,38 +72,31 @@ def sync(
     """Sync txns."""
     if site:
         sync_fcn = maps.SITE_SYNC_FCN[site.strip().lower()]
-        sync_fcn(n_pages=number)
+        asyncio.get_event_loop().run_until_complete(sync_fcn(n_pages=number))
     else:
         for site, sync_fcn in maps.SITE_SYNC_FCN.items():
-            sync_fcn(n_pages=number)
+            asyncio.get_event_loop().run_until_complete(sync_fcn(n_pages=number))
 
 
 @app.command("bal", rich_help_panel="Metrics and Stats")
 def balance():
     """Get the balance."""
     for site, balance_fcn in maps.BALANCE_FCN_BY_BOOK.items():
-        _ = balance_fcn(log=True)
+        _ = asyncio.get_event_loop().run_until_complete(balance_fcn(log=True))
 
 
 @app.command("scrape", rich_help_panel="Main Commands")
 def scrape(
     site: str = typer.Option(None, "--site", "-s", help="The site to scrape."),
     all_sports: bool = typer.Option(False, "--all-sports", "-a", help="Scrape all sports?."),
-    async_: bool = typer.Option(False, "--async", help="Run async.")
 ):
     """Scrape the site."""
     if site:
-        if async_:
-            async_fcns.scrape(site, all_sports)
-            return
         scrape_fcn = maps.SITE_SCRAPE_FCN[site.strip().lower()]
-        scrape_fcn(all_sports=all_sports)
+        asyncio.get_event_loop().run_until_complete(scrape_fcn(all_sports=all_sports))
     else:
         for site, fcn in maps.SITE_SCRAPE_FCN.items():
-            if async_:
-                async_fcns.scrape(site, all_sports)
-            else:
-                fcn(all_sports=all_sports)
+            asyncio.get_event_loop().run_until_complete(fcn(all_sports=all_sports))
 
 
 @app.command("arb", rich_help_panel="Main Commands")
@@ -124,25 +124,25 @@ def bet_stats(
     n_pages: int = typer.Option(1, "--n-pages", "-n", help="The number of pages to scrape."),
     no_sync: bool = typer.Option(False, "--no-sync", help="Whether to run the sync.")
 ):
+    asyncio.get_event_loop().run_until_complete(_bet_stats(daily, n_pages, no_sync))
+
+
+async def _bet_stats(daily, n_pages, no_sync):
     """Get stats on bets."""
     if not no_sync and not daily:
-        # if conf.BetOnline.IS_ACTIVE:
-        #     bo.refresh_auth_token()
-        # if conf.SBetting.IS_ACTIVE:
-        #     sb.refresh_auth_token()
         # if conf.Bovada.IS_ACTIVE:
         #     txn_history.validate(n_pages=1, verbose=False)
         for site, sync_fcn in maps.SITE_SYNC_FCN.items():
             try:
-                sync_fcn(n_pages=n_pages)
+                await sync_fcn(n_pages=n_pages)
             except Exception as e:
                 print(f"Failed to sync {site}: {e}")
 
     if daily:
         if n_pages == 1:
             n_pages = 10
-        return stats.print_daily_bet_stats_by_book(n_pages)
-    return stats.print_bet_stats()
+        return await stats.print_daily_bet_stats_by_book(n_pages)
+    return await stats.print_bet_stats()
 
 
 @app.command("clean", rich_help_panel="Utils and Configs")
@@ -154,7 +154,7 @@ def clean(sport_id: int = typer.Option(1, "--sport-id", "-s", help="Sport ID to 
 def bet_fcn(
     line_ids: str = typer.Option(..., "--line-ids", "-l", help="Comma separated line ids."),
     alert_ids: str = typer.Option(..., "--alert-ids", "-a", help="Comma separated alert ids.")
-):
+, pod_logger=None):
     """Place bet on existing line."""
     lineids = [int(x) for x in line_ids.split(",")]
     alertids = [int(x) for x in alert_ids.split(",")]
@@ -179,7 +179,7 @@ def bet_fcn(
                     amount = new_amount
 
             bet_fcn = maps.BET_FCN_BY_BOOK_ID[line.book_id]
-            bet_fcn(session, line, alert, amount=amount)
+            asyncio.get_event_loop().run_until_complete(bet_fcn(session, line, alert, amount=amount))
 
 
 @app.command("inspect", rich_help_panel="Metrics and Stats")

@@ -133,16 +133,16 @@ def add_color(value_str: str, value: float) -> str:
     return value_str
 
 
-def get_book_balance(
+async def get_book_balance(
     book_name: str,
     return_rollover_amount: bool = False,
     account_id: int = 0,
 ) -> float:
     fcn = maps.BALANCE_FCN_BY_BOOK[book_name.lower()]
-    return fcn(return_rollover_amount=return_rollover_amount, account_id=account_id)
+    return await fcn(return_rollover_amount=return_rollover_amount, account_id=account_id)
 
 
-def print_bet_stats():
+async def print_bet_stats():
     """Print the bet stats."""
     profit_history = load_profit_history()
     with get_session() as session:
@@ -212,9 +212,9 @@ def print_bet_stats():
         open_bets = Bet.get_open_bets(session)
 
         all_books = set(b.book_id for b in bets)
-        if conf.Nitro.IS_ACTIVE:
-            all_books.add(5)
         for book_id in all_books:
+            if book_id == 5:
+                continue
             book_name = _BOOK_NAME_LOOKUP[book_id]
             all_book_bets = [b for b in bets if b.book_id == book_id]
             all_book_open_bets = [b for b in open_bets if b.book_id == book_id]
@@ -227,10 +227,12 @@ def print_bet_stats():
                 book_open_bets = [b for b in all_book_open_bets if b.account_id == account]
                 free_balance = rollover_amount = 0
                 if account == _MAX_ACCOUNT_ID_LOOKUP[book_id]:
-                    free_balance = get_book_balance(book_name.lower(), account_id=account)
-                    rollover_amount = get_book_balance(
+                    free_balance = await get_book_balance(book_name.lower(), account_id=account)
+                    rollover_amount = await get_book_balance(
                         book_name.lower(), return_rollover_amount=True, account_id=account
                     )
+                    if book_id == 1:
+                        free_balance += 9304.53
 
                 deposits = sum(
                     conf.BOOK_DEPOSITS.get(book_acc_name.lower(), conf.BOOK_DEPOSITS.get(book_name.lower(), [0]))
@@ -342,7 +344,7 @@ def print_bet_stats():
         save_profit_history(profit_history)
 
 
-def print_daily_bet_stats(last_n_days: int = 10):
+async def print_daily_bet_stats(last_n_days: int = 10):
     sep = "≡"*78
     header = "Date\t    ‖  Bets\t Risked\t  Profit    EV\t ‖ Cumulative  ROI    Profit"
     profit_history = load_profit_history()

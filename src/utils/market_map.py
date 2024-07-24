@@ -121,6 +121,7 @@ MARKET_MAP: Dict[str, str] = {
     # BetOnline Totals
     "1st half - asian total": Market.TOTAL,
     "1st inning - total runs": Market.TOTAL,
+    "2nd inning - total": Market.TOTAL,
     "2nd inning - total runs": Market.TOTAL,
     "over / under 1.5 goals": Market.TOTAL,
     "over / under 2.5 goals": Market.TOTAL,
@@ -221,6 +222,7 @@ MARKET_MAP: Dict[str, str] = {
     "will game go to shootout?": Market.SHOOTOUT,
 
     # Nitro/BetWhale MoneyLines
+    "1st set -  game winner": Market.MONEYLINE,
     "winner (incl. overtime and bullets)": Market.MONEYLINE,
     "winner (incl. overtime)": Market.MONEYLINE,
     "winner (incl. extra innings)": Market.MONEYLINE,
@@ -480,6 +482,7 @@ MARKET_MAP: Dict[str, str] = {
     "team scoring first to win the match": "",  # TODO
     "to score a free kick": "",  # TODO
     "total legs": "",  # TODO
+    "1st set -  break point in a game": "",
     "to steal a base": "",  # TODO
     "pitcher  runs earned": "",  # TODO
     "pitcher hits allowed": "",  # TODO
@@ -514,7 +517,10 @@ MARKET_MAP: Dict[str, str] = {
     "exactly 2 quarters won": "",
     "exactly 3 quarters won": "",
     "exactly 4 quarters won": "",
+    "player will be behind on sets but will win the match": "",
 
+    "set 1 - points handicap - In game 1": "",
+    "set 1 - points handicap - In game 2": "",
     "any team score 2 and more goals": "",
     "any team score 3 and more goals": "",
     "any team score 4 and more goals": "",
@@ -547,6 +553,7 @@ MARKET_MAP: Dict[str, str] = {
     "player shots": "",
     "player to scores both halves": "",
     "player shots on target": "",
+    "first goal scorer": "",
     "to score in first 10 mins": "",
     "to score in the first 10 mins": "",
     "most attempts": "",
@@ -771,6 +778,8 @@ MARKET_MAP: Dict[str, str] = {
     "1st set - intermediate result of set": "",
     "2nd set - intermediate result of set": "",
     "will there be a run in the 1st inning": "",
+    "set 1 - point winner - In game 1": "",
+    "set 1 - point winner - In game 2": "",
     "result and both teams to score": "",
     "player to hit 2+ home runs in the game": "",
     "last corner": "",
