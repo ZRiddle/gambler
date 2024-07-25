@@ -123,7 +123,7 @@ class BetWhale:
     USE_PROXY = books['betwhale'].get('use_proxy', False)
     USE_BET_PROXY = books['betwhale'].get('use_bet_proxy', False)
     FRAC_MAX = books['betwhale'].get('frac_max', 1.0)
-    BET_TIMEOUT = books['betwhale'].get('bet_timeout', 4)
+    BET_TIMEOUT = books['betwhale'].get('bet_timeout', 15)
     MAX_BET = books['betwhale'].get('max_bet', GLOBAL_MAX_BET)
     # If you have a rollover the min is $10,
     # otherwise $3 will work.

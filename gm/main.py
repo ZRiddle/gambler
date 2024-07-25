@@ -15,6 +15,7 @@ from src.bet import browsers
 from src import db, global_config as conf, bet_amount
 from src.book.bovada import core as bv
 from src.book.betwhale import core as bw
+from src.book.betwhale.ws import core as bw_ws
 from src.book.everygame import core as eg
 from src.db.cleanup import find_similar_teams
 from src.match_bet import arb
@@ -92,8 +93,11 @@ def scrape(
 ):
     """Scrape the site."""
     if site:
-        scrape_fcn = maps.SITE_SCRAPE_FCN[site.strip().lower()]
-        asyncio.get_event_loop().run_until_complete(scrape_fcn(all_sports=all_sports))
+        if site == "betwhale":
+            asyncio.get_event_loop().run_until_complete(bw_ws.scrape_all_games())
+        else:
+            scrape_fcn = maps.SITE_SCRAPE_FCN[site.strip().lower()]
+            asyncio.get_event_loop().run_until_complete(scrape_fcn(all_sports=all_sports))
     else:
         for site, fcn in maps.SITE_SCRAPE_FCN.items():
             asyncio.get_event_loop().run_until_complete(fcn(all_sports=all_sports))
@@ -132,6 +136,8 @@ async def _bet_stats(daily, n_pages, no_sync):
     if not no_sync and not daily:
         # if conf.Bovada.IS_ACTIVE:
         #     txn_history.validate(n_pages=1, verbose=False)
+        if conf.BetWhale.IS_ACTIVE:
+            asyncio.get_event_loop().run_until_complete(bw_ws.run_txns())
         for site, sync_fcn in maps.SITE_SYNC_FCN.items():
             try:
                 await sync_fcn(n_pages=n_pages)

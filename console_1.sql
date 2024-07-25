@@ -1,5 +1,6 @@
 
 
+
 -- Inspect open bets
 select
     e.name, round(max(t.total_bet_amount), 2) bet_amt, round(sum(b.bet_amount), 2) amt,
@@ -587,35 +588,6 @@ order by
 
 
 
-select
-    e.name,
-    l.market,
-    l.period,
-    l.value,
-    l.outcome_id,
-
-    max(last_odds) - min(last_odds) delta,
-    min(last_odds) min_last_odds,
-    max(last_odds) max_last_odds,
-    max(b.id) bet_id,
-    max(b.status) status,
-    count(1) num_lines
-from line l
-    left join bet b on l.id = b.line_id
-    left join event e on l.event_id = e.id
-where l.book_id in (3)
-    and b.created_at > datetime('now', '-5 day')
-group by
-    e.name,
-    l.market,
-    l.period,
-    l.value,
-    l.outcome_id
-having min_last_odds <> max_last_odds
-order by delta desc
-;
-
-
 
 -- look for bad bets
 select b.id, b.status, *
@@ -629,7 +601,30 @@ order by created_at
 
 
 
-select *
-from event where name like '%Fruhvirtov%'
+-- Profit by week
 
+-----------------------------------------
+-- Check leagues
+select
+    strftime('%W', b.created_at) week_num,
+    min(strftime('%Y-%m-%d', b.created_at)) week_start,
+--     p.market,
+    '$' || printf("%,d", cast(sum(b.win_amount - b.bet_amount) as int)) profit,
+    count(1) num_bets,
+    sum(case when b.is_winner then 1 else 0 end) num_wins,
+    cast(round(sum(b.win_amount)/sum(b.bet_amount)*100 - 100, 2) as text) || '%' ROI,
+    round(sum(b.bet_amount), 0) total_bet_amount
+from bet b
+    left join line l on b.line_id = l.id
+    left join event e on b.event_id = e.id
+    left join sport s on e.sport_id = s.id
+    left join book on b.book_id = book.id
+    left join pod_alert p on b.alert_id = p.id
 
+where b.status = 'SUCCESS'
+  and b.is_winner is not null
+group by
+    week_num
+order by 1
+
+-----------------------------------------

@@ -46,5 +46,7 @@ async def handle_resp(resp: dict, **kwargs):
     status_raw = resp["payload"]["data"]["bets"]["status"]
     status = _STATUS_MAP.get(status_raw, status_raw)
     decline_reason = resp["payload"]["data"]["bets"]["declineContext"]
-    logger.info(f"[WS][{resp.get('id')}] < Bet placed. Got bet {bet_id} with status {status} - {decline_reason}")
+    logger.info(
+        f"[WS][{resp.get('id')}] < Bet placed. Got bet {bet_id} with status {status} ({status_raw}) - {decline_reason}"
+    )
     return bet_id, status, decline_reason

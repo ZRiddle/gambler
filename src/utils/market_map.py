@@ -112,6 +112,11 @@ MARKET_MAP: Dict[str, str] = {
     "total bookings o/u": Market.BOOKINGS_TOTAL,
     "total bookings under/over  - first half": Market.BOOKINGS_TOTAL,
     "to be shown a card": Market.RED_CARD,
+    "yellow cards - 1x2": Market.BOOKINGS_MONEYLINE,
+    "1 half - yellow cards - total": Market.BOOKINGS_TOTAL,
+    "yellow cards - handicap": Market.BOOKINGS_SPREAD,
+    "1 half - yellow cards - handicap": Market.BOOKINGS_SPREAD,
+    "1 half - yellow cards - 1x2": Market.BOOKINGS_MONEYLINE,
     # BetOnline MoneyLines
 
     # BetOnline Spreads
@@ -218,6 +223,7 @@ MARKET_MAP: Dict[str, str] = {
     "cards - red card given": Market.RED_CARD,
     "player to be shown red card": Market.RED_CARD,
     "to be shown a red card": Market.RED_CARD,
+    "will there be a red card in the match?": Market.RED_CARD,
     "will the game go to shootout?": Market.SHOOTOUT,
     "will game go to shootout?": Market.SHOOTOUT,
 
@@ -451,6 +457,7 @@ MARKET_MAP: Dict[str, str] = {
     "3rd period - double chance": Market.DOUBLE_CHANCE,
     "draw no bet (regular time)": Market.DRAW_NO_BET,
     "asian total cards": Market.BOOKINGS_TOTAL,
+    "yellow cards - total": Market.BOOKINGS_TOTAL,
     "cards - total cards": Market.BOOKINGS_TOTAL,
     "total attempts": Market.TOTAL_ATTEMPTS,
     "stats - total shots": Market.TOTAL_ATTEMPTS,
@@ -461,6 +468,7 @@ MARKET_MAP: Dict[str, str] = {
     "total attempts on-target": Market.TOTAL_ATTEMPTS_ON_TARGET,
 
     # Possible Arb markets
+    "main total rounds over/under": "",  # BetWhale MMA
     "odd/even": "",
     "1 half  - corners - double chance": "",
     "corners - double chance": "",
@@ -554,6 +562,7 @@ MARKET_MAP: Dict[str, str] = {
     "player to scores both halves": "",
     "player shots on target": "",
     "first goal scorer": "",
+    "will there be an own goal in the match?": "",
     "to score in first 10 mins": "",
     "to score in the first 10 mins": "",
     "most attempts": "",
@@ -589,6 +598,11 @@ MARKET_MAP: Dict[str, str] = {
     "player to score in both halves": "",
     "goalscorer & assist combos": "",
     "team to kick off": "",
+    "1 half - yellow cards - draw no bet": "",
+    "1 half - yellow cards - double chance": "",
+    "yellow cards - draw no bet": "",
+    "yellow cards - double chance": "",
+    "1 half  - yellow cards - double chance": "",
     "who will score 2 or more touchdowns?": "",
     "anytime touchdown scorer": "",
     "return the favour": "",
@@ -605,6 +619,8 @@ MARKET_MAP: Dict[str, str] = {
     "to score with right foot": "",
     "both teams to score 3 runs": "",
     "both teams to score 4 runs": "",
+    "corners - draw no bet": "",
+    "will there be a penalty in the match?": "",
     " rebounds leader": "",
     "player to score the first assist in the game": "",
     "player to score the first steal in the game": "",
@@ -733,7 +749,9 @@ MARKET_MAP: Dict[str, str] = {
     "cards in first 10 minutes (00:00 - 09:59)": "",
     "total fouls committed  28.5 28.5": "",
     "to win to nil": "",
+    "odd/even (incl. extra innings)": "",
     " odd/even cards": "",
+    "to score 1st or last goal": "",
     "first score method": "",
     "1st score method": "",
     "first card": "",

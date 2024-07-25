@@ -43,7 +43,7 @@ def does_bet_exist(session: Session, line: Line, alert: PodAlert) -> bool:
         ev_profit_existing = odds.compute_ev_profit(existing_bet.line.last_odds, existing_bet.alert.no_vig_price)
         ev_profit_new = odds.compute_ev_profit(line.last_odds, alert.no_vig_price)
         BOOK_ID_LOGGER_MAP[line.book_id].info(
-            f"➡️➡️ Bet already exists for line {line.outcome_id} "
+            f"➡️➡️ Bet already exists for line {line.game_id}-{line.outcome_id} "
             f"- Bet ${existing_bet.bet_amount:.2f} @ "
             f"{existing_bet.line.last_odds}/{existing_bet.alert.no_vig_price} ({ev_profit_existing:.2%})"
             f"vs {line.last_odds}/{alert.no_vig_price} ({ev_profit_new:.2%})"
@@ -383,18 +383,18 @@ async def run(place_bets: bool = False, sleep_time: int = conf.CHECK_ALERT_SECON
                 if conf.Bovada.IS_ACTIVE:
                     async_fcns.scrape(src.book.bovada.SITE_NAME.lower())
 
-            try:
-                if await get_alerts(place_bets):
-                    time_since_log = time.time()
-            except Exception as e:
-                pod.logger.error(red(f"Failed to get alerts: {e}"))
+            # try:
+            if await get_alerts(place_bets):
+                time_since_log = time.time()
+            # except Exception as e:
+            #     pod.logger.error(red(f"Failed to get alerts: {e}"))
             if time.time() - time_since_log >= conf.CLI_PRINT_MINUTES*60:
                 pod.logger.info("Still running...")
                 time_since_log = time.time()
-                try:
-                    await rerun_high_limit_alerts()
-                except Exception as e:
-                    pod.logger.error(red(f"Failed to rerun high limit alerts: {e}"))
+                # try:
+                await rerun_high_limit_alerts()
+                # except Exception as e:
+                #     pod.logger.error(red(f"Failed to rerun high limit alerts: {e}"))
 
             await asyncio.sleep(sleep_time)
 

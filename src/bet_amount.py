@@ -46,6 +46,24 @@ MIN_BET_LIMIT_BY_BOOK = {
 }
 
 
+# VERY PROFITABLE
+SUPER_LEAGUES = [
+    "MLB",
+    "MLS",
+    "KBO",
+    "Newport",
+    "CFL",
+    "Brazil Serie A",
+    "South Korea Korea FA Cup",
+    "Uruguay Primera Division",
+    "Nations League",
+    "Olympic",
+    "Finland Veikkausliiga",
+]
+
+SUPER_LEAGUE_MULTIPLIER = 2.0
+
+
 GOOD_LEAGUES = [
     # Basketball
     "Japan B League",
@@ -138,8 +156,10 @@ def get_bet_amount(line: Line, alert: PodAlert) -> float:
     ev = odds.compute_ev_profit(int(line.last_odds), int(alert.no_vig_price))
     amount = BET_MULT_BY_SPORT_ID.get(alert.sport_id, 1.0) * DEFAULT_BET_AMOUNT
 
-    if line.event.league not in GOOD_LEAGUES:
+    if line.event.league in GOOD_LEAGUES:
         amount *= GOOD_LEAGUE_MULTIPLIER
+    if line.event.league in SUPER_LEAGUES:
+        amount *= SUPER_LEAGUE_MULTIPLIER
 
     if line.event.sport_id == 1 and (line.market == Market.SPREAD or "Corner" in line.market):
         # Soccer spreads are tricky

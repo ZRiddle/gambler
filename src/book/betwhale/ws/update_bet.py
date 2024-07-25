@@ -4,8 +4,12 @@ from src.db import get_session, Bet
 
 _STATUS_MAP = {
     "INIT": "PENDING",
+    "UNSETTLED": "PENDING",
+    "SETTLED": "SUCCESS",
     "ACCEPTED": "SUCCESS",
+    "DECLINED": "FAIL",
     "PLACE_ERROR": "FAIL",
+    "ROLLED_BACK": "FAIL",
 }
 
 
@@ -29,12 +33,17 @@ async def handle_resp(resp: dict, **kwargs):
     if status not in _STATUS_MAP.values():
         logger.error(yellow(f"Unknown status: {status_raw}"))
     decline_reason = resp["payload"]["data"]["onUpdateBet"]["declineContext"]
-    logger.info(f"[WS][{resp.get('id')}] < Update for bet {bet_id} with status {status} - {decline_reason}")
+    logger.info(
+        f"[WS][{resp.get('id')}] < Update for bet {bet_id} with status {status} ({status_raw}) - {decline_reason}"
+    )
 
     # Update the bet status in the database
     with get_session() as session:
         bet = session.query(Bet).filter_by(bet_id=bet_id).first()
         if bet:
+            if bet.status == "SUCCESS" and status != "FAIL":
+                logger.info(f"Bet {bet_id} already marked as SUCCESS")
+                return
             bet.status = status
             if decline_reason:
                 bet.decline_reason = decline_reason

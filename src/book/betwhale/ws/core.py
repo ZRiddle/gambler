@@ -308,7 +308,7 @@ class BetWhaleWebSocket:
         # First check if bet exists
         existing_bet = Bet.get_by_line_id(session, line, include_outcome_id=True)
         if not force and existing_bet:
-            logger.info(f"Bet already exists for line {line.id} - {existing_bet}")
+            logger.info(f"Bet already exists for line {line.game_id}-{line.outcome_id} - {existing_bet}")
             return
         if time.time() - last_bet_time < conf.BetWhale.BET_TIMEOUT:
             logger.info(
@@ -408,12 +408,12 @@ async def main(session, event: Event):
         print(f"Max bet: ${max_bet} / ${max_bet_allowed} - {lines[1]}")
 
 
-async def _scrape_games():
+async def scrape_all_games():
     async with BetWhaleWebSocket(account_id=conf.BetWhale.ACCOUNT_ID) as ws:
         await ws.scrape_games()
 
 
-async def _txns():
+async def run_txns():
     async with BetWhaleWebSocket(account_id=conf.BetWhale.ACCOUNT_ID) as ws:
         await ws.update_bets_from_txns()
 
@@ -427,11 +427,9 @@ if __name__ == "__main__":
     except IndexError:
         commit = False
     if match_name == "scrape":
-        with get_session() as sess:
-            asyncio.get_event_loop().run_until_complete(_scrape_games())
+        asyncio.get_event_loop().run_until_complete(scrape_all_games())
     elif match_name == "txns":
-        with get_session() as sess:
-            asyncio.get_event_loop().run_until_complete(_txns())
+        asyncio.get_event_loop().run_until_complete(run_txns())
     else:
         # find events matching name and get lines
         conf.PRINT_ALL_LINES = True

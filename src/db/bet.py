@@ -47,8 +47,10 @@ class Bet(Base, BaseMixin):
                             #cls.account_id == account_id  # TODO
                             cls.book_id == line.book_id,
                             Line.outcome_id == line.outcome_id,
+                            Line.game_id == line.game_id,
                             Line.market == line.market,
                             Line.period == line.period,
+                            Line.event_id == line.event_id,
                             #Line.value == str(line.value),
                         )
                     ),

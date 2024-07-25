@@ -2,16 +2,10 @@ import functools
 import itertools
 from typing import Optional
 
-import numpy as np
-import pandas as pd
-from sklearn.preprocessing import LabelBinarizer
-from sklearn.base import BaseEstimator, TransformerMixin
 from sklearn.pipeline import Pipeline
 from joblib import dump
-import xgboost as xgb
 
 from src.db import *
-from src.utils import odds
 from src.ml.processors import *
 
 
@@ -28,6 +22,7 @@ DROP_COLS = [
     "bet_amount",
     "no_vig_price",
     "bet_odds",
+    "line_max_bet",
 ]
 
 
@@ -47,7 +42,7 @@ def get_data() -> pd.DataFrame:
                 Bet.alert_id > 0,
                 PodAlert.bet_limit >= 1000,
                 Line.id.is_not(None),
-                Bet.created_at < dt.datetime.utcnow() - dt.timedelta(days=3),
+                Bet.created_at < dt.datetime.utcnow() - dt.timedelta(days=3)
             )
             .all()
         )
@@ -68,6 +63,7 @@ def get_data() -> pd.DataFrame:
                 "bet_limit": bet.alert.bet_limit,
                 "bet_amount": bet.bet_amount,
                 "win_amount": bet.win_amount,
+                "line_max_bet": bet.line.max_bet,
             })
     return pd.DataFrame(data)
 
@@ -158,7 +154,6 @@ def main(save_model: bool = False, top_perc_bets: float = 0.80, book_ids: Option
     df = prep_data(df_raw)
     assert (df_raw.index == df.index).all(), "Indicies don't match."
 
-
     print(df.book_id.value_counts())
 
     # datasets = get_balanced_datasets(df, n_sets=1)
@@ -185,7 +180,7 @@ def main(save_model: bool = False, top_perc_bets: float = 0.80, book_ids: Option
     #     metric_name="ROI",
     # )
 
-    for reg_lambda, reg_alpha in itertools.product([250], [66]):
+    for reg_lambda, reg_alpha in itertools.product([2500], [66]):
         params = {
             "n_estimators": 8,
             "objective": functools.partial(

@@ -3,18 +3,14 @@ import datetime as dt
 from sqlalchemy.orm import Session
 
 from src.book.betwhale import logger
-from src import leagues, utils, const
-from src.pod import pod_scraper
-from src.utils import odds
+from src import leagues, utils
 from src import global_config as conf
-from src.bet.utils import red
-from src.book.betwhale import core as bw
-from src.db import get_session, Book, Sport, Event, Line, Team, PodAlert, get_matching_lines
+from src.db import Sport, Event, Team
 
 SCRAPE_SPORT_LIST = [
     "american_football",
     "volleyball",
-    "football",
+    "football",  # This is soccer
     "basketball",
     "basketball_3x3",
     "baseball",
@@ -70,7 +66,10 @@ async def handle_resp(resp: dict, session: Session, offset: int = 0, **kwargs) -
 
 def _parse_game(session: Session, game: dict):
     """Parse game data."""
-    sport = leagues.Sport.get_sport(game["fixture"]["sportId"])
+    sport_name_raw = game["fixture"]["sportId"]
+    if sport_name_raw == "football":
+        sport_name_raw = "soccer"
+    sport = leagues.Sport.get_sport(sport_name_raw)
     sport_id = Sport.get_or_create(session, name=sport.capitalize(), commit=True, verbose=True).id
     league = utils.clean_league_name(game["fixture"]["tournament"]["name"])
     if "series prices" in league.lower():
@@ -85,7 +84,6 @@ def _parse_game(session: Session, game: dict):
 
     team1_name = utils.clean_name(game["fixture"]["competitors"][0]["name"], sport)
     team2_name = utils.clean_name(game["fixture"]["competitors"][1]["name"], sport)
-
     team1 = Team.get_or_create(session, commit=True, verbose=True, name=team1_name, sport_id=sport_id)
     team2 = Team.get_or_create(session, commit=True, verbose=True, name=team2_name, sport_id=sport_id)
 
@@ -99,14 +97,27 @@ def _parse_game(session: Session, game: dict):
         team2_id=team2.id,
         bw_id=game_id,
     )
+    event_name = f"{team2.name} vs {team1.name}"
+    if sport in [
+        leagues.Sport.SOCCER, leagues.Sport.VOLLEYBALL,
+    ]:
+        event_name = f"{team1.name} vs {team2.name}"
+
+    # if (
+    #     new_event.name is not None and
+    #     new_event.name != event_name and
+    #     new_event.bovada_link is None
+    # ):
+    #     # Update the teams and event name in case of updates to the mapping
+    #     print(f"team_names: '{team1_name}' vs '{team2_name}'")
+    #     new_event.team1 = team1
+    #     new_event.team2 = team2
+    #     logger.info(f"Updating event: '{new_event.name}' -> '{event_name}'")
+    #     new_event.name = event_name
 
     if not new_event.name:
-        if sport in [
-            leagues.Sport.SOCCER, leagues.Sport.VOLLEYBALL,
-        ]:
-            new_event.name = f"{team1.name} vs {team2.name}"
-        else:
-            new_event.name = f"{team2.name} vs {team1.name}"
+        new_event.name = event_name
+
     if not new_event.league:
         new_event.league = league
     new_event.betwhale_link = game_slug

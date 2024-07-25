@@ -237,6 +237,7 @@ def _get_market(market_name: str, teams: List[str], sport: leagues.Sport) -> str
             # "Total Hits Allowed -" in market_name or
             # "Total Earned Runs -" in market_name or
             # "Total Strikeouts -" in market_name or
+            f"Yellow Cards - {team_name}" in market_name or
             f"{team_name} To Win Set" in market_name or
             "Will Be Behind On Sets But Will Win The Match" in market_name or
             f"1st half - {team_name} score" in market_name or
@@ -260,7 +261,13 @@ def _get_market(market_name: str, teams: List[str], sport: leagues.Sport) -> str
             "61-75 Minutes" in market_name or
             "76-90 Minutes" in market_name or
             " + total" in market_name or
+            "Fouls - " in market_name or
+            "Offsides - " in market_name or
+            "Shots on goal - " in market_name or
+            "Goal kicks - " in market_name or
+            "Throw-ins - " in market_name or
             f"{team_name} win by goals" in market_name or
+            ("Player " in market_name and " - total goals" in market_name) or
             "total (3 way)" in market_name.lower()
         ):
             return ""
