@@ -21,8 +21,9 @@ from src.db.cleanup import find_similar_teams
 from src.match_bet import arb
 from src.report import stats
 from src.pod import fetch as pod
-from src.pod import maps
+from src.pod import maps, logger as pod_logger
 from src.utils.proxy import SmartProxy
+from src.bet.utils import red
 
 config = Config("../config.toml").get_config()
 logger = setup_logging()
@@ -49,6 +50,9 @@ def auth(site: str = typer.Option(None, "--site", "-s", help="The site to sync."
 @app.command("run", rich_help_panel="Main Commands")
 def run(no_bet: bool = typer.Option(False, "--no-bet", "-b", help="Whether to place bets.")):
     """Run the main loop."""
+    # caffeine.on(display=False)
+    # asyncio.get_event_loop().run_until_complete(pod.run(place_bets=not no_bet))
+
     try:
         caffeine.on(display=False)
         while True:
@@ -58,7 +62,7 @@ def run(no_bet: bool = typer.Option(False, "--no-bet", "-b", help="Whether to pl
                 caffeine.off()
                 break
             except Exception as e:
-                logger.error(f"Error in main loop: {e}")
+                logger.error(red(f"Error in main loop: {e}"))
                 time.sleep(5)
 
     except KeyboardInterrupt:
@@ -159,8 +163,8 @@ def clean(sport_id: int = typer.Option(1, "--sport-id", "-s", help="Sport ID to 
 @app.command("bet", rich_help_panel="Main Commands")
 def bet_fcn(
     line_ids: str = typer.Option(..., "--line-ids", "-l", help="Comma separated line ids."),
-    alert_ids: str = typer.Option(..., "--alert-ids", "-a", help="Comma separated alert ids.")
-, pod_logger=None):
+    alert_ids: str = typer.Option(..., "--alert-ids", "-a", help="Comma separated alert ids."),
+):
     """Place bet on existing line."""
     lineids = [int(x) for x in line_ids.split(",")]
     alertids = [int(x) for x in alert_ids.split(",")]

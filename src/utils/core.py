@@ -703,6 +703,7 @@ def clean_league_name(league: str) -> str:
         "Nations League",
         "NPB",
         "Oeiras",
+        "Olympic",
         "Oktagon",
         "Ostrava",
         "Paraguay Primera Division",

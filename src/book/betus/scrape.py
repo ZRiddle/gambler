@@ -26,15 +26,15 @@ _LEAGUE_MENU_IDX = 0
 
 _SPORTS_TO_SCRAPE = [
     # POD sports
-    leagues.Sport.BASKETBALL,
-    leagues.Sport.HOCKEY,
-    leagues.Sport.SOCCER,
+    # leagues.Sport.BASKETBALL,
+    # leagues.Sport.HOCKEY,
+    # leagues.Sport.SOCCER,
     leagues.Sport.BASEBALL,
-    leagues.Sport.FOOTBALL,
-    leagues.Sport.VOLLEYBALL,
-    leagues.Sport.HANDBALL,
-    leagues.Sport.TENNIS,
-    leagues.Sport.MMA,
+    # leagues.Sport.FOOTBALL,
+    # leagues.Sport.VOLLEYBALL,
+    # leagues.Sport.HANDBALL,
+    # leagues.Sport.TENNIS,
+    # leagues.Sport.MMA,
 ]
 
 
@@ -84,7 +84,7 @@ def fetch_leagues() -> List[MenuLeague]:
     return output
 
 
-def scrape_lines(commit: bool = True, all_sports: bool = False, **kwargs):
+async def scrape_lines(commit: bool = True, all_sports: bool = False, **kwargs):
     """Scrape lines from BetUS's website."""
     with get_session() as session:
         _scrape_lines(session)
@@ -177,7 +177,7 @@ def _parse_data(
         for game in games:
             game_time = game.find(class_="time").text.strip()
             date_part = dt.datetime.strptime(game_date, '%a, %b %d, %Y').date()
-            time_part = dt.datetime.strptime(game_time, "%I:%M%p").time()
+            time_part = dt.datetime.strptime(game_time, "%I:%M %p").time()
             game_datetime_est = est_tz.localize(dt.datetime.combine(date_part, time_part))
             # Convert from EST to UTC
             game_datetime = game_datetime_est.astimezone(pytz.utc).replace(tzinfo=None)
@@ -229,7 +229,7 @@ def get_league_url_from_event_url(event_url: str) -> str:
     return event_url[:-1].rsplit("/", 1)[0]
 
 
-def find_event_lines(
+async def find_event_lines(
     session: Session,
     event: Event,
     alert: PodAlert,

@@ -138,6 +138,9 @@ class Event(Base, BaseMixin):
 
     def __repr__(self):
         sport = self.sport_id
-        if self.sport:
-            sport = self.sport.name
+        try:
+            if self.sport:
+                sport = self.sport.name
+        except:
+            pass
         return f"<Event({sport}|{self.league}|{self.name}|{self.start_date})>"

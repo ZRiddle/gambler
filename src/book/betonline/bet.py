@@ -43,7 +43,7 @@ async def place_bet(
         logger.info("BetOnline bet is not active. Skipping.")
         return
     # First check if bet exists
-    existing_bet = Bet.get_by_line_id(session, line, include_outcome_id=True)
+    existing_bet = Bet.get_by_line_id(session, line, include_outcome_id=True, account_id=account_id)
     if not force and existing_bet:
         logger.info(f"Bet already exists for line {line.id} - {existing_bet}")
         return
@@ -138,14 +138,14 @@ async def place_bet(
 
         if new_bet.fail_reason == "The line is not available." and not retry:
             logger.info("Retrying bet placement.")
-            time.sleep(5)
+            time.sleep(10)
             return await place_bet(session, line, alert, amount, force, retry=True)
 
         if _RETRY_ON_ODDS_UPDATE and "Odds change from" in new_bet.fail_reason:
             # Parse new odds from text "Odds change from +117 to +113"
             numbers = re.findall(r'[+-]?\d+', new_bet.fail_reason)
             new_odds = int(numbers[-1]) if numbers else None
-            if new_odds > alert.no_vig_price + 2:
+            if new_odds > alert.no_vig_price + 1:
                 logger.info(f"New Odds {new_odds} > {alert.no_vig_price} No-Vig. Retrying.")
                 line.last_odds = new_odds
                 return await place_bet(session, line, alert, amount, account_id=account_id)

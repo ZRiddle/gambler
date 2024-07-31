@@ -25,6 +25,7 @@ async def place_bet(
     amount: float = 1.0,
     force: bool = False,
     retry: bool = False,
+    account_id: int = conf.SBetting.ACCOUNT_ID,
     **kwargs,
 ) -> Optional[Bet]:
     """Place a bet.
@@ -35,13 +36,14 @@ async def place_bet(
         amount: Bet amount.
         alert: Alert associated with bet.
         force: Force bet placement and ignore existing bets.
-        retry: If this is a retry already
+        retry: If this is a retry already.
+        account_id: acc id.
     """
     if not conf.SBetting.IS_BETTING_ACTIVE:
         logger.info("SBetting bet is not active. Skipping.")
         return
     # First check if bet exists
-    if not force and Bet.get_by_line_id(session, line, include_outcome_id=True):
+    if not force and Bet.get_by_line_id(session, line, include_outcome_id=True, account_id=account_id):
         logger.info(f"Bet already exists for line {line.id}")
         return
     # Add line to session
@@ -133,14 +135,14 @@ async def place_bet(
 
         if new_bet.fail_reason == "The line is not available." and not retry:
             logger.info("Retrying bet placement.")
-            time.sleep(5)
+            time.sleep(10)
             return await place_bet(session, line, alert, amount, force, retry=True)
 
         if _RETRY_ON_ODDS_UPDATE and "Odds change from" in new_bet.fail_reason:
             # Parse new odds from text "Odds change from +117 to +113"
             numbers = re.findall(r'[+-]?\d+', new_bet.fail_reason)
             new_odds = int(numbers[-1]) if numbers else None
-            if new_odds > alert.no_vig_price + 2:
+            if new_odds > alert.no_vig_price + 1:
                 logger.info(f"New Odds {new_odds} > {alert.no_vig_price} No-Vig. Retrying.")
                 line.last_odds = new_odds
                 return await place_bet(session, line, alert, amount)

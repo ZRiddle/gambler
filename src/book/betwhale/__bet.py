@@ -43,7 +43,7 @@ def place_bet(
         logger.info("BetWhale bet is not active. Skipping.")
         return
     # First check if bet exists
-    existing_bet = Bet.get_by_line_id(session, line, include_outcome_id=True)
+    existing_bet = Bet.get_by_line_id(session, line, include_outcome_id=True, account_id=account_id)
     if not force and existing_bet:
         logger.info(f"Bet already exists for line {line.id} - {existing_bet}")
         if existing_bet.event.league != "MLB":

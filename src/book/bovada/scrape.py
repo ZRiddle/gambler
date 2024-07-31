@@ -151,8 +151,6 @@ def scrape_sport(
         book = Book.get_by_name(session, name=bv.SITE_NAME)
         num_events = _fetch_num_events(sport)
         logger.debug(f"{sport.capitalize()}: {num_events} events")
-        if conf.Bovada.FETCH_BY_LEAGUE:
-            return _scrape_by_league(session, book, sport)
         offset = 0
         while offset < num_events + _BATCH_SIZE/2:
             time.sleep(0.2)
@@ -213,6 +211,15 @@ def _parse_league_name(group: dict, sport: leagues.Sport) -> str:
             row["description"] for row in group["path"][::-1] if row["type"] in ["COUNTRY"]
         ]
         league_region = league_region[0] + " " if league_region else ""
+        try:
+            # Find Olympics
+            olympic_league = [
+                row["description"] for row in group["path"][::-1] if row["type"] in ["TOUR"]
+            ][0]
+            if "olympic" in olympic_league.lower():
+                return "Olympic"
+        except:
+            pass
         try:
             # Grab last league or tournament in the path
             league_fixed = [

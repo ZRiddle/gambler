@@ -51,17 +51,9 @@ SUPER_LEAGUES = [
     "MLB",
     "MLS",
     "KBO",
-    "Newport",
-    "CFL",
-    "Brazil Serie A",
-    "South Korea Korea FA Cup",
-    "Uruguay Primera Division",
-    "Nations League",
-    "Olympic",
-    "Finland Veikkausliiga",
 ]
 
-SUPER_LEAGUE_MULTIPLIER = 2.0
+SUPER_LEAGUE_MULTIPLIER = 4.0
 
 
 GOOD_LEAGUES = [
@@ -191,7 +183,7 @@ def get_bet_amount(line: Line, alert: PodAlert) -> float:
             return 1.0
         elif alert.bet_limit < 2000 and ev < 0.015:
             return 1.0
-        elif alert.bet_limit <= 3500 and ev < 0.01:
+        elif alert.bet_limit <= 3500 and ev < 0.009:
             return 1.0
 
         if alert.bet_limit > 20000:

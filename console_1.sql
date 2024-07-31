@@ -1,6 +1,5 @@
 
 
-
 -- Inspect open bets
 select
     e.name, round(max(t.total_bet_amount), 2) bet_amt, round(sum(b.bet_amount), 2) amt,
@@ -21,7 +20,7 @@ where status = 'SUCCESS' and b.is_winner is null and bet_amount > 5
     and alert_id > 0
 group by
     e.name, l.market, l.name, l.value, l.period
-having amt > 99
+having amt > 0
 order by total_bet_amount desc, e.name, l.period, l.market, l.name, val
 ;
 
@@ -628,3 +627,12 @@ group by
 order by 1
 
 -----------------------------------------
+
+
+select *
+from bet
+where status = 'SUCCESS'
+and is_winner is null
+order by 1
+
+

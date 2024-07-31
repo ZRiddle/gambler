@@ -118,7 +118,18 @@ def parse_lines(
             market_idx_for_names += 1
     except:
         market_idx_for_names = 0
-    team_names = [row["name"] for row in market_list[market_idx_for_names]["odds"] if row["name"] not in ["draw"]]
+    team_names = [
+        row["name"]
+        .replace(" (-0.5)", "")
+        .replace(" (+0.5)", "")
+        .replace(" (-4.5)", "")
+        .replace(" (+4.5)", "")
+        .replace(" (-5.5)", "")
+        .replace(" (+5.5)", "")
+        .replace(" (-6.5)", "")
+        .replace(" (+6.5)", "")
+        for row in market_list[market_idx_for_names]["odds"] if row["name"] not in ["draw"]
+    ]
     if len(team_names) != 2:
         logger.error(red(f"Failed to get team names for event: {match_event} - {team_names}"))
 
@@ -278,7 +289,9 @@ def _get_market(market_name: str, teams: List[str], sport: leagues.Sport) -> str
             f"{team_name} total points" in market_name or
             f"{team_name} total games" in market_name or
             f"{team_name} total runs" in market_name or
-            f"{team_name} points" in market_name
+            f"{team_name} total runs" in market_name or
+            f"quarter - {team_name} total" in market_name or
+            f"half - {team_name} total" in market_name
         ):
             return f"Total - {utils.clean_name(team_name, sport)}"
         if f"Corners - {team_name}" in market_name:

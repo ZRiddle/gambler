@@ -61,9 +61,27 @@ SITE_NAME = "SBetting"
 _AUTH_TOKEN_FILEPATH = ".sbetting_auth_token"
 _AUTH_DATA: dict = None
 
+_BAD_LEAGUES = [
+  "props",
+  "divisions",
+  "conferences",
+  "draft",
+  "specials",
+  "outrights",
+  "futures",
+  "mlb series",
+  "nhl 3 way",
+  "adj run line",
+  "alt run line",
+  "r+h+e",
+  "nhl series",
+  "nhl series betting",
+  "nba series",
+]
+
 
 def is_bad_league(league_name: str) -> bool:
-    for match in conf.SBetting.BAD_LEAGUES:
+    for match in _BAD_LEAGUES:
         if match.lower() in league_name.lower():
             return True
     return False

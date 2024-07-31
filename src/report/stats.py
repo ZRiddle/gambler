@@ -231,8 +231,6 @@ async def print_bet_stats():
                     rollover_amount = await get_book_balance(
                         book_name.lower(), return_rollover_amount=True, account_id=account
                     )
-                    if book_id == 1:
-                        free_balance += 9304.53
 
                 deposits = sum(
                     conf.BOOK_DEPOSITS.get(book_acc_name.lower(), conf.BOOK_DEPOSITS.get(book_name.lower(), [0]))
@@ -269,16 +267,16 @@ async def print_bet_stats():
                                 )
                             )
 
-                if not book_bets and not book_open_bets:
-                    continue
+                # if not book_bets and not book_open_bets:
+                #     continue
 
                 n_bets = len(book_bets)
                 risked = sum(b.bet_amount for b in book_bets) + 0.001
                 won = sum(b.win_amount for b in book_bets) + 0.001
                 n_open_bets = len(book_open_bets)
                 open_risked = sum(b.bet_amount for b in book_open_bets)
-                if open_risked == 0 and free_balance == 0:
-                    continue
+                # if open_risked == 0 and free_balance == 0:
+                #     continue
                 if book_id == 5:
                     # Multiply by BTC price
                     risked = risked * get_mbtc_price()

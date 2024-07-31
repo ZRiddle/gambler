@@ -51,7 +51,7 @@ async def place_bet(
         logger.info("Bovada bet is not active. Skipping.")
         return
     # First check if bet exists
-    if not force and Bet.get_by_line_id(session, line, include_outcome_id=True):
+    if not force and Bet.get_by_line_id(session, line, include_outcome_id=True, account_id=account_id):
         logger.info(f"Bet already exists for line {line.id}")
         return
     if time.time() - last_bet_time < conf.Bovada.BET_TIMEOUT:

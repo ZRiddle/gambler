@@ -66,9 +66,25 @@ SPORT_LOOKUP = {
     "Volleyball":  leagues.Sport.VOLLEYBALL,
 }
 
+_BAD_LEAGUES = [
+  "props",
+  "divisions",
+  "conferences",
+  "specials",
+  "outrights",
+  "mlb series",
+  "series betting",
+  "series prices",
+  "nfl futures",
+  "draft",
+  "player awards",
+  "wager and win",
+  "extra winnings",
+]
+
 
 def is_bad_league(league_name: str) -> bool:
-    for match in conf.EveryGame.BAD_LEAGUES:
+    for match in _BAD_LEAGUES:
         if match.lower() in league_name.lower():
             return True
     return False

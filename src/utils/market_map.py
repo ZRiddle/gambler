@@ -706,6 +706,10 @@ MARKET_MAP: Dict[str, str] = {
     "game 4 winner": "",
     "who will record more strikeouts": "",
     "last goalscorer": "",
+    "head-to-head": "",
+    "to have most rebounds": "",
+    "to have most assists": "",
+    "to have most made threes": "",
     "first pitch outcome - top": "",
     "first pitch outcome - bottom": "",
     "top bowler": "",
@@ -1000,6 +1004,8 @@ MARKET_MAP: Dict[str, str] = {
     "alternate method of victory": "",
     "alternate method of victory 2": "",
     "bout specials": "",
+    "group a winner": "",
+    "group b winner": "",
 
     "first ball outcome": "",
     "first ball outcome (2 way)": "",
@@ -1066,4 +1072,6 @@ MARKET_MAP: Dict[str, str] = {
     "highest checkout": "",
     "9 dart finish in match": "",
     "80 mins": "",
+    "jose altuve houhits+runs+rbis": "",
+    "1st quarter - draw no bet": "",
 }

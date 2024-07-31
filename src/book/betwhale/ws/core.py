@@ -41,7 +41,8 @@ WS_HEADERS = {
 }
 
 
-MIN_BET_AMOUNT = 3.0
+_ALWAYS_MAX_BET = True
+MIN_BET_AMOUNT = 10.0
 MIN_ODDS = -200  # Min odds while bonus is active is -200...
 _LAST_BET_TIME: Dict[int, float] = {}
 
@@ -270,7 +271,7 @@ class BetWhaleWebSocket:
 
     async def get_max_bet_amount(self, line: Line) -> tuple[float, float]:
         current_balance = await bw.get_balance()
-        if current_balance < MIN_BET_AMOUNT/conf.BetWhale.FRAC_MAX:
+        if current_balance < MIN_BET_AMOUNT:
             return 0.0, 0.0
 
         msg_idx = await self.send(
@@ -286,7 +287,7 @@ class BetWhaleWebSocket:
         msg_json = await self._wait_for_message_id(msg_idx)
         max_bet_allowed = await restrictions.handle_resp(msg_json)
         return (
-            min(round(min(float(max_bet_allowed), current_balance * conf.BetWhale.FRAC_MAX), 2), conf.BetWhale.MAX_BET),
+            min(round(min(float(max_bet_allowed), current_balance), 2), conf.BetWhale.MAX_BET),
             max_bet_allowed
         )
 
@@ -306,7 +307,7 @@ class BetWhaleWebSocket:
             logger.info("BetWhale bet is not active. Skipping.")
             return
         # First check if bet exists
-        existing_bet = Bet.get_by_line_id(session, line, include_outcome_id=True)
+        existing_bet = Bet.get_by_line_id(session, line, include_outcome_id=True, account_id=self.account_id)
         if not force and existing_bet:
             logger.info(f"Bet already exists for line {line.game_id}-{line.outcome_id} - {existing_bet}")
             return
@@ -335,6 +336,8 @@ class BetWhaleWebSocket:
 
         if amount > max_amount:
             logger.info(f"Bet amount (${amount}) too high. Betting max allowed: ${max_amount}")
+            amount = max_amount
+        elif _ALWAYS_MAX_BET:
             amount = max_amount
         else:
             old_amount = amount
@@ -381,22 +384,26 @@ class BetWhaleWebSocket:
             new_bet.status = bet_status
             new_bet.fail_reason = json.dumps(decline_reason)
             session.commit()
+            session.refresh(new_bet)
             return new_bet
         new_bet.status = "SUCCESS"
         session.commit()
+        session.refresh(new_bet)
 
         logger.info(cyan(f"Bet placed: {new_bet}"))
         return new_bet
 
     async def update_bets_from_txns(self, offset: int = 0, limit: int = 50):
-        msg_idx = await self.send(
-            txn_history.get_payload(offset=offset, limit=limit),
-            log_msg="Get txns",
-        )
-        await asyncio.sleep(0.5)
-        msg_json = await self._wait_for_message_id(msg_idx)
-        with get_session() as session:
-            return await txn_history.handle_resp(msg_json, session)
+        for i in range(3):
+            msg_idx = await self.send(
+                txn_history.get_payload(offset=offset, limit=limit),
+                log_msg=f"Get txns page {i}",
+            )
+            await asyncio.sleep(0.5)
+            msg_json = await self._wait_for_message_id(msg_idx)
+            with get_session() as session:
+                await txn_history.handle_resp(msg_json, session)
+            offset += limit
 
 
 async def main(session, event: Event):

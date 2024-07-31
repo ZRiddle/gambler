@@ -31,6 +31,16 @@ EVENT_NAME_CACHE = {}
 EVENT_NAME_CACHE_TIME = 5
 
 
+_MAX_ACCOUNT_ID_LOOKUP = {
+    1: conf.Bovada.ACCOUNT_ID,
+    3: conf.BetOnline.ACCOUNT_ID,
+    4: conf.EveryGame.ACCOUNT_ID,
+    5: conf.Nitro.ACCOUNT_ID,
+    6: conf.BetWhale.ACCOUNT_ID,
+    7: conf.SBetting.ACCOUNT_ID,
+}
+
+
 def _thread_fn(fn):
     t = threading.Thread(target=lambda: asyncio.run(fn))
     t.daemon = True
@@ -38,7 +48,8 @@ def _thread_fn(fn):
 
 
 def does_bet_exist(session: Session, line: Line, alert: PodAlert) -> bool:
-    existing_bet = Bet.get_by_line_id(session, line, include_outcome_id=True)
+    account_id = _MAX_ACCOUNT_ID_LOOKUP.get(line.book_id, 0)  # TODO - fix for multi accounts
+    existing_bet = Bet.get_by_line_id(session, line, include_outcome_id=True, account_id=account_id)
     if existing_bet:
         ev_profit_existing = odds.compute_ev_profit(existing_bet.line.last_odds, existing_bet.alert.no_vig_price)
         ev_profit_new = odds.compute_ev_profit(line.last_odds, alert.no_vig_price)
@@ -110,6 +121,7 @@ def _async_place_bets(session: Session, lines: List[Union[Line, tuple[Line, PodA
         session.add(line)
         session.commit()
         session.refresh(line)
+        session.refresh(line_alert)
 
         line_ids.append(line.id)
         alert_ids.append(line_alert.id)
@@ -205,6 +217,7 @@ async def run_matches_for_book(
             session.commit()
             session.refresh(line_alert)
             session.refresh(line)
+            session.refresh(match)
             bet_fcn = maps.BET_FCN_BY_BOOK.get(line.book.name.lower())
             amount = bet_amount.get_bet_amount(line, line_alert)
             if amount <= 0:

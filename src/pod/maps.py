@@ -26,7 +26,7 @@ for is_active, site_name, fcn in [
     (conf.BetOnline.IS_ACTIVE, betonline.SITE_NAME.lower(), src.book.betonline.scrape.scrape_lines),
     # (conf.BetWhale.IS_ACTIVE, betwhale.SITE_NAME.lower(), src.book.betwhale.scrape.scrape_games),
     (conf.EveryGame.IS_ACTIVE, everygame.SITE_NAME.lower(), src.book.everygame.scrape.scrape_lines),
-    # (conf.BetUS.IS_ACTIVE, betus.SITE_NAME.lower(), src.book.betus.scrape.scrape_lines),
+    (conf.BetUS.IS_ACTIVE, betus.SITE_NAME.lower(), src.book.betus.scrape.scrape_lines),
     (conf.SBetting.IS_ACTIVE, sbetting.SITE_NAME.lower(), src.book.sbetting.scrape.scrape_lines),
     # (conf.Nitro.IS_ACTIVE, nitro.SITE_NAME.lower(), src.book.nitro.scrape.scrape_games),
 ]:

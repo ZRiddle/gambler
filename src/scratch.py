@@ -245,41 +245,66 @@ def get_data() -> pd.DataFrame:
 
 
 
-def simulate_mult(df, mult: float):
+def simulate_mult(df, mult: float, max_bet: float):
     df["bet_amount_sim"] = df["bet_amount"] * mult
     # Cap bet_amount based on line_max_bet
     df["bet_amount_sim"] = df[["bet_amount_sim", "line_max_bet"]].min(axis=1)
+    # Cap bet amount based on max_bet
+    df.loc[df["bet_amount_sim"] > max_bet, "bet_amount_sim"] = max_bet
     # Win amount is adjusted based on the new bet amount
     df["win_amount_sim"] = df["bet_amount_sim"] * (df["win_amount"] / df["bet_amount"])
     return df
 
 
-def eval_league(df, league: str, mult_list: list = None):
+def eval_df(
+    df,
+    mult_list: list = None,
+    max_bet_list: list = None,
+) -> pd.DataFrame:
     if not mult_list:
-        mult_list = [1.0, 1.2, 1.5, 1.7, 2.0, 2.2, 2.5, 2.7, 3.0, 5.0, 10]
-    #
+        mult_list = [1.0, 2.0, 3.0, 5.0, 10, 100, 1000, 10000]
+    if not max_bet_list:
+        max_bet_list = [2000, 3000, 4500, 5000, 5500, 6000, 7000, 10000]
     df_temp = df[df.league == league].copy()
     #
     base_profit = df_temp["win_amount"].sum() - df_temp["bet_amount"].sum()
     base_bet_amount = df_temp["bet_amount"].sum()
     #
-    print("Mult\tProfit\tBet\tProfit\tBet Amt")
+    print("Max\tMult\tProfit\tBet\tProfit\tBet Amt\tProfit %")
     print("-"*55)
-    for mult in mult_list:
-        df_temp = simulate_mult(df_temp, mult)
-        profit = df_temp["win_amount_sim"].sum() - df_temp["bet_amount_sim"].sum()
-        bet_amount = df_temp["bet_amount_sim"].sum()
-        print(
-            f"{mult}\t"
-            f"{profit/1000:.1f}k\t"
-            f"{bet_amount/1000:.0f}k\t"
-            f"{(profit-base_profit)/1000:.1f}k\t"
-            f"{(bet_amount-base_bet_amount)/1000:.1f}k"
-        )
-
+    output = []
+    for max_bet in max_bet_list:
+        for mult in mult_list:
+            df_temp = simulate_mult(df_temp, mult, max_bet)
+            profit = df_temp["win_amount_sim"].sum() - df_temp["bet_amount_sim"].sum()
+            bet_amount = df_temp["bet_amount_sim"].sum()
+            print(
+                f"{max_bet}\t"
+                f"{mult}\t"
+                f"{profit/1000:.1f}k\t"
+                f"{bet_amount/1000:.0f}k\t"
+                f"{(profit-base_profit)/1000:.1f}k\t"
+                f"{(bet_amount-base_bet_amount)/1000:.1f}k\t"
+                f"{(profit-base_profit)/base_profit:.1%}\t"
+            )
+            output.append([
+                max_bet, mult, profit, bet_amount, profit-base_profit,
+                bet_amount-base_bet_amount, (profit-base_profit)/base_profit
+            ])
+    return pd.DataFrame(output, columns=[
+        "max_bet",
+        "mult",
+        "profit",
+        "bet_amount",
+        "profit_diff",
+        "bet_amount_diff",
+        "profit_perc",
+    ])
 
 df = get_data()
-# df = df.loc[df.book_id.isin([3, 7])]
+
+
+df = df.loc[df.book_id.isin([3, 7])]
 df = df[df.line_max_bet > 0]
 print(df.shape)
 
@@ -294,8 +319,27 @@ grp = df.groupby("league")["profit"].sum().sort_values(ascending=False)
 print(grp.head(10))
 
 
-for league in grp.index[:30]:
+league_sims = []
+for league in ["MLB", "WNBA"]:
     print(f"\n{league}")
-    eval_league(df, league, mult_list=[1.0, 2.7])
+    df_t = eval_df(
+        df.loc[df.league == "MLB"],
+        # mult_list=[1.0, 2.7],
+        # max_bet_list=[2500, 3000, 3500],
+    )
+    league_sims.append(df_t)
+
+df_mlb = league_sims[0]
+df_mlb.sort_values("profit_diff", ascending=False).head(10)
+
+
+
+# Try to backfill bet limits
+
+df = df.loc[df.book_id.isin([3, 7])]
+df_mlb = df[df.league == "MLB"]
+df_mlb = df_mlb[~df_mlb.market.str.contains('Total -')]
+grp = df_mlb.groupby(["book_id", "period", "market", "bet_limit"])[["book_id"]].count()
+grp.tail(50)
 
 

@@ -171,7 +171,7 @@ async def get_balance(
         if row["type"] == "Total":
             if log:
                 logger.info(f"Balance: ${row['amount']}")
-            return float(row["amount"]) - 9304.53
+            return float(row["amount"])
     logger.error(f"Failed to get balance: {resp.text}")
     return 0
 

@@ -1,4 +1,5 @@
 from typing import List
+from src.utils import odds
 
 
 def parse_lines(bet_text: List[str]):
@@ -23,7 +24,7 @@ def parse_lines(bet_text: List[str]):
             "Spread": _parse_point_spread(bet_text[2], bet_text[1]),
             "MoneyLine": {
                 "line": bet_text[1],
-                "odds": int(bet_text[3]) if bet_text[3] else 0,
+                "odds": odds.guess_odds_type_to_american(float(bet_text[3])) if bet_text[3] else 0,
                 "value": 0,
             },
             "Total": _parse_total(bet_text[4])
@@ -34,7 +35,7 @@ def parse_lines(bet_text: List[str]):
             "Spread": _parse_point_spread(bet_text[8], bet_text[7]),
             "MoneyLine": {
                 "line": bet_text[7],
-                "odds": int(bet_text[9]) if bet_text[9] else 0,
+                "odds": odds.guess_odds_type_to_american(float(bet_text[9])) if bet_text[9] else 0,
                 "value": 0,
             },
             "Total": _parse_total(bet_text[10])
@@ -44,7 +45,7 @@ def parse_lines(bet_text: List[str]):
         output.append({
             "MoneyLine": {
                 "line": "Draw",
-                "odds": int(bet_text[-2]) if bet_text[-2] else 0,
+                "odds": odds.guess_odds_type_to_american(float(bet_text[-2])) if bet_text[-2] else 0,
                 "value": 0,
             },
             "Spread": {},
@@ -77,7 +78,7 @@ def _parse_point_spread(txt: str, team: str) -> dict:
     value = sum([float(v.strip()) for v in values])/len(values)
     return {
         "line": team.strip(),
-        "odds": int(last_odds) if last_odds else 0,
+        "odds": odds.guess_odds_type_to_american(float(last_odds)) if last_odds else 0,
         "value": float(value),
     }
 

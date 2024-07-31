@@ -38,12 +38,10 @@ account_id = 1
 is_active = false
 is_betting_active = false
 use_proxy = false
-fetch_by_league = false
 bet_timeout = 20
 max_bet = 20
 bet_limit = 2000
 multiplier = 1.0
-bad_league_matches = []
 
 [books.bovada.proxy]
 is_active = false
@@ -61,39 +59,6 @@ use_proxy = false
 max_bet = 20
 bet_limit = 2000
 multiplier = 1.0
-bad_league_matches = [
-  "awards",
-  "conferences",
-  "divisions",
-  "draft",
-  "props",
-  "stanley cup",
-  "futures",
-  "series prices",
-  "playoff series",
-  "conferences",
-  "championship",
-  "heisman trophy",
-  "nba championship",
-  "nba play in tournament",
-  "ncaaf championship",
-  "ncaam championship",
-  "ncaaw championship",
-  "outrights",
-  "props",
-  "season points",
-  "specials",
-  "stanley cup",
-  "mlb odds",
-  "world series",
-  "super bowl",
-  "regular season wins",
-  "grey cup",
-  "pennants",
-  "alternatives",
-  "series",
-  "heisman trophy",
-]
 
 [books.betus.proxy]
 is_active = false
@@ -122,22 +87,6 @@ use_proxy = false
 max_bet = 20
 bet_limit = 2000
 multiplier = 1.1
-bad_league_matches = [
-  "props",
-  "divisions",
-  "conferences",
-  "draft",
-  "specials",
-  "outrights",
-  "futures",
-  "mlb series",
-  "nhl 3 way",
-  "adj run line",
-  "alt run line",
-  "r+h+e",
-  "nhl series",
-  "nba series",
-]
 
 [books.betonline.proxy]
 is_active = false
@@ -165,20 +114,6 @@ use_proxy = false
 max_bet = 20
 bet_limit = 2000
 multiplier = 1.1
-bad_league_matches = [
-  "props",
-  "divisions",
-  "conferences",
-  "specials",
-  "outrights",
-  "mlb series",
-  "series betting",
-  "series prices",
-  "nfl futures",
-  "draft",
-  "player awards",
-  "wager and win",
-]
 
 [books.everygame.proxy]
 is_active = false
@@ -205,7 +140,6 @@ use_proxy = false
 max_bet = 20
 bet_limit = 2000
 multiplier = 0.1
-bad_league_matches = []
 
 [books.nitro.proxy]
 is_active = false
@@ -220,11 +154,9 @@ site_name = "BetWhale"  # DO NOT CHANGE
 is_active = false
 is_betting_active = false
 use_proxy = false
-frac_max = 1.0
 max_bet = 20
 bet_limit = 2000
 multiplier = 1.1
-bad_league_matches = []
 
 [books.betwhale.proxy]
 is_active = false
@@ -251,22 +183,6 @@ use_proxy = false
 max_bet = 20
 bet_limit = 2000
 multiplier = 1.1
-bad_league_matches = [
-  "props",
-  "divisions",
-  "conferences",
-  "draft",
-  "specials",
-  "outrights",
-  "futures",
-  "mlb series",
-  "nhl 3 way",
-  "adj run line",
-  "alt run line",
-  "r+h+e",
-  "nhl series",
-  "nba series",
-]
 
 [books.sbetting.proxy]
 is_active = false
@@ -284,18 +200,6 @@ use_proxy = false
 max_bet = 20
 bet_limit = 2000
 multiplier = 1.0
-bad_league_matches = [
-  "props",
-  "divisions",
-  "conferences",
-  "team totals",
-  "us politics",
-  "nascar",
-  "specials",
-  "outrights",
-  "mlb series",
-  "mlb winning margin",
-]
 
 [books.betnow.proxy]
 is_active = false
@@ -314,20 +218,6 @@ use_bet_proxy = false
 max_bet = 100
 bet_limit = 2000
 multiplier = 1.0
-bad_leagues = [
-  "props",
-  "divisions",
-  "conferences",
-  "darft",
-  "team totals",
-  "us politics",
-  "nascar",
-  "specials",
-  "outrights",
-  "odds to win",
-  "mlb series",
-  "mlb winning margin",
-]
 
 [books.busr.proxy]
 is_active = false

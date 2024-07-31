@@ -143,7 +143,7 @@ def clean_db_event_leagues(batch_size: int = 5000):
         logger.info(f"Finished. Updated league for {leagues_cleaned}/{total_count} events.")
 
 
-def clean_db_alert_leagues(batch_size: int = 5000):
+def clean_db_alert_leagues(batch_size: int = 10000):
     """Clean up league names in the alert table."""
     with get_session() as session:
         # query alerts starting oldest first

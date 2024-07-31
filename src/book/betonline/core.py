@@ -59,9 +59,27 @@ SITE_NAME = "BetOnline"
 BETONLINE_USERNAME = "BETONLINE_USERNAME"
 BETONLINE_PASSWORD = "BETONLINE_PASSWORD"
 
+_BAD_LEAGUES = [
+  "props",
+  "divisions",
+  "conferences",
+  "draft",
+  "specials",
+  "outrights",
+  "futures",
+  "mlb series",
+  "nhl 3 way",
+  "adj run line",
+  "alt run line",
+  "r+h+e",
+  "nhl series",
+  "nhl series betting",
+  "nba series",
+]
+
 
 def is_bad_league(league_name: str) -> bool:
-    for match in conf.BetOnline.BAD_LEAGUES:
+    for match in _BAD_LEAGUES:
         if match.lower() in league_name.lower():
             return True
     return False

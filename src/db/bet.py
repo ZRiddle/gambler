@@ -34,7 +34,13 @@ class Bet(Base, BaseMixin):
     created_at = Column(DateTime, default=dt.datetime.utcnow)
 
     @classmethod
-    def get_by_line_id(cls, session, line: Line, include_outcome_id: bool = True):
+    def get_by_line_id(
+        cls,
+        session,
+        line: Line,
+        include_outcome_id: bool = True,
+        account_id: int = 0,
+    ):
         """Get bet by line id."""
         if include_outcome_id:
             return (
@@ -46,6 +52,7 @@ class Bet(Base, BaseMixin):
                         and_(
                             #cls.account_id == account_id  # TODO
                             cls.book_id == line.book_id,
+                            cls.account_id == account_id,
                             Line.outcome_id == line.outcome_id,
                             Line.game_id == line.game_id,
                             Line.market == line.market,

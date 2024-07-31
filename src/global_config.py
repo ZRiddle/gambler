@@ -1,8 +1,12 @@
+
+import os
 import json
+
+from src import leagues
+from src.configs import BookConfig
 from src.utils.config import Config
 from src.utils.proxy import SmartProxy
-from src import leagues
-import os
+
 
 current_dir = os.path.dirname(os.path.abspath(__file__))
 root_dir = os.path.dirname(current_dir)
@@ -66,70 +70,69 @@ PRINT_ALL_LINES = config['debug'].get('print_all_lines', False)
 PRINT_ALL_EVENTS = config['debug'].get('print_all_events', False)
 
 
-class Bovada:
-    ACCOUNT_ID = books['bovada'].get('account_id', 0)
-    SITE_NAME = books['bovada'].get('site_name', 'Bovada')
-    IS_ACTIVE = books['bovada'].get('is_active', False)
-    IS_BETTING_ACTIVE = books['bovada'].get('is_betting_active', False)
-    USE_PROXY = books['bovada'].get('use_proxy', False)
-    USE_BET_PROXY = books['bovada'].get('use_bet_proxy', False)
-    FETCH_BY_LEAGUE = books['bovada'].get('fetch_by_league', False)
-    BET_TIMEOUT = books['bovada'].get('bet_timeout', 20)
-    MAX_BET = books['bovada'].get('max_bet', GLOBAL_MAX_BET)
-    BAD_LEAGUES = books['bovada'].get('bad_leagues', [])
-    PROXY = SmartProxy.from_config(books['bovada'].get('proxy', {}))
+Bovada = BookConfig.from_dict(books['bovada'])
+BetOnline = BookConfig.from_dict(books['betonline'])
+SBetting = BookConfig.from_dict(books['sbetting'])
+EveryGame = BookConfig.from_dict(books['everygame'])
+BetWhale = BookConfig.from_dict(books['betwhale'])
+
+# class Bovada:
+#     ACCOUNT_ID = books['bovada'].get('account_id', 0)
+#     SITE_NAME = books['bovada'].get('site_name', 'Bovada')
+#     IS_ACTIVE = books['bovada'].get('is_active', False)
+#     IS_BETTING_ACTIVE = books['bovada'].get('is_betting_active', False)
+#     USE_PROXY = books['bovada'].get('use_proxy', False)
+#     USE_BET_PROXY = books['bovada'].get('use_bet_proxy', False)
+#     BET_TIMEOUT = books['bovada'].get('bet_timeout', 20)
+#     MAX_BET = books['bovada'].get('max_bet', GLOBAL_MAX_BET)
+#     PROXY = SmartProxy.from_config(books['bovada'].get('proxy', {}))
 
 
-class BetOnline:
-    ACCOUNT_ID = books['betonline'].get('account_id', 0)
-    SITE_NAME = books['betonline'].get('site_name', 'BetOnline')
-    IS_ACTIVE = books['betonline'].get('is_active', False)
-    IS_BETTING_ACTIVE = books['betonline'].get('is_betting_active', False)
-    USE_PROXY = books['betonline'].get('use_proxy', False)
-    USE_BET_PROXY = books['betonline'].get('use_bet_proxy', False)
-    MAX_BET = books['betonline'].get('max_bet', GLOBAL_MAX_BET)
-    BAD_LEAGUES = books['betonline'].get('bad_leagues', [])
-    PROXY = SmartProxy.from_config(books['betonline'].get('proxy', {}))
-
-
-class SBetting:
-    ACCOUNT_ID = books['sbetting'].get('account_id', 0)
-    SITE_NAME = books['sbetting'].get('site_name', 'SportsBetting')
-    IS_ACTIVE = books['sbetting'].get('is_active', False)
-    IS_BETTING_ACTIVE = books['sbetting'].get('is_betting_active', False)
-    USE_PROXY = books['sbetting'].get('use_proxy', False)
-    USE_BET_PROXY = books['sbetting'].get('use_bet_proxy', False)
-    MAX_BET = books['sbetting'].get('max_bet', GLOBAL_MAX_BET)
-    BAD_LEAGUES = books['sbetting'].get('bad_leagues', [])
-    PROXY = SmartProxy.from_config(books['sbetting'].get('proxy', {}))
-
-
-class EveryGame:
-    ACCOUNT_ID = books['everygame'].get('account_id', 0)
-    SITE_NAME = books['everygame'].get('site_name', 'EveryGame')
-    IS_ACTIVE = books['everygame'].get('is_active', False)
-    IS_BETTING_ACTIVE = books['everygame'].get('is_betting_active', False)
-    USE_PROXY = books['everygame'].get('use_proxy', False)
-    USE_BET_PROXY = books['everygame'].get('use_bet_proxy', False)
-    MAX_BET = books['everygame'].get('max_bet', GLOBAL_MAX_BET)
-    BAD_LEAGUES = books['everygame'].get('bad_leagues', [])
-    PROXY = SmartProxy.from_config(books['everygame'].get('proxy', {}))
-
-
-class BetWhale:
-    ACCOUNT_ID = books['betwhale'].get('account_id', 0)
-    IS_ACTIVE = books['betwhale'].get('is_active', False)
-    IS_BETTING_ACTIVE = books['betwhale'].get('is_betting_active', False)
-    USE_PROXY = books['betwhale'].get('use_proxy', False)
-    USE_BET_PROXY = books['betwhale'].get('use_bet_proxy', False)
-    FRAC_MAX = books['betwhale'].get('frac_max', 1.0)
-    BET_TIMEOUT = books['betwhale'].get('bet_timeout', 15)
-    MAX_BET = books['betwhale'].get('max_bet', GLOBAL_MAX_BET)
-    # If you have a rollover the min is $10,
-    # otherwise $3 will work.
-    MIN_BET_AMOUNT = books['betwhale'].get('min_bet_amount', 3.0)
-    BAD_LEAGUES = books['betwhale'].get('bad_leagues', [])
-    PROXY = SmartProxy.from_config(books['betwhale'].get('proxy', {}))
+# class BetOnline:
+#     ACCOUNT_ID = books['betonline'].get('account_id', 0)
+#     SITE_NAME = books['betonline'].get('site_name', 'BetOnline')
+#     IS_ACTIVE = books['betonline'].get('is_active', False)
+#     IS_BETTING_ACTIVE = books['betonline'].get('is_betting_active', False)
+#     USE_PROXY = books['betonline'].get('use_proxy', False)
+#     USE_BET_PROXY = books['betonline'].get('use_bet_proxy', False)
+#     MAX_BET = books['betonline'].get('max_bet', GLOBAL_MAX_BET)
+#     PROXY = SmartProxy.from_config(books['betonline'].get('proxy', {}))
+#
+#
+# class SBetting:
+#     ACCOUNT_ID = books['sbetting'].get('account_id', 0)
+#     SITE_NAME = books['sbetting'].get('site_name', 'SportsBetting')
+#     IS_ACTIVE = books['sbetting'].get('is_active', False)
+#     IS_BETTING_ACTIVE = books['sbetting'].get('is_betting_active', False)
+#     USE_PROXY = books['sbetting'].get('use_proxy', False)
+#     USE_BET_PROXY = books['sbetting'].get('use_bet_proxy', False)
+#     MAX_BET = books['sbetting'].get('max_bet', GLOBAL_MAX_BET)
+#     PROXY = SmartProxy.from_config(books['sbetting'].get('proxy', {}))
+#
+#
+# class EveryGame:
+#     ACCOUNT_ID = books['everygame'].get('account_id', 0)
+#     SITE_NAME = books['everygame'].get('site_name', 'EveryGame')
+#     IS_ACTIVE = books['everygame'].get('is_active', False)
+#     IS_BETTING_ACTIVE = books['everygame'].get('is_betting_active', False)
+#     USE_PROXY = books['everygame'].get('use_proxy', False)
+#     USE_BET_PROXY = books['everygame'].get('use_bet_proxy', False)
+#     MAX_BET = books['everygame'].get('max_bet', GLOBAL_MAX_BET)
+#     PROXY = SmartProxy.from_config(books['everygame'].get('proxy', {}))
+#
+#
+# class BetWhale:
+#     ACCOUNT_ID = books['betwhale'].get('account_id', 0)
+#     IS_ACTIVE = books['betwhale'].get('is_active', False)
+#     IS_BETTING_ACTIVE = books['betwhale'].get('is_betting_active', False)
+#     USE_PROXY = books['betwhale'].get('use_proxy', False)
+#     USE_BET_PROXY = books['betwhale'].get('use_bet_proxy', False)
+#     BET_TIMEOUT = books['betwhale'].get('bet_timeout', 15)
+#     MAX_BET = books['betwhale'].get('max_bet', GLOBAL_MAX_BET)
+#     # If you have a rollover the min is $10,
+#     # otherwise $3 will work.
+#     MIN_BET_AMOUNT = books['betwhale'].get('min_bet_amount', 3.0)
+#     PROXY = SmartProxy.from_config(books['betwhale'].get('proxy', {}))
 
 
 class Nitro:
@@ -140,7 +143,6 @@ class Nitro:
     USE_PROXY = books['nitro'].get('use_proxy', False)
     USE_BET_PROXY = books['nitro'].get('use_bet_proxy', False)
     MAX_BET = books['nitro'].get('max_bet', 25)
-    BAD_LEAGUES = books['nitro'].get('bad_leagues', [])
     PROXY = SmartProxy.from_config(books['nitro'].get('proxy', {}))
 
 
