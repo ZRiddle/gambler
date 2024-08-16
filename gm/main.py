@@ -8,6 +8,7 @@ import typer
 
 from rich import print
 
+from src.book.betwhale.ws.core import TimeoutException
 from src.utils.gm_logging import setup_logging
 from src.utils.config import Config
 from src.bet import browsers
@@ -23,7 +24,7 @@ from src.report import stats
 from src.pod import fetch as pod
 from src.pod import maps, logger as pod_logger
 from src.utils.proxy import SmartProxy
-from src.bet.utils import red
+from src.bet.utils import red, yellow
 
 config = Config("../config.toml").get_config()
 logger = setup_logging()
@@ -50,7 +51,6 @@ def auth(site: str = typer.Option(None, "--site", "-s", help="The site to sync."
 @app.command("run", rich_help_panel="Main Commands")
 def run(no_bet: bool = typer.Option(False, "--no-bet", "-b", help="Whether to place bets.")):
     """Run the main loop."""
-    # caffeine.on(display=False)
     # asyncio.get_event_loop().run_until_complete(pod.run(place_bets=not no_bet))
 
     try:
@@ -62,8 +62,12 @@ def run(no_bet: bool = typer.Option(False, "--no-bet", "-b", help="Whether to pl
                 caffeine.off()
                 break
             except Exception as e:
-                logger.error(red(f"Error in main loop: {e}"))
-                time.sleep(5)
+                try:
+                    logger.error(red(f"[Main] loop: {e}"))
+                    time.sleep(10)
+                except Exception as e:
+                    logger.error(yellow(f"[Main] caught 2nd on sleep exception: {e}"))
+                    time.sleep(1)
 
     except KeyboardInterrupt:
         caffeine.off()
@@ -143,10 +147,10 @@ async def _bet_stats(daily, n_pages, no_sync):
         if conf.BetWhale.IS_ACTIVE:
             asyncio.get_event_loop().run_until_complete(bw_ws.run_txns())
         for site, sync_fcn in maps.SITE_SYNC_FCN.items():
-            try:
-                await sync_fcn(n_pages=n_pages)
-            except Exception as e:
-                print(f"Failed to sync {site}: {e}")
+            # try:
+            await sync_fcn(n_pages=n_pages)
+            # except Exception as e:
+            #     print(f"Failed to sync {site}: {e}")
 
     if daily:
         if n_pages == 1:
@@ -173,6 +177,7 @@ def bet_fcn(
         for line_id, alert_id in zip(lineids, alertids):
             line = session.query(db.Line).filter(db.Line.id == line_id).first()
             alert = session.query(db.PodAlert).filter(db.PodAlert.id == alert_id).first()
+            # print(f"Async placing bet: {line}")
             if not line or not alert:
                 print(f"Line or alert not found: {line_id}={line}, {alert_id}={alert}")
                 continue

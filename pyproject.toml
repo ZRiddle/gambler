@@ -43,6 +43,8 @@ matplotlib = "^3.9.0"
 certifi = "^2024.6.2"
 nest-asyncio = "^1.6.0"
 jupyterlab = "^4.2.4"
+websocket-client = "^1.8.0"
+rel = "^0.4.9.19"
 
 
 [build-system]

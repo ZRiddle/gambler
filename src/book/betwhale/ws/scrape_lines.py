@@ -122,6 +122,8 @@ def parse_lines(
         row["name"]
         .replace(" (-0.5)", "")
         .replace(" (+0.5)", "")
+        .replace(" (-2.5)", "")
+        .replace(" (+2.5)", "")
         .replace(" (-4.5)", "")
         .replace(" (+4.5)", "")
         .replace(" (-5.5)", "")

@@ -27,7 +27,7 @@ for is_active, site_name, fcn in [
     # (conf.BetWhale.IS_ACTIVE, betwhale.SITE_NAME.lower(), src.book.betwhale.scrape.scrape_games),
     (conf.EveryGame.IS_ACTIVE, everygame.SITE_NAME.lower(), src.book.everygame.scrape.scrape_lines),
     (conf.BetUS.IS_ACTIVE, betus.SITE_NAME.lower(), src.book.betus.scrape.scrape_lines),
-    (conf.SBetting.IS_ACTIVE, sbetting.SITE_NAME.lower(), src.book.sbetting.scrape.scrape_lines),
+    # (conf.SBetting.IS_ACTIVE, sbetting.SITE_NAME.lower(), src.book.sbetting.scrape.scrape_lines),
     # (conf.Nitro.IS_ACTIVE, nitro.SITE_NAME.lower(), src.book.nitro.scrape.scrape_games),
 ]:
     if is_active:
@@ -65,7 +65,7 @@ BET_FCN_BY_BOOK_ID = {
 FIND_LINES_FCN_BY_BOOK = {
     bovada.SITE_NAME.lower(): src.book.bovada.scrape.find_event_lines,
     betonline.SITE_NAME.lower(): src.book.betonline.scrape.find_event_lines,
-    sbetting.SITE_NAME.lower(): src.book.sbetting.scrape.find_event_lines,
+    # sbetting.SITE_NAME.lower(): src.book.sbetting.scrape.find_event_lines,
     everygame.SITE_NAME.lower(): src.book.everygame.scrape.find_event_lines,
     # betwhale.SITE_NAME.lower(): src.book.betwhale.scrape.find_event_lines,
     # betus.SITE_NAME.lower(): betus.scrape.find_event_lines,

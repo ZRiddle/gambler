@@ -1,4 +1,8 @@
 
+select *
+from pod_alert
+where id = 1297684
+
 
 -- Inspect open bets
 select
@@ -23,6 +27,22 @@ group by
 having amt > 0
 order by total_bet_amount desc, e.name, l.period, l.market, l.name, val
 ;
+
+
+
+-- select *
+-- from bet
+-- where status = 'SUCCESS'
+-- and is_winner is null
+-- order by 1
+-- ;
+--
+-- update bet
+-- set status = 'FAIL'
+-- where id in ()
+
+
+
 
 
 -- Check on profit
@@ -66,12 +86,12 @@ where b.status = 'SUCCESS'
   and b.alert_id > 0
   and b.created_at > datetime('now', '-30 day')
 --   and e.sport_id = 1
-  and b.book_id in (4)
+  and b.book_id in (1)
 group by
 --     book.name,
     s.name
 --     odds_group
---     ,limit_group
+    ,limit_group
     ,market_grp
 --     ,is_home_team
 having
@@ -141,8 +161,6 @@ order by 1,2,3,  net_profit desc,
     sum(b.win_amount)/sum(b.bet_amount) desc;
 
 
-
-
 -----------------------------------------
 -----------------------------------------
 -- Check leagues
@@ -170,7 +188,7 @@ where b.status = 'SUCCESS'
   and b.alert_id > 0
   and bet_amount > 5
 --   and p.bet_limit > 0
---   and b.book_id in (3, 7)
+  and b.book_id in (3, 7)
 --   and b.bet_amount >= 700
 --   and b.book_id = 1
 --   and l.last_odds*1.0/p.no_vig_price - 1 < 0.10
@@ -181,8 +199,8 @@ group by
     e.league
 --     ,p.market
 having
-    count(1) > 10
-    and (sum(b.win_amount - b.bet_amount) > 2500 or sum(b.win_amount - b.bet_amount) < -2500)
+    count(1) > 1
+    and (sum(b.win_amount - b.bet_amount) > 2000 or sum(b.win_amount - b.bet_amount) < -2000)
 order by
     sum(b.win_amount - b.bet_amount) desc;
 -----------------------------------------
@@ -236,9 +254,9 @@ select count(1) from bet;
 
 delete from bet
 where
- (status in ('FAIL', 'REQUEST_FAILED'))
+ (status in ('FAIL', 'REQUEST_FAILED', 'FAILED'))
  AND is_winner is null
- AND created_at < datetime('now', '-1 day')
+ AND created_at < datetime('now', '-1 hour')
  ;
  select count(1) from bet;
 
@@ -250,7 +268,7 @@ delete from event where id in (
 select e.id
 from event e left join bet b on e.id = b.event_id
 where b.id is null -- keep events linked to bets
-    and e.start_date < datetime('now', '-1 day')
+    and e.start_date < datetime('now', '-6 hour')
 )
  select count(1) from event;
 ;
@@ -627,12 +645,5 @@ group by
 order by 1
 
 -----------------------------------------
-
-
-select *
-from bet
-where status = 'SUCCESS'
-and is_winner is null
-order by 1
 
 

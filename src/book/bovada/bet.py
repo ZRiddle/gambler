@@ -8,7 +8,7 @@ import xmltodict
 from sqlalchemy.orm import Session
 
 from src import global_config as conf
-from src.bet.utils import red, cyan
+from src.bet.utils import red, cyan, yellow
 from src.utils import odds
 from src.db import Line, Bet, PodAlert, Book
 from src.book.bovada import logger
@@ -59,6 +59,15 @@ async def place_bet(
             f"Another bet was placed too recently {time.time() - last_bet_time:.1f}s/{conf.Bovada.BET_TIMEOUT}s"
         )
         return
+    # Get most recent info on line
+    new_price, new_price_id = get_new_price_and_price_id(line.outcome_id)
+    if new_price != line.last_odds:
+        logger.info(yellow(f"Odds changed from {line.last_odds} --> {new_price}."))
+        line.last_odds = new_price
+        line.price_id = new_price_id
+        if new_price < min_odds:
+            logger.info(yellow(f"Odds too low: {new_price} < {min_odds}. Skipping."))
+            return
     # Add line to session
     session.add(line)
     session.commit()
@@ -68,10 +77,7 @@ async def place_bet(
         logger.info(f"Bet amount too low: {amount}")
         amount = 0.50
     max_amount, line_max_bet = await get_max_bet_amount(line, scraper, account_id=account_id)
-    try:
-        line.max_bet = line_max_bet
-    except Exception as e:
-        logger.error(f"Failed to update line max bet: {e}")
+
     # logger.info(f"Max bet amount: ${max_amount}")
     if amount > max_amount:
         logger.info(f"Bet amount (${amount}) too high. Betting max: ${max_amount}")
@@ -102,6 +108,7 @@ async def place_bet(
         to_win=odds.compute_win_amount(amount, line.last_odds),
         odds=line.last_odds,
         account_id=account_id,
+        max_bet=line_max_bet,
     )
 
     session.add(new_bet)
@@ -152,7 +159,7 @@ async def place_bet(
             # Retry with new odds
             logger.info(f"Odds changed from {line.last_odds} --> {new_odds[0]} > {min_odds}. Retrying bet.")
             # Get new price id
-            new_price_id = get_new_price_id(line.outcome_id)
+            _, new_price_id = get_new_price_and_price_id(line.outcome_id)
             if new_price_id:
                 # logger.info(f"PriceId changed from {line.price_id} --> {new_price_id}")
                 line.price_id = new_price_id
@@ -198,14 +205,17 @@ async def get_max_bet_amount(line: Line, scraper = None, account_id: int = conf.
         return 0.0, 0.0
 
 
-def get_new_price_id(outcome_id: str) -> Optional[str]:
+def get_new_price_and_price_id(outcome_id: str) -> Optional[tuple[int, str]]:
     # logger.info(f"Getting new price id for outcome: '{outcome_id}'")
     resp = requests.get(bv.OUTCOME_UPDATE_URL.format(outcome_id=outcome_id))
     if resp.status_code != 200:
         logger.error(f"Failed to get new price id: {resp.status_code} - {resp.text}")
         return
     try:
-        return resp.json().get("selections")["selection"][0]["priceId"]
+        return (
+            odds.decimal_to_american(float(resp.json().get("selections")["selection"][0]["price"])),
+            resp.json().get("selections")["selection"][0]["priceId"]
+        )
     except Exception as e:
         logger.error(f"Failed to parse new price id: {e}. Response: {resp.json()}")
         return

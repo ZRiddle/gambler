@@ -44,11 +44,6 @@ def place_bet(
     session.commit()
     session.refresh(line)
     max_bet_amount, line_max_bet = get_max_bet_amount(line)
-    try:
-        line.max_bet = line_max_bet
-    except Exception as e:
-        logger.error(f"Failed to update line max bet: {e}")
-    # logger.info(f"Max bet amount: ${max_bet_amount}")
     if amount < 1:
         logger.info(f"Bet amount too low: ${amount} - setting to min: $1.00")
         amount = 1.0

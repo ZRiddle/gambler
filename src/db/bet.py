@@ -28,6 +28,7 @@ class Bet(Base, BaseMixin):
     bet_id = Column(String, nullable=True)
     ref_id = Column(String, nullable=True)
     status = Column(String, default="PENDING")
+    max_bet = Column(Float, nullable=True)
     is_winner = Column(Boolean, nullable=True, default=None)
     fail_reason = Column(String, nullable=True)
 
@@ -48,9 +49,12 @@ class Bet(Base, BaseMixin):
                 .join(Line)
                 .filter(
                     or_(
-                        cls.line_id == line.id,
                         and_(
-                            #cls.account_id == account_id  # TODO
+                            cls.line_id == line.id,
+                            cls.book_id == line.book_id,
+                            cls.account_id == account_id,
+                        ),
+                        and_(
                             cls.book_id == line.book_id,
                             cls.account_id == account_id,
                             Line.outcome_id == line.outcome_id,

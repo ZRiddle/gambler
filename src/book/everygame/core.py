@@ -101,7 +101,7 @@ async def refresh_auth_if_bad(force: bool = False, account_id: int = conf.EveryG
         proxies=conf.EveryGame.PROXY.get_dict(conf.EveryGame.USE_BET_PROXY),
     )
     if resp.status_code != 200:
-        logger.info(f"Bad Request: {resp.status_code} - {resp.text} - {resp.reason}")
+        logger.info(f"Bad Request: {resp.status_code} - {resp.text[:100]} - {resp.reason}")
         return
     if resp.json() == "logged-out" or force:
         logger.info(f"❌  Auth token expired!")
@@ -154,14 +154,14 @@ async def get_balance(
         proxies=conf.EveryGame.PROXY.get_dict(conf.EveryGame.USE_BET_PROXY),
     )
     if resp.status_code != 200:
-        logger.error(f"Bad Request: {resp.status_code} - {resp.text} - {resp.reason}")
+        logger.error(f"Bad Request: {resp.status_code} - {resp.reason} - {resp.text[:100]}")
         return 0
     if log:
         logger.info(f"Balance: ${float(resp.json())}")
     try:
         return float(resp.json())
     except:
-        logger.error(red(f"Failed to parse balance: {resp.text}"))
+        logger.error(red(f"Failed to parse balance: {resp.text[:100]}"))
         return 0
 
 

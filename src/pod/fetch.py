@@ -7,11 +7,13 @@ from typing import List, Union
 
 from sqlalchemy import or_, and_
 from sqlalchemy.orm import Session
+from sqlalchemy import inspect
+from sqlalchemy.orm.session import make_transient
 import threading
 
 from src.bet.utils import red, green, yellow
 from src.book import BOOK_ID_LOGGER_MAP
-from src.db import Event, PodAlert, get_session, Team, Line, Bet
+from src.db import Event, PodAlert, get_session, Team, Line, Bet, Book
 from src import pod, bet_amount, async_fcns
 from src.pod import maps
 from src import global_config as conf
@@ -28,7 +30,7 @@ _MIN_BET_LIMIT_FOR_RERUN = 1250
 
 # Cache event names to avoid duplicate bets from async bet placement
 EVENT_NAME_CACHE = {}
-EVENT_NAME_CACHE_TIME = 5
+EVENT_NAME_CACHE_TIME = 10
 
 
 _MAX_ACCOUNT_ID_LOOKUP = {
@@ -45,6 +47,25 @@ def _thread_fn(fn):
     t = threading.Thread(target=lambda: asyncio.run(fn))
     t.daemon = True
     t.start()
+
+
+def _copy_betonline_line_to_sbetting(session: Session, line: Line) -> Line:
+    new_line = Line(
+        book_id=7,
+        event_id=line.event_id,
+        period=line.period,
+        market=line.market,
+        name=line.name,
+        has_draw_line=line.has_draw_line,
+        outcome_id=line.outcome_id,
+        game_id=line.game_id,
+        price_id=line.price_id,
+        last_odds=line.last_odds,
+        value=line.value,
+    )
+    new_line.book = Book.get_by_name(session, "SBetting")
+    new_line.event = line.event
+    return new_line
 
 
 def does_bet_exist(session: Session, line: Line, alert: PodAlert) -> bool:
@@ -122,12 +143,15 @@ def _async_place_bets(session: Session, lines: List[Union[Line, tuple[Line, PodA
         session.commit()
         session.refresh(line)
         session.refresh(line_alert)
-
-        line_ids.append(line.id)
-        alert_ids.append(line_alert.id)
+        if line.book_id in [3, 7]:
+            pod.logger.info(f"Placing 1 bet(s) async for book={line.book_id}: {[line.id]}, {[line_alert.id]}")
+            async_fcns.place_bets([line.id], [line_alert.id])
+        else:
+            line_ids.append(line.id)
+            alert_ids.append(line_alert.id)
     if len(line_ids) == 0:
         return
-    pod.logger.info(f"Placing {len(line_ids)} bets async for book={line.book_id}: {line_ids}, {alert_ids}")
+    pod.logger.info(f"Placing {len(line_ids)} bet(s) async for book={line.book_id}: {line_ids}, {alert_ids}")
     async_fcns.place_bets(line_ids, alert_ids)
 
 
@@ -157,7 +181,7 @@ async def _parse_alerts(new_alerts: Union[List[dict], List[PodAlert]], session: 
 
         # If the alert.event_name has been run in the last 5s, skip it
         if is_event_name_cached(new_alert.event_name):
-            pod.logger.info(f"Event already checked in the last 5s. Skipping.")
+            pod.logger.info(f"Event already checked in the last {EVENT_NAME_CACHE_TIME}s. Skipping.")
             continue
 
         matches = find_matching_events(session, new_alert)
@@ -168,14 +192,17 @@ async def _parse_alerts(new_alerts: Union[List[dict], List[PodAlert]], session: 
             nb_color = green if match.nitro_link else red
             bw_color = green if match.betwhale_link else red
             sb_color = green if match.sbetting_link else red
-            info_str = f"[{bv_color('BV')}|{bo_color('BO')}|{eg_color('EG')}|{bw_color('BW')}|{sb_color('SB')}]"
+            info_str = f"[{bv_color('BV')}|{bo_color('BO')}|{bw_color('BW')}|{sb_color('SB')}"
+            if conf.EveryGame.IS_ACTIVE:
+                info_str = info_str[:-1] + f"|{eg_color('EG')}"
             if conf.Nitro.IS_ACTIVE:
-                info_str = info_str[:-1] + f"|{nb_color('NB')}]"
+                info_str = info_str[:-1] + f"|{nb_color('NB')}"
+            info_str += "]"
             match_str = match.__repr__()
             if score < 5.1:
                 match_str = yellow(match_str)
             if score > conf.MIN_EVENT_MATCH_SCORE:
-                pod.logger.info(f"{info_str} {match_str} ({score:.4f}) ")
+                pod.logger.info(f"{info_str}    {match_str} ({score:.4f}) ")
                 for site_name, find_lines_fcn in maps.FIND_LINES_FCN_BY_BOOK.items():
                     # print(f"Threading lines and bets for: {site_name}")
                     await run_matches_for_book(
@@ -202,6 +229,10 @@ async def run_matches_for_book(
         pod.logger.error(red(f"Failed to find lines for {site_name}: {e}"))
         return
     if place_bets and len(lines) > 0:
+        # Add Sbetting lines to BetOnline list
+        if site_name == "betonline" and conf.SBetting.IS_BETTING_ACTIVE:
+            sb_lines = [(_copy_betonline_line_to_sbetting(session, l[0]), l[1]) for l in lines]
+            lines = lines + sb_lines
         # Do Async bet placement
         if site_name in conf.ASYNC_BET_BOOKS:
             _async_place_bets(session, lines, new_alert)
@@ -244,7 +275,7 @@ async def run_matches_for_book(
                     line,
                     line_alert,
                     amount=amount,
-                    min_odds=line_alert.no_vig_price + 3,
+                    min_odds=line_alert.no_vig_price + 2,
                 )
             else:
                 pod.logger.info(f"  - No bet function for {line.book.name}")
@@ -355,10 +386,10 @@ async def run(place_bets: bool = False, sleep_time: int = conf.CHECK_ALERT_SECON
             maps.MAX_BET_AMOUNT_FCN_BY_BOOK["betwhale"] = bw_ws.get_max_bet_amount
         while True:
             if conf.BetWhale.IS_ACTIVE:
-                try:
-                    await bw_ws.handle_all_messages()
-                except Exception as e:
-                    pod.logger.error(red(f"Failed to handle messages: {e}"))
+                # try:
+                await bw_ws.handle_all_messages()
+                # except Exception as e:
+                #     pod.logger.error(red(f"Failed to handle messages: {e}"))
             if time.time() - time_since_proxy_check >= conf.PROXY_KEEP_ALIVE_SECONDS:
                 time_since_proxy_check = time.time()
                 await proxy.keep_alive()
@@ -391,8 +422,6 @@ async def run(place_bets: bool = False, sleep_time: int = conf.CHECK_ALERT_SECON
                     async_fcns.scrape(src.book.everygame.SITE_NAME.lower())
                 if conf.BetOnline.IS_ACTIVE:
                     async_fcns.scrape(src.book.betonline.SITE_NAME.lower())
-                if conf.SBetting.IS_ACTIVE:
-                    async_fcns.scrape(src.book.sbetting.SITE_NAME.lower())
                 if conf.Bovada.IS_ACTIVE:
                     async_fcns.scrape(src.book.bovada.SITE_NAME.lower())
 

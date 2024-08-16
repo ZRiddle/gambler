@@ -3100,6 +3100,16 @@ attrs = ">=22.2.0"
 rpds-py = ">=0.7.0"
 
 [[package]]
+name = "rel"
+version = "0.4.9.19"
+description = "Registered Event Listener. Provides standard (pyevent) interface and functionality without external dependencies"
+optional = false
+python-versions = "*"
+files = [
+    {file = "rel-0.4.9.19-py3-none-any.whl", hash = "sha256:dbca54cfeab89f406825208ec7bebe0ed1e104705fc5478750fc0e019822dff1"},
+]
+
+[[package]]
 name = "requests"
 version = "2.32.3"
 description = "Python HTTP for Humans."
@@ -4443,4 +4453,4 @@ cffi = ["cffi (>=1.11)"]
 [metadata]
 lock-version = "2.0"
 python-versions = "^3.11"
-content-hash = "932c57df9bcaedbc67f4b0e5b2c388e0b951ec97f9a739e5295a44e40a651b84"
+content-hash = "b80875ddd7ad361ae907d9c00a17b9b3ba65b483d691fd3e2346b7c0b527b1f4"

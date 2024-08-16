@@ -9,10 +9,13 @@ Possible keys in payload/data:
 
 """
 import asyncio
+import io
 import time
 from typing import Optional, Callable, Dict, List
+import signal
+import sys
 
-import websockets
+import websocket
 import json
 import ssl
 
@@ -41,13 +44,58 @@ WS_HEADERS = {
 }
 
 
-_ALWAYS_MAX_BET = True
-MIN_BET_AMOUNT = 10.0
-MIN_ODDS = -200  # Min odds while bonus is active is -200...
+_ALWAYS_MAX_BET = False
+MIN_BET_AMOUNT = 5.0  # Min bet while bonus is active is $10
+MIN_ODDS = -2000  # Min odds while bonus is active is -200
 _LAST_BET_TIME: Dict[int, float] = {}
 
 
 _PLAYER_ID = None
+
+
+class TimeoutException(Exception):   # Custom exception class
+    pass
+
+
+# Redefine sys.excepthook to suppress tracebacks for TimeoutException
+def custom_excepthook(exctype, value, tb):
+    if exctype == TimeoutException:
+        print("Timeout suppressed.")
+    else:
+        sys.__excepthook__(exctype, value, tb)
+
+
+sys.excepthook = custom_excepthook
+
+
+def timeout_handler(signum, frame):  # Custom signal handler
+    raise TimeoutException()
+
+
+def break_after(seconds=2):
+    def function(function):
+        def wrapper(*args, **kwargs):
+            original_stderr = sys.stderr
+            sys.stderr = io.StringIO()  # Redirect to a StringIO to suppress output
+
+            try:
+                signal.signal(signal.SIGALRM, timeout_handler)
+                signal.alarm(seconds)
+                try:
+                    # print(f"Running function w/ timeout = {seconds} sec.")
+                    res = function(*args, **kwargs)
+                    signal.alarm(0)      # Clear alarm
+                    return res
+                except TimeoutException:
+                    signal.alarm(0)  # Clear alarm
+                    # sys.exc_info()
+                    # print(u'Oops, timeout: %s sec reached.' % seconds, function.__name__, args, kwargs)
+                return
+            finally:
+                signal.alarm(0)  # Clear alarm
+                sys.stderr = original_stderr  # Restore the original sys.stderr
+        return wrapper
+    return function
 
 
 def get_init_payload(account_id: int = conf.BetWhale.ACCOUNT_ID):
@@ -101,13 +149,26 @@ class BetWhaleWebSocket:
         ssl_context.verify_mode = ssl.CERT_NONE
         ssl_context.check_hostname = False
 
-        self._conn = websockets.connect(
-            WS_URL,
-            extra_headers=WS_HEADERS,
-            subprotocols=["graphql-ws"],
-            ssl=ssl_context,
-        )
-        self.websocket = await self._conn.__aenter__()
+        # websocket.enableTrace(True)
+        # start run_forever as thread. request keep alive pings every 10 seconds with 5 second timeouts
+        if conf.BetWhale.PROXY.is_active:
+            self.websocket = websocket.create_connection(
+                WS_URL,
+                extra_headers=WS_HEADERS,
+                subprotocols=["graphql-ws"],
+                ssl=ssl_context,
+                proxy_type=conf.BetWhale.PROXY.proxy_type,
+                http_proxy_host=conf.BetWhale.PROXY.url,
+                http_proxy_port=conf.BetWhale.PROXY.port,
+                http_proxy_auth=(conf.BetWhale.PROXY.username, conf.BetWhale.PROXY.password),
+            )
+        else:
+            self.websocket = websocket.create_connection(
+                WS_URL,
+                extra_headers=WS_HEADERS,
+                subprotocols=["graphql-ws"],
+                ssl=ssl_context,
+            )
 
         await self.init_conn()
         await self.get_player_id()
@@ -115,7 +176,7 @@ class BetWhaleWebSocket:
         return self
 
     async def __aexit__(self, *args, **kwargs):
-        await self._conn.__aexit__(*args, **kwargs)
+        self.websocket.close()
 
     async def send(
         self,
@@ -131,11 +192,15 @@ class BetWhaleWebSocket:
             logger.info(f"[WS][{self.msg_num}] > {log_msg}")
         if register_fn:
             self.register.add(self.msg_num, register_fn, register_kwargs)
-        await self.websocket.send(json.dumps(message))
+        self.websocket.send(json.dumps(message))
         return self.msg_num
 
+    @break_after(1)
+    def recv(self):
+        return self.websocket.recv()
+
     async def receive(self):
-        return await self.websocket.recv()
+        return self.websocket.recv()
 
     async def stop(self, idx: int):
         await self.send(
@@ -167,11 +232,16 @@ class BetWhaleWebSocket:
     async def handle_all_messages(self):
         """Handle all messages."""
         await asyncio.sleep(2)
-        msg = await self.receive()
-        await self.on_message(msg)
 
-        while len(self.websocket.messages) > 0:
-            await self.on_message(self.websocket.messages.popleft())
+        try:
+            while True:
+                msg = self.recv()
+                if msg:
+                    await self.on_message(msg)
+                else:
+                    return
+        except TimeoutException:
+            return
 
     async def _wait_for_message_id(self, idx: int) -> dict:
         """Wait for a specific message."""
@@ -329,10 +399,6 @@ class BetWhaleWebSocket:
             return
 
         max_amount, line_max_bet = await self.get_max_bet_amount(line)
-        try:
-            line.max_bet = line_max_bet
-        except Exception as e:
-            logger.error(f"Failed to update line max bet: {e}")
 
         if amount > max_amount:
             logger.info(f"Bet amount (${amount}) too high. Betting max allowed: ${max_amount}")
@@ -358,6 +424,7 @@ class BetWhaleWebSocket:
             to_win=odds.compute_win_amount(amount, line.last_odds),
             odds=line.last_odds,
             account_id=self.account_id,
+            max_bet=line_max_bet,
         )
         # Place bet
         msg_idx = await self.send(
@@ -393,8 +460,8 @@ class BetWhaleWebSocket:
         logger.info(cyan(f"Bet placed: {new_bet}"))
         return new_bet
 
-    async def update_bets_from_txns(self, offset: int = 0, limit: int = 50):
-        for i in range(3):
+    async def update_bets_from_txns(self, offset: int = 0, limit: int = 50, n_pages: int = 3):
+        for i in range(n_pages):
             msg_idx = await self.send(
                 txn_history.get_payload(offset=offset, limit=limit),
                 log_msg=f"Get txns page {i}",
@@ -420,14 +487,13 @@ async def scrape_all_games():
         await ws.scrape_games()
 
 
-async def run_txns():
+async def run_txns(n_pages: int = 3):
     async with BetWhaleWebSocket(account_id=conf.BetWhale.ACCOUNT_ID) as ws:
-        await ws.update_bets_from_txns()
+        await ws.update_bets_from_txns(n_pages=n_pages)
 
 
 if __name__ == "__main__":
     import datetime as dt
-    import sys
     match_name = sys.argv[1]
     try:
         commit = sys.argv[2] == "commit"
@@ -436,7 +502,7 @@ if __name__ == "__main__":
     if match_name == "scrape":
         asyncio.get_event_loop().run_until_complete(scrape_all_games())
     elif match_name == "txns":
-        asyncio.get_event_loop().run_until_complete(run_txns())
+        asyncio.get_event_loop().run_until_complete(run_txns(30))
     else:
         # find events matching name and get lines
         conf.PRINT_ALL_LINES = True

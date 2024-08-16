@@ -24,7 +24,7 @@ async def place_bet(
     alert: PodAlert = None,
     amount: float = 1.0,
     force: bool = False,
-    retry: bool = False,
+    retry: bool = True,  # Change to False to actually retry
     account_id: int = conf.SBetting.ACCOUNT_ID,
     **kwargs,
 ) -> Optional[Bet]:
@@ -46,6 +46,7 @@ async def place_bet(
     if not force and Bet.get_by_line_id(session, line, include_outcome_id=True, account_id=account_id):
         logger.info(f"Bet already exists for line {line.id}")
         return
+
     # Add line to session
     session.add(line)
     session.commit()
@@ -56,10 +57,7 @@ async def place_bet(
         amount = max(1.0, odds.compute_bet_amount(1.0, line.last_odds))
         logger.info(f"Bet amount too low: (${amount}, ${amount_win}) --> {amount}")
     max_amount, line_max_bet = await get_max_bet_amount(line)
-    try:
-        line.max_bet = line_max_bet
-    except Exception as e:
-        logger.error(f"Failed to update line max bet: {e}")
+
     if amount > max_amount:
         logger.info(f"Bet amount too high. Reducing to max amount: ${amount} -> ${max_amount}")
         amount = max_amount
@@ -92,6 +90,8 @@ async def place_bet(
         bet_amount=amount,
         to_win=odds.compute_win_amount(amount, line.last_odds),
         odds=line.last_odds,
+        account_id=account_id,
+        max_bet=line_max_bet,
     )
     session.add(new_bet)
     session.commit()
@@ -117,9 +117,9 @@ async def place_bet(
         )
 
     if resp.status_code != 200:
-        logger.error(red(f"Failed to place bet: {resp.status_code} - {resp.text}"))
+        logger.error(red(f"Failed to place bet: {resp.status_code} - {resp.text[:100]}"))
         new_bet.status = "FAIL"
-        new_bet.fail_reason = f"{resp.status_code} - {resp.text}"
+        new_bet.fail_reason = f"{resp.status_code} - {resp.text[:100]}"
         session.commit()
         return new_bet
 
@@ -151,8 +151,8 @@ async def place_bet(
     new_bet.bet_id = _parse_bet_id_from_response(resp)
     if not new_bet.bet_id:
         new_bet.status = "FAIL"
-        new_bet.fail_reason = f"Failed to parse bet id from response: {resp.text}"
-        logger.error(red(f"Failed to parse bet id from response: {resp.text}"))
+        new_bet.fail_reason = f"Failed to parse bet id from response: {resp.text[:100]}"
+        logger.error(red(f"Failed to parse bet id from response: {resp.text[:100]}"))
     else:
         new_bet.status = "SUCCESS"
     logger.info(cyan(f"Bet placed: {new_bet}"))
@@ -229,7 +229,7 @@ async def get_max_bet_amount(line: Line) -> tuple[float, float]:
             proxies=conf.SBetting.PROXY.get_dict(conf.SBetting.USE_BET_PROXY),
         )
     if resp.status_code != 200:
-        logger.error(f"Failed to get max bet amount: {resp.status_code} - {resp.text}")
+        logger.error(f"Failed to get max bet amount: {resp.status_code} - {resp.text[:100]}")
         return 0.0, 0.0
     try:
         max_bet = resp.json().get("straightRiskMax")[0].get("riskMax")

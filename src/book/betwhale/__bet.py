@@ -69,11 +69,7 @@ def place_bet(
     scraper.headers["Referer"] = "https://frame.betwhale.ag/sport"
     scraper.headers["Origin"] = "https://frame.betwhale.ag"
     max_amount, line_max_bet = get_max_bet_amount(line, scraper, account_id)
-    try:
-        line.max_bet = line_max_bet
-    except Exception as e:
-        logger.error(f"Failed to update line max bet: {e}")
-    # logger.info(f"Max bet amount: ${max_amount}")
+
     if amount > max_amount:
         logger.info(f"Bet amount (${amount}) too high. Betting max allowed: ${max_amount}")
         amount = max_amount

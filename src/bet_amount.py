@@ -33,7 +33,7 @@ BOOK_MULTIPLIER = {
     4: books['everygame'].get('multiplier', 1.0),
     5: books['nitro'].get('multiplier', 1.0),
     6: books['betwhale'].get('multiplier', 1.0),
-    7: books['betonline'].get('multiplier', 1.0),
+    7: books['sbetting'].get('multiplier', 1.0),
 }
 
 MIN_BET_LIMIT_BY_BOOK = {
@@ -42,18 +42,19 @@ MIN_BET_LIMIT_BY_BOOK = {
     4: books['everygame'].get('bet_limit', 999),
     5: books['nitro'].get('bet_limit', 999),
     6: books['betwhale'].get('bet_limit', 999),
-    7: books['betonline'].get('bet_limit', 999),
+    7: books['sbetting'].get('bet_limit', 999),
 }
 
 
 # VERY PROFITABLE
 SUPER_LEAGUES = [
     "MLB",
+    "NBA",
     "MLS",
     "KBO",
 ]
 
-SUPER_LEAGUE_MULTIPLIER = 4.0
+SUPER_LEAGUE_MULTIPLIER = 3.0
 
 
 GOOD_LEAGUES = [
@@ -153,9 +154,11 @@ def get_bet_amount(line: Line, alert: PodAlert) -> float:
     if line.event.league in SUPER_LEAGUES:
         amount *= SUPER_LEAGUE_MULTIPLIER
 
-    if line.event.sport_id == 1 and (line.market == Market.SPREAD or "Corner" in line.market):
-        # Soccer spreads are tricky
-        amount = amount * 0.4
+    if line.event.sport_id == 1 and (
+        line.market == Market.SPREAD or "Corner" in line.market or "Total -" in line.market
+    ):
+        # Soccer spreads and team totals are tricky
+        amount = amount * 0.2
 
     # Add multiplier based on limit. Higher limits mean more certainty
     if alert is not None and alert.bet_limit is not None and alert.bet_limit > 0:

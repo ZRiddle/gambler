@@ -31,6 +31,7 @@ class SmartProxy:
         password: str,
         url: str,
         port: int,
+        proxy_type: str = "http",
         is_active: bool = False,
         logger: logging.Logger = proxy_logger,
     ):
@@ -39,11 +40,13 @@ class SmartProxy:
         self.password = password
         self.url = url
         self.port = port
+        self.proxy_type = proxy_type
         self.is_active = is_active
         self.logger = logger
         self.last_public_ip = None
         # Add to all proxies
-        _ALL_PROXIES.append(self)
+        if is_active:
+            _ALL_PROXIES.append(self)
 
     def get_url(self) -> str:
         return f"https://{self.username}:{self.password}@{self.url}:{self.port}"
@@ -98,6 +101,7 @@ class SmartProxy:
             password=config.get("password"),
             url=config.get("url"),
             port=config.get("port"),
+            proxy_type=config.get("type", "http"),
             is_active=config.get("is_active", False),
             logger=logger,
         )

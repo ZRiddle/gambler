@@ -9,6 +9,7 @@ _NEW_COLS = [
     ("line", "max_bet", "FLOAT"),
     ("event", "busr_link", "TEXT"),
     ("event", "bw_id", "TEXT"),
+    ("bet", "max_bet", "FLOAT"),
 ]
 
 

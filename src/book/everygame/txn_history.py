@@ -93,7 +93,7 @@ async def update_bets_from_txns(n_pages: int = 3, account_id: int = conf.EveryGa
             proxies=conf.EveryGame.PROXY.get_dict(conf.EveryGame.USE_BET_PROXY),
         )
         if not resp.ok:
-            logger.error(f"Failed to get transaction history: {resp.status_code} - {resp.reason} - {resp.text[:200]}")
+            logger.error(f"Failed to get transaction history: {resp.status_code} - {resp.reason} - {resp.text[:100]}")
             continue
         _update_bets_from_txns(_parse_soup(bs4.BeautifulSoup(resp.text, "html.parser")), page_num=i)
 

@@ -307,6 +307,9 @@ def clean_market(market: str, sport: leagues.Sport, verbose: Union[bool, int] = 
         or "Runs At Fall of 1st Wicket" in market
         or "Any batsman to score" in market
         or "Scorecast" in market
+        or "2-pointers scored - " in market
+        or "3-pointers scored - " in market
+        or "Gold Medal Winner" in market
         or "break in match" in market.lower()
         or "player centuries " in market.lower()
         or "next 10 minutes - " in market.lower()
@@ -386,6 +389,19 @@ def clean_market(market: str, sport: leagues.Sport, verbose: Union[bool, int] = 
         or "Player to score 1st Touchdown" in market
         or "Player to score last Touchdown" in market
         or "Total Receptions -" in market
+        or ("Player " in market and "- total offsides" in market)
+        or ("Player " in market and "- total fouls" in market)
+        or ("Player " in market and "- total assists" in market)
+        or ("Player " in market and "- total shots" in market)
+        # NFL
+        or "Result of First Passing Attempt - " in market
+        or "Total Yards on" in market
+        or "Total Yards from" in market
+        or "What will " in market
+        or "to be relegated - " in market.lower()
+        or "to be promoted - " in market.lower()
+        or "Odds to Win 202" in market
+
         or "Total Fouls Committed  " in market  # TODO - can be arbed
         or "Race To " in market  # TODO - can be arbed
         or "Record A Shutout?" in market  # TODO - can be arbed

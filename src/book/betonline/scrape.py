@@ -16,6 +16,7 @@ from src import global_config as conf
 from src.bet.utils import red
 from src.book.betonline import logger
 from src.book.betonline import core as bo
+from src.book.sbetting import core as sb
 from src.db import get_session, Book, Sport, Event, Line, Team, PodAlert, get_matching_lines
 from src.pod import pod_scraper
 from src.utils import odds
@@ -79,6 +80,8 @@ class _MenuLeague:
 
     @property
     def league_name(self) -> str:
+        if self.sport == leagues.Sport.VOLLEYBALL and self.league == "International":
+            return "International Friendlies"
         if self.schedule_text:
             return f"{self.league} - {self.schedule_text}"
         return self.league
@@ -173,6 +176,9 @@ def _parse_json_data(
             link = _get_link(
                 json_data["GameOffering"]["Sport"], json_data["GameOffering"]["League"], game["Game"]["GameId"],
             )
+            sb_link = _get_sb_link(
+                json_data["GameOffering"]["Sport"], json_data["GameOffering"]["League"], game["Game"]["GameId"],
+            )
             event_name = _get_event(game["Game"], league.sport)
             team1_name, team2_name = event_name.split(" vs ")
             team1 = Team.get_or_create(session, commit=True, verbose=True, name=team1_name, sport_id=sport_id)
@@ -198,6 +204,7 @@ def _parse_json_data(
                     logger.info(red(f"Unknown Grand Salami sport: {league.sport}"))
             new_event.league = league_fixed
             new_event.betonline_link = link
+            new_event.sbetting_link = sb_link
             session.commit()
             output.append(new_event)
     logger.debug(f"{league.sport.capitalize()} - {league.league}: Parsed {len(output)} events")
@@ -212,6 +219,14 @@ def _get_event(game, sport):
 
 def _get_link(sport: str, league: str, game_id: int):
     return bo.WEBSITE_URL.format(
+        sport=sport.lower().replace(" ", "-"),
+        league=league.lower().replace(" ", "%20"),
+        game_id=game_id,
+    )
+
+
+def _get_sb_link(sport: str, league: str, game_id: int):
+    return sb.WEBSITE_URL.format(
         sport=sport.lower().replace(" ", "-"),
         league=league.lower().replace(" ", "%20"),
         game_id=game_id,
