@@ -52,6 +52,8 @@ SUPER_LEAGUES = [
     "NBA",
     "MLS",
     "KBO",
+    "NPB",
+    "Brazil Serie A",
 ]
 
 SUPER_LEAGUE_MULTIPLIER = 3.0
@@ -131,6 +133,11 @@ def is_exact_value_match(line: Line, alert: PodAlert) -> bool:
     return float(line.value) - float(alert.points) == 0
 
 
+def get_odds_mult(last_odds: int) -> float:
+    """Get odds multiplier."""
+    return odds.american_to_perc(last_odds) / 0.50
+
+
 def get_bet_amount(line: Line, alert: PodAlert) -> float:
     """Get bet amount."""
     # from src.bet.utils import yellow
@@ -154,11 +161,11 @@ def get_bet_amount(line: Line, alert: PodAlert) -> float:
     if line.event.league in SUPER_LEAGUES:
         amount *= SUPER_LEAGUE_MULTIPLIER
 
-    if line.event.sport_id == 1 and (
-        line.market == Market.SPREAD or "Corner" in line.market or "Total -" in line.market
-    ):
-        # Soccer spreads and team totals are tricky
-        amount = amount * 0.2
+    # if line.event.sport_id == 1 and (
+    #     line.market == Market.SPREAD or "Corner" in line.market or "Total -" in line.market
+    # ):
+    #     # Soccer spreads and team totals are tricky
+    #     amount = amount * 0.2
 
     # Add multiplier based on limit. Higher limits mean more certainty
     if alert is not None and alert.bet_limit is not None and alert.bet_limit > 0:
@@ -171,10 +178,6 @@ def get_bet_amount(line: Line, alert: PodAlert) -> float:
         # Keep bet at $1 to collect data on outcomes.
         sport_limit = conf.MIN_PINNACLE_LIMIT.get(Sport.from_id(line.event.sport_id), [2000, 2000])[1]
         if alert.bet_limit < sport_limit:
-            return 1.0
-
-        if line.last_odds > 550:
-            # risky business
             return 1.0
 
         # Filter out low lift/limits
@@ -211,27 +214,11 @@ def get_bet_amount(line: Line, alert: PodAlert) -> float:
             amount *= 0.75
 
     # Add multiplier based on odds
-    if line.last_odds >= 450:
-        amount *= 0.1
-    elif line.last_odds >= 400:
-        amount *= 0.2
-    elif line.last_odds >= 350:
-        amount *= 0.25
-    elif line.last_odds >= 300:
-        amount *= 0.3
-    elif line.last_odds >= 250:
-        amount *= 0.55
-    elif line.last_odds >= 200:
-        amount *= 0.75
-    elif line.last_odds >= 150:
-        amount *= 0.9
-    elif line.last_odds <= -150:
-        amount *= 1.4
-    elif line.last_odds <= -110:
-        amount *= 1.2
+    odds_mult = get_odds_mult(line.last_odds)
+    amount *= odds_mult
 
     # Add multiplier based on EV
-    if ev > 0.20:
+    if ev > 0.15:
         # Probably too good to be true
         amount *= 0.02
     elif ev > 0.08:

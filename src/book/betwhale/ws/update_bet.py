@@ -10,6 +10,7 @@ _STATUS_MAP = {
     "DECLINED": "FAIL",
     "PLACE_ERROR": "FAIL",
     "ROLLED_BACK": "FAIL",
+    "FORCED_DECLINED": "FAIL",
 }
 
 
@@ -25,7 +26,7 @@ def get_payload() -> dict:
     }
 
 
-async def handle_resp(resp: dict, **kwargs):
+async def handle_resp(resp: dict, account_id: int, **kwargs):
     """Handle update bet response."""
     bet_id = resp["payload"]["data"]["onUpdateBet"]["id"]
     status_raw = resp["payload"]["data"]["onUpdateBet"]["status"]
@@ -34,7 +35,7 @@ async def handle_resp(resp: dict, **kwargs):
         logger.error(yellow(f"Unknown status: {status_raw}"))
     decline_reason = resp["payload"]["data"]["onUpdateBet"]["declineContext"]
     logger.info(
-        f"[WS][{resp.get('id')}] < Update for bet {bet_id} with status {status} ({status_raw}) - {decline_reason}"
+        f"[WS-{account_id}][{resp.get('id')}] < Update for bet {bet_id} with status {status} ({status_raw}) - {decline_reason}"
     )
 
     # Update the bet status in the database

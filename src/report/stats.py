@@ -7,8 +7,6 @@ import pandas as pd
 import sqlalchemy as sqla
 
 from rich import box
-from rich.table import Table
-from rich.console import Console
 
 from src import global_config as conf
 from src.book.nitro.core import get_mbtc_price
@@ -17,7 +15,6 @@ from src.db import get_session, Bet
 from src.pod import maps
 from src.report import logger
 
-from rich import logging
 from rich.table import Table
 from rich.console import Console
 
@@ -78,14 +75,18 @@ _BOOK_NAME_LOOKUP = {
     7: "SBetting",
 }
 
-_MAX_ACCOUNT_ID_LOOKUP = {
-    1: conf.Bovada.ACCOUNT_ID,
-    3: conf.BetOnline.ACCOUNT_ID,
-    4: conf.EveryGame.ACCOUNT_ID,
-    5: conf.Nitro.ACCOUNT_ID,
-    6: conf.BetWhale.ACCOUNT_ID,
-    7: conf.SBetting.ACCOUNT_ID,
+_ACTIVE_ACCOUNT_IDS = {
+    1: [conf.Bovada.ACCOUNT_ID],
+    3: [conf.BetOnline.ACCOUNT_ID],
+    4: [conf.EveryGame.ACCOUNT_ID],
+    5: [conf.Nitro.ACCOUNT_ID],
+    6: [1, conf.BetWhale.ACCOUNT_ID],
+    7: [conf.SBetting.ACCOUNT_ID],
 }
+
+
+def is_account_active(book_id: int, account_id: int) -> bool:
+    return account_id in _ACTIVE_ACCOUNT_IDS.get(book_id, [])
 
 
 def load_profit_history():
@@ -218,15 +219,15 @@ async def print_bet_stats():
             book_name = _BOOK_NAME_LOOKUP[book_id]
             all_book_bets = [b for b in bets if b.book_id == book_id]
             all_book_open_bets = [b for b in open_bets if b.book_id == book_id]
-            accounts = [0, conf.BetWhale.ACCOUNT_ID, conf.Bovada.ACCOUNT_ID]
+            accounts = [0, 1, conf.BetWhale.ACCOUNT_ID, conf.Bovada.ACCOUNT_ID]
             for account in accounts:
-                if account not in (0, _MAX_ACCOUNT_ID_LOOKUP[book_id]):
+                if account !=0 and not is_account_active(book_id, account):
                     continue
                 book_acc_name = book_name
                 book_bets = [b for b in all_book_bets if b.account_id == account]
                 book_open_bets = [b for b in all_book_open_bets if b.account_id == account]
                 free_balance = rollover_amount = 0
-                if account == _MAX_ACCOUNT_ID_LOOKUP[book_id]:
+                if is_account_active(book_id, account):
                     free_balance = await get_book_balance(book_name.lower(), account_id=account)
                     rollover_amount = await get_book_balance(
                         book_name.lower(), return_rollover_amount=True, account_id=account
@@ -241,7 +242,7 @@ async def print_bet_stats():
 
                 # Handle multi-accounts
                 if book_id in (1, 6):
-                    if account == _MAX_ACCOUNT_ID_LOOKUP[book_id]:
+                    if is_account_active(book_id, account):
                         book_acc_name = book_name + '-' + str(account)
                         deposits = sum(
                             conf.BOOK_DEPOSITS.get(book_acc_name.lower())
@@ -250,12 +251,12 @@ async def print_bet_stats():
                             conf.BOOK_WITHDRAWS.get(book_acc_name.lower())
                         )
                     else:
-                        book_bets = [b for b in all_book_bets if b.account_id < _MAX_ACCOUNT_ID_LOOKUP[book_id]]
-                        book_open_bets = [b for b in all_book_open_bets if b.account_id < _MAX_ACCOUNT_ID_LOOKUP[book_id]]
+                        book_bets = [b for b in all_book_bets if b.account_id not in _ACTIVE_ACCOUNT_IDS[book_id]]
+                        book_open_bets = [b for b in all_book_open_bets if b.account_id not in _ACTIVE_ACCOUNT_IDS[book_id]]
                         free_balance = 0.01
                         rollover_amount = 0
                         deposits = withdraws = 0
-                        for ii in range(_MAX_ACCOUNT_ID_LOOKUP[book_id]):
+                        for ii in range(min(_ACTIVE_ACCOUNT_IDS[book_id])):
                             deposits += sum(
                                 conf.BOOK_DEPOSITS.get(
                                     book_acc_name.lower(), conf.BOOK_DEPOSITS.get(book_name.lower() + f"-{ii}", [0])

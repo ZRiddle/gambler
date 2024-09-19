@@ -76,6 +76,20 @@ SBetting = BookConfig.from_dict(books['sbetting'])
 EveryGame = BookConfig.from_dict(books['everygame'])
 BetWhale = BookConfig.from_dict(books['betwhale'])
 
+
+# Setup BetWhale accounts
+_num_betwhale_accounts = books['betwhale'].get('max_account_id', 0) + 1
+BETWHALE_CONFIGS = {
+    i: BookConfig.from_dict(books['betwhale'].get(f"account{i}", {}))
+    for i in range(_num_betwhale_accounts)
+}
+
+# Delete empty accounts
+BETWHALE_CONFIGS = {
+    k: v for k, v in BETWHALE_CONFIGS.items() if (v.IS_ACTIVE and v.IS_BETTING_ACTIVE)
+}
+
+
 # class Bovada:
 #     ACCOUNT_ID = books['bovada'].get('account_id', 0)
 #     SITE_NAME = books['bovada'].get('site_name', 'Bovada')

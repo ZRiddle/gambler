@@ -1,8 +1,4 @@
 
-select *
-from pod_alert
-where id = 1297684
-
 
 -- Inspect open bets
 select
@@ -30,16 +26,40 @@ order by total_bet_amount desc, e.name, l.period, l.market, l.name, val
 
 
 
+
+
+-- update bet
+-- set max_bet = 10000
+-- where id in (
+--     select
+--          b.id
+--      from
+--          bet b
+--              left join line l on b.line_id = l.id
+--              left join event e on b.event_id = e.id
+--      where
+--            b.book_id = 7
+--        and l.period = 'Game'
+--        and e.league = 'MLB'
+--        and b.status = 'SUCCESS'
+--        and b.max_bet is NULL
+--        and l.market = 'MoneyLine'
+--      )
+--
+-- ;
+
 -- select *
 -- from bet
 -- where status = 'SUCCESS'
 -- and is_winner is null
 -- order by 1
 -- ;
---
+
 -- update bet
 -- set status = 'FAIL'
--- where id in ()
+-- where id in (157549,
+-- 159545
+-- );
 
 
 
@@ -48,11 +68,11 @@ order by total_bet_amount desc, e.name, l.period, l.market, l.name, val
 -- Check on profit
 select
     s.name,
-    CASE
-        WHEN p.market in ('Total', 'Spread', 'MoneyLine') THEN p.market
-        WHEN p.market like '%Total -%' THEN 'Team Total'
-        ELSE p.market
-    END market_grp,
+--     CASE
+--         WHEN p.market in ('Total', 'Spread', 'MoneyLine') THEN p.market
+--         WHEN p.market like '%Total -%' THEN 'Team Total'
+--         ELSE p.market
+--     END market_grp,
     CASE
         WHEN p.bet_limit < 1500 THEN '<1500'
         WHEN p.bet_limit < 2000 THEN '<2000'
@@ -84,15 +104,15 @@ where b.status = 'SUCCESS'
 --   and e.league not in ('NHL', 'NBA', 'NFL')
 --   and e.league in ('UEFA EURO')
   and b.alert_id > 0
-  and b.created_at > datetime('now', '-30 day')
+  and b.created_at > datetime('now', '-5 day')
 --   and e.sport_id = 1
-  and b.book_id in (1)
+  and b.book_id in (6)
 group by
 --     book.name,
     s.name
 --     odds_group
     ,limit_group
-    ,market_grp
+--     ,market_grp
 --     ,is_home_team
 having
     count(1) > 1
@@ -140,7 +160,7 @@ where b.status = 'SUCCESS'
 --   and b.odds > 450
 --   and cast(p.points as float) = cast(l.value as float)
   and b.alert_id > 0
-  and b.book_id in (1)
+  and b.book_id in (3, 7)
 --   and b.account_id = 5
 --   and b.bet_amount <= 1.5
 --   and l.last_odds*1.0/p.no_vig_price - 1 < 0.10
@@ -192,7 +212,7 @@ where b.status = 'SUCCESS'
 --   and b.bet_amount >= 700
 --   and b.book_id = 1
 --   and l.last_odds*1.0/p.no_vig_price - 1 < 0.10
---   and b.created_at > '2024-04-05'
+  and b.created_at > '2024-08-28'
   --and s.name in ('Soccer', 'Basketball')
 group by
     s.name,
@@ -200,7 +220,7 @@ group by
 --     ,p.market
 having
     count(1) > 1
-    and (sum(b.win_amount - b.bet_amount) > 2000 or sum(b.win_amount - b.bet_amount) < -2000)
+--     and (sum(b.win_amount - b.bet_amount) > 2000 or sum(b.win_amount - b.bet_amount) < -2000)
 order by
     sum(b.win_amount - b.bet_amount) desc;
 -----------------------------------------

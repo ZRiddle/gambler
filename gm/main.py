@@ -23,6 +23,7 @@ from src.match_bet import arb
 from src.report import stats
 from src.pod import fetch as pod
 from src.pod import maps, logger as pod_logger
+from src.utils.mapping_helper import add_special_team_mapping
 from src.utils.proxy import SmartProxy
 from src.bet.utils import red, yellow
 
@@ -145,7 +146,8 @@ async def _bet_stats(daily, n_pages, no_sync):
         # if conf.Bovada.IS_ACTIVE:
         #     txn_history.validate(n_pages=1, verbose=False)
         if conf.BetWhale.IS_ACTIVE:
-            asyncio.get_event_loop().run_until_complete(bw_ws.run_txns())
+            for i in conf.BETWHALE_CONFIGS.keys():
+                asyncio.get_event_loop().run_until_complete(bw_ws.run_txns(account_id=i))
         for site, sync_fcn in maps.SITE_SYNC_FCN.items():
             # try:
             await sync_fcn(n_pages=n_pages)
@@ -161,7 +163,18 @@ async def _bet_stats(daily, n_pages, no_sync):
 
 @app.command("clean", rich_help_panel="Utils and Configs")
 def clean(sport_id: int = typer.Option(1, "--sport-id", "-s", help="Sport ID to look for similar names.")):
+    """Find similar team names to add to mappings."""
     find_similar_teams(sport_id=sport_id)
+
+
+@app.command("add_team_map", rich_help_panel="Utils and Configs")
+def add_team_map(
+    team_name: str,
+    special_name: str,
+):
+    """Add a team name mapping."""
+    add_special_team_mapping(team_name, special_name)
+
 
 
 @app.command("bet", rich_help_panel="Main Commands")
@@ -198,14 +211,19 @@ def bet_fcn(
 
 
 @app.command("inspect", rich_help_panel="Metrics and Stats")
-def inspect_bets():
+def inspect_bets(
+    book_id: int = typer.Option(None, "--book-id", "-b", help="Book IDt= to look at."),
+):
     """Inspect recent bets."""
     with db.get_session() as session:
-        bets = session.query(
+        bet_query = session.query(
             db.Bet
         ).filter(
             db.Bet.alert_id > 0
-        ).order_by(
+        )
+        if book_id:
+            bet_query = bet_query.filter(db.Bet.book_id == book_id)
+        bets = bet_query.order_by(
             db.Bet.created_at.desc()
         ).limit(20).all()
         for bet in bets[::-1]:
@@ -243,9 +261,12 @@ def show_config(prefix: str = typer.Option(..., "--prefix", "-p", help="Config k
 
 
 @app.command("bw", rich_help_panel="Utils and Configs")
-def bw_auth(auth_token: str):
+def bw_auth(
+    auth_token: str,
+    account_id: int,# = typer.Option(..., "--accountid", "-a", help="Account ID."),
+):
     """Update BetWhale auth token easily"""
-    bw.update_auth_token(auth_token)
+    bw.update_auth_token(auth_token, account_id=account_id)
 
 
 @app.command("eg", rich_help_panel="Utils and Configs")

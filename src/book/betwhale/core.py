@@ -73,10 +73,13 @@ def clear_auth_token(account_id: int = conf.BetWhale.ACCOUNT_ID):
 
 def update_auth_token(
     auth_token: str,
-    key: str = "X-Auth-Token",
     account_id: int = conf.BetWhale.ACCOUNT_ID,
 ):
     """Read auth data and update a key."""
+    if len(auth_token) <= 40:
+        key = "Token"
+    else:
+        key = "X-Auth-Token"
     clear_auth_token(account_id=account_id)
     filepath = _AUTH_TOKEN_FILEPATH
     if account_id > 0:
@@ -86,7 +89,7 @@ def update_auth_token(
     auth_data[key] = auth_token
     with open(filepath, "w") as f:
         json.dump(auth_data, f, indent=4)
-    logger.info(f"Updated '{key}'")
+    logger.info(f"Updated '{key}' for account {account_id}")
 
 
 def refresh_auth_if_bad(force: bool = False, account_id: int = conf.BetWhale.ACCOUNT_ID):

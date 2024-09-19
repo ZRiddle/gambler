@@ -208,6 +208,7 @@ def clean_period_name(period: str, verbose: bool = True) -> str:
         not period
         or period.lower() in ["game", "match", "bout", "game lines", "match winner"]
         or "(Inc. OT & Pen)" in period
+        or "(incl. overtime and bullets)" in period
         or "(Inc. OT)" in period
     ):
         return "Game"
@@ -310,6 +311,9 @@ def clean_market(market: str, sport: leagues.Sport, verbose: Union[bool, int] = 
         or "2-pointers scored - " in market
         or "3-pointers scored - " in market
         or "Gold Medal Winner" in market
+        or "1st score method -" in market
+        or "Longest Reception -" in market
+        or "First Touchdown Scorer - " in market
         or "break in match" in market.lower()
         or "player centuries " in market.lower()
         or "next 10 minutes - " in market.lower()
@@ -361,6 +365,32 @@ def clean_market(market: str, sport: leagues.Sport, verbose: Union[bool, int] = 
         or "Total Hits, Runs and RBI" in market
         or "Fantasy Points" in market
         or "UFC Booster " in market
+        or "Alternate Passing Yards - " in market
+        or "Alternate Passing Touchdowns" in market
+        or "Alternate Receiving Yards - " in market
+        or "Will There be a Touchdown " in market
+        or " Total Targets" in market
+        or "Total Sacks -" in market
+        or "First Drive Touchdown Scorer - " in market
+        or "To Win Both Halves" in market
+        or "Number of Touchdowns" in market
+        or "Total Tackles and Assists" in market
+        or "Alternate Receptions - " in market
+        or "Longest Rushing Attempt - " in market
+        or "Alternate Rushing Yards - " in market
+        or "Total Rushing and Receiving Yards" in market
+        or "Total Team Sacks " in market
+        or "Total Passing and Rushing Yards" in market
+        or "Total Touchdowns - " in market
+        or "to win either half" in market.lower()
+        or "1st Score Method -" in market
+        or "Total Passing Attempts -" in market
+        or "Total Completions -" in market
+        or "Total Rush Attempts -" in market
+        or "Longest Pass Completion -" in market
+        or "Total Interceptions Thrown -" in market
+        or "Total Kicking Points -" in market
+        or "Total Rushing & Receiving Yards" in market
         or "to Score in First" in market
         or "Exact Total Runs" in market
         or " Record a Win?" in market
@@ -389,6 +419,8 @@ def clean_market(market: str, sport: leagues.Sport, verbose: Union[bool, int] = 
         or "Player to score 1st Touchdown" in market
         or "Player to score last Touchdown" in market
         or "Total Receptions -" in market
+        or "Odds to Win ATP" in market
+        or "Odds to Win WTA" in market
         or ("Player " in market and "- total offsides" in market)
         or ("Player " in market and "- total fouls" in market)
         or ("Player " in market and "- total assists" in market)
@@ -543,7 +575,10 @@ def clean_market(market: str, sport: leagues.Sport, verbose: Union[bool, int] = 
         output = f"{const.Market.TOTAL_PITCHER_OUTS} - {clean_name(parts.split('(')[0].strip(), sport)}"
         return output
 
-    if verbose > 1:
+    # Add market to `data/markets.txt`
+    with open("data/markets.txt", "a") as f:
+        f.write(f"{market}\n")
+    if verbose > -1:
         logger.warn(yellow(f"Warning: Couldn't match market: '{market}'"))
 
     if market.lower() in _MONEYLINE_MATCHES or "3-way" in market.lower() or "money line" in market.lower():
@@ -575,6 +610,7 @@ def clean_league_name(league: str) -> str:
         .replace("2 Bundesliga", "Bundesliga 2")
         .replace("South West", "Southwest")
         .replace("SuperLiga", "Superliga")
+        .replace("- Men", "")
         .replace("- Women", "")
         .replace(" Singles", "")
         .replace(" Doubles", "")
@@ -606,6 +642,7 @@ def clean_league_name(league: str) -> str:
         .replace(" Hits+Runs+Errors", "")
 
         # Mappings
+        .replace("Europe Euroleague", "Euroleague")
         .replace("Femenina", "Women")
         .replace("Feminine Division 1", "Division 1 Women")
         .replace(" Copa", " Cup")
@@ -747,6 +784,13 @@ def clean_league_name(league: str) -> str:
 
     if league_fixed in LEAGUE_NAME_MAP:
         return LEAGUE_NAME_MAP[league_fixed]
+    if league_fixed.endswith(" Men"):
+        league_fixed = league_fixed[:-4]
+
+    if league_fixed.endswith(" Women"):
+        league_fixed = league_fixed[:-6]
+    if league_fixed[-2:] == " -":
+        league_fixed = league_fixed[:-2]
     return league_fixed
 
 

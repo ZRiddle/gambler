@@ -41,12 +41,12 @@ def get_payload(
     }
 
 
-async def handle_resp(resp: dict, **kwargs):
+async def handle_resp(resp: dict, account_id: int, **kwargs):
     bet_id = resp["payload"]["data"]["bets"]["id"]
     status_raw = resp["payload"]["data"]["bets"]["status"]
     status = _STATUS_MAP.get(status_raw, status_raw)
     decline_reason = resp["payload"]["data"]["bets"]["declineContext"]
     logger.info(
-        f"[WS][{resp.get('id')}] < Bet placed. Got bet {bet_id} with status {status} ({status_raw}) - {decline_reason}"
+        f"[WS-{account_id}][{resp.get('id')}] < Bet placed. Got bet {bet_id} with status {status} ({status_raw}) - {decline_reason}"
     )
     return bet_id, status, decline_reason

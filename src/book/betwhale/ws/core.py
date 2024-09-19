@@ -9,6 +9,7 @@ Possible keys in payload/data:
 
 """
 import asyncio
+import functools
 import io
 import time
 from typing import Optional, Callable, Dict, List
@@ -45,8 +46,6 @@ WS_HEADERS = {
 
 
 _ALWAYS_MAX_BET = False
-MIN_BET_AMOUNT = 5.0  # Min bet while bonus is active is $10
-MIN_ODDS = -2000  # Min odds while bonus is active is -200
 _LAST_BET_TIME: Dict[int, float] = {}
 
 
@@ -98,7 +97,7 @@ def break_after(seconds=2):
     return function
 
 
-def get_init_payload(account_id: int = conf.BetWhale.ACCOUNT_ID):
+def get_init_payload(account_id):
     auth_data = bw.get_auth_data(account_id)
     return {
         "type": "connection_init",
@@ -138,11 +137,12 @@ async def parse_player_id(resp: dict) -> Optional[str]:
 
 
 class BetWhaleWebSocket:
-    def __init__(self, account_id: int = conf.BetWhale.ACCOUNT_ID):
+    def __init__(self, account_id):
         self.account_id = account_id
         self.msg_num: int = -1
         self.register: Register = Register()
         self.msg_todo: Dict[int, dict] = {}
+        self.conf = conf.BETWHALE_CONFIGS[account_id]
 
     async def __aenter__(self):
         ssl_context = ssl.SSLContext()
@@ -151,21 +151,24 @@ class BetWhaleWebSocket:
 
         # websocket.enableTrace(True)
         # start run_forever as thread. request keep alive pings every 10 seconds with 5 second timeouts
-        if conf.BetWhale.PROXY.is_active:
+        extra_headers = {k: v for k, v in WS_HEADERS.items()}
+        # extra_headers["Sec-Websocket-Key"] = "sHdQAxCYkGRaSnglEq8LbA=="
+        # extra_headers["Sec-Websocket-Accept"] = "PNISJOlFEpiThaBmy87yNDUraVo="
+        if self.conf.PROXY.is_active:
             self.websocket = websocket.create_connection(
                 WS_URL,
-                extra_headers=WS_HEADERS,
+                extra_headers=extra_headers,
                 subprotocols=["graphql-ws"],
                 ssl=ssl_context,
-                proxy_type=conf.BetWhale.PROXY.proxy_type,
-                http_proxy_host=conf.BetWhale.PROXY.url,
-                http_proxy_port=conf.BetWhale.PROXY.port,
-                http_proxy_auth=(conf.BetWhale.PROXY.username, conf.BetWhale.PROXY.password),
+                proxy_type=self.conf.PROXY.proxy_type,
+                http_proxy_host=self.conf.PROXY.url,
+                http_proxy_port=self.conf.PROXY.port,
+                http_proxy_auth=(self.conf.PROXY.username, self.conf.PROXY.password),
             )
         else:
             self.websocket = websocket.create_connection(
                 WS_URL,
-                extra_headers=WS_HEADERS,
+                extra_headers=extra_headers,
                 subprotocols=["graphql-ws"],
                 ssl=ssl_context,
             )
@@ -222,7 +225,7 @@ class BetWhaleWebSocket:
         await self.send(
             update_bet.get_payload(),
             log_msg="Subscribe to bet updates",
-            register_fn=update_bet.handle_resp,
+            register_fn=functools.partial(update_bet.handle_resp, account_id=self.account_id)
         )
 
     async def handle_complete(self, idx: int):
@@ -261,17 +264,17 @@ class BetWhaleWebSocket:
         msg_type = msg_json["type"]
         idx = int(msg_json.get("id", "0"))
         if msg_type == "complete":
-            # logger.info(f"[WS][{idx}] < {msg_type}")
+            # logger.info(f"[WS-{self.account_id}][{idx}] < {msg_type}")
             return await self.handle_complete(idx)
         if msg_type in ["connection_ack", "ka", "bannerZones", "categorizer"]:
-            # logger.info(f"[WS][{idx}] < {msg_type}")
+            # logger.info(f"[WS-{self.account_id}][{idx}] < {msg_type}")
             return
 
         # Check if we have a function registered for this id
         if self.register.has_idx(idx):
             return await self.register(idx, resp=msg_json)
 
-        logger.warning(yellow(f"[WS][{idx}] < Unknown message handling, type='{msg_type}', {message[:100]}"))
+        logger.warning(yellow(f"[WS-{self.account_id}][{idx}] < Unknown message handling, type='{msg_type}', {message[:100]}"))
         self.msg_todo[idx] = msg_json
 
     async def scrape_games(self):
@@ -324,7 +327,7 @@ class BetWhaleWebSocket:
         commit: bool = False,
     ):
         output = []
-        if not conf.BetWhale.IS_ACTIVE or not conf.BetWhale.IS_BETTING_ACTIVE:
+        if not self.conf.IS_ACTIVE or not self.conf.IS_BETTING_ACTIVE:
             return output
         lines = await self.scrape_lines(session, event, commit=commit)
         # if check all lines
@@ -341,7 +344,7 @@ class BetWhaleWebSocket:
 
     async def get_max_bet_amount(self, line: Line) -> tuple[float, float]:
         current_balance = await bw.get_balance()
-        if current_balance < MIN_BET_AMOUNT:
+        if current_balance < self.conf.MIN_BET_AMOUNT:
             return 0.0, 0.0
 
         msg_idx = await self.send(
@@ -355,9 +358,9 @@ class BetWhaleWebSocket:
         )
         await asyncio.sleep(0.5)
         msg_json = await self._wait_for_message_id(msg_idx)
-        max_bet_allowed = await restrictions.handle_resp(msg_json)
+        max_bet_allowed = await restrictions.handle_resp(msg_json, self.account_id)
         return (
-            min(round(min(float(max_bet_allowed), current_balance), 2), conf.BetWhale.MAX_BET),
+            min(round(min(float(max_bet_allowed), current_balance), 2), self.conf.MAX_BET),
             max_bet_allowed
         )
 
@@ -371,9 +374,10 @@ class BetWhaleWebSocket:
         **kwargs,
     ) -> Optional[Bet]:
         """Place a bet."""
+        amount *= self.conf.BET_MULTIPLIER
         global _LAST_BET_TIME
         last_bet_time = _LAST_BET_TIME.get(self.account_id, 0)
-        if not conf.BetWhale.IS_BETTING_ACTIVE:
+        if not self.conf.IS_BETTING_ACTIVE:
             logger.info("BetWhale bet is not active. Skipping.")
             return
         # First check if bet exists
@@ -381,21 +385,21 @@ class BetWhaleWebSocket:
         if not force and existing_bet:
             logger.info(f"Bet already exists for line {line.game_id}-{line.outcome_id} - {existing_bet}")
             return
-        if time.time() - last_bet_time < conf.BetWhale.BET_TIMEOUT:
+        if time.time() - last_bet_time < self.conf.BET_TIMEOUT:
             logger.info(
-                f"Another bet was placed too recently {time.time() - last_bet_time:.1f}s/{conf.BetWhale.BET_TIMEOUT}s"
+                f"Another bet was placed too recently {time.time() - last_bet_time:.1f}s/{self.conf.BET_TIMEOUT}s"
             )
             return
 
         session.add(line)
         session.commit()
         session.refresh(line)
-        if amount < MIN_BET_AMOUNT:
+        if amount < self.conf.MIN_BET_AMOUNT:
             logger.info(f"Bet amount too low: {amount}")
-            amount = MIN_BET_AMOUNT
+            amount = self.conf.MIN_BET_AMOUNT
 
-        if line.last_odds < MIN_ODDS:
-            logger.info(f"Odds too low: {line.last_odds} < {MIN_ODDS}. Skipping.")
+        if line.last_odds < self.conf.MIN_ODDS:
+            logger.info(f"Odds too low: {line.last_odds} < {self.conf.MIN_ODDS}. Skipping.")
             return
 
         max_amount, line_max_bet = await self.get_max_bet_amount(line)
@@ -410,7 +414,7 @@ class BetWhaleWebSocket:
             amount = round_amount(amount)
             logger.info(f"Rounded bet amount from ${old_amount} -> ${amount}")
 
-        if amount < conf.BetWhale.MIN_BET_AMOUNT:
+        if amount < self.conf.MIN_BET_AMOUNT:
             logger.info(f"Bet amount too low: {amount}. skipping.")
             return
 
@@ -443,7 +447,7 @@ class BetWhaleWebSocket:
         session.refresh(new_bet)
         await asyncio.sleep(0.5)
         msg_json = await self._wait_for_message_id(msg_idx)
-        bet_id, bet_status, decline_reason = await place_bet.handle_resp(msg_json)
+        bet_id, bet_status, decline_reason = await place_bet.handle_resp(msg_json, self.account_id)
         new_bet.bet_id = bet_id
         new_bet.status = bet_status
         if not new_bet.bet_id:
@@ -487,8 +491,8 @@ async def scrape_all_games():
         await ws.scrape_games()
 
 
-async def run_txns(n_pages: int = 3):
-    async with BetWhaleWebSocket(account_id=conf.BetWhale.ACCOUNT_ID) as ws:
+async def run_txns(n_pages: int = 3, account_id: int = conf.BetWhale.ACCOUNT_ID):
+    async with BetWhaleWebSocket(account_id=account_id) as ws:
         await ws.update_bets_from_txns(n_pages=n_pages)
 
 

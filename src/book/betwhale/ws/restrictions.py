@@ -1,6 +1,6 @@
 import datetime as dt
 
-from src.bet.utils import red
+from src.bet.utils import red, yellow
 from src.book.betwhale import logger
 
 # Create a betslip id from the time to use for this session.
@@ -40,7 +40,7 @@ def get_payload(
     }
 
 
-async def handle_resp(resp: dict, **kwargs) -> float:
+async def handle_resp(resp: dict, account_id: int, **kwargs) -> float:
     """Parse max bet
 
     {"payload":{"data":{"restrictions":[{"type":"max_bet","maxBet":1396.88}]}},"id":"33","type":"data"}
@@ -50,11 +50,11 @@ async def handle_resp(resp: dict, **kwargs) -> float:
         for restriction in resp["payload"]["data"]["restrictions"]:
             if restriction["type"] == "max_bet":
                 max_bet = float(restriction["maxBet"])
-                logger.info(f"[WS][{msg_num}] < Got max bet: {max_bet}")
+                logger.info(f"[WS-{account_id}][{msg_num}] < Got max bet: {max_bet}")
                 return max_bet
-        logger.error(red(f"Failed to parse max bet amount: {resp}"))
-        return 0.0
+        logger.error(yellow(f"Failed to parse max bet amount: {resp}"))
+        return 200.0
     except:
-        logger.error(red(f"Failed to parse max bet amount: {resp}"))
-        return 0.0
+        logger.error(yellow(f"Failed to parse max bet amount: {resp}"))
+        return 200.0
 

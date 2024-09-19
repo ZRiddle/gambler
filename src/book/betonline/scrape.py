@@ -5,7 +5,6 @@ import datetime as dt
 import functools
 import cachetools.func
 import json
-import os
 import time
 from typing import List, Optional, Dict
 
@@ -98,7 +97,7 @@ def _fetch_league_api(league: _MenuLeague):
             timeout=2,
         )
     except Exception as e:
-        logger.error(f"Failed to fetch league data for {league.league}: {e}")
+        logger.error(f"Failed to fetch API league data for {league.league}: {e}")
         return None
 
 
@@ -128,6 +127,7 @@ def scrape_sport(
         driver.get("https://sports.betonline.eu/sportsbook")
 
     for league in league_list:
+        time.sleep(0.5)
         try:
             fetch_league_data(driver, league)
         except Exception as e:
@@ -141,18 +141,11 @@ def fetch_league_data(driver, league: _MenuLeague):
         if resp is not None and resp.ok:
             parsed_data = _parse_json_data(league, resp.json())
         else:
-            logger.error(f"Broke on {league.league}")
             data_dict = _fetch_league_data(driver, league)
             parsed_data = _parse_json_data(league, data_dict)
     except:
-        try:
-            data_dict = _fetch_league_data(driver, league)
-            parsed_data = _parse_json_data(league, data_dict)
-        except:
-            logger.error(f"Broke on {league.league}")
-            # data_dict = _fetch_league_data(driver, league)
-            # parsed_data = _parse_json_data(league, data_dict)
-            parsed_data = []
+        logger.error(f"Broke on {league.league}. Failed to fetch from driver.")
+        parsed_data = []
     return parsed_data
 
 
@@ -169,7 +162,7 @@ def _parse_json_data(
         ):
             return output
         sport_id = Sport.get_or_create(session, name=league.sport.capitalize(), commit=True, verbose=True).id
-        for game in json_data["GameOffering"]["GamesDescription"]:
+        for game in json_data["GameOffering"]["GamesDescription"][::-1]:
             start_time = dt.datetime.strptime(game["Game"]["WagerCutOff"], "%Y-%m-%dT%H:%M:%S")
             if dt.datetime.utcnow() + dt.timedelta(hours=conf.MAX_EVENT_START_OFFSET_HOURS) < start_time:
                 continue
@@ -245,7 +238,6 @@ def get_leagues_from_menu(sport: leagues.Sport) -> List[_MenuLeague]:
     return _parse_menu_leagues(sport_data, sport)
 
 
-@functools.lru_cache
 def get_menu() -> List[dict]:
     scraper = bo.get_scraper()
     resp = scraper.post(
@@ -271,6 +263,7 @@ def _parse_menu_leagues(data: dict, sport: leagues.Sport) -> List[_MenuLeague]:
         if not row["SubMenuItems"] and row.get("HasGames", False):
             # Stand alone league
             url_split = row["URL"].split("/")
+
             if len(url_split) == 3:
                 # League
                 if not bo.is_bad_league(row["Name"]):
@@ -325,7 +318,6 @@ def _parse_menu_leagues(data: dict, sport: leagues.Sport) -> List[_MenuLeague]:
                         f"[BetOnline] error in url split. expected len 3 or 4, got {len(url_split)} - {league_row['URL']}"
                     )
     return output
-
 
 
 def _fetch_league_data(driver, league: _MenuLeague) -> dict:
@@ -570,6 +562,7 @@ def parse_event_lines(
     sport = leagues.Sport(match_event.sport.name.upper())
     for period_data in event_data:
         period = utils.clean_period_name(period_data["Name"])
+        # print(period, period_data["Event"])
         # For non-NHL hockey, all "Game" periods are actually "Reg"
         # https://help.betonline.ag/articles/hockey-rules/
         if sport == leagues.Sport.HOCKEY and period == "Game" and match_event.league != "NHL":

@@ -102,7 +102,7 @@ def parse_lines(
     }
     """
     output = []
-    sport = leagues.Sport(match_event.sport.name.upper())
+    sport = leagues.Sport.from_id(match_event.sport_id)
     market_list = event_data["payload"]["data"]["onUpdateSportEvent"]["markets"]
 
     if not market_list:
@@ -130,6 +130,10 @@ def parse_lines(
         .replace(" (+5.5)", "")
         .replace(" (-6.5)", "")
         .replace(" (+6.5)", "")
+        .replace(" (-12.5)", "")
+        .replace(" (+12.5)", "")
+        .replace(" (-51.5)", "")
+        .replace(" (+51.5)", "")
         for row in market_list[market_idx_for_names]["odds"] if row["name"] not in ["draw"]
     ]
     if len(team_names) != 2:
