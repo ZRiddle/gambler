@@ -4747,3 +4747,12 @@
 
 <Alert(Basketball|Europe Eurocup|Panthers Osnabruck vs Bodrum|3.31%|Game|MoneyLine|Bodrum|0.0|0)>
 <Event(Basketball|Eurocup|Osnabruck Panthers vs Bodrum|2024-09-19 17:00:00)>
+
+<Alert(Volleyball|Champions League|Omonia Nicosia vs Crvena Zvezda Beograd|5.24%|Game|Set Spread|Crvena Zvezda Beograd|-2.0|0)>
+<Event(Volleyball|Champions League|Omonia Nicosia vs Crvena Zvezda|2024-09-19 16:00:00)>
+
+<Alert(Soccer|UEFA Champions League|Crvena Zvezda vs Benfica|4.18%|1H|Spread|Benfica|-0.5|0)>
+<Event(Soccer|UEFA Champions League|Benfica Lisbon vs Crvena Zvezda|2024-09-19 16:45:00)>
+
+<Alert(Soccer|UEFA Champions League|Crvena Zvezda vs Benfica|4.18%|1H|Spread|Benfica|-0.5|0)>
+<Event(Soccer|UEFA Champions League|Benfica Lisbon vs Crvena Zvezda|2024-09-19 16:45:00)>

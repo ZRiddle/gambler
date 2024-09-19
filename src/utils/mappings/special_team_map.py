@@ -454,6 +454,7 @@ SPECIAL_TEAM_MAP = {
     "Crusaders Newtownabbey Strikers": "Crusaders",
     "Cruzeiro Mg": "Cruzeiro",
     "Crvena Zvezda Belgrade": "Crvena Zvezda",
+    "Crvena Zvezda Beograd": "Crvena Zvezda",
     "CS U Craiova": "Csu Craiova",
     "CSD Carlos A Mannucci": "Carlos Mannucci",
     "Csdc Pereira": "Pereira",
