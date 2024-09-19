@@ -824,6 +824,7 @@ MARKET_MAP: Dict[str, str] = {
     "highest opening partnership": "",
     "highest 1st over total": "",
     "player to record a rbi": "",
+    "odds to win australia nbl 2024/25": "",
     "player to record a single": "",
     "player to record a double": "",
     "to socre or assist a goal": "",

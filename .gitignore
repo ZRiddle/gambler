@@ -168,3 +168,5 @@ bet.db-journal
 payments.json
 profit_history.json
 config.toml
+data/markets.txt
+data/matches.txt

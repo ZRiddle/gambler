@@ -23,7 +23,7 @@ from src.match_bet import arb
 from src.report import stats
 from src.pod import fetch as pod
 from src.pod import maps, logger as pod_logger
-from src.utils.mapping_helper import add_special_team_mapping
+from src.utils.mapping_helper import add_special_team_mapping, add_league_mapping
 from src.utils.proxy import SmartProxy
 from src.bet.utils import red, yellow
 
@@ -175,6 +175,14 @@ def add_team_map(
     """Add a team name mapping."""
     add_special_team_mapping(team_name, special_name)
 
+
+@app.command("add_league_map", rich_help_panel="Utils and Configs")
+def add_league_map(
+    team_name: str,
+    special_name: str,
+):
+    """Add a league name mapping."""
+    add_league_mapping(team_name, special_name)
 
 
 @app.command("bet", rich_help_panel="Main Commands")
