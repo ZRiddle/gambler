@@ -27,7 +27,7 @@ BETSLIP_URL = "https://api-betslip.betonline.ag/betslip/place-bets"
 BETSLIP_INFO_URL = "https://api-betslip.betonline.ag/betslip/add-line"
 BETSLIP_MAX_URL = "https://api-betslip.betonline.ag/betslip/risk-max-limit"
 TRANSACTION_HISTORY_URL = "https://api.betonline.ag/report/api/report/get-bet-history"
-BALANCE_URL = "https://api.betonline.ag/customer/api/customer/get-my-balance"
+BALANCE_URL = "https://api2.betonline.ag/wallet/customer/update-balance"
 
 ALT_BASEBALL_LINKS = [
     "adj%20run%20line",
@@ -192,13 +192,28 @@ def get_balance(
         logger.error(f"Bad Request: {resp.status_code} - {resp.reason} - {resp.text[:200]}")
         return 0
     try:
-        if return_rollover_amount:
-            return float(resp.json()["RolloverAmount"]) - float(resp.json()["RolloverReached"])
-        if return_fp_amount:
-            return float(resp.json()["FreePlayBalance"] or 0)
-        balance = float(resp.json()["CashBalance"] or 0) + float(resp.json()["FreePlayBalance"] or 0)
+        data = resp.json()
+        # New API format returns Profile object
+        if "Profile" in data:
+            profile = data["Profile"]
+            if return_rollover_amount:
+                # Rollover may not be in new API - return 0 if not present
+                rollover = float(profile.get("RolloverAmount", 0) or 0)
+                rollover_reached = float(profile.get("RolloverReached", 0) or 0)
+                return rollover - rollover_reached
+            if return_fp_amount:
+                return float(profile.get("FreePlayBalance", 0) or 0)
+            # Use TotalBalance which includes cash + freeplay
+            balance = float(profile.get("TotalBalance", 0) or 0)
+        else:
+            # Legacy API format fallback
+            if return_rollover_amount:
+                return float(data["RolloverAmount"]) - float(data["RolloverReached"])
+            if return_fp_amount:
+                return float(data["FreePlayBalance"] or 0)
+            balance = float(data["CashBalance"] or 0) + float(data["FreePlayBalance"] or 0)
     except Exception as e:
-        logger.error(f"Failed to parse balance: {resp.text} - {e}")
+        logger.error(f"Failed to parse balance: {resp.text[:500]} - {e}")
         balance = 0
     if log:
         logger.info(f"Balance: ${balance}")
