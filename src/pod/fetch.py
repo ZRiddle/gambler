@@ -1,12 +1,16 @@
 """Fetch recent alerts and save them to DB."""
 import datetime as dt
+import gc
+import resource
 import time
+import traceback
 from typing import List, Union
 
 from sqlalchemy import or_, and_
 from sqlalchemy.orm import Session
 
 from src.bet.utils import red, green, yellow
+from src.utils.crash_handler import install_crash_handler, heartbeat as crash_heartbeat, log_iteration
 from src.book import BOOK_ID_LOGGER_MAP
 from src.db import Event, PodAlert, get_session, Team, Line, Bet
 from src import pod, bet_amount, async_fcns
@@ -18,8 +22,48 @@ import src.book.bovada.scrape
 import src.book.everygame.scrape
 import src.book.sbetting.scrape
 from src.utils import proxy, odds
+from src import shadow_betting
+
+_MEMORY_WARNING_MB = 1500
+_MEMORY_CRITICAL_MB = 2500
 
 _MIN_BET_LIMIT_FOR_RERUN = 1250
+
+# Market filters by sport - based on Feb 2026 analysis
+# NBA Totals: -50% ROI, Under trap at high edge
+# NBA ML/Spread: +43%/+20% ROI
+BLOCKED_MARKETS = {
+    "Basketball": ["Total"],  # Disable NBA Totals entirely
+}
+
+# Under trap filter - high edge Unders are false signals
+UNDER_TRAP_MAX_EDGE = 5.0  # Block Unders with > 5% edge
+
+
+def should_skip_market(alert: PodAlert, line=None) -> bool:
+    """Check if this market should be skipped based on filters.
+    
+    Based on Feb 2026 analysis:
+    - NBA Totals: 30.9% WR, -50.2% ROI (AVOID)
+    - High-edge Unders: 0% WR at 8%+ edge (TRAP)
+    """
+    sport_name = {
+        1: "Football", 2: "Soccer", 3: "Tennis", 4: "Basketball",
+        5: "Hockey", 6: "Volleyball", 7: "Handball", 8: "MMA", 9: "Baseball"
+    }.get(alert.sport_id, "Unknown")
+    
+    # Check blocked markets by sport
+    blocked = BLOCKED_MARKETS.get(sport_name, [])
+    if alert.market in blocked:
+        return True
+    
+    # Under trap filter - high edge Unders are false signals
+    if alert.market == "Total" and alert.outcome == "Under":
+        if alert.perc_change and alert.perc_change > UNDER_TRAP_MAX_EDGE:
+            pod.logger.info(f"  ⚠️ Skipping high-edge Under trap: {alert.perc_change:.1f}% edge")
+            return True
+    
+    return False
 
 # Cache event names to avoid duplicate bets from async bet placement
 EVENT_NAME_CACHE = {}
@@ -127,6 +171,26 @@ def _parse_alerts(new_alerts: Union[List[dict], List[PodAlert]], session: Sessio
                 pod.logger.info(f"Saving new alert    {new_alert}")
             else:
                 pod.logger.info(f"Saving new alert {new_alert}")
+            
+            # Log shadow bets for strategy testing (all alerts, all sports)
+            try:
+                shadow_ids = shadow_betting.log_shadow_bets(session, new_alert)
+                if shadow_ids:
+                    pod.logger.info(f"  Logged {len(shadow_ids)} shadow bets")
+            except Exception as e:
+                pod.logger.error(f"Shadow betting error: {e}")
+
+            # Log v2 prediction for Basketball alerts (always, for monitoring)
+            if new_alert.sport_id == 4:  # Basketball
+                try:
+                    result = shadow_betting.predict_v2_from_alert(new_alert)
+                    proba, pred_odds, is_good = result
+                    pod.logger.info(
+                        f"  ML v2: nba is_good={is_good} "
+                        f"pred={proba:.4f} pred_odds={pred_odds}"
+                    )
+                except Exception as e:
+                    pod.logger.debug(f"  ML v2 log failed: {e}")
         else:
             new_alert = alert
 
@@ -135,6 +199,11 @@ def _parse_alerts(new_alerts: Union[List[dict], List[PodAlert]], session: Sessio
             < (dt.datetime.utcnow() - dt.timedelta(minutes=15))
         ):
             pod.logger.info(f"Game has already started. Skipping.")
+            continue
+
+        # Market filter - skip blocked markets (e.g., NBA Totals)
+        if should_skip_market(new_alert):
+            pod.logger.info(f"  🚫 Market filtered out: {new_alert.market}")
             continue
 
         # If the alert.event_name has been run in the last 5s, skip it
@@ -293,67 +362,147 @@ def score_match(match: Event, alert: PodAlert, team1_name: str, team2_name: str)
 
 
 def run(place_bets: bool = False, sleep_time: int = conf.CHECK_ALERT_SECONDS):
-    """Run the fetcher."""
-    time_since_auth = time.time()  # - conf.RE_SCRAPE_MINUTES*60
-    time_since_scrape = time.time()   # - conf.RE_SCRAPE_MINUTES*60
+    """Run the fetcher with crash handling and logging."""
+    # Install crash handler for debugging
+    crash_handler = install_crash_handler("gambler_bot")
+    
+    time_since_auth = time.time()
+    time_since_scrape = time.time()
     time_since_sync = time.time()
     time_since_log = time.time() - 120
     time_since_proxy_check = time.time() - 60*60
+    
+    iteration = 0
+    consecutive_errors = 0
+    MAX_CONSECUTIVE_ERRORS = 10
+    
     while True:
-        if time.time() - time_since_proxy_check >= conf.Proxy.KEEP_ALIVE_SECONDS:
-            time_since_proxy_check = time.time()
-            proxy.keep_alive()
-        if time.time() - time_since_auth >= conf.RE_AUTH_MINUTES*60:
-            time_since_auth = time.time()
-            # Force refresh on these every 5 minutes,
-            # so they don't have to re-auth when placing bets.
-            if conf.BetOnline.IS_ACTIVE:
-                async_fcns.auth("betonline")
-            if conf.SBetting.IS_ACTIVE:
-                async_fcns.auth("sbetting")
-            if conf.Nitro.IS_ACTIVE:
-                async_fcns.auth("nitro")
-        if time.time() - time_since_sync >= conf.RE_SYNC_MINUTES*60:
-            time_since_sync = time.time()
-            # Refresh bovada because they change the URL if the game time changes.
-            # Which happens A LOT in Tennis.
-            if conf.Bovada.IS_ACTIVE:
-                async_fcns.scrape(src.book.bovada.SITE_NAME.lower(), all_sports=False)
-                try:
-                    src.book.bovada.txn_history.validate(n_pages=1, verbose=False)
-                except:
-                    pass
-            # Sync transactions for active books
-            for site, auth_fcn in maps.SITE_SCRAPE_FCN.items():
-                async_fcns.sync(site.lower())
-        if time.time() - time_since_scrape >= conf.RE_SCRAPE_MINUTES*60:
-            time_since_scrape = time.time()
-            if conf.BetWhale.IS_ACTIVE:
-                async_fcns.scrape(src.book.betwhale.SITE_NAME.lower(), all_sports=True)
-            if conf.Nitro.IS_ACTIVE:
-                async_fcns.scrape(src.book.nitro.SITE_NAME.lower(), all_sports=True)
-            if conf.EveryGame.IS_ACTIVE:
-                async_fcns.scrape(src.book.everygame.SITE_NAME.lower(), all_sports=True)
-            if conf.BetOnline.IS_ACTIVE:
-                async_fcns.scrape(src.book.betonline.SITE_NAME.lower(), all_sports=True)
-            if conf.SBetting.IS_ACTIVE:
-                async_fcns.scrape(src.book.sbetting.SITE_NAME.lower(), all_sports=True)
-            if conf.Bovada.IS_ACTIVE:
-                async_fcns.scrape(src.book.bovada.SITE_NAME.lower(), all_sports=True)
+        iteration += 1
+        crash_heartbeat()  # Record heartbeat for crash monitoring
+        
         try:
-            if get_alerts(place_bets):
-                time_since_log = time.time()
-        except Exception as e:
-            pod.logger.error(red(f"Failed to get alerts: {e}"))
-        if time.time() - time_since_log >= conf.CLI_PRINT_MINUTES*60:
-            pod.logger.info("Still running...")
-            time_since_log = time.time()
+            # Proxy keep-alive
+            if time.time() - time_since_proxy_check >= conf.Proxy.KEEP_ALIVE_SECONDS:
+                time_since_proxy_check = time.time()
+                try:
+                    proxy.keep_alive()
+                except Exception as e:
+                    pod.logger.error(red(f"Proxy keep-alive failed: {e}"))
+            
+            # Auth refresh
+            if time.time() - time_since_auth >= conf.RE_AUTH_MINUTES*60:
+                time_since_auth = time.time()
+                try:
+                    if conf.BetOnline.IS_ACTIVE:
+                        async_fcns.auth("betonline")
+                    if conf.SBetting.IS_ACTIVE:
+                        async_fcns.auth("sbetting")
+                    if conf.Nitro.IS_ACTIVE:
+                        async_fcns.auth("nitro")
+                except Exception as e:
+                    pod.logger.error(red(f"Auth refresh failed: {e}"))
+            
+            # Sync transactions
+            if time.time() - time_since_sync >= conf.RE_SYNC_MINUTES*60:
+                time_since_sync = time.time()
+                try:
+                    if conf.Bovada.IS_ACTIVE:
+                        async_fcns.scrape(src.book.bovada.SITE_NAME.lower(), all_sports=False)
+                        try:
+                            src.book.bovada.txn_history.validate(n_pages=1, verbose=False)
+                        except Exception:
+                            pass
+                    for site, auth_fcn in maps.SITE_SCRAPE_FCN.items():
+                        async_fcns.sync(site.lower())
+                except Exception as e:
+                    pod.logger.error(red(f"Sync failed: {e}"))
+            
+            # Scrape all books
+            if time.time() - time_since_scrape >= conf.RE_SCRAPE_MINUTES*60:
+                time_since_scrape = time.time()
+                try:
+                    if conf.BetWhale.IS_ACTIVE:
+                        async_fcns.scrape(src.book.betwhale.SITE_NAME.lower(), all_sports=True)
+                    if conf.Nitro.IS_ACTIVE:
+                        async_fcns.scrape(src.book.nitro.SITE_NAME.lower(), all_sports=True)
+                    if conf.EveryGame.IS_ACTIVE:
+                        async_fcns.scrape(src.book.everygame.SITE_NAME.lower(), all_sports=True)
+                    if conf.BetOnline.IS_ACTIVE:
+                        async_fcns.scrape(src.book.betonline.SITE_NAME.lower(), all_sports=True)
+                    if conf.SBetting.IS_ACTIVE:
+                        async_fcns.scrape(src.book.sbetting.SITE_NAME.lower(), all_sports=True)
+                    if conf.Bovada.IS_ACTIVE:
+                        async_fcns.scrape(src.book.bovada.SITE_NAME.lower(), all_sports=True)
+                except Exception as e:
+                    pod.logger.error(red(f"Scrape failed: {e}"))
+            
+            # Main alert processing
             try:
-                rerun_high_limit_alerts()
+                if get_alerts(place_bets):
+                    time_since_log = time.time()
+                consecutive_errors = 0  # Reset on success
             except Exception as e:
-                pod.logger.error(red(f"Failed to rerun high limit alerts: {e}"))
+                consecutive_errors += 1
+                pod.logger.error(red(f"Failed to get alerts (error {consecutive_errors}/{MAX_CONSECUTIVE_ERRORS}): {e}"))
+                pod.logger.error(red(f"Traceback: {traceback.format_exc()}"))
+                
+                if consecutive_errors >= MAX_CONSECUTIVE_ERRORS:
+                    pod.logger.error(red(f"Too many consecutive errors, exiting..."))
+                    raise RuntimeError(f"Max consecutive errors ({MAX_CONSECUTIVE_ERRORS}) reached")
+            
+            # Periodic status log
+            if time.time() - time_since_log >= conf.CLI_PRINT_MINUTES*60:
+                pod.logger.info(f"Still running... (iteration {iteration})")
+                log_iteration(f"alerts_ok, consecutive_errors={consecutive_errors}")
+                time_since_log = time.time()
+                try:
+                    rerun_high_limit_alerts()
+                except Exception as e:
+                    pod.logger.error(red(f"Failed to rerun high limit alerts: {e}"))
 
-        time.sleep(sleep_time)
+            # Resource monitoring - subprocess count every 10 iterations
+            if iteration % 10 == 0:
+                active = async_fcns.get_active_count()
+                if active > 0:
+                    pod.logger.info(f"Active subprocesses: {active}")
+
+            # Memory check every 50 iterations (~2.5 min)
+            if iteration % 50 == 0:
+                try:
+                    usage = resource.getrusage(resource.RUSAGE_SELF)
+                    mem_mb = usage.ru_maxrss / (1024 * 1024)  # macOS returns bytes
+                    if mem_mb > _MEMORY_CRITICAL_MB:
+                        pod.logger.error(
+                            red(f"CRITICAL: Memory {mem_mb:.0f}MB > {_MEMORY_CRITICAL_MB}MB. "
+                                f"Forcing GC + subprocess cleanup + browser recycle.")
+                        )
+                        gc.collect()
+                        async_fcns.cleanup_all()
+                        from src.bet import browsers
+                        browsers.shutdown()
+                    elif mem_mb > _MEMORY_WARNING_MB:
+                        pod.logger.warning(
+                            f"Memory warning: {mem_mb:.0f}MB > {_MEMORY_WARNING_MB}MB"
+                        )
+                        gc.collect()
+                except Exception as e:
+                    pod.logger.debug(f"Memory check failed: {e}")
+
+            time.sleep(sleep_time)
+            
+        except KeyboardInterrupt:
+            pod.logger.info("Keyboard interrupt received, shutting down...")
+            break
+        except Exception as e:
+            # Catch any unexpected exception in the main loop
+            pod.logger.error(red(f"UNEXPECTED ERROR in main loop: {e}"))
+            pod.logger.error(red(f"Full traceback:\n{traceback.format_exc()}"))
+            # Log to crash file
+            with open("/tmp/gambler_crash.log", "a") as f:
+                f.write(f"[{dt.datetime.now()}] MAIN LOOP CRASH: {e}\n")
+                f.write(traceback.format_exc())
+                f.write("\n")
+            raise  # Re-raise to trigger crash handler
 
 
 if __name__ == "__main__":

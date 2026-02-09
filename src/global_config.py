@@ -27,6 +27,8 @@ RE_SYNC_MINUTES = pod.get('re_sync_minutes', 12)
 # Betting config
 GLOBAL_MAX_BET = config['bet_config'].get('global_max_bet', 20)
 USE_ML_MODEL = config['bet_config'].get('use_ml_model', False)
+USE_ML_V2 = config['bet_config'].get('use_ml_v2', False)
+ML_V2_LIVE_SPORTS = config['bet_config'].get('ml_v2_live_sports', ['Basketball'])
 
 # Run async bet placement for these books
 ASYNC_BET_BOOKS = config['books'].get('async_bet_books', ['everygame'])

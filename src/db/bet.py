@@ -1,9 +1,19 @@
 import datetime as dt
-from sqlalchemy import Boolean, Column, DateTime, Integer, Float, ForeignKey, String, and_, or_
+import enum
+from sqlalchemy import Boolean, Column, DateTime, Integer, Float, ForeignKey, String, and_, or_, Enum
 from sqlalchemy.orm import relationship, backref
 
 from src.db import Base, BaseMixin
 from src.db.line import Line
+
+
+class BetStatus(str, enum.Enum):
+    """Bet status enum for atomic state tracking."""
+    PENDING = "PENDING"
+    PLACED = "PLACED"
+    CONFIRMED = "CONFIRMED"
+    FAILED = "FAILED"
+    SUCCESS = "SUCCESS"
 
 
 class Bet(Base, BaseMixin):
@@ -27,7 +37,7 @@ class Bet(Base, BaseMixin):
     odds = Column(Integer)
     bet_id = Column(String, nullable=True)
     ref_id = Column(String, nullable=True)
-    status = Column(String, default="PENDING")
+    status = Column(Enum(BetStatus), default=BetStatus.PENDING)
     is_winner = Column(Boolean, nullable=True, default=None)
     fail_reason = Column(String, nullable=True)
 

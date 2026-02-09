@@ -119,9 +119,14 @@ def scrape_sport(
     ]
     data = []
 
-    driver = get_browser(proxy=_USE_BROWSER_PROXY)
-    if 'betonline' not in driver.current_url:
-        driver.get("https://sports.betonline.eu/sportsbook")
+    driver = None
+    try:
+        driver = get_browser(proxy=_USE_BROWSER_PROXY)
+        if 'betonline' not in driver.current_url:
+            driver.get("https://sports.betonline.eu/sportsbook")
+    except Exception as e:
+        logger.warning(f"Browser init failed, using API-only mode: {e}")
+        driver = None
 
     for league in league_list:
         try:
@@ -138,10 +143,15 @@ def fetch_league_data(driver, league: _MenuLeague):
             parsed_data = _parse_json_data(league, resp.json())
         else:
             logger.error(f"Broke on {league.league}")
+            if driver is None:
+                return []
             data_dict = _fetch_league_data(driver, league)
             parsed_data = _parse_json_data(league, data_dict)
     except:
         try:
+            if driver is None:
+                logger.error(f"Broke on {league.league} (no browser fallback)")
+                return []
             data_dict = _fetch_league_data(driver, league)
             parsed_data = _parse_json_data(league, data_dict)
         except:

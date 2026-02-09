@@ -5,6 +5,7 @@ Logs hypothetical bets under multiple strategies for A/B testing
 without risking real money.
 """
 import datetime as dt
+import logging
 from typing import Dict, List, Optional
 from sqlalchemy.orm import Session
 from sqlalchemy import text
@@ -12,6 +13,8 @@ from sqlalchemy import text
 from src.db import get_session
 from src.db.pod_alert import PodAlert
 from src import leagues
+
+logger = logging.getLogger(__name__)
 
 # Strategy definitions
 # Each strategy defines multipliers by sport and minimum edge requirements
@@ -140,16 +143,130 @@ STRATEGIES = {
             "Spain La Liga",
         ],
     },
+    "feb2026_optimized": {
+        # Based on 1,078 graded shadow bets (Feb 1-2, 2026)
+        # Key findings:
+        # - NBA ML: 71.4% WR, +43% ROI 
+        # - NBA Spread: 61.6% WR, +20.5% ROI
+        # - NBA Totals: 30.9% WR, -50% ROI (AVOID)
+        # - High-edge (10%+) ML/Spread: 93% WR
+        # - High-edge Unders: 0% WR at 8%+ edge (TRAP)
+        "multipliers": {
+            "Soccer": 0.0,     # Disabled until Bovada added for niche leagues
+            "Basketball": 1.2, # Focus on ML and Spread
+            "Tennis": 1.0,
+            "Hockey": 0.0,
+            "Baseball": 1.6,
+            "Football": 1.2,
+            "MMA": 1.5,
+            "Volleyball": 0.0,
+            "Handball": 0.0,
+        },
+        "min_edge": 3.0,
+        "base_bet": 10.0,
+        # CRITICAL: Filter out high-edge Unders (trap signal)
+        "under_trap_filter": {
+            "max_edge": 5.0,  # Block Unders with > 5% edge (0% WR at 8%+)
+        },
+        # Boost high-edge ML/Spread (93% WR at 10%+ edge)
+        "high_edge_boost": {
+            "min_edge": 10.0,
+            "multiplier": 1.5,  # 50% larger bets on high-edge signals
+        },
+        # Market-level filters based on results
+        "allowed_markets": {
+            "Basketball": ["MoneyLine", "Spread"],  # NO Totals
+            "Baseball": ["Total", "MoneyLine"],
+            "Football": ["Spread", "MoneyLine"],
+            "MMA": ["MoneyLine"],
+        },
+    },
+    "nba_ml_spread_only": {
+        # Pure NBA ML/Spread strategy (proven 71%/62% WR)
+        "multipliers": {
+            "Soccer": 0.0,
+            "Basketball": 1.5,  # High confidence
+            "Tennis": 0.0,
+            "Hockey": 0.0,
+            "Baseball": 0.0,
+            "Football": 0.0,
+            "MMA": 0.0,
+            "Volleyball": 0.0,
+            "Handball": 0.0,
+        },
+        "min_edge": 3.0,
+        "base_bet": 10.0,
+        "allowed_markets": {
+            "Basketball": ["MoneyLine", "Spread"],
+        },
+        "high_edge_boost": {
+            "min_edge": 10.0,
+            "multiplier": 1.5,
+        },
+    },
+    "ml_v2_nba": {
+        # ML v2 model-gated Basketball strategy
+        # Only bets what the v2 NBA model approves
+        "multipliers": {
+            "Soccer": 0.0,
+            "Basketball": 1.2,
+            "Tennis": 0.0,
+            "Hockey": 0.0,
+            "Baseball": 0.0,
+            "Football": 0.0,
+            "MMA": 0.0,
+            "Volleyball": 0.0,
+            "Handball": 0.0,
+        },
+        "min_edge": 3.0,
+        "base_bet": 10.0,
+        "use_ml_v2": True,  # Gates through predict_v2
+    },
+    "soccer_euro_elite": {
+        # Whitelist of profitable European soccer leagues only
+        # Based on graded shadow data: France Ligue 1 (90% WR), Germany Bundesliga (70%),
+        # Italy Serie A (70%), France Ligue 2 (54%)
+        "multipliers": {
+            "Soccer": 1.0,
+            "Basketball": 0.0,
+            "Tennis": 0.0,
+            "Hockey": 0.0,
+            "Baseball": 0.0,
+            "Football": 0.0,
+            "MMA": 0.0,
+            "Volleyball": 0.0,
+            "Handball": 0.0,
+        },
+        "min_edge": 3.0,
+        "base_bet": 10.0,
+        "soccer_whitelist": [
+            "France Ligue 1",
+            "Germany Bundesliga",
+            "Italy Serie A",
+            "France Ligue 2",
+            "Germany Bundesliga 2",
+            "Germany 3. Liga",
+            "Italy Serie B",
+            "Belgium Pro League",
+            "Portugal Primeira Liga",
+        ],
+        "soccer_blacklist": [
+            "Argentina",
+            "Greece",
+            "Spain La Liga",
+            "Denmark Superliga",
+        ],
+    },
 }
 
 SPORT_ID_MAP = {
-    1: "Soccer",
-    2: "Tennis",
-    3: "Basketball",
-    4: "Hockey",
-    5: "Volleyball",
-    6: "Handball",
-    7: "Football",
+    1: "Football",
+    2: "Soccer",
+    3: "Tennis",
+    4: "Basketball",
+    5: "Hockey",
+    6: "Volleyball",
+    7: "Handball",
     8: "MMA",
     9: "Baseball",
 }
@@ -190,6 +307,7 @@ def should_bet_strategy(
     edge_pct: float,
     market: str = None,
     league: str = None,
+    outcome: str = None,
 ) -> tuple[bool, float]:
     """
     Determine if a strategy would bet on this alert.
@@ -210,6 +328,14 @@ def should_bet_strategy(
     if edge_pct < min_edge:
         return False, 0.0
     
+    # TRAP DETECTION: High-edge Unders are false signals (0% WR at 8%+ edge)
+    # Based on Feb 2026 analysis: Under with edge > 5% = trap
+    under_trap_rules = strategy.get("under_trap_filter", {})
+    if under_trap_rules and market == "Total" and outcome == "Under":
+        max_under_edge = under_trap_rules.get("max_edge", 100.0)
+        if edge_pct > max_under_edge:
+            return False, 0.0
+    
     # Market-level filtering (for research_optimized strategy)
     allowed_markets = strategy.get("allowed_markets", {})
     if allowed_markets and market:
@@ -217,19 +343,69 @@ def should_bet_strategy(
         if sport_markets and market not in sport_markets:
             return False, 0.0
     
-    # League-level filtering for Soccer
+    # Soccer whitelist/blacklist filtering (for soccer_euro_elite strategy)
+    soccer_whitelist = strategy.get("soccer_whitelist", [])
+    soccer_blacklist = strategy.get("soccer_blacklist", [])
+
     if sport == "Soccer" and league:
+        # If whitelist defined, ONLY allow those leagues
+        if soccer_whitelist:
+            if not any(wl.lower() in league.lower() for wl in soccer_whitelist):
+                return False, 0.0
+        # Blacklist check
+        if soccer_blacklist:
+            if any(bl.lower() in league.lower() for bl in soccer_blacklist):
+                return False, 0.0
+
+        # Legacy league-level filtering
         blocked_leagues = strategy.get("blocked_soccer_leagues", [])
         if any(bl.lower() in league.lower() for bl in blocked_leagues):
             return False, 0.0
-        
+
         # Boost for good leagues
         boosted_leagues = strategy.get("boosted_soccer_leagues", [])
         if any(bl.lower() in league.lower() for bl in boosted_leagues):
             multiplier *= 1.3
     
+    # BOOST: High-edge ML/Spread (10%+) has 93% WR
+    high_edge_boost = strategy.get("high_edge_boost", {})
+    if high_edge_boost and market in ["MoneyLine", "Spread"]:
+        boost_threshold = high_edge_boost.get("min_edge", 10.0)
+        boost_multiplier = high_edge_boost.get("multiplier", 1.5)
+        if edge_pct >= boost_threshold:
+            multiplier *= boost_multiplier
+    
     amount = base_bet * multiplier
     return True, amount
+
+
+def predict_v2_from_alert(alert: PodAlert, bet_odds: int = None) -> tuple[float, int, bool]:
+    """Run ML v2 prediction directly from alert data (no Line ORM needed).
+
+    Returns (proba, pred_odds, is_good_bet).
+    """
+    from src.ml.v2.pipeline import predict as v2_predict
+
+    alert_data = {
+        "sport_id": alert.sport_id,
+        "league": alert.league or "",
+        "time_to_game_seconds": alert.time_to_game_seconds or 0,
+        "perc_change": alert.perc_change or 0.0,
+        "game_start_timestamp": alert.game_start_timestamp or 0,
+        "timestamp": int(alert.created_at.timestamp() * 1000) if alert.created_at else 0,
+        "no_vig_price": alert.no_vig_price or 0,
+        "bet_odds": bet_odds or alert.no_vig_price or 0,
+        "bet_limit": alert.bet_limit or 0,
+        "market": alert.market or "",
+        "period": alert.period or "Game",
+        "outcome": alert.outcome or "",
+        "points": alert.points or "0",
+        "book_id": 0,
+        "event_name": alert.event_name or "",
+    }
+
+    result = v2_predict(alert_data)
+    return result["prediction"], result["predicted_odds"], result["is_good_bet"]
 
 
 def log_shadow_bets(
@@ -256,44 +432,63 @@ def log_shadow_bets(
         edge_pct = 3.0  # Assume minimum threshold was met
     
     shadow_bet_ids = []
-    
+
+    # Cache v2 prediction result to avoid calling model multiple times
+    _v2_result_cache = {}
+
     for strategy_name in STRATEGIES.keys():
         should_bet, amount = should_bet_strategy(
-            strategy_name, sport, edge_pct, 
-            market=alert.market, league=alert.league
+            strategy_name, sport, edge_pct,
+            market=alert.market, league=alert.league, outcome=alert.outcome
         )
-        
-        if should_bet:
-            # Insert shadow bet
-            insert_sql = text("""
-                INSERT INTO shadow_bet (
-                    alert_id, strategy_name, sport, league, event_name,
-                    market, outcome, points, bet_odds, no_vig_price,
-                    edge_pct, hypothetical_amount, game_start_timestamp
-                ) VALUES (
-                    :alert_id, :strategy_name, :sport, :league, :event_name,
-                    :market, :outcome, :points, :bet_odds, :no_vig_price,
-                    :edge_pct, :amount, :game_start
-                )
-            """)
-            
-            result = session.execute(insert_sql, {
-                "alert_id": alert.id,
-                "strategy_name": strategy_name,
-                "sport": sport,
-                "league": alert.league,
-                "event_name": alert.event_name,
-                "market": alert.market,
-                "outcome": alert.outcome,
-                "points": alert.points,
-                "bet_odds": bet_odds or alert.no_vig_price,  # Use no_vig as proxy if no actual odds
-                "no_vig_price": alert.no_vig_price,
-                "edge_pct": edge_pct,
-                "amount": amount,
-                "game_start": alert.game_start_timestamp,
-            })
-            
-            shadow_bet_ids.append(result.lastrowid)
+
+        if not should_bet:
+            continue
+
+        # ML v2 gating for strategies that require it
+        strategy = STRATEGIES[strategy_name]
+        if strategy.get("use_ml_v2"):
+            if sport not in _v2_result_cache:
+                try:
+                    _v2_result_cache[sport] = predict_v2_from_alert(alert, bet_odds)
+                except Exception as e:
+                    logger.warning(f"ML v2 shadow prediction failed: {e}")
+                    _v2_result_cache[sport] = (1.0, 0, True)
+
+            _, _, is_good = _v2_result_cache[sport]
+            if not is_good:
+                continue
+
+        # Insert shadow bet
+        insert_sql = text("""
+            INSERT INTO shadow_bet (
+                alert_id, strategy_name, sport, league, event_name,
+                market, outcome, points, bet_odds, no_vig_price,
+                edge_pct, hypothetical_amount, game_start_timestamp
+            ) VALUES (
+                :alert_id, :strategy_name, :sport, :league, :event_name,
+                :market, :outcome, :points, :bet_odds, :no_vig_price,
+                :edge_pct, :amount, :game_start
+            )
+        """)
+
+        result = session.execute(insert_sql, {
+            "alert_id": alert.id,
+            "strategy_name": strategy_name,
+            "sport": sport,
+            "league": alert.league,
+            "event_name": alert.event_name,
+            "market": alert.market,
+            "outcome": alert.outcome,
+            "points": alert.points,
+            "bet_odds": bet_odds or alert.no_vig_price,
+            "no_vig_price": alert.no_vig_price,
+            "edge_pct": edge_pct,
+            "amount": amount,
+            "game_start": alert.game_start_timestamp,
+        })
+
+        shadow_bet_ids.append(result.lastrowid)
     
     if shadow_bet_ids:
         session.commit()

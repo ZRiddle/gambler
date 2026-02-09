@@ -1,7 +1,7 @@
 """Core database functionality."""
 import logging
 
-from sqlalchemy import inspect
+from sqlalchemy import event, inspect
 from sqlalchemy import create_engine
 from sqlalchemy.orm import declarative_base, scoped_session, sessionmaker, Session
 
@@ -60,7 +60,18 @@ class BaseMixin:
 
 def get_engine():
     """Returns a SQLAlchemy engine."""
-    return create_engine(f"sqlite:///{_SQLITE_DB_FILENAME}")
+    engine = create_engine(f"sqlite:///{_SQLITE_DB_FILENAME}")
+
+    @event.listens_for(engine, "connect")
+    def _set_sqlite_pragmas(dbapi_conn, connection_record):
+        cursor = dbapi_conn.cursor()
+        cursor.execute("PRAGMA journal_mode=WAL")
+        cursor.execute("PRAGMA synchronous=NORMAL")
+        cursor.execute("PRAGMA busy_timeout=5000")
+        cursor.execute("PRAGMA cache_size=-64000")
+        cursor.close()
+
+    return engine
 
 
 SessionLocal = scoped_session(sessionmaker(autocommit=False, autoflush=True, bind=get_engine()))

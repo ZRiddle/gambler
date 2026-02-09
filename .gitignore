@@ -168,3 +168,4 @@ bet.db-journal
 payments.json
 profit_history.json
 config.toml
+.env

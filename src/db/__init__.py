@@ -8,7 +8,7 @@ from src.utils import odds
 from src.bet.utils import green, yellow, magenta
 from src.db.core import *
 
-from src.db.bet import Bet
+from src.db.bet import Bet, BetStatus
 from src.db.book import Book
 from src.db.event import Event
 from src.db.line import Line
@@ -16,6 +16,8 @@ from src.db.sport import Sport
 from src.db.team import Team
 from src.db.pod_alert import PodAlert
 from src.db.updater import update_db
+from src.db.best_line import BestLine
+from src.db.account_tracking import AccountStatus
 from src import global_config as conf
 from src.leagues import ALL_SPORTS
 

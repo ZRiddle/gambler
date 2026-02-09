@@ -7,6 +7,7 @@ from src.ml import predict as ml_predict
 from src.ml.core import logger as ml_logger
 from src.utils import odds
 from src.utils.config import Config
+from src.bet_amount_optimizer import get_optimizer, KellyBet
 
 config = Config("../config.toml").get_config()
 bet_config = config.get("bet_config", {})
@@ -121,19 +122,41 @@ def is_exact_value_match(line: Line, alert: PodAlert) -> bool:
 
 
 def get_bet_amount(line: Line, alert: PodAlert) -> float:
-    """Get bet amount."""
-    # from src.bet.utils import yellow
-    # ml_logger.info(
-    #     yellow(
-    #         f"{line.book_id} - {MIN_BET_LIMIT_BY_BOOK.get(line.book_id, 0)} > {alert.bet_limit} | "
-    #         f"{MIN_BET_LIMIT_BY_BOOK.get(line.book_id, 0) > alert.bet_limit}"
-    #     )
-    # )
+    """Get bet amount using Kelly Criterion if enabled, otherwise legacy logic."""
+    # Check if we should use Kelly sizing
+    use_kelly = bet_config.get("use_kelly_sizing", True)  # Default to True
+    
+    # Get ML prediction if enabled
+    pred_proba = None
     if conf.USE_ML_MODEL:
         pred_proba, pred_odds, is_good_bet = ml_predict.predict(line, alert)
         if not is_good_bet:
             ml_logger.info(f"Bad Bet. Predicted odds {pred_odds} vs {line.last_odds}")
-            return 1.0
+            return 0.0  # Changed from 1.0 to 0.0 - don't bet on bad predictions
+    
+    # Use Kelly sizing if enabled and we have a prediction
+    if use_kelly and pred_proba is not None:
+        optimizer = get_optimizer()
+        bet_amount, kelly_result = optimizer.get_bet_size_for_alert(
+            line=line,
+            alert=alert,
+            model_prob=pred_proba,
+            model_confidence=0.9  # Can adjust based on model performance
+        )
+        
+        if kelly_result.has_edge:
+            ml_logger.info(
+                f"Kelly bet: ${bet_amount} | Edge: {kelly_result.edge:.2%} | "
+                f"Win prob: {kelly_result.win_probability:.2%} | "
+                f"Kelly fraction: {kelly_result.kelly_fraction:.3f}"
+            )
+            return float(bet_amount)
+        else:
+            ml_logger.info(f"No edge detected by Kelly. Edge: {kelly_result.edge:.2%}")
+            return 0.0
+    
+    # Fall back to legacy logic if Kelly disabled or no ML prediction
+    ml_logger.info("Using legacy bet sizing logic")
 
     ev = odds.compute_ev_profit(int(line.last_odds), int(alert.no_vig_price))
     amount = BET_MULT_BY_SPORT_ID.get(alert.sport_id, 1.0) * DEFAULT_BET_AMOUNT

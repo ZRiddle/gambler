@@ -20,7 +20,7 @@ from src.utils import odds
 from src.db.pod_alert import PodAlert, get_period
 
 _USER_ID = os.environ.get("POD_USER_ID")
-ALERT_URL = "https://pod-dolphin.fly.dev/alerts/{user_id}"
+ALERT_URL = "https://swordfish-production.up.railway.app/alerts/{user_id}"
 EVENT_URL = 'https://www.pinnacleoddsdropper.com/api/trpc/events.getEvent?batch=1&input=%7B%220%22%3A%7B%22json%22%3A%22events%3A{event_id}%22%7D%7D'
 TOKEN_URL = "https://clerk.pinnacleoddsdropper.com/v1/client/sessions/{sess_id}/tokens?_clerk_js_version=4.73.2"
 
@@ -29,13 +29,13 @@ if not _USER_ID:
 _AUTH_TOKEN_FILEPATH = ".pod_auth_token"
 
 SPORT_ID_LOOKUP = {
-    1: leagues.Sport.SOCCER,
-    2: leagues.Sport.TENNIS,
-    3: leagues.Sport.BASKETBALL,
-    4: leagues.Sport.HOCKEY,
-    5: leagues.Sport.VOLLEYBALL,
-    6: leagues.Sport.HANDBALL,
-    7: leagues.Sport.FOOTBALL,
+    1: leagues.Sport.FOOTBALL,
+    2: leagues.Sport.SOCCER,
+    3: leagues.Sport.TENNIS,
+    4: leagues.Sport.BASKETBALL,
+    5: leagues.Sport.HOCKEY,
+    6: leagues.Sport.VOLLEYBALL,
+    7: leagues.Sport.HANDBALL,
     8: leagues.Sport.MMA,
     9: leagues.Sport.BASEBALL,
 }
@@ -117,6 +117,8 @@ class PodScraper:
         """Get event data."""
         output = []
         data = self._get_event_data(event_id)
+        if not data or "sport_id" not in data:
+            return output  # Return empty list if API returned no data
         sport = SPORT_ID_LOOKUP.get(data["sport_id"])
         home_team = data["home"]
         away_team = data["away"]
