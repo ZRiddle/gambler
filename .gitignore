@@ -162,10 +162,23 @@ cython_debug/
 
 bet.db
 bet.db-journal
+bet.db-shm
+bet.db-wal
 *.db_backup
+*.db
 .*_auth_token
 *.*_auth_token
 payments.json
 profit_history.json
 config.toml
 .env
+
+# Frontend build artifacts
+frontend/.next/
+frontend/node_modules/
+
+# Historical data (large CSVs)
+historical_data/
+
+# Node
+node_modules/
