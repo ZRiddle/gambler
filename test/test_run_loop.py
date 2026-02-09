@@ -106,7 +106,7 @@ class TestRunLoopStability:
     
     def test_async_bet_placement_timeout(self):
         """Test that async bet placement doesn't hang forever."""
-        with patch('src.async_fcns.place_bets') as mock_place:
+        with patch('src.utils.async_pool.place_bets') as mock_place:
             # Simulate a hanging async operation
             def hang_forever(*args, **kwargs):
                 time.sleep(60)  # Hang
@@ -202,9 +202,9 @@ class TestBotSimulation:
         with patch('src.pod.get_alerts', return_value=[]):  # No new alerts
             with patch('time.sleep', return_value=None):  # Don't actually sleep
                 with patch('src.pod.fetch.proxy.keep_alive', return_value=None):
-                    with patch('src.async_fcns.auth', return_value=None):
-                        with patch('src.async_fcns.scrape', return_value=None):
-                            with patch('src.async_fcns.sync', return_value=None):
+                    with patch('src.utils.async_pool.auth', return_value=None):
+                        with patch('src.utils.async_pool.scrape', return_value=None):
+                            with patch('src.utils.async_pool.sync', return_value=None):
                                 
                                 # Mock time to advance rapidly
                                 start_time = time.time()

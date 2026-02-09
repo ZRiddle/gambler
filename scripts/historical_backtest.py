@@ -27,7 +27,7 @@ BASE_URL = "https://api.the-odds-api.com/v4"
 SHARP_BOOKS = ["pinnacle"]  # Reference sharp line
 SOFT_BOOKS = ["betonlineag", "bovada", "betmgm", "draftkings", "fanduel", "mybookieag", "betus", "everygame"]
 
-DB_PATH = os.path.join(os.path.dirname(os.path.dirname(__file__)), 'bet.db')
+DB_PATH = os.path.join(os.path.dirname(os.path.dirname(__file__)), 'data', 'bet.db')
 
 
 @dataclass

@@ -25,7 +25,7 @@ import requests
 from src.data.grader import grade_bet, GradeResult
 
 # Config
-DB_PATH = os.path.join(os.path.dirname(__file__), "..", "..", "bet.db")
+from src.const import DB_PATH
 ODDS_API_KEY = os.environ.get("ODDS_API_KEY", "")
 ODDS_API_BASE = "https://api.the-odds-api.com/v4"
 

@@ -17,7 +17,7 @@ import sqlite3
 from datetime import datetime, timezone
 from typing import Dict, List, Optional
 
-DB_PATH = os.path.join(os.path.dirname(__file__), "..", "..", "bet.db")
+from src.const import DB_PATH
 
 # CSV column mappings
 # Full-time results

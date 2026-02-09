@@ -13,7 +13,9 @@ from src.bet.utils import red, green, yellow
 from src.utils.crash_handler import install_crash_handler, heartbeat as crash_heartbeat, log_iteration
 from src.book import BOOK_ID_LOGGER_MAP
 from src.db import Event, PodAlert, get_session, Team, Line, Bet
-from src import pod, bet_amount, async_fcns
+from src import pod
+from src.bet import amount as bet_amount
+from src.utils import async_pool
 from src.pod import maps
 from src import global_config as conf
 import src.book.betonline.scrape
@@ -22,7 +24,7 @@ import src.book.bovada.scrape
 import src.book.everygame.scrape
 import src.book.sbetting.scrape
 from src.utils import proxy, odds
-from src import shadow_betting
+from src.shadow import betting as shadow_betting
 
 _MEMORY_WARNING_MB = 1500
 _MEMORY_CRITICAL_MB = 2500
@@ -154,7 +156,7 @@ def _async_place_bets(session: Session, lines: List[Union[Line, tuple[Line, PodA
     if len(line_ids) == 0:
         return
     pod.logger.info(f"Placing {len(line_ids)} bets async for book={line.book_id}: {line_ids}, {alert_ids}")
-    async_fcns.place_bets(line_ids, alert_ids)
+    async_pool.place_bets(line_ids, alert_ids)
 
 
 def _parse_alerts(new_alerts: Union[List[dict], List[PodAlert]], session: Session, place_bets: bool = False):
@@ -394,11 +396,11 @@ def run(place_bets: bool = False, sleep_time: int = conf.CHECK_ALERT_SECONDS):
                 time_since_auth = time.time()
                 try:
                     if conf.BetOnline.IS_ACTIVE:
-                        async_fcns.auth("betonline")
+                        async_pool.auth("betonline")
                     if conf.SBetting.IS_ACTIVE:
-                        async_fcns.auth("sbetting")
+                        async_pool.auth("sbetting")
                     if conf.Nitro.IS_ACTIVE:
-                        async_fcns.auth("nitro")
+                        async_pool.auth("nitro")
                 except Exception as e:
                     pod.logger.error(red(f"Auth refresh failed: {e}"))
             
@@ -407,13 +409,13 @@ def run(place_bets: bool = False, sleep_time: int = conf.CHECK_ALERT_SECONDS):
                 time_since_sync = time.time()
                 try:
                     if conf.Bovada.IS_ACTIVE:
-                        async_fcns.scrape(src.book.bovada.SITE_NAME.lower(), all_sports=False)
+                        async_pool.scrape(src.book.bovada.SITE_NAME.lower(), all_sports=False)
                         try:
                             src.book.bovada.txn_history.validate(n_pages=1, verbose=False)
                         except Exception:
                             pass
                     for site, auth_fcn in maps.SITE_SCRAPE_FCN.items():
-                        async_fcns.sync(site.lower())
+                        async_pool.sync(site.lower())
                 except Exception as e:
                     pod.logger.error(red(f"Sync failed: {e}"))
             
@@ -422,17 +424,17 @@ def run(place_bets: bool = False, sleep_time: int = conf.CHECK_ALERT_SECONDS):
                 time_since_scrape = time.time()
                 try:
                     if conf.BetWhale.IS_ACTIVE:
-                        async_fcns.scrape(src.book.betwhale.SITE_NAME.lower(), all_sports=True)
+                        async_pool.scrape(src.book.betwhale.SITE_NAME.lower(), all_sports=True)
                     if conf.Nitro.IS_ACTIVE:
-                        async_fcns.scrape(src.book.nitro.SITE_NAME.lower(), all_sports=True)
+                        async_pool.scrape(src.book.nitro.SITE_NAME.lower(), all_sports=True)
                     if conf.EveryGame.IS_ACTIVE:
-                        async_fcns.scrape(src.book.everygame.SITE_NAME.lower(), all_sports=True)
+                        async_pool.scrape(src.book.everygame.SITE_NAME.lower(), all_sports=True)
                     if conf.BetOnline.IS_ACTIVE:
-                        async_fcns.scrape(src.book.betonline.SITE_NAME.lower(), all_sports=True)
+                        async_pool.scrape(src.book.betonline.SITE_NAME.lower(), all_sports=True)
                     if conf.SBetting.IS_ACTIVE:
-                        async_fcns.scrape(src.book.sbetting.SITE_NAME.lower(), all_sports=True)
+                        async_pool.scrape(src.book.sbetting.SITE_NAME.lower(), all_sports=True)
                     if conf.Bovada.IS_ACTIVE:
-                        async_fcns.scrape(src.book.bovada.SITE_NAME.lower(), all_sports=True)
+                        async_pool.scrape(src.book.bovada.SITE_NAME.lower(), all_sports=True)
                 except Exception as e:
                     pod.logger.error(red(f"Scrape failed: {e}"))
             
@@ -462,7 +464,7 @@ def run(place_bets: bool = False, sleep_time: int = conf.CHECK_ALERT_SECONDS):
 
             # Resource monitoring - subprocess count every 10 iterations
             if iteration % 10 == 0:
-                active = async_fcns.get_active_count()
+                active = async_pool.get_active_count()
                 if active > 0:
                     pod.logger.info(f"Active subprocesses: {active}")
 
@@ -477,7 +479,7 @@ def run(place_bets: bool = False, sleep_time: int = conf.CHECK_ALERT_SECONDS):
                                 f"Forcing GC + subprocess cleanup + browser recycle.")
                         )
                         gc.collect()
-                        async_fcns.cleanup_all()
+                        async_pool.cleanup_all()
                         from src.bet import browsers
                         browsers.shutdown()
                     elif mem_mb > _MEMORY_WARNING_MB:

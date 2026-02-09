@@ -11,6 +11,7 @@ from selenium.webdriver.support import expected_conditions as EC
 from src.bet import config, logger
 from src.bet.browsers import get_browser
 from src.bet.utils import green, red
+from src.const import token_path
 
 
 class AuthBackend:
@@ -169,7 +170,7 @@ def _get_everygame_login_page(driver, site):
 
 def _save_auth_cookie(site: str, auth_cookie: dict):
     """Save the auth cookie to a file."""
-    filename = f".{site.lower()}_auth_token"
+    filename = token_path(site)
     if site in ["betwhale", "bovada"]:
         with open(filename, "r") as file:
             auth_data = json.load(file)
@@ -179,7 +180,7 @@ def _save_auth_cookie(site: str, auth_cookie: dict):
     else:
         with open(filename, "w") as file:
             file.write(auth_cookie["value"])
-    logger.debug(green(f"Saved '{auth_cookie['name']}' to .{site.lower()}_auth_token"))
+    logger.debug(green(f"Saved '{auth_cookie['name']}' to {filename}"))
 
 
 def login(driver, site: str, username: str, password: str):

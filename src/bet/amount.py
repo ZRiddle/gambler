@@ -7,7 +7,7 @@ from src.ml import predict as ml_predict
 from src.ml.core import logger as ml_logger
 from src.utils import odds
 from src.utils.config import Config
-from src.bet_amount_optimizer import get_optimizer, KellyBet
+from src.bet.optimizer import get_optimizer, KellyBet
 
 config = Config("../config.toml").get_config()
 bet_config = config.get("bet_config", {})

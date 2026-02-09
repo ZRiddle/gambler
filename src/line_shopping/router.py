@@ -7,7 +7,7 @@ from sqlalchemy.orm import Session
 
 from src.db import get_session, Line, Bet, Book, BestLine, PodAlert
 from src.utils.gm_logging import setup_logging
-from src.bet_amount import get_bet_amount
+from src.bet.amount import get_bet_amount
 from src.line_shopping.aggregator import LineAggregator
 from src.pod import maps
 

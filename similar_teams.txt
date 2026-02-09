@@ -1,5 +1,0 @@
-    "Aix En Provence": "Pays D Aix",
-    "Lyon Olympique Universitaire": "Lyon",
-    "Montpellier Herault": "Montpellier",
-    "Racing Metro": "Racing",
-    "Usa Perpignan": "Perpignan",

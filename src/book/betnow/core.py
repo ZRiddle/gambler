@@ -72,7 +72,8 @@ _BAD_LEAGUE_MATCHES = [
 ]
 
 _AUTH_DATA = None
-_AUTH_TOKEN_FILEPATH = ".betnow_auth_token"
+from src.const import token_path
+_AUTH_TOKEN_FILEPATH = token_path("betnow")
 
 
 def is_bad_league(league_name: str) -> bool:

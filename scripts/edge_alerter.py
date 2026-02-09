@@ -20,7 +20,7 @@ from typing import List, Dict, Optional
 from dataclasses import dataclass
 
 # Config
-DB_PATH = os.path.join(os.path.dirname(os.path.dirname(__file__)), 'bet.db')
+DB_PATH = os.path.join(os.path.dirname(os.path.dirname(__file__)), 'data', 'bet.db')
 ODDS_API_KEY = os.environ.get("ODDS_API_KEY", "")
 DISCORD_WEBHOOK = os.environ.get("DISCORD_BETTING_WEBHOOK", "")
 

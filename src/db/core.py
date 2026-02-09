@@ -19,7 +19,7 @@ stream_handler.setLevel(logging.DEBUG)
 stream_handler.setFormatter(formatter)
 logger.addHandler(stream_handler)
 
-_SQLITE_DB_FILENAME = "bet.db"
+from src.const import DB_PATH as _SQLITE_DB_FILENAME
 
 Base = declarative_base()
 

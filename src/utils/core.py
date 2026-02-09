@@ -5,11 +5,17 @@ from typing import Union
 import requests
 from unidecode import unidecode
 
+import logging
+
 from src import leagues
 from src import const
-from src.bet import logger
-from src.bet.utils import yellow
 from src.utils import MARKET_MAP, MATCHES_TO_REMOVE, NAME_MAP, SPECIAL_TEAM_MAP, LEAGUE_NAME_MAP
+
+logger = logging.getLogger("src.bet")
+
+
+def yellow(text: str) -> str:
+    return f"[yellow]{text}[/yellow]"
 
 _HOME = os.path.expanduser("~")
 _DOWNLOADS = os.path.join(_HOME, "Downloads/")

@@ -6,7 +6,7 @@ from pathlib import Path
 PROJECT_ROOT = Path(__file__).resolve().parent.parent
 
 # Database
-DB_PATH = os.environ.get("DB_PATH", str(PROJECT_ROOT / "bet.db"))
+DB_PATH = os.environ.get("DB_PATH", str(PROJECT_ROOT / "data" / "bet.db"))
 DATABASE_URL = f"sqlite:///{DB_PATH}"
 
 # CORS

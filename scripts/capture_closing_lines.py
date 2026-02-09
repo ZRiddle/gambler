@@ -30,7 +30,7 @@ from src.pod.core import PodScraper
 
 # POD API config
 EVENT_URL = 'https://www.pinnacleoddsdropper.com/api/trpc/events.getEvent?batch=1&input=%7B%220%22%3A%7B%22json%22%3A%22events%3A{event_id}%22%7D%7D'
-DB_PATH = os.path.join(os.path.dirname(os.path.dirname(__file__)), 'bet.db')
+DB_PATH = os.path.join(os.path.dirname(os.path.dirname(__file__)), 'data', 'bet.db')
 
 # Global scraper instance
 _scraper = None

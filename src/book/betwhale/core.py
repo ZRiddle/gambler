@@ -55,7 +55,8 @@ HEADERS = {
 
 BETWHALE_USERNAME = "BETWHALE_USERNAME"
 BETWHALE_PASSWORD = "BETWHALE_PASSWORD"
-_AUTH_TOKEN_FILEPATH = ".betwhale_auth_token"
+from src.const import token_path
+_AUTH_TOKEN_FILEPATH = token_path("betwhale")
 _AUTH_DATA = None
 
 

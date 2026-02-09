@@ -58,7 +58,8 @@ logger.addHandler(stream_handler)
 SITE_NAME = "SBetting"
 
 
-_AUTH_TOKEN_FILEPATH = ".sbetting_auth_token"
+from src.const import token_path
+_AUTH_TOKEN_FILEPATH = token_path("sbetting")
 _AUTH_DATA: dict = None
 
 

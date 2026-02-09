@@ -26,7 +26,8 @@ TOKEN_URL = "https://clerk.pinnacleoddsdropper.com/v1/client/sessions/{sess_id}/
 
 if not _USER_ID:
     print(red(f"env variable 'POD_USER_ID' not found. Please export it."))
-_AUTH_TOKEN_FILEPATH = ".pod_auth_token"
+from src.const import token_path
+_AUTH_TOKEN_FILEPATH = token_path("pod")
 
 SPORT_ID_LOOKUP = {
     1: leagues.Sport.FOOTBALL,

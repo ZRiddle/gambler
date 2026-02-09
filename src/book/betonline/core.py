@@ -58,7 +58,8 @@ SITE_NAME = "BetOnline"
 
 BETONLINE_USERNAME = "BETONLINE_USERNAME"
 BETONLINE_PASSWORD = "BETONLINE_PASSWORD"
-_AUTH_TOKEN_FILEPATH = ".betonline_auth_token"
+from src.const import token_path
+_AUTH_TOKEN_FILEPATH = token_path("betonline")
 _AUTH_DATA: dict = None
 
 

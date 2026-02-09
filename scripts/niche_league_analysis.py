@@ -160,7 +160,7 @@ def find_opportunity_gaps(conn):
     return merged.sort_values('avg_edge', ascending=False)
 
 def main():
-    conn = sqlite3.connect('bet.db')
+    conn = sqlite3.connect(os.path.join(os.path.dirname(os.path.dirname(__file__)), 'data', 'bet.db'))
     
     print("=" * 80)
     print("NICHE LEAGUE EDGE ANALYSIS")

@@ -1,3 +1,15 @@
+import os
+
+# Project paths — single source of truth
+PROJECT_ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
+DATA_DIR = os.path.join(PROJECT_ROOT, "data")
+DB_PATH = os.path.join(DATA_DIR, "bet.db")
+TOKEN_DIR = os.path.join(DATA_DIR, "tokens")
+
+
+def token_path(book_name: str) -> str:
+    """Return the auth-token file path for a given book/service."""
+    return os.path.join(TOKEN_DIR, f".{book_name.lower()}_auth_token")
 
 
 class Market:

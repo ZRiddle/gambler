@@ -55,7 +55,8 @@ NITRO_PASSWORD = "NITRO_PASSWORD"
 # Need `ASP.NET_SessionId` for everything
 # Need `amplitude_id` for betting
 # Need `nano_player` for balance
-_AUTH_TOKEN_FILEPATH = ".nitro_auth_token"
+from src.const import token_path
+_AUTH_TOKEN_FILEPATH = token_path("nitro")
 _AUTH_DATA = None
 
 

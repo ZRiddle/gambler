@@ -10,7 +10,9 @@ from src.utils.gm_logging import setup_logging
 from src.utils.config import Config
 from src.bet import browsers
 
-from src import db, async_fcns, bet_amount, global_config as conf
+from src import db, global_config as conf
+from src.utils import async_pool
+from src.bet import amount as bet_amount
 from src.book.bovada import txn_history
 from src.book.bovada import core as bv
 from src.book.betwhale import core as bw
@@ -69,7 +71,7 @@ def run(no_bet: bool = typer.Option(False, "--no-bet", "-b", help="Whether to pl
         pass
     finally:
         try:
-            async_fcns.cleanup_all()
+            async_pool.cleanup_all()
         except Exception:
             pass
         try:
@@ -137,14 +139,14 @@ def scrape(
     """Scrape the site."""
     if site:
         if async_:
-            async_fcns.scrape(site, all_sports)
+            async_pool.scrape(site, all_sports)
             return
         scrape_fcn = maps.SITE_SCRAPE_FCN[site.strip().lower()]
         scrape_fcn(all_sports=all_sports)
     else:
         for site, fcn in maps.SITE_SCRAPE_FCN.items():
             if async_:
-                async_fcns.scrape(site, all_sports)
+                async_pool.scrape(site, all_sports)
             else:
                 fcn(all_sports=all_sports)
 
@@ -582,7 +584,7 @@ def shop_arbs(min_profit: float = typer.Option(0.5, help="Minimum profit %")):
 @auth_cmd.command("fetch")
 def auth_fetch(book: str = typer.Argument(..., help="Book name to fetch token for")):
     """Interactively fetch auth token for a specific book."""
-    from src.auth_manager import AuthManager
+    from src.bet.auth_manager import AuthManager
     
     manager = AuthManager()
     print(f"Starting interactive login for {book.title()}...")
@@ -600,7 +602,7 @@ def auth_fetch(book: str = typer.Argument(..., help="Book name to fetch token fo
 @auth_cmd.command("validate")
 def auth_validate(book: str = typer.Option(None, help="Specific book to validate")):
     """Validate existing auth tokens."""
-    from src.auth_manager import AuthManager
+    from src.bet.auth_manager import AuthManager
     
     manager = AuthManager()
     
@@ -628,7 +630,7 @@ def auth_validate(book: str = typer.Option(None, help="Specific book to validate
 @auth_cmd.command("refresh-all")
 def auth_refresh_all():
     """Interactively refresh tokens for all active books."""
-    from src.auth_manager import AuthManager
+    from src.bet.auth_manager import AuthManager
     
     manager = AuthManager()
     
@@ -645,7 +647,7 @@ def auth_refresh_all():
 @auth_cmd.command("status")
 def auth_status():
     """Show current auth token status."""
-    from src.auth_manager import AuthManager
+    from src.bet.auth_manager import AuthManager
     
     manager = AuthManager()
     

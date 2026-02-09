@@ -82,7 +82,8 @@ HEADERS = {
 
 BOVADA_USERNAME = "BOVADA_USERNAME"
 BOVADA_PASSWORD = "BOVADA_PASSWORD"
-_AUTH_TOKEN_FILEPATH = ".bovada_auth_token"
+from src.const import token_path
+_AUTH_TOKEN_FILEPATH = token_path("bovada")
 _AUTH_TOKEN = {}
 
 

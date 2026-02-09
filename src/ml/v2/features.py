@@ -11,8 +11,7 @@ from datetime import datetime, timezone
 import numpy as np
 import pandas as pd
 
-# Path to bet.db at project root
-_DB_PATH = os.path.join(os.path.dirname(__file__), "..", "..", "..", "bet.db")
+from src.const import DB_PATH as _DB_PATH
 
 # Sport ID mappings
 SPORT_MAP = {

@@ -178,8 +178,10 @@ def get_matching_lines(
 
 def _init_auth_token_files():
     """Init token files if they don't exist."""
+    from src.const import TOKEN_DIR, token_path
+    os.makedirs(TOKEN_DIR, exist_ok=True)
     for sitename in _ALL_BOOKS:
-        filename = f".{sitename.lower()}_auth_token"
+        filename = token_path(sitename)
         if not os.path.exists(filename):
             logger.info(f"Initializing auth token file for {sitename}")
             with open(filename, "w") as f:
@@ -201,9 +203,11 @@ def _init_payment_file():
 
 
 def _init_pod_auth_file():
-    if not os.path.exists(".pod_auth_token"):
-        print("Creating '.pod_auth_token'")
-        with open(".pod_auth_token", "w") as f:
+    from src.const import token_path
+    pod_path = token_path("pod")
+    if not os.path.exists(pod_path):
+        print(f"Creating '{pod_path}'")
+        with open(pod_path, "w") as f:
             json.dump(_POD_AUTH_DATA_INIT, f, indent=4)
 
 

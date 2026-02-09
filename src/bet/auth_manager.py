@@ -63,10 +63,11 @@ class AuthManager:
     """Manages authentication tokens for all sportsbooks."""
     
     def __init__(self):
+        from src.const import TOKEN_DIR
         self.base_path = Path.home() / ".gambler" / "auth"
         self.base_path.mkdir(parents=True, exist_ok=True)
-        self.legacy_path = Path.cwd()  # For backward compatibility
-        
+        self.legacy_path = Path(TOKEN_DIR)
+
     def get_token_path(self, book_name: str, legacy: bool = False) -> Path:
         """Get path to token file."""
         if legacy:

@@ -160,25 +160,31 @@ cython_debug/
 #  option (not recommended) you can uncomment the following to ignore the entire idea folder.
 .idea/
 
-bet.db
-bet.db-journal
-bet.db-shm
-bet.db-wal
-*.db_backup
+# Database files
 *.db
+*.db-shm
+*.db-wal
+*.db-journal
+*.db_backup
+
+# Auth tokens
 .*_auth_token
 *.*_auth_token
+
+# Config with secrets
+config.toml
+
+# Data files
 payments.json
 profit_history.json
-config.toml
-.env
 
 # Frontend build artifacts
 frontend/.next/
 frontend/node_modules/
+node_modules/
 
 # Historical data (large CSVs)
 historical_data/
 
-# Node
-node_modules/
+# IDE
+.vscode/

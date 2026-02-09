@@ -15,7 +15,7 @@ import os
 import sqlite3
 from datetime import datetime, timezone
 
-DB_PATH = os.path.join(os.path.dirname(__file__), "..", "..", "bet.db")
+from src.const import DB_PATH
 ODDS_API_KEY = os.environ.get("ODDS_API_KEY", "")
 
 # Sports to grade scores for

@@ -67,7 +67,8 @@ SPORT_LOOKUP = {
 EVERYGAME_USERNAME = "EVERYGAME_USERNAME"
 EVERYGAME_PASSWORD = "EVERYGAME_PASSWORD"
 _AUTH_TOKEN = None
-_AUTH_TOKEN_FILEPATH = ".everygame_auth_token"
+from src.const import token_path
+_AUTH_TOKEN_FILEPATH = token_path("everygame")
 
 
 def is_bad_league(league_name: str) -> bool:

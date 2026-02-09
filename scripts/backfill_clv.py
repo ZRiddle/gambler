@@ -23,7 +23,7 @@ import sqlite3
 import requests
 
 # Config
-DB_PATH = os.path.join(os.path.dirname(os.path.dirname(__file__)), 'bet.db')
+DB_PATH = os.path.join(os.path.dirname(os.path.dirname(__file__)), 'data', 'bet.db')
 ODDS_API_KEY = os.environ.get("ODDS_API_KEY", "")
 ODDS_API_BASE = "https://api.the-odds-api.com/v4"
 
